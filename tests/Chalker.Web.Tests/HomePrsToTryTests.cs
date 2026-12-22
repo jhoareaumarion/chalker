@@ -43,7 +43,7 @@ public class HomePrsToTryTests(PostgresServer postgres) : IAsyncLifetime
         var page = await (await browser.Get("/")).ReadHtml();
 
         var block = Block(page)!;
-        Assert.Equal(["h-regularity", "h-try", "h-prs"], page.QuerySelectorAll("main section[aria-labelledby]").Select(s => s.GetAttribute("aria-labelledby")!).Where(h => h is "h-regularity" or "h-try" or "h-prs"));
+        Assert.Equal(["h-forme", "h-try", "h-prs"], page.QuerySelectorAll("main section[aria-labelledby]").Select(s => s.GetAttribute("aria-labelledby")!).Where(h => h is "h-forme" or "h-try" or "h-prs"));
         Assert.Equal("PR à tenter", block.QuerySelector("h2")!.TextContent.Trim());
         var line = Assert.Single(block.QuerySelectorAll("li.pr-try-line"));
         var name = line.QuerySelector("a.row-title")!;

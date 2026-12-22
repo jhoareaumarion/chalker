@@ -83,17 +83,11 @@ internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogu
 
     private const int PrCount = 3;
 
-    /// <summary>Régularité (#613, ADR 0048); null before the first done session.</summary>
-    public Regularity? Regularity { get; private set; }
-
-    /// <summary>Tendances (#912, ADR 0061 section 6): this week's load and its gap to the mean of the 4 weeks before; null without a value.</summary>
-    public (int Load, double Gap)? TrendLoad { get; private set; }
-
-    /// <summary>Tendances: the gap of the 7-night RMSSD to the 4 weeks before; null without a watch app or before the bands are active.</summary>
-    public double? TrendRmssd { get; private set; }
-
-    /// <summary>The watches the lines of « Tendances » come from (ADR 0062 section 6).</summary>
-    public IReadOnlyList<string> TrendProviders { get; private set; } = [];
+    /// <summary>
+    /// « Forme » (#1005, ADR 0064 section 3): four tiles, read from the rules that exist and stored nowhere; null before
+    /// the first done session, and the section is left out.
+    /// </summary>
+    public Forme? Forme { get; private set; }
 
     public IReadOnlyList<SkillsetTile> Skillsets { get; private set; } = [];
 
@@ -134,8 +128,7 @@ internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogu
         await LoadPrsToTry();
         // « PR à tenter » answers the same question as the retest one: while it shows, the question does not (ADR 0060).
         RetestQuestion = PlansAreToday || Offers > 0 || PrsToTryTotal > 0 ? null : await LoadRetest();
-        Regularity = await LoadRegularity(me);
-        await LoadTrends(me!.Value);
+        Forme = await LoadForme(me!.Value);
         Review = await Muscles.MuscleReview.Load(db, movements, settings, DateOnly.FromDateTime(Today.DateTime));
 
         var progress = await db.SkillProgress(catalogue);
@@ -160,25 +153,10 @@ internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogu
     }
 
     /// <summary>
-    /// Done sessions by their own date, which is a local date and is not converted: only the dates of the window are read,
-    /// and the first done session's date, which starts the window (#613).
+    /// The tiles of « Forme »: the regularity (#613, ADR 0048), then the queries of the page « Tendances » (#911) worked
+    /// out once, there; the nights only with a watch app.
     /// </summary>
-    private async Task LoadTrends(Guid me)
-    {
-        // The queries of the page « Tendances » (#911): worked out once, there.
-        var watch = await db.ConnectedWatch(me) is not null;
-        var load = await Trends.TrendQueries.Load(db, Day, watch);
-        var trend = load.Trend;
-        TrendLoad = trend.Current.Load > 0 && trend.Gap is { } gap ? (trend.Current.Load, gap) : null;
-        var night = watch ? await Trends.TrendQueries.Tonight(db, Day) : null;
-        TrendRmssd = night?.Rmssd.Gap;
-        // The gap of the load reads the blocks of its mean too.
-        var since = trend.Current.Start.AddDays(-7 * Domain.Trends.MeanBlocks);
-        TrendProviders = [.. load.Watched.Where(w => TrendLoad is not null && w.InLoad && w.Day >= since).Select(w => w.Provider)
-            .Concat(night is null ? [] : [night.Provider]).Distinct()];
-    }
-
-    private async Task<Regularity?> LoadRegularity(Guid? me)
+    private async Task<Forme?> LoadForme(Guid me)
     {
         var done = db.Sessions.AsNoTracking().Where(s => !s.IsPlanned && s.PerformedOn <= Day);
         var first = await done.MinAsync(s => (DateOnly?)s.PerformedOn);
@@ -190,7 +168,22 @@ internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogu
         var from = Domain.Regularity.MondayOf(Day).AddDays(-7 * Domain.Regularity.WindowWeeks);
         var dates = await done.Where(s => s.PerformedOn >= from).Select(s => s.PerformedOn).ToListAsync();
         var target = await db.Athletes.AsNoTracking().Where(a => a.Id == me).Select(a => a.WeeklyTarget).SingleOrDefaultAsync();
-        return Domain.Regularity.Of(dates, Day, target, first);
+        var regularity = Domain.Regularity.Of(dates, Day, target, first);
+
+        var watch = await db.ConnectedWatch(me) is not null;
+        var (load, watched) = await Trends.TrendQueries.Load(db, Day, watch);
+        var since = load.Current.Start.AddDays(-7 * Domain.Trends.MeanBlocks);
+        var providers = watched.Where(w => w.InLoad && w.Day >= since).Select(w => w.Provider).ToList();
+        if (!watch)
+        {
+            return new Forme(regularity, load, false, null, null, null, providers);
+        }
+
+        var nights = await Trends.TrendQueries.NightsSince(db, Day, Day);
+        var reading = NightBands.Read(nights, Day);
+        var week = Domain.Trends.LastNights(nights, Day);
+        return new Forme(regularity, load, true, reading, reading is null ? NightBands.Wait(nights, Day) : null, week,
+            [.. providers, .. new[] { reading?.Provider, week?.Provider }.OfType<string>()]);
     }
 
     /// <summary>

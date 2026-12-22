@@ -108,6 +108,18 @@ The first section of the home page (#1004, [ADR 0064](../../../explanation/adr/0
 - **Unsent sessions are a banner above the section**, not a card: an `.alert` with `i-offline`, « 2 saisies à envoyer » (« 1 saisie à corriger » when the server refused one), « Sur ton téléphone. Elles partiront avec du réseau. » and « Voir » (`.alert > .btn`, at the end) to `/outbox`; drawn by the script from the phone's outbox, none without it.
 - **« Nouvelle séance »** stays under the row in every case, primary when no session of today is shown; with no card, « Rien de prévu aujourd'hui. » above it.
 
+## Forme
+
+Specimen: [`../specimens/app-components.html`](../specimens/app-components.html#s-forme). Mockups: [accueil-trois-parties](../../mockups/accueil-trois-parties.html) and its [states](../../mockups/accueil-trois-parties-etats.html).
+
+The second section of the home page (#1005, [ADR 0064](../../../explanation/adr/0064-home-page-in-three-sections.md) section 3): four figures that say whether the athlete is in a state to train now, `ul.kpi-grid` under a title row with the watch's name and « Voir le détail ».
+
+- **The grid** is two columns on a phone and four from 50rem.
+- **A tile** is `li.card.card-link.kpi`, the whole card one link (a phone has no hover): an `h3.kpi-label` holding the stretched link (a dot `.kpi-dot` in the colour of the measure, the name) and the chevron `.kpi-chev`; the figure `p.kpi-value.num` (a unit in `small`, a state in `.tag.kpi-tag`); what it is compared with, `p.kpi-sub.small.muted`; a chart at the bottom. The link has an `aria-label` that says the figure in words; the chart is `aria-hidden`.
+- **Colours**: `.kpi-c-load` (`--load`), `.prep-c-hrv` (`--hrv`), `.prep-c-sleep` (`--sleep`) set `--c`; the sessions stay in neutral ink (a habit, not a measure). The last 7 days or nights in the full hue, the blocks and nights before in the soft one, the mean or the usual value dashed in ink (`.kpi-mean`). No colour for a rise or a fall, no score, no threshold (ADR 0061).
+- **Charts** are SVG drawn by the server, `svg.kpi-spark`, `viewBox="0 0 100 24"` stretched to the tile: 8 bars of 7 days (`.kpi-bar`, `.kpi-bar-last`); the RMSSD line (`.kpi-line`) over the usual zone (`.kpi-band`); 7 nights from zero (`.kpi-sbar`, `.kpi-sbar-last`); for the sessions, `span.gauge.kpi-weeks` with one cell per complete week, `.is-done` when it held.
+- **A tile without a value keeps its place**: « — » as the figure and the reason as the line under it (« Zone dans 6 nuits », « Repère après 4 sem. » keeps the figure), no chart.
+
 ### Muscle review tile
 
 The "Bilan musculaire" section of the home page (#386, #388, [ADR 0039](../../../explanation/adr/0039-muscle-review.md)): a title row with the button "Voir le détail" and, when the volume is provisional, the word "Provisoire" beside the title, then one `a.family-tile.muscle-tile` to `/muscles`, with a blue top edge.

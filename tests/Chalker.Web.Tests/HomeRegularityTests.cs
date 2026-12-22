@@ -8,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Chalker.Web.Tests;
 
-// #613, ADR 0048: the Régularité block of the home page and the weekly target of the profile.
+// #613, ADR 0048, #1005 (ADR 0064 section 3): the tile « Séances » of « Forme » on the home page and the weekly target of the profile.
 public class HomeRegularityTests(PostgresServer postgres) : IAsyncLifetime
 {
     private static readonly TimeZoneInfo Paris = TimeZoneInfo.FindSystemTimeZoneById("Europe/Paris");
@@ -23,9 +23,9 @@ public class HomeRegularityTests(PostgresServer postgres) : IAsyncLifetime
 
     private DateOnly ThisMonday => Regularity.MondayOf(Today);
 
-    private static AngleSharp.Dom.IElement? Block(AngleSharp.Html.Dom.IHtmlDocument page) => page.QuerySelector("main section[aria-labelledby=h-regularity]");
+    private static AngleSharp.Dom.IElement? Block(AngleSharp.Html.Dom.IHtmlDocument page) => page.QuerySelector("main [data-home=kpi-sessions]");
 
-    private static string Text(AngleSharp.Dom.IElement? element) => System.Text.RegularExpressions.Regex.Replace(element!.TextContent.Replace('\u00A0', ' '), @"\s+", " ").Trim();
+    private static string Text(AngleSharp.Dom.IElement? element) => string.Join(' ', element!.QuerySelectorAll(".kpi-label, .kpi-value, .kpi-sub").Select(e => System.Text.RegularExpressions.Regex.Replace(e.TextContent.Replace('\u00A0', ' '), @"\s+", " ").Trim()));
 
     private async Task<HttpResponseMessage> Log(HttpClient browser, DateOnly date, bool plan = false)
     {
@@ -43,19 +43,21 @@ public class HomeRegularityTests(PostgresServer postgres) : IAsyncLifetime
 
     private static async Task<AngleSharp.Html.Dom.IHtmlDocument> Home(HttpClient browser) => await (await browser.Get("/")).ReadHtml();
 
+    private static string Cells(AngleSharp.Dom.IElement tile) => string.Concat(tile.QuerySelectorAll(".kpi-weeks i").Select(i => i.ClassList.Contains("is-done") ? "#" : "."));
+
     [Fact]
-    public async Task With_no_done_session_the_block_is_left_out_and_a_plan_counts_nothing()
+    public async Task With_no_done_session_the_section_is_left_out_and_a_plan_counts_nothing()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
-        Assert.Null(Block(await Home(browser)));
+        Assert.Null((await Home(browser)).QuerySelector("[data-home=forme]"));
 
         await Log(browser, Today.AddDays(1), plan: true);
 
-        Assert.Null(Block(await Home(browser)));
+        Assert.Null((await Home(browser)).QuerySelector("[data-home=forme]"));
     }
 
     [Fact]
-    public async Task Without_a_target_it_counts_this_weeks_done_sessions_and_the_weeks_with_one_and_offers_to_set_a_target_after_En_attente_and_before_Mes_PR()
+    public async Task Without_a_target_the_tile_counts_this_weeks_done_sessions_and_offers_to_set_one_between_A_faire_and_Progression()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
         await Log(browser, ThisMonday.AddDays(-14));
@@ -65,19 +67,21 @@ public class HomeRegularityTests(PostgresServer postgres) : IAsyncLifetime
         await Log(browser, Today.AddDays(1), plan: true);
 
         var page = await Home(browser);
-        var block = Block(page)!;
+        var tile = Block(page)!;
 
-        Assert.Equal("RégularitéFixer un objectif 2 séances cette semaine Au moins une séance 2 semaines sur 2", Text(block));
-        Assert.Equal("/profile/target", block.QuerySelector("a.btn")!.GetAttribute("href"));
-        Assert.Null(block.QuerySelector("progress"));
-        Assert.Equal(2, block.QuerySelectorAll("[data-home=weeks] i.is-done").Length);
-        Assert.Equal(2, block.QuerySelectorAll("[data-home=weeks] i").Length);
+        Assert.Equal("Séances 2 Fixer un objectif", Text(tile));
+        Assert.Equal("/profile/target", tile.QuerySelector("a.stretched")!.GetAttribute("href"));
+        Assert.Equal("Séances : 2 cette semaine, au moins une séance 2 semaines sur 2. Fixer un objectif", tile.QuerySelector("a.stretched")!.GetAttribute("aria-label"));
+        Assert.Equal("##", Cells(tile));
+        Assert.True(tile.QuerySelector(".kpi-weeks")!.HasAttribute("aria-hidden"));
         var headings = page.QuerySelectorAll("main h2").Select(h => h.Id).ToList();
-        Assert.True(headings.IndexOf("h-todo") < headings.IndexOf("h-regularity") && headings.IndexOf("h-regularity") < headings.IndexOf("h-skills"));
+        Assert.True(headings.IndexOf("h-todo") < headings.IndexOf("h-forme") && headings.IndexOf("h-forme") < headings.IndexOf("h-skills"));
+        Assert.Null(page.QuerySelector("main [aria-labelledby=h-regularity]"));
+        Assert.Null(page.QuerySelector("main [data-home=trends]"));
     }
 
     [Fact]
-    public async Task With_a_target_it_shows_the_progress_and_a_missed_week_lowers_the_count_without_resetting_it()
+    public async Task With_a_target_the_tile_shows_the_ratio_and_a_missed_week_lowers_the_count_without_resetting_it()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
         Assert.Equal(HttpStatusCode.Redirect, (await Choose(browser, "2")).StatusCode);
@@ -90,26 +94,25 @@ public class HomeRegularityTests(PostgresServer postgres) : IAsyncLifetime
         await Log(browser, ThisMonday.AddDays(-14));
         await Log(browser, ThisMonday);
 
-        var block = Block(await Home(browser))!;
+        var tile = Block(await Home(browser))!;
 
-        Assert.Equal("RégularitéModifier l'objectif 1 sur 2 cette semaine Objectif tenu 3 semaines sur 4", Text(block));
-        Assert.Equal("1", block.QuerySelector("progress")!.GetAttribute("value"));
-        Assert.Equal("2", block.QuerySelector("progress")!.GetAttribute("max"));
-        Assert.Equal([true, true, false, true], block.QuerySelectorAll("[data-home=weeks] i").Select(i => i.ClassList.Contains("is-done")));
-        Assert.Null(block.QuerySelector(".tag"));
+        Assert.Equal("Séances 1 / 2 3 sem. sur 4", Text(tile));
+        Assert.Equal("##.#", Cells(tile));
+        Assert.Null(tile.QuerySelector(".tag"));
     }
 
     [Fact]
-    public async Task A_target_met_is_a_neutral_tag_and_the_first_week_has_no_regularity_line()
+    public async Task A_target_met_is_a_neutral_tag_and_the_first_week_has_no_weeks_line_or_cells()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
         await Choose(browser, "1");
         await Log(browser, ThisMonday);
 
-        var block = Block(await Home(browser))!;
+        var tile = Block(await Home(browser))!;
 
-        Assert.Equal("RégularitéModifier l'objectif 1 sur 1 cette semaine Objectif atteint", Text(block));
-        Assert.Null(block.QuerySelector("[data-home=weeks-line]"));
+        Assert.Equal("Séances 1 / 1 Atteint Première semaine", Text(tile));
+        Assert.Null(tile.QuerySelector(".kpi-weeks"));
+        Assert.Equal("Séances : 1 sur 1 cette semaine, objectif atteint. Modifier l’objectif", tile.QuerySelector("a.stretched")!.GetAttribute("aria-label"));
     }
 
     [Fact]
@@ -127,10 +130,10 @@ public class HomeRegularityTests(PostgresServer postgres) : IAsyncLifetime
         await Log(paris, sundayDate);
         await Log(far, sundayDate);
 
-        Assert.Contains("1 séance cette semaine", Text(Block(await Home(paris))), StringComparison.Ordinal);
-        var kiritimati = Text(Block(await Home(far)));
-        Assert.Contains("0 séance cette semaine", kiritimati, StringComparison.Ordinal);
-        Assert.Contains("1 semaine sur 1", kiritimati, StringComparison.Ordinal);
+        Assert.Equal("Séances 1 Fixer un objectif", Text(Block(await Home(paris))));
+        var kiritimati = Block(await Home(far))!;
+        Assert.Equal("Séances 0 Fixer un objectif", Text(kiritimati));
+        Assert.Equal("#", Cells(kiritimati));
     }
 
     [Fact]

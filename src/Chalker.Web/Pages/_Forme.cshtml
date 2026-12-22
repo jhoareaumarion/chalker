@@ -1,0 +1,92 @@
+@* « Forme » (#1005, ADR 0064 section 3): four tiles that say whether I am in a state to train now, each a link to where its figure is
+   explained; read from the rules that exist (Regularity, Trends, NightBands) and stored nowhere. A tile without a value keeps its
+   place with « — » and why. Without a watch app, « Séances » and « Charge 7 j » only. No colour for a rise or a fall. *@
+@using System.Globalization
+@using Chalker.Domain
+@using Chalker.Web.Pages.Trends
+@model Forme
+@inject IStringLocalizer<Common> T
+@inject IStringLocalizer<Chalker.Web.Resources.Sessions> S
+@{
+    var regularity = Model.Regularity;
+    var load = Model.Load;
+    var nights = Model.Nights;
+    var weeks = regularity.Weeks.Count;
+    string Hours(int seconds)
+    {
+        var minutes = (int)Math.Round(seconds / 60.0, MidpointRounding.AwayFromZero);
+        return T["Home.Forme.Sleep.Value", minutes / 60, (minutes % 60).ToString("00", CultureInfo.InvariantCulture)].Value;
+    }
+
+    var unit = S["Effort.Load.Unit"].Value;
+    var source = Chalker.Web.Operations.ConnectedWatches.SourcesOf(Model.Providers, S);
+    var chevron = "<svg class=\"icon kpi-chev\" aria-hidden=\"true\" focusable=\"false\"><use href=\"/assets/icons.svg#i-chevron\"/></svg>";
+}
+<section aria-labelledby="h-forme" class="stack-sm" data-home="forme">
+<div class="title-row">@if (source is not null) {<div class="row-main"><h2 id="h-forme">@T["Home.Forme.Title"]</h2><p class="muted small data-source">@source</p></div>} else {<h2 id="h-forme">@T["Home.Forme.Title"]</h2>}<div class="title-actions"><a class="btn btn-sm" href="/trends">@T["Home.Forme.All"]</a></div></div>
+<ul class="kpi-grid">
+@* Séances: this week's count against the target, the 8 last complete weeks as cells. *@
+@{
+    var reached = regularity.TargetReached;
+    var held = weeks > 0 ? T["Home.Forme.Sessions.Held", regularity.Met, weeks].Value : null;
+    string sessionsAria;
+    if (regularity.Target is { } target)
+    {
+        var reachedText = reached ? T["Home.Forme.Sessions.Aria.Reached"].Value : "";
+        sessionsAria = weeks > 0
+            ? T["Home.Forme.Sessions.Aria.Target", regularity.ThisWeek, target, reachedText, regularity.Met, weeks].Value
+            : T["Home.Forme.Sessions.Aria.TargetFirst", regularity.ThisWeek, target, reachedText].Value;
+    }
+    else
+    {
+        sessionsAria = weeks > 0
+            ? T["Home.Forme.Sessions.Aria.Count", regularity.ThisWeek, regularity.Met, weeks].Value
+            : T["Home.Forme.Sessions.Aria.CountFirst", regularity.ThisWeek].Value;
+    }
+}
+<li class="card card-link kpi" data-home="kpi-sessions"><h3 class="kpi-label"><a class="stretched" href="/profile/target" aria-label="@sessionsAria">@T["Home.Forme.Sessions"]</a>@Html.Raw(chevron)</h3><p class="kpi-value num">@(regularity.Target is { } max ? T["Home.Forme.Sessions.Ratio", regularity.ThisWeek, max].Value : regularity.ThisWeek.ToString(CultureInfo.CurrentCulture))@if (reached) {<text> </text><span class="tag kpi-tag"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> @T["Home.Forme.Sessions.Reached"]</span>}</p><p class="kpi-sub small muted num">@(regularity.Target is null ? T["Home.Forme.Sessions.Set"].Value : held ?? T["Home.Forme.Sessions.First"].Value)</p>@if (weeks > 0) {<span class="gauge kpi-weeks" aria-hidden="true">@foreach (var met in regularity.Weeks) {<i class="@(met ? "is-done" : null)"></i>}</span>}</li>
+@* Charge 7 j: the last 7 days against the mean of the 4 blocks before (the rule of #1012, the figure of « Tendances »). *@
+@{
+    var current = load.Current.Load;
+    var loadAny = load.Blocks.Any(b => b.Load > 0);
+    var loadLabel = T["Home.Forme.Load"].Value;
+    var loadHref = "/trends#charge";
+}
+@if (!loadAny)
+{
+<li class="card card-link kpi kpi-c-load" data-home="kpi-load"><h3 class="kpi-label"><a class="stretched" href="@loadHref" aria-label="@T["Home.Forme.NoValue.Aria", loadLabel, T["Home.Forme.Load.None"]]"><span class="kpi-dot" aria-hidden="true"></span>@loadLabel</a>@Html.Raw(chevron)</h3><p class="kpi-value num">@T["Home.Forme.NoValue"]</p><p class="kpi-sub small muted num">@T["Home.Forme.Load.None"]</p></li>
+}
+else
+{
+<li class="card card-link kpi kpi-c-load" data-home="kpi-load"><h3 class="kpi-label"><a class="stretched" href="@loadHref" aria-label="@(load.Gap is { } loadGap ? T["Home.Forme.Load.Aria", TrendCharts.Whole(current), TrendCharts.Gap(loadGap), TrendCharts.Whole(load.Mean!.Value)].Value : T["Home.Forme.Load.Aria.NoMean", TrendCharts.Whole(current)].Value)"><span class="kpi-dot" aria-hidden="true"></span>@loadLabel</a>@Html.Raw(chevron)</h3><p class="kpi-value num">@TrendCharts.Whole(current) <small>@unit.Trim()</small></p><p class="kpi-sub small muted num">@(load.Gap is { } gap ? T["Home.Forme.Load.Gap", TrendCharts.Gap(gap)].Value : T["Home.Forme.Load.NoMean"].Value)</p>@FormeCharts.Load(load)</li>
+}
+@if (Model.Watch)
+{
+@* VFC de nuit: the gap of the 7-night RMSSD, where that mean sits in the personal band of « Avant ta séance », the 7 nights over the band. *@
+var rmssdLabel = T["Home.Forme.Rmssd"].Value;
+if (Model.Reading is { } reading && nights is not null)
+{
+var band = reading.Rmssd;
+var where = T[band.Value < band.Low ? "Home.Forme.Rmssd.Under" : band.Value > band.High ? "Home.Forme.Rmssd.Over" : "Home.Forme.Rmssd.In"].Value;
+var gap = TrendCharts.Gap(band.Gap);
+<li class="card card-link kpi prep-c-hrv" data-home="kpi-rmssd"><h3 class="kpi-label"><a class="stretched" href="/trends#nuits" aria-label="@T["Home.Forme.Rmssd.Aria", gap, where]"><span class="kpi-dot" aria-hidden="true"></span>@rmssdLabel</a>@Html.Raw(chevron)</h3><p class="kpi-value num">@gap</p><p class="kpi-sub small muted num">@where</p>@FormeCharts.Rmssd(nights, band)</li>
+}
+else
+{
+var why = Model.Wait is { Nights: var missing } ? T[missing == 1 ? "Home.Forme.Rmssd.Wait.One" : "Home.Forme.Rmssd.Wait.Many", missing].Value : T["Home.Forme.Rmssd.NoNight"].Value;
+<li class="card card-link kpi prep-c-hrv" data-home="kpi-rmssd"><h3 class="kpi-label"><a class="stretched" href="/trends" aria-label="@T["Home.Forme.NoValue.Aria", rmssdLabel, why]"><span class="kpi-dot" aria-hidden="true"></span>@rmssdLabel</a>@Html.Raw(chevron)</h3><p class="kpi-value num">@T["Home.Forme.NoValue"]</p><p class="kpi-sub small muted num">@why</p></li>
+}
+@* Sommeil: the mean duration of the 7 last nights, from zero, the usual duration dashed. *@
+var sleepLabel = T["Home.Forme.Sleep"].Value;
+if (nights is { MeanSeconds: { } mean })
+{
+var figure = Hours(mean);
+<li class="card card-link kpi prep-c-sleep" data-home="kpi-sleep"><h3 class="kpi-label"><a class="stretched" href="/trends#sommeil" aria-label="@(nights.UsualSeconds is { } usual ? T["Home.Forme.Sleep.Aria", figure, Hours(usual)].Value : T["Home.Forme.Sleep.Aria.NoUsual", figure].Value)"><span class="kpi-dot" aria-hidden="true"></span>@sleepLabel</a>@Html.Raw(chevron)</h3><p class="kpi-value num">@figure</p><p class="kpi-sub small muted num">@T["Home.Forme.Sleep.Mean"]</p>@FormeCharts.Sleep(nights)</li>
+}
+else
+{
+<li class="card card-link kpi prep-c-sleep" data-home="kpi-sleep"><h3 class="kpi-label"><a class="stretched" href="/trends" aria-label="@T["Home.Forme.NoValue.Aria", sleepLabel, T["Home.Forme.Sleep.Few"]]"><span class="kpi-dot" aria-hidden="true"></span>@sleepLabel</a>@Html.Raw(chevron)</h3><p class="kpi-value num">@T["Home.Forme.NoValue"]</p><p class="kpi-sub small muted num">@T["Home.Forme.Sleep.Few"]</p></li>
+}
+}
+</ul>
+</section>
