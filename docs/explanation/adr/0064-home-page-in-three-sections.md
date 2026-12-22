@@ -101,7 +101,7 @@ The suggestion before a session (« Avant ta séance », 0061 section 5) stays o
 
 **The page « PR à tenter »** (`/prs/attempts`, owner, 2026-12-22): the PR board shows a PR to attempt only as a « ≈ » in the cell of its lift, among every lift, so « + 2 autres » opens a page of its own, with a way back to the home page; it is not a tab of « Haltéro ». It lists every PR to attempt in the order of the tile, one card per lift as the former home block of 0060 (pictogram and name to the lift page, one row per rep count with its gain, the set it comes from linked to its session, « Prévoir » or « Prévu … », « Ignorer »), then « À retester », the lifts of 0048 B7 with « Retester », which had only a question on the home page. It has no empty state (owner, 2026-12-22): « + N autres » shows only when the page holds more than the tile's PR, a lift to retest included (« + 1 à retester » when that is all), and with nothing left, after « Ignorer » on the last card or from an old address, the page sends back to the home page.
 
-The section is always shown: each line has its empty state, which says how to fill it. The skillset rings and the body map leave the home page; they are on `/skills` and `/muscles` already. The list of the latest PRs leaves it too; the PR board shows them.
+The section is always shown: each line has its empty state, which says how to fill it. The skillset rings leave the home page; they are on `/skills` already. The body map stays, small (owner, 2026-12-22): front and back, in the priority blues of 0039, over the names of the tile Muscles, which name the muscles it colours; none when there is nothing to report or no done session. The list of the latest PRs leaves it too; the PR board shows them.
 
 **Benchmarks** (0047) get no line: Chalker has no rule that says which benchmark comes next, and a line that only repeats a score is not a next step. A later milestone can add one.
 
@@ -118,7 +118,7 @@ The load of « Tendances » is read over blocks of 7 days ending today, as the t
 ## Consequences
 
 - The home page holds three sections instead of eight, in an order that follows a decision: what is planned, whether I can do it, what I aim for next.
-- Each domain loses its visual on the home page: the skillset rings, the body map, the cards of the sessions list. They stay one tap away.
+- The skillset rings and the cards of the sessions list leave the home page, one tap away; the body map shrinks to a small map on the tile Muscles.
 - A session to rate can be the third card of the row. The count and the next card at the edge are what keep it from being missed; if athletes still miss it, the order is the place to change, not a second section.
 - The cards of « À faire » are a new component of the design system, of one size for every kind; the card of the sessions list is no longer used on the home page.
 - `features.md` (Home, Trends) and the mockup index change with the stories.

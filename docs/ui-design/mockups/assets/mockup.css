@@ -171,3 +171,75 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .prep-usual { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 3 2; }
 .prep-c-hrv .lc-pt { fill: var(--hrv); stroke: var(--surface); stroke-width: 1.5; }
 .prep-c-sleep .lc-pt { fill: var(--sleep); stroke: var(--surface); stroke-width: 1.5; }
+
+/* Home in three sections (#1003): proposed for #1004 to #1006, not in the design system yet.
+   « À faire »: the skillset row (.family-tiles) with narrower cards, so that the next one peeks in at the right
+   edge; every card the same size, its action at the bottom. The count and the arrows sit in the title row and go
+   from 50rem, where the row is a grid. */
+.todo-row > li { flex-basis: min(17rem, 100% - 3.5rem); }
+.todo-card { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--s1); min-height: 9rem; padding: var(--s3); }
+.todo-card .item-title { margin: 0; }
+.todo-card .todo-moves { margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.todo-card .todo-action { margin-top: auto; padding-top: var(--s2); display: flex; }
+.todo-card .todo-action > .btn:not(.stretched) { position: relative; z-index: 1; }
+.todo-nav { display: flex; align-items: center; gap: var(--s1); }
+.todo-nav .btn-icon[aria-disabled="true"] { opacity: 0.35; }
+@media (min-width: 50rem) { .todo-nav { display: none; } .todo-row > li { flex-basis: auto; } }
+.alert > .btn { flex: none; align-self: center; }
+
+/* « Forme » as four figures (#1003, owner 2026-12-22): a label with a chevron (the tile opens its card on « Tendances »),
+   one figure, what it is compared with, a small chart in the ink of the trends. No colour for good or bad (ADR 0061). */
+.kpi-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2); margin: 0; padding: 0; list-style: none; }
+@media (min-width: 50rem) { .kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.kpi { display: flex; flex-direction: column; gap: 2px; padding: var(--s3); min-width: 0; }
+.kpi-label { display: flex; align-items: center; justify-content: space-between; gap: var(--s1); margin: 0; font-size: var(--text-sm); font-weight: 600; color: var(--ink-2); }
+.kpi-label a { color: inherit; }
+.kpi-chev { flex: none; color: var(--ink-2); }
+.kpi-value { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: var(--text-xl); line-height: 1.2; white-space: nowrap; }
+.kpi-value small { font-size: var(--text-sm); font-weight: 600; }
+.kpi-tag { vertical-align: middle; font-family: var(--font-body, inherit); }
+.kpi-sub { margin: 0; }
+.kpi-spark { display: block; width: 100%; height: 1.5rem; margin-top: auto; padding-top: var(--s1); box-sizing: content-box; }
+.kpi-label .prep-dot-c { display: inline-block; margin-right: 0.35em; vertical-align: 0.05em; }
+.kpi { position: relative; }
+/* The load's bars, neutral here; their amber (--load, --load-soft) is in assets/forme.css until #1005 puts it in tokens.css. */
+.kpi-bar { fill: var(--line-soft); }
+.kpi-bar-last { fill: var(--ink-2); }
+.kpi-c-load .prep-dot-c { background: var(--ink-2); }
+.kpi-mean { fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 4 3; }
+/* RMSSD and sleep in their colours of « Avant ta séance » (--hrv, --sleep): the usual zone in the soft hue with its edge,
+   last night in the full hue, the nights before soft. */
+.kpi-band { fill: var(--hrv-soft); stroke: var(--hrv); stroke-width: 1; }
+.kpi-line { fill: none; stroke: var(--hrv); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.kpi-sbar { fill: var(--sleep-soft); }
+.kpi-sbar-last { fill: var(--sleep); }
+.kpi-weeks { margin-top: auto; height: 0.5rem; }
+.kpi-weeks i.is-done { background: var(--ink-2); }
+
+/* « Progression » as tiles (#1003, owner 2026-12-22), in the language of « Forme »: Force across the width (it holds an
+   action), Skills and Muscles side by side; from 50rem Force takes two columns of four. The PR to attempt shown is the
+   one with the largest expected gain in % (ADR 0064), its gain beside the estimate. */
+.prog-force { grid-column: 1 / -1; }
+@media (min-width: 50rem) { .prog-force { grid-column: span 2; } }
+.prog-force-body { display: flex; align-items: center; gap: var(--s2); }
+.prog-force-body .lift-picto { flex: none; width: 2.5rem; height: 2.5rem; }
+.prog-force-main { flex: 1; min-width: 0; }
+.prog-force-main .kpi-value { white-space: normal; }
+.prog-gain { font-family: var(--font-body, inherit); font-size: var(--text-sm); font-weight: 600; color: var(--ink-2); }
+.prog-action { position: relative; z-index: 1; }
+.prog-action { flex: none; }
+.prog-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); margin-top: var(--s2); }
+.prog-foot a { position: relative; z-index: 1; }
+.prog-grid .prog-muscles .prog-names { overflow-wrap: anywhere; }
+.prog-next-skill { margin: 0; font-weight: 600; font-size: var(--text-sm); }
+.prog-gauge { height: 0.5rem; margin-top: var(--s1); }
+.prog-names { margin: 0; font-weight: 600; font-size: var(--text-sm); }
+.prog-note { margin-top: auto; padding-top: var(--s1); }
+.kpi-label .tag { font-weight: 400; }
+
+/* « PR à tenter » (#1003): the gain of each rep count in a column of its own, at the right. */
+.try-gain-grid[data-pr-try="counts"] { grid-template-columns: max-content minmax(0, 1fr) max-content; }
+.try-gain-grid .prog-gain { text-align: right; }
+
+/* The muscles to strengthen first, as the small priority map of the former home tile (0039), front and back. */
+.prog-map { max-width: 6.5rem; margin: var(--s1) auto 0; }
