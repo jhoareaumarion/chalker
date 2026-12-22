@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Deux montres · Chalker</title>
+<link rel="stylesheet" href="../design-system/css/tokens.css" />
+<link rel="stylesheet" href="../design-system/css/chalker.css" />
+<link rel="stylesheet" href="../design-system/review/theme-preview.css" />
+<link rel="stylesheet" href="assets/mockup.css" />
+<script src="../design-system/review/theme-preview.js"></script>
+<script src="assets/mock-states.js" defer></script>
+</head>
+<body>
+<svg class="sprite" width="0" height="0" aria-hidden="true" focusable="false">
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+<symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+<symbol id="i-die" viewBox="0 0 24 24"><path d="M3 7h7a1.5 1.5 0 011.5 1.5v7A1.5 1.5 0 0110 17H3a1.5 1.5 0 01-1.5-1.5v-7A1.5 1.5 0 013 7zM4.5 10h.01M6.5 12h.01M8.5 14h.01M14 7.5h2c3 0 3 9 6 9M14 16.5h2c3 0 3-9 6-9M20 5.5l2 2-2 2M20 14.5l2 2-2 2"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M5 9.5V20h14V9.5M10 20v-6h4v6"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.5M4 12h.5M4 18h.5"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+<symbol id="i-logout" viewBox="0 0 24 24"><path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-profile" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></symbol>
+<symbol id="i-prs" viewBox="0 0 24 24"><path d="M2 12h20M6 7v10M4 9v6M18 7v10M20 9v6"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></symbol>
+<symbol id="i-sessions" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M8.5 10h7M8.5 14h7M8.5 18h4"/></symbol>
+<symbol id="i-skills" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M12 7.5V12M12 12l-6 4.5M12 12l6 4.5"/></symbol>
+<symbol id="i-sort" viewBox="0 0 24 24"><path d="M8 19V5M4 9l4-4 4 4M16 5v14M12 15l4 4 4-4"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L2.8 9.5l6.1-.9z"/></symbol>
+<symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 7V4h4v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
+<symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3l10 18H2L12 3zM12 10v5M12 18v.5"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="i-offline" viewBox="0 0 24 24"><path d="M3 3l18 18M2 9a15 15 0 0 1 5-3M11 5a15 15 0 0 1 11 4M5 13a10 10 0 0 1 5-3M15 10.5a10 10 0 0 1 4 2.5M8.5 16.5a5 5 0 0 1 7 0M12 20h.01"/></symbol>
+<symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+<symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 011 1v9a1 1 0 01-1 1H4a1 1 0 01-1-1V9a1 1 0 011-1z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+<symbol id="i-image" viewBox="0 0 24 24"><path d="M5 4h14a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2z"/><circle cx="8.5" cy="9" r="1.5"/><path d="M3 17l5-5 5 5 3-3 5 5"/></symbol>
+<symbol id="i-notepad" viewBox="0 0 24 24"><path d="M13 3H6a2 2 0 00-2 2v14a2 2 0 002 2h7M17 8V5a2 2 0 00-2-2h-2M8 8h5M8 12h3"/><path d="M12.5 20.5l.7-3 6.3-6.3a1.4 1.4 0 012 2L15.2 19.5l-2.7 1z"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2"/></symbol>
+<symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 01-10 0c0-2 1-3.5 2-4.5 0 1.5.8 2.5 1.8 2.5C11 8.5 11 5.5 12 3z"/></symbol>
+<symbol id="i-dumbbell" viewBox="0 0 24 24"><path d="M10 14l4-4M6 12l6 6M12 6l6 6M4 16l4 4M16 4l4 4"/></symbol>
+<symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 01-8 0V4zM8 6H5a3 3 0 003 4.5M16 6h3a3 3 0 01-3 4.5M12 13v4M8 20h8M10 17h4v3h-4z"/></symbol>
+<symbol id="i-sprout" viewBox="0 0 24 24"><path d="M12 21v-9M12 13C12 9 9 6.5 4 6.5c0 4.5 3 6.5 8 6.5zM12 10.5C12 7 14.5 4 20 4c0 4.5-3 6.5-8 6.5zM7 21h10"/></symbol>
+</svg>
+<div class="mock-bar" lang="en"><a href="index.html">&#8592; Mockup gallery</a> <span>montre-deux-montres.html</span> <span>#949</span></div>
+<a class="skip-link" href="#contenu">Aller au contenu</a>
+<header class="topbar">
+<a class="brand" href="home.html"><svg class="brand-mark" viewBox="0 0 28 28" aria-hidden="true" focusable="false"><rect class="brand-chalk" x="3" y="9" width="17" height="11" rx="2.5" transform="rotate(-18 11.5 14.5)"/><circle class="brand-dust" cx="23" cy="21" r="1.6"/><circle class="brand-dust" cx="25" cy="15.5" r="1.1"/><circle class="brand-dust" cx="19.5" cy="24.5" r="1.1"/></svg> Chalker</a>
+<nav class="mainnav" aria-label="Navigation principale">
+<ul>
+<li><a href="home.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-home"/></svg><span>Accueil</span></a></li>
+<li><a href="sessions.html" aria-current="page"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-sessions"/></svg><span>Séances</span></a></li>
+<li><a href="prs.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-prs"/></svg><span>PRs</span></a></li>
+<li><a href="skills-tree.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-skills"/></svg><span>Skills</span></a></li>
+<li><a href="profile.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-profile"/></svg><span>Profil</span></a></li>
+</ul>
+</nav>
+<div class="topbar-who"><span>Enzo MUZART</span>
+<form action="index.html" method="get"><button type="submit" class="btn btn-sm">Se déconnecter</button></form></div>
+</header>
+<main id="contenu" class="page">
+<div class="stack">
+<div class="back-title"><a class="btn btn-ghost btn-icon" href="montre-carte.html" aria-label="Retour"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-back"/></svg></a><div class="row-main"><h1><span data-panel="proposee">Force 15′ + AMRAP 14′</span><span data-panel="liste" hidden="hidden">Associer une séance de montre</span><span data-panel="associee" hidden="hidden">Force 15′ + AMRAP 14′</span><span data-panel="reste" hidden="hidden">Associer une séance de montre</span><span data-panel="fin" hidden="hidden">Récapitulatif</span><span data-panel="trouvee" hidden="hidden">Récapitulatif</span><span data-panel="nuits-garmin" hidden="hidden">Ta séance</span><span data-panel="nuits-polar" hidden="hidden">Ta séance</span><span data-panel="tendances" hidden="hidden">Tendances</span></h1><p class="muted small data-source" data-panel="associee" hidden="hidden">Garmin Forerunner&#160;265</p><p class="muted small data-source" data-panel="tendances" hidden="hidden">Polar et Garmin</p></div></div>
+<nav class="mock-states" aria-label="États de la maquette"><button type="button" class="btn btn-sm" data-state="proposee" aria-pressed="true">Proposition</button><button type="button" class="btn btn-sm" data-state="liste" aria-pressed="false">Les deux à associer</button><button type="button" class="btn btn-sm" data-state="associee" aria-pressed="false">Garmin associée</button><button type="button" class="btn btn-sm" data-state="reste" aria-pressed="false">L’autre reste là</button><button type="button" class="btn btn-sm" data-state="fin" aria-pressed="false">Fin de séance</button><button type="button" class="btn btn-sm" data-state="trouvee" aria-pressed="false">… trouvée</button><button type="button" class="btn btn-sm" data-state="nuits-garmin" aria-pressed="false">Repères Garmin</button><button type="button" class="btn btn-sm" data-state="nuits-polar" aria-pressed="false">Repères Polar</button><button type="button" class="btn btn-sm" data-state="tendances" aria-pressed="false">Tendances</button></nav>
+<div class="stack" data-panel="proposee">
+<nav class="anchor-bar" aria-label="Sections de la séance"><ul><li><a href="#contenu-e-d0" aria-current="true">Contenu</a></li><li><a href="#effort-e-d0">Effort</a></li><li><a href="#corps-e-d0">Corps</a></li></ul></nav>
+<h2 class="visually-hidden anchor-target" id="contenu-e-d0">Contenu</h2>
+<div class="session-head"><p>Lun. 21 déc. 2026, 18:00</p><a class="btn btn-sm session-head-chev" href="modifier-mix-edition.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-edit"/></svg> Modifier</a></div>
+<div class="score-band"><p class="score-hero"><span class="score-hero-item"><span class="score-kind">FORCE 15′</span> <span class="num">Back squat 100 kg</span></span><span class="score-hero-item"><span class="score-kind">AMRAP 14′</span> <span class="num">6t + 12</span></span></p></div>
+<section class="card stack-sm" aria-labelledby="p1-e-d0"><h2 class="part-label" id="p1-e-d0"><span class="part-kind">Force 15′</span></h2><h3>Back squat</h3><ol class="sets-view"><li class="set-row"><span>5 × 3 @ 100 kg</span></li></ol></section>
+<section class="card stack-sm" aria-labelledby="p2-e-d0"><h2 class="part-label" id="p2-e-d0"><span class="part-kind">AMRAP 14′</span></h2><ul class="movement-lines"><li>15 Wall ball – 9 kg</li><li>10 Burpee</li><li>15 cal Row</li></ul></section>
+<section class="card stack-sm anchor-target" id="effort-e-d0" aria-labelledby="w-e-d0"><h2 class="part-label" id="w-e-d0"><span class="part-kind">Effort</span></h2>
+<p class="effort-rpe"><span class="rpe-chip rpe-7 num">RPE 7</span> <span>Assez difficile</span></p>
+<dl class="watch-figures"><div><dt>Charge</dt><dd><span class="watch-big num">350</span> UA</dd><dd class="hint">RPE 7 × 50 min · durée de la séance lancée</dd></div></dl>
+<div class="effort-watch stack-sm"><p><strong>Séance Garmin Forerunner&#160;265 de 18 h 06, 51 min&#8239;: l’associer&#8239;?</strong></p><p class="muted small">Entraînement fonctionnel · moyenne 131 bpm</p>
+<form class="btn-row" action="montre-deux-montres.html" method="get"><button type="submit" class="btn btn-sm"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"/></svg> Associer</button><button type="submit" class="btn btn-sm btn-ghost" aria-label="Ignorer la séance Garmin de 18 h 06">Ignorer</button></form>
+<p class="small"><a href="montre-deux-montres.html">Choisir une autre séance de montre</a></p></div>
+</section>
+<section class="card stack-sm anchor-target" id="corps-e-d0" aria-labelledby="mh-e-d0"><h2 class="part-label" id="mh-e-d0"><span class="part-kind">Corps</span></h2><p class="mock-note" lang="en">The muscle map of the session, unchanged (seance-page.html), left out here.</p></section>
+<div class="btn-row"><a class="btn" href="nouvelle-seance-libre.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg> Refaire un autre jour</a><a class="btn btn-danger" href="session-delete.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg> Supprimer</a></div>
+</div>
+<div class="stack" data-panel="liste" hidden="hidden">
+<p>À <strong>Force 15′ + AMRAP 14′</strong>, lun. 21 déc. à 18:00.</p>
+<div class="stack-sm"><p class="muted small">Séances Polar et Garmin des 30 derniers jours, pas encore associées.</p>
+<ul class="stack-sm"><li class="day-sep eyebrow">Lun. 21 déc.</li><li class="card stack-sm"><div><p><strong class="num">18:06</strong> · <strong>Entraînement fonctionnel</strong></p><p class="muted small data-source">Garmin Forerunner&#160;265</p></div><p class="muted small num">51 min · moyenne 131 bpm</p><form class="btn-row" action="montre-deux-montres.html" method="get"><button type="submit" class="btn btn-sm" aria-label="Associer la séance Garmin Entraînement fonctionnel du lun. 21 déc. à 18:06"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"/></svg> Associer</button></form></li><li class="card stack-sm"><div><p><strong class="num">18:05</strong> · <strong>Entraînement fonctionnel</strong></p><p class="muted small data-source">Polar</p></div><p class="muted small num">52 min · moyenne 133 bpm</p><form class="btn-row" action="montre-deux-montres.html" method="get"><button type="submit" class="btn btn-sm" aria-label="Associer la séance Polar Entraînement fonctionnel du lun. 21 déc. à 18:05"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"/></svg> Associer</button></form></li></ul></div>
+</div>
+<div class="stack" data-panel="associee" hidden="hidden">
+<nav class="anchor-bar" aria-label="Sections de la séance"><ul><li><a href="#contenu-a-garmin-d2" aria-current="true">Contenu</a></li><li><a href="#effort-a-garmin-d2">Effort</a></li><li><a href="#corps-a-garmin-d2">Corps</a></li></ul></nav>
+<h2 class="visually-hidden anchor-target" id="contenu-a-garmin-d2">Contenu</h2>
+<div class="session-head"><p>Lun. 21 déc. 2026, 18:00</p><a class="btn btn-sm session-head-chev" href="modifier-mix-edition.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-edit"/></svg> Modifier</a></div>
+<div class="score-band"><p class="score-hero"><span class="score-hero-item"><span class="score-kind">FORCE 15′</span> <span class="num">Back squat 100 kg</span></span><span class="score-hero-item"><span class="score-kind">AMRAP 14′</span> <span class="num">6t + 12</span></span></p></div>
+<section class="card stack-sm" aria-labelledby="p1-a-garmin-d2"><h2 class="part-label" id="p1-a-garmin-d2"><span class="part-kind">Force 15′</span></h2><h3>Back squat</h3><ol class="sets-view"><li class="set-row"><span>5 × 3 @ 100 kg</span></li></ol></section>
+<section class="card stack-sm" aria-labelledby="p2-a-garmin-d2"><h2 class="part-label" id="p2-a-garmin-d2"><span class="part-kind">AMRAP 14′</span></h2><ul class="movement-lines"><li>15 Wall ball – 9 kg</li><li>10 Burpee</li><li>15 cal Row</li></ul></section>
+<section class="card stack-sm anchor-target" id="effort-a-garmin-d2" aria-labelledby="w-a-garmin-d2"><h2 class="part-label" id="w-a-garmin-d2"><span class="part-kind">Effort</span></h2>
+<p class="effort-rpe"><span class="rpe-chip rpe-7 num">RPE 7</span> <span>Assez difficile</span></p>
+<dl class="watch-figures"><div><dt>Charge</dt><dd><span class="watch-big num">357</span> UA</dd><dd class="hint">RPE 7 × 51 min · durée d’après la montre</dd></div></dl>
+<div class="effort-watch stack-sm"><h3 class="label" id="wt-a-garmin-d2">Montre</h3><p class="muted small num">Garmin Forerunner&#160;265&#160;· ceinture cardio&#160;· 18:06&#160;–&#160;18:57&#160;· 51&#160;min</p>
+<dl class="watch-figures"><div><dt>Dose cardio</dt><dd><span class="watch-big num">126</span></dd><dd class="hint">Minutes par zone × 1 à 5</dd></div></dl>
+<h3 class="label">Fréquence cardiaque</h3>
+<p class="muted small">Moyenne 131 bpm · max 184 bpm</p>
+<h3 class="label" id="z-a-garmin-d2">Temps par zone</h3>
+<ul class="zone-list" aria-labelledby="z-a-garmin-d2"><li><span class="zone-name"><strong>Z5</strong> <span class="muted">171–190</span></span><svg class="zone-bar" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="hr-bar-5" x="0" y="0" width="19" height="10" rx="2"/></svg><span class="num">4 min</span></li><li><span class="zone-name"><strong>Z4</strong> <span class="muted">152–170</span></span><svg class="zone-bar" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="hr-bar-4" x="0" y="0" width="43" height="10" rx="2"/></svg><span class="num">9 min</span></li><li><span class="zone-name"><strong>Z3</strong> <span class="muted">133–151</span></span><svg class="zone-bar" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="hr-bar-3" x="0" y="0" width="24" height="10" rx="2"/></svg><span class="num">5 min</span></li><li><span class="zone-name"><strong>Z2</strong> <span class="muted">114–132</span></span><svg class="zone-bar" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="hr-bar-2" x="0" y="0" width="100" height="10" rx="2"/></svg><span class="num">21 min</span></li><li><span class="zone-name"><strong>Z1</strong> <span class="muted">95–113</span></span><svg class="zone-bar" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="hr-bar-1" x="0" y="0" width="62" height="10" rx="2"/></svg><span class="num">13 min</span></li></ul>
+<form action="montre-deux-montres.html" method="get"><button type="submit" class="btn btn-sm btn-ghost" aria-label="Dissocier la séance Garmin de cette séance"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"/></svg> Dissocier</button></form></div>
+</section>
+<section class="card stack-sm anchor-target" id="corps-a-garmin-d2" aria-labelledby="mh-a-garmin-d2"><h2 class="part-label" id="mh-a-garmin-d2"><span class="part-kind">Corps</span></h2><p class="mock-note" lang="en">The muscle map of the session, unchanged (seance-page.html), left out here.</p></section>
+<div class="btn-row"><a class="btn" href="nouvelle-seance-libre.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg> Refaire un autre jour</a><a class="btn btn-danger" href="session-delete.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg> Supprimer</a></div>
+</div>
+<div class="stack" data-panel="reste" hidden="hidden">
+<p>À <strong>Skill : pull-up</strong>, lun. 21 déc. à 19:30.</p>
+<div class="stack-sm"><p class="muted small">Séances Polar et Garmin des 30 derniers jours, pas encore associées.</p>
+<ul class="stack-sm"><li class="day-sep eyebrow">Lun. 21 déc.</li><li class="card stack-sm"><div><p><strong class="num">18:05</strong> · <strong>Entraînement fonctionnel</strong></p><p class="muted small data-source">Polar</p></div><p class="muted small num">52 min · moyenne 133 bpm</p><form class="btn-row" action="montre-deux-montres.html" method="get"><button type="submit" class="btn btn-sm" aria-label="Associer la séance Polar Entraînement fonctionnel du lun. 21 déc. à 18:05"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"/></svg> Associer</button></form></li></ul></div>
+</div>
+<div class="stack" data-panel="fin" hidden="hidden">
+<form action="montre-deux-montres.html" method="get" novalidate="novalidate" class="stack">
+<ol class="run-list stack"><li class="card stack-sm"><h2>Force 15′</h2><p class="muted">Back squat 5 × 3 @ 100 kg&#160;: comme prévu</p></li><li class="card stack-sm"><h2>AMRAP 14′</h2><p><strong class="num">6t + 12</strong></p><p class="muted">Wall ball, Burpee, Row&#160;: comme prévu</p></li></ol>
+<fieldset class="rpe stack-sm">
+<legend>Comment était ta séance, dans son ensemble&#8239;? (RPE) <span class="optional">(facultatif)</span></legend>
+<div class="rpe-grid">
+<div class="rpe-item"><input type="radio" id="rpe-avant-1-d4" name="rpe-avant-d4" value="1" /><label for="rpe-avant-1-d4" class="rpe-1 num">1</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-avant-2-d4" name="rpe-avant-d4" value="2" /><label for="rpe-avant-2-d4" class="rpe-2 num">2</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-avant-3-d4" name="rpe-avant-d4" value="3" /><label for="rpe-avant-3-d4" class="rpe-3 num">3</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-avant-4-d4" name="rpe-avant-d4" value="4" /><label for="rpe-avant-4-d4" class="rpe-4 num">4</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-avant-5-d4" name="rpe-avant-d4" value="5" /><label for="rpe-avant-5-d4" class="rpe-5 num">5</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-avant-6-d4" name="rpe-avant-d4" value="6" /><label for="rpe-avant-6-d4" class="rpe-6 num">6</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-avant-7-d4" name="rpe-avant-d4" value="7" /><label for="rpe-avant-7-d4" class="rpe-7 num">7</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-avant-8-d4" name="rpe-avant-d4" value="8" /><label for="rpe-avant-8-d4" class="rpe-8 num">8</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-avant-9-d4" name="rpe-avant-d4" value="9" /><label for="rpe-avant-9-d4" class="rpe-9 num">9</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-avant-10-d4" name="rpe-avant-d4" value="10" /><label for="rpe-avant-10-d4" class="rpe-10 num">10</label></div>
+</div>
+<div aria-live="polite">
+<p class="rpe-hint hint">Touche un chiffre pour voir ce qu’il veut dire.</p>
+<p class="rpe-say rpe-say-1"><strong>1 · Extrêmement facile</strong> : tu as à peine senti la séance.</p>
+<p class="rpe-say rpe-say-2"><strong>2 · Facile</strong> : tout est passé sans forcer.</p>
+<p class="rpe-say rpe-say-3"><strong>3 · Facile</strong> : facile, avec quelques passages un peu plus exigeants.</p>
+<p class="rpe-say rpe-say-4"><strong>4 · Assez facile</strong> : il fallait s’y mettre, sans avoir à lutter.</p>
+<p class="rpe-say rpe-say-5"><strong>5 · Assez facile</strong> : un effort réel, encore confortable.</p>
+<p class="rpe-say rpe-say-6"><strong>6 · Assez difficile</strong> : il a fallu de la volonté par moments.</p>
+<p class="rpe-say rpe-say-7"><strong>7 · Assez difficile</strong> : il a fallu de la volonté pendant une bonne partie de la séance.</p>
+<p class="rpe-say rpe-say-8"><strong>8 · Difficile</strong> : tu as dû t’accrocher.</p>
+<p class="rpe-say rpe-say-9"><strong>9 · Difficile</strong> : tu étais tout près de ta limite.</p>
+<p class="rpe-say rpe-say-10"><strong>10 · Extrêmement difficile</strong> : tu n’aurais pas pu faire plus.</p>
+</div>
+</fieldset>
+<section class="card stack-sm" aria-labelledby="pl-a-d4"><h2 class="part-label" id="pl-a-d4"><span class="part-kind">Montre</span></h2><p>Synchronise ta montre avec Polar Flow ou Garmin Connect, puis cherche ta séance.</p><div class="btn-row"><button type="button" class="btn"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-search"/></svg> Chercher ma séance</button></div></section>
+<div class="actionbar actionbar-run"><button type="submit" class="btn btn-primary btn-block">Valider la séance</button><a class="btn btn-ghost" href="planifier-run-score.html">Revenir au score</a></div>
+</form>
+</div>
+<div class="stack" data-panel="trouvee" hidden="hidden">
+<form action="montre-deux-montres.html" method="get" novalidate="novalidate" class="stack">
+<ol class="run-list stack"><li class="card stack-sm"><h2>Force 15′</h2><p class="muted">Back squat 5 × 3 @ 100 kg&#160;: comme prévu</p></li><li class="card stack-sm"><h2>AMRAP 14′</h2><p><strong class="num">6t + 12</strong></p><p class="muted">Wall ball, Burpee, Row&#160;: comme prévu</p></li></ol>
+<fieldset class="rpe stack-sm">
+<legend>Comment était ta séance, dans son ensemble&#8239;? (RPE) <span class="optional">(facultatif)</span></legend>
+<div class="rpe-grid">
+<div class="rpe-item"><input type="radio" id="rpe-trouvee-1-garmin-trouvee-d5" name="rpe-trouvee-garmin-trouvee-d5" value="1" /><label for="rpe-trouvee-1-garmin-trouvee-d5" class="rpe-1 num">1</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-trouvee-2-garmin-trouvee-d5" name="rpe-trouvee-garmin-trouvee-d5" value="2" /><label for="rpe-trouvee-2-garmin-trouvee-d5" class="rpe-2 num">2</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-trouvee-3-garmin-trouvee-d5" name="rpe-trouvee-garmin-trouvee-d5" value="3" /><label for="rpe-trouvee-3-garmin-trouvee-d5" class="rpe-3 num">3</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-trouvee-4-garmin-trouvee-d5" name="rpe-trouvee-garmin-trouvee-d5" value="4" /><label for="rpe-trouvee-4-garmin-trouvee-d5" class="rpe-4 num">4</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-trouvee-5-garmin-trouvee-d5" name="rpe-trouvee-garmin-trouvee-d5" value="5" /><label for="rpe-trouvee-5-garmin-trouvee-d5" class="rpe-5 num">5</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-trouvee-6-garmin-trouvee-d5" name="rpe-trouvee-garmin-trouvee-d5" value="6" /><label for="rpe-trouvee-6-garmin-trouvee-d5" class="rpe-6 num">6</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-trouvee-7-garmin-trouvee-d5" name="rpe-trouvee-garmin-trouvee-d5" value="7" /><label for="rpe-trouvee-7-garmin-trouvee-d5" class="rpe-7 num">7</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-trouvee-8-garmin-trouvee-d5" name="rpe-trouvee-garmin-trouvee-d5" value="8" /><label for="rpe-trouvee-8-garmin-trouvee-d5" class="rpe-8 num">8</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-trouvee-9-garmin-trouvee-d5" name="rpe-trouvee-garmin-trouvee-d5" value="9" /><label for="rpe-trouvee-9-garmin-trouvee-d5" class="rpe-9 num">9</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-trouvee-10-garmin-trouvee-d5" name="rpe-trouvee-garmin-trouvee-d5" value="10" /><label for="rpe-trouvee-10-garmin-trouvee-d5" class="rpe-10 num">10</label></div>
+</div>
+<div aria-live="polite">
+<p class="rpe-hint hint">Touche un chiffre pour voir ce qu’il veut dire.</p>
+<p class="rpe-say rpe-say-1"><strong>1 · Extrêmement facile</strong> : tu as à peine senti la séance.</p>
+<p class="rpe-say rpe-say-2"><strong>2 · Facile</strong> : tout est passé sans forcer.</p>
+<p class="rpe-say rpe-say-3"><strong>3 · Facile</strong> : facile, avec quelques passages un peu plus exigeants.</p>
+<p class="rpe-say rpe-say-4"><strong>4 · Assez facile</strong> : il fallait s’y mettre, sans avoir à lutter.</p>
+<p class="rpe-say rpe-say-5"><strong>5 · Assez facile</strong> : un effort réel, encore confortable.</p>
+<p class="rpe-say rpe-say-6"><strong>6 · Assez difficile</strong> : il a fallu de la volonté par moments.</p>
+<p class="rpe-say rpe-say-7"><strong>7 · Assez difficile</strong> : il a fallu de la volonté pendant une bonne partie de la séance.</p>
+<p class="rpe-say rpe-say-8"><strong>8 · Difficile</strong> : tu as dû t’accrocher.</p>
+<p class="rpe-say rpe-say-9"><strong>9 · Difficile</strong> : tu étais tout près de ta limite.</p>
+<p class="rpe-say rpe-say-10"><strong>10 · Extrêmement difficile</strong> : tu n’aurais pas pu faire plus.</p>
+</div>
+</fieldset>
+<section class="card stack-sm" aria-labelledby="pl-c-garmin-trouvee-d5"><h2 class="part-label" id="pl-c-garmin-trouvee-d5"><span class="part-kind">Montre</span></h2><label class="check"><input type="checkbox" name="garmin" value="w-1805" checked="checked" /> Associer la séance Garmin Forerunner&#160;265 de 18 h 06, 51 min</label><p class="hint">Entraînement fonctionnel · moyenne 131 bpm</p></section>
+<div class="actionbar actionbar-run"><button type="submit" class="btn btn-primary btn-block">Valider la séance</button><a class="btn btn-ghost" href="planifier-run-score.html">Revenir au score</a></div>
+</form>
+</div>
+<div class="stack" data-panel="nuits-garmin" hidden="hidden">
+<p class="muted">Ta progression reste sur ce téléphone.</p>
+<details class="card prep-fold" open="open"><summary><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"/></svg><span>Séance normale<span class="muted small data-source">Garmin</span></span><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></summary>
+<div class="stack-sm"><p class="prep-why">VFC et sommeil dans tes valeurs.</p>
+<ul class="prep-rows"><li class="prep-row prep-c-hrv"><span class="prep-dot-c" aria-hidden="true"></span><span class="prep-row-name">VFC de nuit&#160;· 7&#160;nuits</span><span class="prep-row-val">58 ms · −2&#8239;%</span><svg class="prep-mini" viewBox="0 0 100 14" role="img" aria-label="VFC de nuit, moyenne des 7 nuits&#8239;: 58 ms, habituelle&#8239;; tes valeurs habituelles, de 56 à 62 ms."><rect class="prep-track" x="2" y="4" width="96" height="6" rx="3"/><rect class="prep-band" x="44.2" y="4" width="23" height="6"/><circle class="lc-pt" cx="51.9" cy="7" r="4"/></svg><span class="prep-row-status">habituelle</span></li><li class="prep-row prep-c-sleep"><span class="prep-dot-c" aria-hidden="true"></span><span class="prep-row-name">Dernière nuit</span><span class="prep-row-val">7 h 30</span><svg class="prep-mini" viewBox="0 0 100 14" role="img" aria-label="Dernière nuit&#8239;: 7 h 30, habituelle&#8239;; 7 h 20 d’habitude."><rect class="prep-track" x="2" y="4" width="96" height="6" rx="3"/><rect class="prep-fill" x="2" y="4" width="72.0" height="6" rx="3"/><path class="prep-usual" d="M72.4 1V13"/><circle class="lc-pt" cx="74.0" cy="7" r="4"/></svg><span class="prep-row-status">habituelle</span></li></ul>
+<p class="muted small">Comparé à tes 4 semaines d’avant. C’est toi qui choisis.</p>
+</div></details>
+<p class="muted small" lang="en">(the card « Matériel », unchanged; after an adjustment it loads the new weights)</p>
+<ol class="run-list stack-sm"><li class="card stack-sm"><h3>Force 15′</h3><p>Back squat 5 × 3 @ 100 kg</p><p>Kettlebell row 3 × 10 @ 24 kg</p></li><li class="card stack-sm"><h3>For Time · 5 rounds</h3><p class="muted">10 Wall ball – 9 kg, 10 Burpee, 15 cal Row</p></li></ol>
+<div class="actionbar actionbar-run prep-actions"><a class="btn btn-primary btn-block" href="montre-deux-montres.html">Commencer</a></div>
+</div>
+<div class="stack" data-panel="nuits-polar" hidden="hidden">
+<p class="muted">Ta progression reste sur ce téléphone.</p>
+<details class="card prep-fold" open="open"><summary><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"/></svg><span>Séance normale<span class="muted small data-source">Polar</span></span><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></summary>
+<div class="stack-sm"><p class="prep-why">VFC et sommeil dans tes valeurs.</p>
+<ul class="prep-rows"><li class="prep-row prep-c-hrv"><span class="prep-dot-c" aria-hidden="true"></span><span class="prep-row-name">VFC de nuit&#160;· 7&#160;nuits</span><span class="prep-row-val">58 ms · −2&#8239;%</span><svg class="prep-mini" viewBox="0 0 100 14" role="img" aria-label="VFC de nuit, moyenne des 7 nuits&#8239;: 58 ms, habituelle&#8239;; tes valeurs habituelles, de 56 à 62 ms."><rect class="prep-track" x="2" y="4" width="96" height="6" rx="3"/><rect class="prep-band" x="44.2" y="4" width="23" height="6"/><circle class="lc-pt" cx="51.9" cy="7" r="4"/></svg><span class="prep-row-status">habituelle</span></li><li class="prep-row prep-c-sleep"><span class="prep-dot-c" aria-hidden="true"></span><span class="prep-row-name">Dernière nuit</span><span class="prep-row-val">7 h 30</span><svg class="prep-mini" viewBox="0 0 100 14" role="img" aria-label="Dernière nuit&#8239;: 7 h 30, habituelle&#8239;; 7 h 20 d’habitude."><rect class="prep-track" x="2" y="4" width="96" height="6" rx="3"/><rect class="prep-fill" x="2" y="4" width="72.0" height="6" rx="3"/><path class="prep-usual" d="M72.4 1V13"/><circle class="lc-pt" cx="74.0" cy="7" r="4"/></svg><span class="prep-row-status">habituelle</span></li></ul>
+<p class="muted small">Comparé à tes 4 semaines d’avant. C’est toi qui choisis.</p>
+</div></details>
+<p class="muted small" lang="en">(the card « Matériel », unchanged; after an adjustment it loads the new weights)</p>
+<ol class="run-list stack-sm"><li class="card stack-sm"><h3>Force 15′</h3><p>Back squat 5 × 3 @ 100 kg</p><p>Kettlebell row 3 × 10 @ 24 kg</p></li><li class="card stack-sm"><h3>For Time · 5 rounds</h3><p class="muted">10 Wall ball – 9 kg, 10 Burpee, 15 cal Row</p></li></ol>
+<div class="actionbar actionbar-run prep-actions"><a class="btn btn-primary btn-block" href="montre-deux-montres.html">Commencer</a></div>
+</div>
+<div class="stack" data-panel="tendances" hidden="hidden">
+<nav class="anchor-bar" aria-label="Sections de la page"><ul><li><a href="#charge-m-d8" aria-current="true">Charge</a></li><li><a href="#nuits-m-d8">Nuits</a></li><li><a href="#sommeil-m-d8">Sommeil</a></li></ul></nav>
+<section class="card stack-sm anchor-target" id="charge-m-d8" aria-labelledby="tc-m-d8"><h2 class="part-label" id="tc-m-d8"><span class="part-kind">Charge par semaine</span> <span class="muted small data-source">Polar et Garmin</span></h2>
+<p class="muted small">Cette semaine, du lun. 21 au dim. 27 déc.</p>
+<dl class="watch-figures"><div><dt>Charge</dt><dd><span class="watch-big num">1 240</span> UA</dd></div><div><dt>Dose cardio</dt><dd><span class="watch-big num">310</span></dd><dd class="hint">avec la montre</dd></div></dl>
+<p><strong>+18&#8239;%</strong> par rapport à ta moyenne sur 4 semaines (1 053 UA).</p>
+<p class="muted small">1 séance de la semaine sans charge (sans RPE ou sans durée).</p>
+<svg class="load-chart" viewBox="0 0 280 136" role="img" aria-label="Charge par semaine, du 26 oct. à cette semaine&#8239;: de 860 à 1 240 UA."><line class="lc-grid" x1="34" x2="272" y1="116.0" y2="116.0"/><text class="lc-tick" x="28" y="120.0" text-anchor="end">0</text><line class="lc-grid" x1="34" x2="272" y1="80.7" y2="80.7"/><text class="lc-tick" x="28" y="84.7" text-anchor="end">500</text><line class="lc-grid" x1="34" x2="272" y1="45.3" y2="45.3"/><text class="lc-tick" x="28" y="49.3" text-anchor="end">1 000</text><line class="lc-grid" x1="34" x2="272" y1="10.0" y2="10.0"/><text class="lc-tick" x="28" y="14.0" text-anchor="end">1 500</text><rect class="tr-bar" x="39.7" y="46.7" width="18.4" height="69.3" rx="2"><title>Semaine du 26 oct.&#8239;: 980 UA</title></rect><rect class="tr-bar" x="69.4" y="36.9" width="18.4" height="79.1" rx="2"><title>Semaine du 2 nov.&#8239;: 1 120 UA</title></rect><rect class="tr-bar" x="99.2" y="55.2" width="18.4" height="60.8" rx="2"><title>Semaine du 9 nov.&#8239;: 860 UA</title></rect><rect class="tr-bar" x="128.9" y="44.6" width="18.4" height="71.4" rx="2"><title>Semaine du 16 nov.&#8239;: 1 010 UA</title></rect><rect class="tr-bar" x="158.7" y="34.7" width="18.4" height="81.3" rx="2"><title>Semaine du 23 nov.&#8239;: 1 150 UA</title></rect><rect class="tr-bar" x="188.4" y="46.0" width="18.4" height="70.0" rx="2"><title>Semaine du 30 nov.&#8239;: 990 UA</title></rect><rect class="tr-bar" x="218.2" y="41.1" width="18.4" height="74.9" rx="2"><title>Semaine du 7 déc.&#8239;: 1 060 UA</title></rect><rect class="tr-bar tr-bar-now" x="247.9" y="28.4" width="18.4" height="87.6" rx="2"><title>Cette semaine&#8239;: 1 240 UA</title></rect><line class="tr-mean" x1="125.2" x2="240.2" y1="41.6" y2="41.6"/><text class="lc-tick" x="48.9" y="133" text-anchor="middle">26 oct.</text><text class="lc-tick" x="108.4" y="133" text-anchor="middle">9 nov.</text><text class="lc-tick" x="167.9" y="133" text-anchor="middle">23 nov.</text><text class="lc-tick" x="227.4" y="133" text-anchor="middle">7 déc.</text></svg>
+<ul class="lc-legend"><li><svg class="lc-key" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect class="tr-bar" x="3" y="3" width="10" height="12" rx="2"/></svg>Semaine (lun. – dim.)</li><li><svg class="lc-key" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect class="tr-bar tr-bar-now" x="3" y="3" width="10" height="12" rx="2"/></svg>Cette semaine, en cours</li><li><svg class="lc-key" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path class="tr-mean" d="M1 8H15"/></svg>Moyenne des 4 semaines d’avant</li></ul>
+<p class="hint">La charge d’une séance&#8239;: ton RPE × sa durée en minutes.</p>
+</section>
+<section class="card stack-sm anchor-target" id="nuits-m-d8" aria-labelledby="tn-m-d8"><h2 class="part-label" id="tn-m-d8"><span class="part-kind">Nuits</span> <span class="muted small data-source">Polar</span></h2>
+<dl class="watch-figures"><div><dt>VFC de nuit</dt><dd><span class="watch-big num">−4&#8239;%</span></dd><dd class="hint">sur 7 nuits</dd></div><div><dt>Fréquence de nuit</dt><dd><span class="watch-big num">+2&#8239;%</span></dd><dd class="hint">sur 7 nuits</dd></div></dl>
+<p class="muted small">Comparées à tes 4 semaines d’avant, sur fond de ta charge par semaine.</p>
+<svg class="load-chart" viewBox="0 0 280 136" role="img" aria-label="VFC et fréquence de nuit sur 7 nuits, du 26 oct. à aujourd’hui&#8239;: la VFC est descendue à −12&#8239;% fin novembre, elle est à −4&#8239;%; la fréquence à +2&#8239;%."><rect class="tr-bar tr-bar-faint" x="39.7" y="46.7" width="18.4" height="69.3" rx="2"><title>Semaine du 26 oct.&#8239;: 980 UA</title></rect><rect class="tr-bar tr-bar-faint" x="69.4" y="36.9" width="18.4" height="79.1" rx="2"><title>Semaine du 2 nov.&#8239;: 1 120 UA</title></rect><rect class="tr-bar tr-bar-faint" x="99.2" y="55.2" width="18.4" height="60.8" rx="2"><title>Semaine du 9 nov.&#8239;: 860 UA</title></rect><rect class="tr-bar tr-bar-faint" x="128.9" y="44.6" width="18.4" height="71.4" rx="2"><title>Semaine du 16 nov.&#8239;: 1 010 UA</title></rect><rect class="tr-bar tr-bar-faint" x="158.7" y="34.7" width="18.4" height="81.3" rx="2"><title>Semaine du 23 nov.&#8239;: 1 150 UA</title></rect><rect class="tr-bar tr-bar-faint" x="188.4" y="46.0" width="18.4" height="70.0" rx="2"><title>Semaine du 30 nov.&#8239;: 990 UA</title></rect><rect class="tr-bar tr-bar-faint" x="218.2" y="41.1" width="18.4" height="74.9" rx="2"><title>Semaine du 7 déc.&#8239;: 1 060 UA</title></rect><rect class="tr-bar tr-bar-faint tr-bar-now" x="247.9" y="28.4" width="18.4" height="87.6" rx="2"><title>Cette semaine&#8239;: 1 240 UA</title></rect><line class="lc-grid" x1="34" x2="272" y1="116.0" y2="116.0"/><text class="lc-tick" x="28" y="120.0" text-anchor="end">−20&#8239;%</text><line class="lc-grid" x1="34" x2="272" y1="89.5" y2="89.5"/><text class="lc-tick" x="28" y="93.5" text-anchor="end">−10&#8239;%</text><line class="lc-grid tr-zero" x1="34" x2="272" y1="63.0" y2="63.0"/><text class="lc-tick" x="28" y="67.0" text-anchor="end">0&#8239;%</text><line class="lc-grid" x1="34" x2="272" y1="36.5" y2="36.5"/><text class="lc-tick" x="28" y="40.5" text-anchor="end">+10&#8239;%</text><line class="lc-grid" x1="34" x2="272" y1="10.0" y2="10.0"/><text class="lc-tick" x="28" y="14.0" text-anchor="end">+20&#8239;%</text><polyline class="lc-line" points="36.1,61.4 40.4,59.0 44.6,60.3 48.9,61.6 53.1,65.3 57.4,64.9 61.6,59.1 65.9,57.6 70.1,53.9 74.4,54.4 78.6,54.3 82.9,55.0 87.1,63.4 91.4,59.0 95.6,57.2 99.9,55.9 104.1,64.2 108.4,70.6 112.6,71.8 116.9,70.9 121.1,67.0 125.4,65.6 129.6,62.3 133.9,64.9 138.1,63.3 142.4,62.4 146.6,67.3 150.9,62.5 155.1,65.6 159.4,67.2 163.6,77.7 167.9,87.0 172.1,92.0 176.4,93.4 180.6,89.2 184.9,85.1 189.1,82.7 193.4,81.3 197.6,77.4 201.9,66.7 206.1,67.4 210.4,63.7 214.6,60.4 218.9,66.4 223.1,64.5 227.4,57.8 231.6,67.0 235.9,66.7 240.1,65.5 244.4,67.7 248.6,63.7 252.9,63.2 257.1,68.7 261.4,63.1 265.6,59.6 269.9,73.6"/><polyline class="lc-line lc-line-open" points="36.1,60.7 40.4,60.7 44.6,61.1 48.9,63.6 53.1,62.5 57.4,63.6 61.6,64.2 65.9,65.9 70.1,66.7 74.4,66.6 78.6,63.7 82.9,66.7 87.1,68.1 91.4,66.5 95.6,63.3 99.9,62.3 104.1,65.5 108.4,68.9 112.6,66.8 116.9,67.0 121.1,67.8 125.4,65.0 129.6,62.7 133.9,62.4 138.1,61.8 142.4,60.8 146.6,57.7 150.9,56.3 155.1,54.6 159.4,52.5 163.6,53.6 167.9,49.6 172.1,47.2 176.4,46.6 180.6,51.0 184.9,53.3 189.1,53.6 193.4,58.8 197.6,60.5 201.9,60.0 206.1,63.3 210.4,61.1 214.6,60.9 218.9,61.8 223.1,61.7 227.4,61.0 231.6,61.3 235.9,59.9 240.1,61.8 244.4,62.7 248.6,61.1 252.9,61.6 257.1,63.3 261.4,61.7 265.6,59.7 269.9,57.7"/><circle class="lc-pt" cx="269.9" cy="73.6" r="4"><title>VFC de nuit&#8239;: −4&#8239;%</title></circle><text class="lc-tick" x="48.9" y="133" text-anchor="middle">26 oct.</text><text class="lc-tick" x="108.4" y="133" text-anchor="middle">9 nov.</text><text class="lc-tick" x="167.9" y="133" text-anchor="middle">23 nov.</text><text class="lc-tick" x="227.4" y="133" text-anchor="middle">7 déc.</text></svg>
+<ul class="lc-legend"><li><svg class="lc-key" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path class="lc-line" d="M1 8H15"/></svg>VFC de nuit</li><li><svg class="lc-key" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path class="lc-line lc-line-open" d="M1 8H15"/></svg>Fréquence de nuit</li><li><svg class="lc-key" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect class="tr-bar tr-bar-faint" x="3" y="3" width="10" height="12" rx="2"/></svg>Charge par semaine</li></ul>
+</section>
+<section class="card stack-sm anchor-target" id="sommeil-m-d8" aria-labelledby="ts-m-d8"><h2 class="part-label" id="ts-m-d8"><span class="part-kind">Sommeil</span> <span class="muted small data-source">Polar</span></h2>
+<p class="muted small">La semaine dernière, du lun. 14 au dim. 20 déc.</p>
+<dl class="watch-figures"><div><dt>Durée moyenne</dt><dd><span class="watch-big num">7 h 05</span></dd></div><div><dt>Coucher</dt><dd><span class="watch-big num">± 35 min</span></dd><dd class="hint">autour de 23:20</dd></div></dl>
+<p class="muted small">Les 4 dernières semaines (durée moyenne · coucher)</p>
+<dl class="dl tr-weeks"><dt>Sem. du 14 déc.</dt><dd class="num">7 h 05 · ± 35 min</dd><dt>Sem. du 7 déc.</dt><dd class="num">6 h 40 · ± 55 min</dd><dt>Sem. du 30 nov.</dt><dd class="num">6 h 15 · ± 1 h 10</dd><dt>Sem. du 23 nov.</dt><dd class="num">7 h 20 · ± 30 min</dd></dl>
+<p class="hint">« Coucher ± 35 min »&#8239;: tes heures de coucher de la semaine s’écartent de 35 min en moyenne. Plus c’est petit, plus tes nuits sont régulières.</p>
+</section>
+</div>
+<p class="mock-note" lang="en">#949 (ADR 0062 section 5). An athlete with a Polar and a Garmin watch, on the common screens. One session, two records: one is proposed, at the same distance from the start the one with its zones (here Garmin). Both are in the list until one is linked; the other then stays there and can be chosen instead. When both watches gave the last night, the bands follow the one with more nights in the current baseline (Garmin or Polar, the two states « Repères »). On « Tendances » each card names the watch or watches its data comes from: the load and the dose both, the nights and the sleep the one followed. This page gathers several screens under one shell: the run’s screens are bare in the product.</p>
+</div>
+</main>
+</body>
+</html>

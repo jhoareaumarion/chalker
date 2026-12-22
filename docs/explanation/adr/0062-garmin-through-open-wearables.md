@@ -1,6 +1,6 @@
 # 0062. Garmin enters Chalker as another watch: pushed to Open Wearables, read from its common model, named wherever it shows
 
-- Status: accepted by the owner, by merging its pull request
+- Status: accepted by the owner on 2026-12-22, by merging its pull request; amended the same day by the owner (#949): the screens are the same for every watch (section 6)
 - Date: 2026-12-22
 - Issues: #946, for #947, #948, #949, #950 and #951 (epic #952)
 - Amends: [0058](0058-withings-through-open-wearables.md) (a provider that pushes its data to a public webhook); [0061](0061-polar-data-in-chalker.md) (sections 2 to 5: Garmin's zones come from the common model, two watches at once, no 6-hour limit for Garmin, the source named)
@@ -45,7 +45,7 @@ Not read: stress, Body Battery, sleep score and stages, Garmin's resting heart r
 
 - **Zones and « dose cardio »** show when the five zones are certain. Open Wearables numbers Garmin's from 0, and the first one seems to be the time below zone 1. *To confirm on a real workout in #951, by their limits.* Until then the mapping is written defensively: any other shape than the one expected gives no zones, rather than shifted ones (#935). Time below zone 1 counts nowhere.
 - **No heart rate graph.** The block shows without it, with no empty place.
-- **The sensor is chosen by the athlete**, « Ceinture » or « Poignet », in Garmin's settings in Profil, as for Polar but without « Déduire automatiquement »: nothing tells them apart. Unsaid, the source is unknown. The wrist hides the maximum and shows « peu fiable en force et en WOD », as in 0061.
+- **The sensor is chosen by the athlete** in Garmin's settings in Profil, with the same three choices for every watch (#949): « Automatique », « Ceinture cardio », « Poignet ». « Automatique » names the sensor when the watch's data tells it, as Polar's RR intervals do. Nothing tells it for Garmin, so the source stays unknown until the athlete chooses. The wrist hides the maximum and shows « peu fiable en force et en WOD », as in 0061.
 - **« Chercher ma séance Garmin »** stays, after « Synchronise ta montre avec Garmin Connect ». It reads again what Open Wearables received, with the limits of 0061 (15 seconds, 5 minutes). It cannot hurry Garmin, and « Pas encore là » says that it can take a few minutes.
 
 ### 4. Preparing a session
@@ -59,15 +59,18 @@ Not read: stress, Body Battery, sleep score and stages, Garmin's resting heart r
 - **Nights.** When both watches gave the last night, the bands follow the one with more nights in the current baseline, not the first by name as today. Wearing a new watch beside the old one therefore resets nothing; stopping the old one does, as 0061 says.
 - **Texts name the watch the data comes from**, and « Chercher ma séance » reads both.
 
-### 6. Garmin is named wherever its data shows
+### 6. One screen for every watch, which names its source
 
-« Garmin Forerunner 265 », or « Garmin » without a model, as text next to the title:
+**A screen does not change with the brand** (owner, 2026-12-22, #949): same places, same components, same wording. Only what comes from the watch differs.
 
-- on the linked session, its card, the proposal and each line of the list;
-- on « Avant ta séance », folded card included;
-- on « Tendances » and its home section, beside each figure worked out from Garmin data, the session load included when the watch gives the duration.
+- **The source is a line of the template**: the brand, then the model when it is known, as text. « Polar », « Garmin Forerunner 265 », « Garmin ». Garmin requires it, so every watch has it.
+- **Where**: under the title of the linked session, of its card, of « Avant ta séance » (folded card included), of « Tendances » and of its home section; beside the title of each card of « Tendances »; on the proposal and each line of the list. It is not repeated beside the figures: Garmin's rules accept one mention for a view.
+- **With two watches**, a card names the one or ones its data comes from.
+- **What has no data is left out, whatever the brand**: the heart rate graph without samples, the zones when they are not certain, the model when it is unknown. The graph is the one block a Garmin session never has.
+- **What a brand needs to say** (a refused permission, nothing from before the connection) takes a place every watch's page has.
+- **The rules behind the figures** may differ by watch, as the 6-hour limit does (section 4); the card that shows them does not.
 
-As text and not with Garmin's logo, which has rules of its own. The app tile keeps the Garmin Connect name and icon, unaltered. #949 draws it all. The other providers keep their own wording.
+No Garmin logo, which has rules of its own. Each app's tile keeps its own name and icon, unaltered: « Garmin Connect » in full.
 
 ### 7. Connecting
 
@@ -97,7 +100,7 @@ As Polar (0058), with the same Open Wearables user: own column (`athletes.garmin
 - The provider constraints of `wearable_records`, `workouts` and `nights` accept `garmin`; `workouts` gains `device`; `athletes` gains `garmin_connected_at` and `garmin_sensor`.
 - The hourly pass and the check at once stop being Polar's alone; what is Polar's (pass-through, Nightly Recharge) stays apart. This is most of #950, to split before it starts.
 - `WearableApp`, `ConnectedWatch` and the texts « … Polar » handle several watches.
-- The attribution changes screens already delivered, for Garmin data only.
+- The source line, « Automatique » and the common wording change the Polar screens already delivered: #950 does it for both brands at once.
 - The page `/privacy` (#944), `features.md`, `data-model.md`, `configuration.md` and `session-preparation.md` follow with the stories.
 - **Not known before a real watch**: the zones, the delays, whether the FIT file arrives on the Starter tier, and the heart rate of the night. If one is missing, its figures do not show; nothing else depends on it.
 - **Not read here**: Garmin's licence agreement, which binds the owner; a rule in it on health data, retention or AI would amend this ADR.
@@ -109,6 +112,6 @@ As Polar (0058), with the same Open Wearables user: own column (`athletes.garmin
 3. The sensor is chosen by the athlete, unknown otherwise.
 4. For Garmin, a short night is under 85 % of the usual one, without the 6-hour limit.
 5. With two watches, the bands follow the one with the longer baseline; one workout is linked, the other stays in the list.
-6. « Garmin [model] » as text beside every title that shows its data.
+6. One screen for every watch, which names its source beside the titles: « Polar », « Garmin [model] » (amended on 2026-12-22, #949; the first version changed the screens for Garmin only).
 7. One switch opens Garmin to everyone; no list of testers.
 8. An official release of Open Wearables is waited for before the webhook opens.
