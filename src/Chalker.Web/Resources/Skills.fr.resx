@@ -45,20 +45,8 @@
   <data name="Skillset.cardio" xml:space="preserve">
     <value>Cardio</value>
   </data>
-  <data name="Home.Title" xml:space="preserve">
-    <value>Skills</value>
-  </data>
-  <data name="Level.Title" xml:space="preserve">
-    <value>Ton niveau</value>
-  </data>
   <data name="Level.None" xml:space="preserve">
     <value>Pas encore</value>
-  </data>
-  <data name="ToDo.Title" xml:space="preserve">
-    <value>À travailler</value>
-  </data>
-  <data name="ToDo.Empty" xml:space="preserve">
-    <value>Skillset complet</value>
   </data>
   <data name="Skill.Requires" xml:space="preserve">
     <value>Prérequis</value>
@@ -389,7 +377,7 @@
     <value>Ordre des skillsets</value>
   </data>
   <data name="Order.Hint" xml:space="preserve">
-    <value>L’accueil affiche les skillsets dans cet ordre.</value>
+    <value>Le prochain skill de l’accueil suit cet ordre.</value>
   </data>
   <data name="Order.Up" xml:space="preserve">
     <value>Monter {0}</value>

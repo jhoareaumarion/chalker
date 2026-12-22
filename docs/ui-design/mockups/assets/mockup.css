@@ -173,30 +173,6 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .prep-c-sleep .lc-pt { fill: var(--sleep); stroke: var(--surface); stroke-width: 1.5; }
 
 
-/* « Progression » as tiles (#1003, owner 2026-12-22), in the language of « Forme »: Force across the width (it holds an
-   action), Skills and Muscles side by side; from 50rem Force takes two columns of four. The PR to attempt shown is the
-   one with the largest expected gain in % (ADR 0064), its gain beside the estimate. */
-.prog-force { grid-column: 1 / -1; }
-@media (min-width: 50rem) { .prog-force { grid-column: span 2; } }
-.prog-force-body { display: flex; align-items: center; gap: var(--s2); }
-.prog-force-body .lift-picto { flex: none; width: 2.5rem; height: 2.5rem; }
-.prog-force-main { flex: 1; min-width: 0; }
-.prog-force-main .kpi-value { white-space: normal; }
-.prog-gain { font-family: var(--font-body, inherit); font-size: var(--text-sm); font-weight: 600; color: var(--ink-2); }
-.prog-action { position: relative; z-index: 1; }
-.prog-action { flex: none; }
-.prog-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); margin-top: var(--s2); }
-.prog-foot a { position: relative; z-index: 1; }
-.prog-grid .prog-muscles .prog-names { overflow-wrap: anywhere; }
-.prog-next-skill { margin: 0; font-weight: 600; font-size: var(--text-sm); }
-.prog-gauge { height: 0.5rem; margin-top: var(--s1); }
-.prog-names { margin: 0; font-weight: 600; font-size: var(--text-sm); }
-.prog-note { margin-top: auto; padding-top: var(--s1); }
-.kpi-label .tag { font-weight: 400; }
-
 /* « PR à tenter » (#1003): the gain of each rep count in a column of its own, at the right. */
 .try-gain-grid[data-pr-try="counts"] { grid-template-columns: max-content minmax(0, 1fr) max-content; }
 .try-gain-grid .prog-gain { text-align: right; }
-
-/* The muscles to strengthen first, as the small priority map of the former home tile (0039), front and back. */
-.prog-map { max-width: 6.5rem; margin: var(--s1) auto 0; }

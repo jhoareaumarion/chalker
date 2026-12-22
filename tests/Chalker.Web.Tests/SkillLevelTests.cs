@@ -195,22 +195,21 @@ public class SkillLevelTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("2", mini.QuerySelector(".mt-col.next a.is-progress .lv-num")!.TextContent);
     }
 
+    // #1006: the tile Skills of « Progression » counts full unlocks and names the started skill with its best set.
     [Fact]
-    public async Task The_home_tiles_count_full_unlocks_and_put_started_skills_first_with_their_best_set()
+    public async Task The_home_tile_counts_full_unlocks_and_names_the_started_skill_with_its_best_set()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
         await Save(browser, "ring-row", 5, "2026-06-01");
         await Save(browser, "strict-pull-up", 1, "2026-06-01", confirmed: true);
 
-        var page = await Get(browser, "/");
+        var tile = (await Get(browser, "/")).QuerySelector("li[data-home=prog-skills]")!;
 
-        Assert.Equal("Skills 1/67 acquis", page.QuerySelector("#h-skills")!.TextContent);
-        var tile = page.QuerySelector("a.family-tile[href='/skills/tree/pulling']")!;
-        Assert.Equal(["Ring row"], tile.QuerySelectorAll(".tile-names.is-achieved li").Select(l => l.TextContent));
-        Assert.Equal(["Strict pull-up 1/3 reps", "Box pull-up"], tile.QuerySelectorAll(".tile-names.is-available li").Select(l => l.TextContent));
-        Assert.Equal("1/13 acquis, 1 en cours", tile.QuerySelector(".ring-count")!.TextContent);
-        Assert.Equal("15 100", tile.QuerySelector(".ring-started")!.GetAttribute("stroke-dasharray"));
-        Assert.Equal("7 100", tile.QuerySelector(".ring-value")!.GetAttribute("stroke-dasharray"));
+        Assert.Equal("1 / 67", tile.QuerySelector(".kpi-value")!.TextContent);
+        Assert.Equal("→ Strict pull-up", tile.QuerySelector(".prog-next-skill")!.TextContent);
+        Assert.Equal("Tirage · 1/3 reps", tile.QuerySelector(".kpi-sub")!.TextContent);
+        Assert.Equal(["is-done", "", ""], tile.QuerySelectorAll(".prog-gauge i").Select(i => i.ClassName ?? ""));
+        Assert.Equal("/skills/tree/pulling", tile.QuerySelector("h3 a")!.GetAttribute("href"));
     }
 
     [Fact]

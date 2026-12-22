@@ -38,7 +38,7 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("Prévoir un renfo", tree.QuerySelector("main .title-row a[href='/skills/renfo']")!.TextContent.Trim());
 
         var home = await Page(browser, "/");
-        Assert.Null(home.QuerySelector("[aria-labelledby=h-skills] a[href='/skills/renfo']"));
+        Assert.Null(home.QuerySelector("[aria-labelledby=h-prog] a[href='/skills/renfo']"));
 
         var skillsets = await Page(browser, "/skills/renfo");
         // #353: Air squat has no Renfo and the other legs skills are locked, so the legs have nothing to offer yet.

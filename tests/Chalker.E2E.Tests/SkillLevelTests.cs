@@ -29,11 +29,11 @@ public sealed class SkillLevelTests(PostgresServer postgres)
             await phone.AssertNoHorizontalScroll();
         }
 
-        // #296: with a started skill, the title and its buttons still share a line.
+        // #296: the title and its buttons still share a line; the order of the skillsets moved to /skills (#1006).
         await page.SetViewportSizeAsync(384, 800);
-        await page.Visit("/");
-        var title = (await page.Locator("#h-skills").BoundingBoxAsync())!;
-        foreach (var button in await page.Locator("[aria-labelledby=h-skills] .title-row .btn").AllAsync())
+        await page.Visit("/skills");
+        var title = (await page.Locator("main h1").BoundingBoxAsync())!;
+        foreach (var button in await page.Locator("main .title-row:has(h1) .btn").AllAsync())
         {
             var box = (await button.BoundingBoxAsync())!;
             Assert.True(

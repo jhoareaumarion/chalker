@@ -9,9 +9,8 @@ using Microsoft.EntityFrameworkCore;
 namespace Chalker.Web.Pages;
 
 /// <summary>
-/// My dashboard. « À faire » first (#1004, ADR 0064): one row of cards, what is left to do, the most useful first. Its Skills section has one tile per skillset: my level there and what to work on (#176). Under it, the
-/// tile of the muscle review (#386): the muscles to strengthen first (#388). Above them, the movements I added that the
-/// seed has completed since I last looked (#430).
+/// My dashboard in three sections (ADR 0064): « À faire » (#1004), « Forme » (#1005) and « Progression » (#1006). Above
+/// them, the movements I added that the seed has completed since I last looked (#430).
 /// </summary>
 internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogue catalogue, MovementCatalogue movements, ChalkerSettings settings, TimeProvider time, BenchmarkCatalogue benchmarks) : PageModel
 {
@@ -20,17 +19,7 @@ internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogu
 
     public IReadOnlyList<CompletedMovement> Completed { get; private set; } = [];
 
-    /// <summary>A skillset on the home page: its progress, my level in it and what to work on.</summary>
-    public sealed record SkillsetTile(string Key, int Achieved, int Total, int Started, IReadOnlyList<Skill> Level, IReadOnlyList<ToDoSkill> ToDo);
-
-    /// <summary>A skill to work on, with my best set when started.</summary>
-    public sealed record ToDoSkill(Skill Skill, int? Best);
-
     public DateTimeOffset Today { get; private set; }
-
-    public int Achieved { get; private set; }
-
-    public int Total => catalogue.All.Count;
 
     /// <summary>
     /// The session of today, the first card of « À faire » (#1004, ADR 0064; the rule of #610, #693): the earliest plan of
@@ -52,47 +41,14 @@ internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogu
     /// <summary>How many cards « À faire » holds: the arrows and the count show from two.</summary>
     public int Cards => (Shown is null ? 0 : 1) + ToRate.Count + PastPlans.Count + (Offers > 0 ? 1 : 0);
 
-    /// <summary>Whether I have a plan today, shown or not: a lift is not offered for a retest then (#614).</summary>
-    public bool PlansAreToday { get; private set; }
-
-    /// <summary>A recent PR of the Mes PR block (#612): <see cref="Gain"/> is null for a first PR.</summary>
-    public sealed record RecentPr(Guid LiftId, string Lift, string? PictogramSlug, int Reps, decimal LoadKg, DateOnly PerformedOn, decimal? Gain);
-
-    /// <summary>The most recent PRs in the last <see cref="PrDays"/> days, newest first (ADR 0048); derived from the records, never stored.</summary>
-    public IReadOnlyList<RecentPr> RecentPrs { get; private set; } = [];
-
-    /// <summary>A lift to retest (#614, ADR 0048): its PR and the age of it in months.</summary>
-    public sealed record Retest(Guid LiftId, string Lift, int Reps, decimal LoadKg, int Months);
-
-    /// <summary>The question at the top of Mes PR; null when there is no candidate, a plan today or PR offers waiting.</summary>
-    public Retest? RetestQuestion { get; private set; }
-
-    /// <summary>
-    /// « PR à tenter » (#875, ADR 0060): the lifts with a PR to attempt, the lift with the newest set first, at most
-    /// <see cref="PrsToAttempt.HomeLines"/>; empty with none, and the block is left out.
-    /// </summary>
-    public IReadOnlyList<Prs.PrTryLine> PrsToTry { get; private set; } = [];
-
-    /// <summary>How many lifts have a PR to attempt in all: « Voir les N » when it is more than the lines shown.</summary>
-    public int PrsToTryTotal { get; private set; }
-
-    /// <summary>For a lift of the block, the earliest plan of today or later that holds a Force set of it at a rep count to attempt.</summary>
-    public IReadOnlyDictionary<Guid, (Guid SessionId, DateOnly On)> Planned { get; private set; } = new Dictionary<Guid, (Guid, DateOnly)>();
-
-    private const int PrDays = 90;
-
-    private const int PrCount = 3;
-
     /// <summary>
     /// « Forme » (#1005, ADR 0064 section 3): four tiles, read from the rules that exist and stored nowhere; null before
     /// the first done session, and the section is left out.
     /// </summary>
     public Forme? Forme { get; private set; }
 
-    public IReadOnlyList<SkillsetTile> Skillsets { get; private set; } = [];
-
-    /// <summary>The review the tile is drawn from; no priority without a done session.</summary>
-    public Muscles.MuscleReview Review { get; private set; } = null!;
+    /// <summary>« Progression » (#1006, ADR 0064 section 4): always shown, each tile with its empty state.</summary>
+    public Progression Progression { get; private set; } = null!;
 
     public async Task OnGetAsync()
     {
@@ -107,7 +63,6 @@ internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogu
         Day = await clock.Today();
         var plans = db.Sessions.AsNoTracking().Where(s => s.IsPlanned);
         var plan = await Sessions.IndexModel.WithParts(plans.Where(s => s.PerformedOn == Day)).OrderBy(s => s.PerformedAt).ThenBy(s => s.CreatedAt).ThenBy(s => s.Id).FirstOrDefaultAsync();
-        PlansAreToday = plan is not null;
 
         var toRate = await Sessions.IndexModel.WithParts(db.Sessions.AsNoTracking().Where(s => !s.IsPlanned && s.Rpe == null && s.PerformedOn <= Day && s.PerformedOn >= Day.AddDays(-1)))
             .OrderByDescending(s => s.PerformedOn).ThenByDescending(s => s.PerformedAt).ThenByDescending(s => s.CreatedAt).ThenByDescending(s => s.Id).ToListAsync();
@@ -124,32 +79,11 @@ internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogu
         ToRate = [.. rows.Skip(first).Take(toRate.Count)];
         PastPlans = [.. rows.Skip(first + toRate.Count)];
         Offers = await Prs.OffersModel.Count(db);
-        RecentPrs = await LoadRecentPrs();
-        await LoadPrsToTry();
-        // « PR à tenter » answers the same question as the retest one: while it shows, the question does not (ADR 0060).
-        RetestQuestion = PlansAreToday || Offers > 0 || PrsToTryTotal > 0 ? null : await LoadRetest();
         Forme = await LoadForme(me!.Value);
-        Review = await Muscles.MuscleReview.Load(db, movements, settings, DateOnly.FromDateTime(Today.DateTime));
-
-        var progress = await db.SkillProgress(catalogue);
-        var level = catalogue.Level(progress.Achieved).ToList();
-
-        var id = User.AthleteId();
-        var athlete = await db.Athletes.AsNoTracking().SingleOrDefaultAsync(a => a.Id == id);
-
-        Achieved = progress.Achieved.Count;
-        Skillsets =
-        [
-            .. (athlete?.InMyOrder(catalogue.Skillsets) ?? catalogue.Skillsets).Select(f => new SkillsetTile(
-                f.Key,
-                f.Skills.Count(s => progress.Achieved.Contains(s.Key)),
-                f.Skills.Count,
-                f.Skills.Count(s => progress.Started.Contains(s.Key)),
-                [.. level.Where(s => s.Skillset == f.Key)],
-                // Started skills first, then the available ones, both in tree order.
-                [.. f.Skills.Where(s => progress.Started.Contains(s.Key)).Concat(f.Skills.Where(s => progress.StateOf(s) == SkillState.Available))
-                    .Select(s => new ToDoSkill(s, progress.LevelOf(s)))])),
-        ];
+        Progression = new Progression(
+            await LoadForce(plansToday: plan is not null),
+            await LoadSkills(me!.Value),
+            await Muscles.MuscleReview.Load(db, movements, settings, Day));
     }
 
     /// <summary>
@@ -187,98 +121,63 @@ internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogu
     }
 
     /// <summary>
-    /// The records that were a PR at their date and are at most 90 days old (ADR 0048). A first record of a lift and rep
-    /// count counts only when it comes from a session: typed maxes would fill the block with "first PRs".
+    /// The line « Force » (ADR 0064 section 4): the PR to attempt with the largest expected gain (ADR 0060's rule, in the
+    /// order of 0064), else the lift to retest (0048 B7, not offered with a plan today or PR offers waiting, #614), else
+    /// the latest PR; null with no record.
     /// </summary>
-    private async Task<IReadOnlyList<RecentPr>> LoadRecentPrs()
+    private async Task<Progression.Strength?> LoadForce(bool plansToday)
     {
-        var since = Day.AddDays(-PrDays);
         var records = await db.RepMaxRecords.AsNoTracking().ToListAsync();
-        var recent = records.GroupBy(r => (r.MovementId, r.Reps))
-            .SelectMany(g => PrRules.PrsAtTheirDate(g).Select(pr => (Record: g.Single(r => r.Id == pr.Key), Gain: pr.Value)))
-            .Where(x => x.Record.PerformedOn >= since && (x.Gain is not null || x.Record.SessionId is not null))
-            .OrderByDescending(x => x.Record.PerformedOn).ThenByDescending(x => x.Record.CreatedAt)
-            .Take(PrCount)
-            .ToList();
-        var ids = recent.Select(x => x.Record.MovementId).Distinct().ToList();
-        var lifts = await db.Movements.AsNoTracking().Where(m => ids.Contains(m.Id)).ToDictionaryAsync(m => m.Id);
-        return [.. recent.Select(x =>
-        {
-            var lift = lifts[x.Record.MovementId];
-            var seeded = lift.IsSeeded ? movements.Find(lift.NameKey) : null;
-            return new RecentPr(lift.Id, lift.Name, seeded is null ? null : BodyMap.BodyMapMarkup.Slug(seeded.Name), x.Record.Reps, x.Record.LoadKg, x.Record.PerformedOn, x.Gain);
-        })];
-    }
-
-    private async Task LoadPrsToTry()
-    {
-        var read = await Prs.PrAttemptsReader.Load(db, movements, Day);
-        PrsToTryTotal = read.Lifts.Count;
-        var shown = read.Lifts.Take(PrsToAttempt.HomeLines).ToList();
-        PrsToTry = await Prs.PrTryLine.Of(db, movements, shown);
-        if (shown.Count == 0)
-        {
-            return;
-        }
-
-        var ids = shown.Select(l => l.LiftId).ToList();
-        var plans = await db.Sessions.AsNoTracking().Where(s => s.IsPlanned && s.PerformedOn >= Day)
-            .Where(s => s.Parts.OfType<StrengthPart>().Any(p => p.Sets.Any(x => !x.IsWarmup && ids.Contains(x.MovementId))))
-            .Include(s => s.Parts).ThenInclude(p => ((StrengthPart)p).Sets)
-            .OrderBy(s => s.PerformedOn).ThenBy(s => s.PerformedAt).ThenBy(s => s.CreatedAt).ThenBy(s => s.Id).ToListAsync();
-        var planned = new Dictionary<Guid, (Guid, DateOnly)>();
-        foreach (var lift in shown)
-        {
-            var reps = lift.Attempts.Select(a => (int)a.Reps).ToHashSet();
-            var plan = plans.FirstOrDefault(s => s.Parts.OfType<StrengthPart>().Any(p => p.Sets.Any(x => !x.IsWarmup && x.MovementId == lift.LiftId && reps.Contains(x.Reps))));
-            if (plan is not null)
-            {
-                planned[lift.LiftId] = (plan.Id, plan.PerformedOn);
-            }
-        }
-
-        Planned = planned;
-    }
-
-    /// <summary>
-    /// « Ignorer » on a line of « PR à tenter » (#875): hides the whole lift, one row per rep count, each until a set
-    /// gives a higher estimate there. Back to the home page; a lift with nothing to attempt stores nothing.
-    /// </summary>
-    public async Task<IActionResult> OnPostIgnoreTryAsync(Guid id)
-    {
-        var read = await Prs.PrAttemptsReader.Load(db, movements, await clock.Today(), id);
-        var now = time.GetUtcNow();
-        var stored = await db.PrAttemptDismissals.Where(d => d.MovementId == id).ToListAsync();
-        foreach (var attempt in read.Lifts.SelectMany(l => l.Attempts))
-        {
-            if (stored.FirstOrDefault(d => d.Reps == attempt.Reps) is { } row)
-            {
-                row.Ignore(attempt.EstimateKg, now);
-            }
-            else
-            {
-                db.PrAttemptDismissals.Add(new PrAttemptDismissal(id, attempt.Reps, attempt.EstimateKg, now));
-            }
-        }
-
-        await db.SaveChangesAsync();
-        return Redirect("/");
-    }
-
-    /// <summary>
-    /// The first lift to retest (#614, ADR 0048), among the candidates the PR session picker marks too (#623).
-    /// </summary>
-    private async Task<Retest?> LoadRetest()
-    {
-        var candidates = await Prs.RetestCandidates.Load(db, movements, Day);
-        if (candidates.Count == 0)
+        if (records.Count == 0)
         {
             return null;
         }
 
-        var candidate = candidates[0];
-        var lift = await db.Movements.AsNoTracking().SingleAsync(m => m.Id == candidate.LiftId);
-        return new Retest(candidate.LiftId, lift.Name, candidate.Reps, candidate.Pr.LoadKg, Prs.RetestCandidates.Months(candidate, Day));
+        var attempts = (await Prs.PrAttemptsReader.Load(db, movements, Day)).Lifts;
+        var retests = await Prs.RetestCandidates.Load(db, movements, Day);
+        if (attempts.Count > 0)
+        {
+            var best = attempts[0].Best;
+            var liftId = attempts[0].LiftId;
+            return new Progression.Attempt(await Lift(liftId), best, await PlanHolding(liftId, attempts[0].Attempts), attempts.Sum(l => l.Attempts.Count) - 1, retests.Count);
+        }
+
+        if (!plansToday && Offers == 0 && retests.Count > 0)
+        {
+            var candidate = retests[0];
+            return new Progression.Retest(await Lift(candidate.LiftId), candidate.Reps, candidate.Pr.LoadKg, Prs.RetestCandidates.Months(candidate, Day));
+        }
+
+        var latest = records.GroupBy(r => (r.MovementId, r.Reps)).Select(g => PrRules.CurrentPr(g)!)
+            .OrderByDescending(r => r.PerformedOn).ThenByDescending(r => r.CreatedAt).First();
+        return new Progression.Latest(await Lift(latest.MovementId), latest.Reps, latest.LoadKg);
+    }
+
+    private async Task<Progression.Lift> Lift(Guid id)
+    {
+        var lift = await db.Movements.AsNoTracking().SingleAsync(m => m.Id == id);
+        var seeded = lift.IsSeeded ? movements.Find(lift.NameKey) : null;
+        return new Progression.Lift(lift.Id, lift.Name, seeded is null ? null : BodyMap.BodyMapMarkup.Slug(seeded.Name));
+    }
+
+    /// <summary>The earliest plan of today or later that holds a Force set of the lift at one of its rep counts to attempt (#875).</summary>
+    private async Task<(Guid SessionId, DateOnly On)?> PlanHolding(Guid liftId, IReadOnlyList<PrToAttempt> attempts)
+    {
+        var reps = attempts.Select(a => (int)a.Reps).ToList();
+        var plan = await db.Sessions.AsNoTracking().Where(s => s.IsPlanned && s.PerformedOn >= Day)
+            .Where(s => s.Parts.OfType<StrengthPart>().Any(p => p.Sets.Any(x => !x.IsWarmup && x.MovementId == liftId && reps.Contains(x.Reps))))
+            .OrderBy(s => s.PerformedOn).ThenBy(s => s.PerformedAt).ThenBy(s => s.CreatedAt).ThenBy(s => s.Id)
+            .Select(s => new { s.Id, s.PerformedOn }).FirstOrDefaultAsync();
+        return plan is null ? null : (plan.Id, plan.PerformedOn);
+    }
+
+    /// <summary>The line « Skills »: the achieved count and the next skill in my order of the skillsets (ADR 0064 section 4).</summary>
+    private async Task<Progression.SkillLine> LoadSkills(Guid me)
+    {
+        var progress = await db.SkillProgress(catalogue);
+        var athlete = await db.Athletes.AsNoTracking().SingleOrDefaultAsync(a => a.Id == me);
+        var next = progress.Next(athlete?.InMyOrder(catalogue.Skillsets) ?? catalogue.Skillsets);
+        return new Progression.SkillLine(progress.Achieved.Count, catalogue.All.Count, next, next is null ? null : progress.LevelOf(next));
     }
 
     /// <summary>Dismisses the message for the movements shown: only mine, only completed ones.</summary>

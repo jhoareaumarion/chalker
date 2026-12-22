@@ -3,12 +3,12 @@
 @inject IStringLocalizer<Chalker.Web.Resources.Skills> T
 @{
     ViewData["Title"] = T["Order.Title"].Value;
-    ViewData["Nav"] = "home";
+    ViewData["Nav"] = "skills";
 }
 <div class="stack-lg">
 <div class="stack-sm">
 <div class="back-title">
-<partial name="_Back" model='"/"' />
+<partial name="_Back" model='"/skills"' />
 <h1>@T["Order.Title"]</h1>
 </div>
 <p class="muted">@T["Order.Hint"]</p>

@@ -243,20 +243,125 @@
   <data name="Back" xml:space="preserve">
     <value>Retour</value>
   </data>
-  <data name="Home.Prs.Title" xml:space="preserve">
-    <value>Mes PR</value>
+  <data name="Home.Progression.Title" xml:space="preserve">
+    <value>Progression</value>
   </data>
-  <data name="Home.Prs.All" xml:space="preserve">
-    <value>Tous mes PR</value>
+  <data name="Home.Progression.Force" xml:space="preserve">
+    <value>Force</value>
   </data>
-  <data name="Home.Prs.Load" xml:space="preserve">
-    <value>{0}RM · {1}&#160;kg</value>
+  <data name="Home.Progression.Force.Reps" xml:space="preserve">
+    <value>{0}RM</value>
   </data>
-  <data name="Home.Prs.Date" xml:space="preserve">
-    <value>d MMM</value>
+  <data name="Home.Progression.Force.Of" xml:space="preserve">
+    <value>{0} · {1}</value>
   </data>
-  <data name="Home.Prs.Retest" xml:space="preserve">
-    <value>Ton PR de {0} ({1}RM, {2}&#160;kg) date de {3}&#160;mois. Prévoir une séance PR&#8239;?</value>
+  <data name="Home.Progression.Force.Estimate" xml:space="preserve">
+    <value>{0} → ≈ {1}&#8239;kg</value>
+  </data>
+  <data name="Home.Progression.Force.Gain" xml:space="preserve">
+    <value>+{0}&#8239;%</value>
+  </data>
+  <data name="Home.Progression.Force.Load" xml:space="preserve">
+    <value>{0}&#8239;kg</value>
+  </data>
+  <data name="Home.Progression.Force.Aria.Attempt" xml:space="preserve">
+    <value>Force : {0}, {1} de {2} kg, ≈ {3} kg possible, {4}</value>
+  </data>
+  <data name="Home.Progression.Force.Aria.Planned" xml:space="preserve">
+    <value>, prévu {0}</value>
+  </data>
+  <data name="Home.Progression.Force.Aria.PlannedDate" xml:space="preserve">
+    <value>dddd d MMMM</value>
+  </data>
+  <data name="Home.Progression.Force.Aria.Lift" xml:space="preserve">
+    <value>. Voir le lift</value>
+  </data>
+  <data name="Home.Progression.Force.Others.One" xml:space="preserve">
+    <value>+ 1 autre PR à tenter</value>
+  </data>
+  <data name="Home.Progression.Force.Others.Many" xml:space="preserve">
+    <value>+ {0} autres PR à tenter</value>
+  </data>
+  <data name="Home.Progression.Force.Retests" xml:space="preserve">
+    <value>+ {0} à retester</value>
+  </data>
+  <data name="Home.Progression.Force.Plan" xml:space="preserve">
+    <value>Prévoir</value>
+  </data>
+  <data name="Home.Progression.Force.Plan.Label" xml:space="preserve">
+    <value>Prévoir une séance PR de {0}</value>
+  </data>
+  <data name="Home.Progression.Force.Planned" xml:space="preserve">
+    <value>Prévu {0}</value>
+  </data>
+  <data name="Home.Progression.Force.PlannedDate" xml:space="preserve">
+    <value>ddd d</value>
+  </data>
+  <data name="Home.Progression.Force.RetestOf" xml:space="preserve">
+    <value>{0} · {1} · il y a {2}&#8239;mois</value>
+  </data>
+  <data name="Home.Progression.Force.Aria.Retest" xml:space="preserve">
+    <value>Force : ton {0} de {1}, {2} kg, date de {3} mois et tu l’as travaillé depuis. Voir le lift</value>
+  </data>
+  <data name="Home.Progression.Force.Retest" xml:space="preserve">
+    <value>Retester</value>
+  </data>
+  <data name="Home.Progression.Force.Retest.Label" xml:space="preserve">
+    <value>Prévoir un retest du {0} de {1}</value>
+  </data>
+  <data name="Home.Progression.Force.LatestOf" xml:space="preserve">
+    <value>Dernier PR · {0} · {1}</value>
+  </data>
+  <data name="Home.Progression.Force.Aria.Latest" xml:space="preserve">
+    <value>Force : dernier PR, {0} en {1}, {2} kg. Voir le lift</value>
+  </data>
+  <data name="Home.Progression.Force.None" xml:space="preserve">
+    <value>Aucun PR pour l’instant</value>
+  </data>
+  <data name="Home.Progression.Force.Aria.None" xml:space="preserve">
+    <value>Force : aucun PR pour l’instant. Voir les PR</value>
+  </data>
+  <data name="Home.Progression.Force.Record" xml:space="preserve">
+    <value>Enregistrer un max</value>
+  </data>
+  <data name="Home.Progression.Skills" xml:space="preserve">
+    <value>Skills</value>
+  </data>
+  <data name="Home.Progression.Skills.Aria" xml:space="preserve">
+    <value>Skills : {0} sur {1} acquis ; ensuite {2}{3}. Voir l’arbre {4}</value>
+  </data>
+  <data name="Home.Progression.Skills.Aria.Best" xml:space="preserve">
+    <value>, {0}</value>
+  </data>
+  <data name="Home.Progression.Skills.Aria.All" xml:space="preserve">
+    <value>Skills : {0} sur {1} acquis. Voir les skills</value>
+  </data>
+  <data name="Home.Progression.Skills.Best" xml:space="preserve">
+    <value>{0} · {1}</value>
+  </data>
+  <data name="Home.Progression.Skills.Start" xml:space="preserve">
+    <value>{0} · pour commencer</value>
+  </data>
+  <data name="Home.Progression.Muscles" xml:space="preserve">
+    <value>Muscles</value>
+  </data>
+  <data name="Home.Progression.Muscles.ToStrengthen" xml:space="preserve">
+    <value>À renforcer</value>
+  </data>
+  <data name="Home.Progression.Muscles.More" xml:space="preserve">
+    <value>+{0}</value>
+  </data>
+  <data name="Home.Progression.Muscles.Note" xml:space="preserve">
+    <value>Une suggestion, pas une mesure.</value>
+  </data>
+  <data name="Home.Progression.Muscles.Days" xml:space="preserve">
+    <value>Sur {0} jours d’historique.</value>
+  </data>
+  <data name="Home.Progression.Muscles.Aria" xml:space="preserve">
+    <value>Muscles : à renforcer, {0}. Voir le bilan musculaire</value>
+  </data>
+  <data name="Home.Progression.Muscles.Aria.Empty" xml:space="preserve">
+    <value>Muscles : {0} Voir le bilan musculaire</value>
   </data>
   <data name="Home.Forme.Title" xml:space="preserve">
     <value>Forme</value>

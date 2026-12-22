@@ -8,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Chalker.Web.Tests;
 
-// #614, ADR 0048: the lift to retest at the top of Mes PR.
+// #614, ADR 0048 B7: the lift to retest, in the tile « Force » of « Progression » when no PR is to attempt (#1006, ADR 0064).
 public class HomeRetestTests(PostgresServer postgres) : IAsyncLifetime
 {
     private static readonly TimeZoneInfo Paris = TimeZoneInfo.FindSystemTimeZoneById("Europe/Paris");
@@ -23,9 +23,11 @@ public class HomeRetestTests(PostgresServer postgres) : IAsyncLifetime
 
     private static string Iso(DateOnly date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
-    private static AngleSharp.Dom.IElement? Block(AngleSharp.Html.Dom.IHtmlDocument page) => page.QuerySelector("main section[aria-labelledby=h-prs]");
+    private static AngleSharp.Dom.IElement Tile(AngleSharp.Html.Dom.IHtmlDocument page) => page.QuerySelector("main li[data-home=prog-force]")!;
 
-    private static AngleSharp.Dom.IElement? Question(AngleSharp.Html.Dom.IHtmlDocument page) => Block(page)?.QuerySelector(".card-link a.stretched");
+    /// <summary>« Retester », when the tile shows a lift to retest.</summary>
+    private static AngleSharp.Dom.IElement? Question(AngleSharp.Html.Dom.IHtmlDocument page) =>
+        Tile(page).QuerySelector("a.prog-action") is { } action && action.TextContent.Trim() == "Retester" ? action : null;
 
     private async Task<Guid> LiftId(string nameKey)
     {
@@ -89,10 +91,14 @@ public class HomeRetestTests(PostgresServer postgres) : IAsyncLifetime
         var page = await (await browser.Get("/")).ReadHtml();
 
         var link = Question(page)!;
-        Assert.Equal("Ton PR de Back squat (5RM, 100\u00a0kg) date de 4\u00a0mois. Prévoir une séance PR\u202f?", link.TextContent);
         Assert.Equal($"/prs/session?lift={squat}&reps-{squat}=5", link.GetAttribute("href"));
-        Assert.Equal("Mes PR", Block(page)!.QuerySelector("h2")!.TextContent);
-        Assert.Empty(Block(page)!.QuerySelectorAll("ul.list"));
+        Assert.Equal("Prévoir un retest du 5RM de Back squat", link.GetAttribute("aria-label"));
+        var tile = Tile(page);
+        Assert.Equal("Back squat · 5RM · il y a 4\u202fmois", tile.QuerySelector(".kpi-sub")!.TextContent);
+        Assert.Equal("100\u202fkg", tile.QuerySelector(".kpi-value")!.TextContent);
+        Assert.Equal($"/lifts/{squat}", tile.QuerySelector("h3 a")!.GetAttribute("href"));
+        Assert.Equal("Force : ton 5RM de Back squat, 100 kg, date de 4 mois et tu l’as travaillé depuis. Voir le lift", tile.QuerySelector("h3 a")!.GetAttribute("aria-label"));
+        Assert.NotNull(tile.QuerySelector("svg.lift-picto"));
 
         var picker = await (await browser.Get(link.GetAttribute("href")!)).ReadHtml();
         Assert.Equal([squat.ToString()], picker.QuerySelectorAll("input[name=lift]:checked").Select(i => i.GetAttribute("value")));
@@ -100,24 +106,7 @@ public class HomeRetestTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task The_line_comes_before_the_recent_PRs_when_there_are_some()
-    {
-        var browser = await _app.SignedInBrowser(StubUser.Member());
-        var squat = await LiftId("back squat");
-        var pr = Today.AddDays(-120);
-        await Record(browser, squat, 5, "100", pr);
-        await Trained(browser, squat, pr);
-        await Force(browser, await LiftId("deadlift"), Today.AddDays(-2), "120");
-
-        var block = Block(await (await browser.Get("/")).ReadHtml())!;
-
-        Assert.NotNull(block.QuerySelector(".card-link a.stretched"));
-        Assert.Single(block.QuerySelectorAll("ul.list > li"));
-        Assert.True(block.QuerySelector("ul.list")!.CompareDocumentPosition(block.QuerySelector(".card-link")!).HasFlag(AngleSharp.Dom.DocumentPositions.Preceding));
-    }
-
-    [Fact]
-    public async Task A_PR_of_less_than_12_weeks_or_not_trained_enough_since_gives_no_line_and_no_block()
+    public async Task A_PR_of_less_than_12_weeks_or_not_trained_enough_since_is_not_offered()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var squat = await LiftId("back squat");
@@ -129,7 +118,7 @@ public class HomeRetestTests(PostgresServer postgres) : IAsyncLifetime
         await Force(browser, deadlift, Today.AddDays(-90));
         await Force(browser, deadlift, Today.AddDays(-80), warmup: true);
 
-        Assert.Null(Block(await (await browser.Get("/")).ReadHtml()));
+        Assert.Null(Question(await (await browser.Get("/")).ReadHtml()));
     }
 
     [Fact]
@@ -157,8 +146,7 @@ public class HomeRetestTests(PostgresServer postgres) : IAsyncLifetime
 
         var page = await (await browser.Get("/")).ReadHtml();
 
-        Assert.Contains("Deadlift", Question(page)!.TextContent, StringComparison.Ordinal);
-        Assert.Single(Block(page)!.QuerySelectorAll(".card-link"));
+        Assert.Contains("Deadlift", Question(page)!.GetAttribute("aria-label"), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -170,15 +158,15 @@ public class HomeRetestTests(PostgresServer postgres) : IAsyncLifetime
         await Record(browser, hang, 3, "60", Today.AddDays(-100));
         await Renfo(athlete, hang, Today.AddDays(-5));
 
-        Assert.Null(Block(await (await browser.Get("/")).ReadHtml()));
+        Assert.Null(Question(await (await browser.Get("/")).ReadHtml()));
 
         await Record(browser, hang, 1, "70", Today.AddDays(-100));
 
-        Assert.Contains("(1RM, 70", Question(await (await browser.Get("/")).ReadHtml())!.TextContent, StringComparison.Ordinal);
+        Assert.Equal($"/prs/session?lift={hang}&reps-{hang}=1", Question(await (await browser.Get("/")).ReadHtml())!.GetAttribute("href"));
     }
 
     [Fact]
-    public async Task A_plan_for_today_hides_the_line()
+    public async Task A_plan_for_today_hides_the_retest()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var squat = await LiftId("back squat");
@@ -194,7 +182,7 @@ public class HomeRetestTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task A_session_done_today_does_not_hide_the_line()
+    public async Task A_session_done_today_does_not_hide_the_retest()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var squat = await LiftId("back squat");
@@ -209,7 +197,7 @@ public class HomeRetestTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task A_PR_offer_waiting_hides_the_line()
+    public async Task A_PR_offer_waiting_hides_the_retest()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var squat = await LiftId("back squat");
