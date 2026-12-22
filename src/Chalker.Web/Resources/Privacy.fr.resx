@@ -103,10 +103,10 @@
     <value>tes entraînements : sport, date, durée, distance, calories, zones et fréquence cardiaque, jusqu'à chaque seconde (et l'intervalle entre les battements, avec une ceinture)</value>
   </data>
   <data name="Apps.Polar.Nights" xml:space="preserve">
-    <value>tes nuits : horaires et durée du sommeil, fréquence cardiaque, variabilité cardiaque, respiration</value>
+    <value>tes nuits : horaires et durée du sommeil, fréquence cardiaque, variabilité cardiaque, respiration, récupération nocturne calculée par Polar</value>
   </data>
   <data name="Apps.Polar.Also" xml:space="preserve">
-    <value>Open Wearables reçoit aussi ta récupération nocturne, ta fréquence cardiaque en continu et ton activité du jour</value>
+    <value>Open Wearables reçoit aussi ta fréquence cardiaque en continu et ton activité du jour</value>
   </data>
   <data name="Apps.Polar.NoRoute" xml:space="preserve">
     <value>Chalker ne garde pas le tracé GPS de tes entraînements.</value>
