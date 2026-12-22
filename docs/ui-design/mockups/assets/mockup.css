@@ -173,4 +173,7 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .prep-legend { grid-area: legend; display: block; color: var(--ink-2); font-size: var(--text-xs, 0.8rem); margin-top: 2px; }
 .prep-swatch { display: inline-block; vertical-align: -0.1em; margin-right: 0.4em; width: 1.4em; height: 0.8em; background: var(--bg); border: 1px dashed var(--line); flex: none; }
 .prep-legend-item { display: block; }
-.prep-bars .prep-bar-time { fill: var(--ink); font-weight: 700; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
+.prep-bars .prep-bar-time { text-anchor: middle; fill: var(--ink); font-weight: 700; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
+/* The nights' chart and its legend span the whole card, centred: axis labels left, as much room right, the bars in the middle. */
+.prep-row .prep-bars { grid-column: 1 / -1; grid-row: 3; width: 100%; max-width: 22rem; margin-inline: auto; }
+.prep-row .prep-legend { grid-column: 1 / -1; grid-row: 4; text-align: center; }
