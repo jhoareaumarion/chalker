@@ -165,3 +165,8 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .prep-row .prep-dot-c { align-self: start; margin-top: 0.45em; }
 .prep-row-status { text-align: right; }
 .prep-row .prep-mini { margin-top: 4px; }
+/* #985, second pass: each night a floating bar from bedtime to wake-up on a clock scale, the usual window tinted. */
+.prep-bars .prep-grid { stroke: var(--line-soft); stroke-width: 1; }
+.prep-bars .prep-axis { fill: var(--ink-2); font-size: 9px; text-anchor: end; }
+.prep-bars .prep-day { text-anchor: middle; }
+.prep-bars .prep-usual-band { fill: var(--sleep-soft); opacity: 0.45; stroke: var(--sleep); stroke-width: 1; stroke-dasharray: 3 2; }
