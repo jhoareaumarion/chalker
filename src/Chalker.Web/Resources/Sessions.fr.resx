@@ -3625,22 +3625,10 @@
     <value>Avant ta séance</value>
   </data>
   <data name="Prep.Hours" xml:space="preserve">
-    <value>{0} h {1}</value>
-  </data>
-  <data name="Prep.Sleep.Name" xml:space="preserve">
-    <value>Dernière nuit</value>
-  </data>
-  <data name="Prep.Rmssd.Name" xml:space="preserve">
-    <value>VFC de nuit · 7 nuits</value>
-  </data>
-  <data name="Prep.Rmssd.Val" xml:space="preserve">
-    <value>{0} ms · {1}</value>
+    <value>{0}h{1}</value>
   </data>
   <data name="Prep.Rmssd.Aria" xml:space="preserve">
     <value>VFC de nuit, moyenne des 7 nuits : {0} ms, {1} ; tes valeurs habituelles, de {2} à {3} ms.</value>
-  </data>
-  <data name="Prep.Sleep.Aria" xml:space="preserve">
-    <value>Dernière nuit : {0}, {1} ; {2} d’habitude.</value>
   </data>
   <data name="Prep.Status.Within" xml:space="preserve">
     <value>habituelle</value>
@@ -3678,30 +3666,6 @@
   <data name="Prep.Headed.LightenWod" xml:space="preserve">
     <value>WOD allégé</value>
   </data>
-  <data name="Prep.Why.Lighten" xml:space="preserve">
-    <value>VFC sous tes valeurs sur 7 nuits. Charges et volume du WOD −{0} %.</value>
-  </data>
-  <data name="Prep.Why.LightenShort" xml:space="preserve">
-    <value>VFC sous tes valeurs et nuit courte. Charges et volume du WOD −{0} %.</value>
-  </data>
-  <data name="Prep.Why.Recover" xml:space="preserve">
-    <value>VFC bien sous tes valeurs sur 7 nuits. Une vingtaine de minutes faciles à la place.</value>
-  </data>
-  <data name="Prep.Why.LightenWod" xml:space="preserve">
-    <value>Nuit courte. Force gardée, volume du WOD −{0} %.</value>
-  </data>
-  <data name="Prep.Why.None.Within" xml:space="preserve">
-    <value>VFC et sommeil dans tes valeurs.</value>
-  </data>
-  <data name="Prep.Why.None.WithinNoSleep" xml:space="preserve">
-    <value>VFC dans tes valeurs.</value>
-  </data>
-  <data name="Prep.Why.None.Above" xml:space="preserve">
-    <value>VFC au-dessus de tes valeurs, sommeil habituel.</value>
-  </data>
-  <data name="Prep.Why.None.AboveNoSleep" xml:space="preserve">
-    <value>VFC au-dessus de tes valeurs.</value>
-  </data>
   <data name="Prep.Why.Done.Lighten" xml:space="preserve">
     <value>Charges et volume du WOD −{0} %, détail ci-dessous.</value>
   </data>
@@ -3709,6 +3673,90 @@
     <value>La séance est remplacée par {1} minutes faciles.</value>
   </data>
   <data name="Prep.Why.Done.LightenWod" xml:space="preserve">
+    <value>Force gardée, volume du WOD −{0} %.</value>
+  </data>
+  <data name="Prep.Hours.Round" xml:space="preserve">
+    <value>{0}h</value>
+  </data>
+  <data name="Prep.Section.Why" xml:space="preserve">
+    <value>Pourquoi</value>
+  </data>
+  <data name="Prep.Section.Does" xml:space="preserve">
+    <value>Ce que ça change</value>
+  </data>
+  <data name="Prep.Section.Changed" xml:space="preserve">
+    <value>Ce qui a changé</value>
+  </data>
+  <data name="Prep.Finding.Rmssd.Far" xml:space="preserve">
+    <value>Ta VFC est bien sous tes valeurs</value>
+  </data>
+  <data name="Prep.Finding.Rmssd.Below" xml:space="preserve">
+    <value>Ta VFC est sous tes valeurs</value>
+  </data>
+  <data name="Prep.Finding.Rmssd.Above" xml:space="preserve">
+    <value>Ta VFC est au-dessus de tes valeurs</value>
+  </data>
+  <data name="Prep.Finding.Rmssd.Within" xml:space="preserve">
+    <value>Ta VFC est dans tes valeurs</value>
+  </data>
+  <data name="Prep.Finding.Sleep.Short" xml:space="preserve">
+    <value>Ta nuit a été courte</value>
+  </data>
+  <data name="Prep.Finding.Sleep.Within" xml:space="preserve">
+    <value>Ta nuit est habituelle</value>
+  </data>
+  <data name="Prep.Rmssd.Figures" xml:space="preserve">
+    <value>{0} ms sur 7 nuits, {1}</value>
+  </data>
+  <data name="Prep.Rmssd.Usual" xml:space="preserve">
+    <value>habituel {0}–{1} ms</value>
+  </data>
+  <data name="Prep.Sleep.Figures" xml:space="preserve">
+    <value>{0} de sommeil · habituel {1}</value>
+  </data>
+  <data name="Prep.Sleep.Legend" xml:space="preserve">
+    <value>Habituel : {0} – {1}</value>
+  </data>
+  <data name="Prep.Night.Span" xml:space="preserve">
+    <value>{0} à {1}</value>
+  </data>
+  <data name="Prep.Night.None" xml:space="preserve">
+    <value>pas de données</value>
+  </data>
+  <data name="Prep.Sleep.Aria" xml:space="preserve">
+    <value>Dernière nuit : {0}, {1}, de {2} à {3} ; {4} d’habitude, de {5} à {6} ; les 6 nuits d’avant : {7}.</value>
+  </data>
+  <data name="Prep.Reason.Lighten" xml:space="preserve">
+    <value>VFC basse sur 7 nuits</value>
+  </data>
+  <data name="Prep.Reason.LightenShort" xml:space="preserve">
+    <value>VFC basse et nuit courte</value>
+  </data>
+  <data name="Prep.Reason.Recover" xml:space="preserve">
+    <value>VFC bien basse sur 7 nuits</value>
+  </data>
+  <data name="Prep.Reason.LightenWod" xml:space="preserve">
+    <value>Nuit courte</value>
+  </data>
+  <data name="Prep.Reason.None.Within" xml:space="preserve">
+    <value>VFC et nuit dans tes valeurs</value>
+  </data>
+  <data name="Prep.Reason.None.WithinNoSleep" xml:space="preserve">
+    <value>VFC dans tes valeurs</value>
+  </data>
+  <data name="Prep.Reason.None.Above" xml:space="preserve">
+    <value>VFC au-dessus de tes valeurs, nuit habituelle</value>
+  </data>
+  <data name="Prep.Reason.None.AboveNoSleep" xml:space="preserve">
+    <value>VFC au-dessus de tes valeurs</value>
+  </data>
+  <data name="Prep.Does.Lighten" xml:space="preserve">
+    <value>Charges et volume du WOD −{0} %.</value>
+  </data>
+  <data name="Prep.Does.Recover" xml:space="preserve">
+    <value>Une vingtaine de minutes faciles à la place de la séance.</value>
+  </data>
+  <data name="Prep.Does.LightenWod" xml:space="preserve">
     <value>Force gardée, volume du WOD −{0} %.</value>
   </data>
   <data name="Prep.Note" xml:space="preserve">
@@ -3874,7 +3922,7 @@
     <value>± {0} min</value>
   </data>
   <data name="Trends.Sleep.Spread.Hours" xml:space="preserve">
-    <value>± {0} h {1}</value>
+    <value>± {0}h{1}</value>
   </data>
   <data name="Trends.Sleep.Weeks" xml:space="preserve">
     <value>Les 4 dernières semaines (durée moyenne · coucher)</value>

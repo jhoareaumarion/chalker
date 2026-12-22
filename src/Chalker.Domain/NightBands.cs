@@ -25,8 +25,19 @@ public enum NightSuggestion
 /// </summary>
 public sealed record NightBand(double Value, double Gap, double Low, double High, double Deviations);
 
-/// <summary>Last night's sleep, in seconds, against the median of the nights before it.</summary>
-public sealed record LastNight(int Seconds, int UsualSeconds, bool IsShort);
+/// <summary>
+/// One night as a span on the clock (#986): <see cref="Bed"/> and <see cref="Wake"/> in minutes from noon of the day
+/// before waking, in the athlete's zone, so that 23:30 and 00:30 are an hour apart (<see cref="Wake"/> is always after
+/// <see cref="Bed"/>, past 1440 for a wake-up after the next noon).
+/// </summary>
+public sealed record NightSpan(DateOnly WakeDate, int Bed, int Wake);
+
+/// <summary>
+/// Last night's sleep, in seconds, against the median of the nights before it; and the timing around it, as context
+/// only (#986): <see cref="Week"/>, the last 7 nights oldest first, last night the last, null for a night without a
+/// duration; <see cref="UsualBed"/> and <see cref="UsualWake"/>, the medians of the same nights as the usual duration.
+/// </summary>
+public sealed record LastNight(int Seconds, int UsualSeconds, bool IsShort, IReadOnlyList<NightSpan?> Week, int UsualBed, int UsualWake);
 
 /// <summary>
 /// The bands of an athlete's nights on a day (ADR 0061 section 5): the nocturnal RMSSD, which the suggestion follows;
@@ -80,8 +91,9 @@ public static class NightBands
     /// <summary>
     /// The reading of <paramref name="nights"/>, the athlete's, on <paramref name="today"/>; null before the bands are
     /// active: fewer than <see cref="LeastRecent"/> recent nights or <see cref="LeastBaseline"/> of baseline with an RMSSD.
+    /// <paramref name="zone"/> is the athlete's, for the clock times of the nights (UTC when not given).
     /// </summary>
-    public static NightReading? Read(IEnumerable<Night> nights, DateOnly today)
+    public static NightReading? Read(IEnumerable<Night> nights, DateOnly today, TimeZoneInfo? zone = null)
     {
         var current = Current(nights, today);
         var recentFrom = today.AddDays(1 - RecentNights);
@@ -94,7 +106,7 @@ public static class NightBands
             return null;
         }
 
-        var sleep = Sleep(current, today);
+        var sleep = Sleep(current, today, zone ?? TimeZoneInfo.Utc);
         var suggestion = rmssd.Deviations < -RecoverSd ? NightSuggestion.Recover
             : rmssd.Deviations < -BandSd ? NightSuggestion.Lighten
             : sleep is { IsShort: true } ? NightSuggestion.LightenWod
@@ -190,23 +202,40 @@ public static class NightBands
             sd > 0 ? (mean - usual) / sd : 0);
     }
 
-    // Last night against the median of the 28 nights before it.
-    private static LastNight? Sleep(List<Night> current, DateOnly today)
+    // Last night against the median of the 28 nights before it, and the clock times of the last 7 nights.
+    private static LastNight? Sleep(List<Night> current, DateOnly today, TimeZoneInfo zone)
     {
         if (current.FirstOrDefault(n => n.WakeDate == today && n.DurationSeconds > 0) is not { } last)
         {
             return null;
         }
 
-        var before = current.Where(n => n.WakeDate < today && n.WakeDate >= today.AddDays(-BaselineNights) && n.DurationSeconds > 0)
-            .Select(n => n.DurationSeconds).Order().ToList();
-        if (before.Count < LeastBaseline)
+        var nights = current.Where(n => n.WakeDate < today && n.WakeDate >= today.AddDays(-BaselineNights) && n.DurationSeconds > 0).ToList();
+        if (nights.Count < LeastBaseline)
         {
             return null;
         }
 
-        var half = before.Count / 2;
-        var median = before.Count % 2 == 1 ? before[half] : (before[half - 1] + before[half]) / 2;
-        return new LastNight(last.DurationSeconds, median, last.DurationSeconds < ShortShare * median || (last.Provider != WearableRecord.Garmin && last.DurationSeconds < ShortSeconds));
+        var median = Median(nights.Select(n => n.DurationSeconds));
+        var spans = nights.Select(n => Span(n, zone)).ToList();
+        var week = Enumerable.Range(1 - RecentNights, RecentNights).Select(i => today.AddDays(i))
+            .Select(day => current.FirstOrDefault(n => n.WakeDate == day && n.DurationSeconds > 0) is { } night ? Span(night, zone) : null).ToList();
+        return new LastNight(last.DurationSeconds, median, last.DurationSeconds < ShortShare * median || (last.Provider != WearableRecord.Garmin && last.DurationSeconds < ShortSeconds),
+            week, Median(spans.Select(s => s.Bed)), Median(spans.Select(s => s.Wake)));
+    }
+
+    private static NightSpan Span(Night night, TimeZoneInfo zone)
+    {
+        var bed = TimeZoneInfo.ConvertTime(night.StartsAt, zone);
+        var minutes = (int)Math.Round((night.EndsAt - night.StartsAt).TotalMinutes);
+        var from = ((bed.Hour * 60) + bed.Minute + 720) % 1440;
+        return new NightSpan(night.WakeDate, from, from + minutes);
+    }
+
+    private static int Median(IEnumerable<int> values)
+    {
+        var sorted = values.Order().ToList();
+        var half = sorted.Count / 2;
+        return sorted.Count % 2 == 1 ? sorted[half] : (sorted[half - 1] + sorted[half]) / 2;
     }
 }

@@ -251,7 +251,7 @@ internal sealed class RunModel(
         var today = await clock.Today();
         var since = today.AddDays(-(NightBands.RecentNights + NightBands.BaselineNights));
         var nights = await db.Nights.AsNoTracking().Where(n => n.WakeDate > since && n.WakeDate <= today).ToListAsync();
-        Nights = NightBands.Read(nights, today);
+        Nights = NightBands.Read(nights, today, await clock.Zone());
         Waiting = Nights is null ? NightBands.Wait(nights, today) : null;
     }
 

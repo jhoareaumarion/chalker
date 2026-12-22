@@ -30,6 +30,34 @@ public class NightBandsTests
         return nights;
     }
 
+    // #986: the clock times of the last 7 nights, in the athlete's zone, and the usual window.
+    [Fact]
+    public void The_last_7_nights_come_with_their_clock_times_in_the_athletes_zone_and_the_usual_window()
+    {
+        var paris = TimeZoneInfo.FindSystemTimeZoneById("Europe/Paris");
+        var nights = Nights(60);
+        // Nights of 7h30 ending at 7:00 UTC, so 8:00 in Paris in December: bedtime 0:30, 750 minutes after noon.
+        var sleep = NightBands.Read(nights, Today, paris)!.Sleep!;
+
+        Assert.Equal(7, sleep.Week.Count);
+        Assert.Equal(Today.AddDays(-6), sleep.Week[0]!.WakeDate);
+        Assert.Equal(new NightSpan(Today, 750, 1200), sleep.Week[^1]);
+        Assert.Equal((750, 1200), (sleep.UsualBed, sleep.UsualWake));
+    }
+
+    [Fact]
+    public void A_night_without_a_duration_leaves_its_slot_empty_and_the_usual_window_follows_the_median()
+    {
+        var nights = Nights(60);
+        nights.RemoveAll(n => n.WakeDate == Today.AddDays(-2));
+        nights.Add(Night(2, 60, hours: 0));
+        var sleep = NightBands.Read(nights, Today)!.Sleep!;
+
+        Assert.Null(sleep.Week[4]);
+        Assert.NotNull(sleep.Week[3]);
+        Assert.NotNull(sleep.Week[5]);
+    }
+
     // ln SD of the baseline above: ±0.1 alternating over 28 nights.
     private static readonly double Sd = Math.Sqrt(28 * 0.01 / 27);
 
