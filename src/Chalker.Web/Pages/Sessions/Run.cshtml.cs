@@ -172,7 +172,46 @@ internal sealed class RunModel(
     /// <summary>The athlete's get-ready countdown (#267).</summary>
     public short Countdown { get; private set; }
 
-    public async Task<IActionResult> OnGetAsync(Guid id)
+    /// <summary>
+    /// What the nights suggest before a plan of today (#909, ADR 0061 section 5), shown in the card « Avant ta séance »;
+    /// null when there is nothing to adjust, before the bands are active, or once an adjustment is applied.
+    /// </summary>
+    public NightReading? Nights { get; private set; }
+
+    /// <summary>The adjustment the run follows (#909), from <c>?adjust=</c> and posted again with what was done; null for the plan as written.</summary>
+    public NightSuggestion? Applied { get; private set; }
+
+    /// <summary>What a lightening changed, each once: the parts show the old value struck and the new one.</summary>
+    public IReadOnlyList<AdjustedValue> Changes { get; private set; } = [];
+
+    /// <summary>The names of the parts an active recovery replaced, shown struck.</summary>
+    public IReadOnlyList<string> Replaced { get; private set; } = [];
+
+    /// <summary>The names of the movements of the plan, by id, for <see cref="Changes"/>.</summary>
+    public IReadOnlyDictionary<Guid, string> MovementNames { get; private set; } = new Dictionary<Guid, string>();
+
+    /// <summary>The adjustment of the address and of the form (#909): « lighten », « recover » or « wod ».</summary>
+    public static string Code(NightSuggestion kind) => kind switch
+    {
+        NightSuggestion.Lighten => "lighten",
+        NightSuggestion.Recover => "recover",
+        NightSuggestion.LightenWod => "wod",
+        _ => "",
+    };
+
+    private static NightSuggestion? Kind(string? adjust) => adjust switch
+    {
+        "lighten" => NightSuggestion.Lighten,
+        "recover" => NightSuggestion.Recover,
+        "wod" => NightSuggestion.LightenWod,
+        _ => null,
+    };
+
+    /// <summary>
+    /// « Ta séance », and the card « Avant ta séance » on a plan of today when the nights suggest an adjustment (#909).
+    /// With <paramref name="adjust"/>, the plan as adjusted: nothing is saved before the run is validated.
+    /// </summary>
+    public async Task<IActionResult> OnGetAsync(Guid id, string? adjust = null)
     {
         if (await Find(id, tracked: false) is not { } session)
         {
@@ -184,14 +223,58 @@ internal sealed class RunModel(
             return Redirect(IndexModel.PageUrl(session.Id));
         }
 
+        if (Kind(adjust) is { } kind)
+        {
+            Adjust(session, kind);
+        }
+        else if (session.PerformedOn == await clock.Today())
+        {
+            Nights = await Suggestion();
+        }
+
         return await Render(session);
     }
+
+    // The bands of the athlete's nights of the last weeks, when they suggest something.
+    private async Task<NightReading?> Suggestion()
+    {
+        var today = await clock.Today();
+        var since = today.AddDays(-(NightBands.RecentNights + NightBands.BaselineNights));
+        var nights = await db.Nights.AsNoTracking().Where(n => n.WakeDate > since && n.WakeDate <= today).ToListAsync();
+        return NightBands.Read(nights, today) is { Suggestion: not NightSuggestion.None } reading ? reading : null;
+    }
+
+    /// <summary>
+    /// Applies an adjustment to the plan in memory (#909): the run, and its validation, follow the plan so adjusted. The
+    /// session's <see cref="Session.UpdatedAt"/> stays, which the validation is checked against.
+    /// </summary>
+    private void Adjust(Session session, NightSuggestion kind)
+    {
+        Applied = kind;
+        MovementNames = session.Parts.SelectMany(p => p.Movements.Select(m => (m.MovementId, m.Movement?.Name))
+                .Concat(p is StrengthPart force ? force.Sets.Select(s => (s.MovementId, s.Lift?.Name)) : []))
+            .Where(m => m.Name is not null).DistinctBy(m => m.MovementId).ToDictionary(m => m.MovementId, m => m.Name!);
+        if (kind == NightSuggestion.Recover)
+        {
+            var letter = 'A';
+            Replaced = [.. SessionRun.Paced(session).Select(s => s.Part).Distinct()
+                .Select(p => p.IsWarmup ? text["Run.Warmup"].Value : $"{partText.Type(p)} {letter++}")];
+            SessionAdjustment.Recover(session, text["Prep.Recovery.Part", SessionAdjustment.RecoveryMinutes]);
+            return;
+        }
+
+        Changes = SessionAdjustment.Lighten(session, kind == NightSuggestion.LightenWod, StandardOf);
+    }
+
+    // A dumbbell or a kettlebell takes its standard list; any other load is counted in plates.
+    private StandardKind? StandardOf(PartMovement line) =>
+        line.Movement is { IsSeeded: true } movement ? Standards.For(catalogue.Find(movement.NameKey)?.Implements, QuantityUnit.Kg) : null;
 
     /// <summary>
     /// Saves what was done (#266). A run finished without a network comes later from the outbox (#269, ADR 0025): a
     /// refusal is then answered with the page, never with a redirect, which would count as applied and drop it.
     /// </summary>
-    public async Task<IActionResult> OnPostAsync(Guid id, long version, long? startedAt, long? endedAt, List<StepResult> results, int? rpe = null, Dictionary<int, ScoreInput>? scores = null, Guid? workout = null, int? durationMinutes = null)
+    public async Task<IActionResult> OnPostAsync(Guid id, long version, long? startedAt, long? endedAt, List<StepResult> results, int? rpe = null, Dictionary<int, ScoreInput>? scores = null, Guid? workout = null, int? durationMinutes = null, string? adjust = null)
     {
         if (await Find(id, tracked: true) is not { } session)
         {
@@ -207,6 +290,12 @@ internal sealed class RunModel(
         if (version != session.UpdatedAt.UtcTicks)
         {
             return await Render(session, "changed");
+        }
+
+        // #909: the run followed the plan as adjusted before it began, which is saved as if it had been written so.
+        if (Kind(adjust) is { } kind)
+        {
+            Adjust(session, kind);
         }
 
         var variants = await Variants(results, SessionRun.Steps(session));

@@ -65,6 +65,8 @@
     // A WOD (ADR 0049): one step, its lines shown on it, its score asked at the end; the tiles of its round for the recap.
     wod: part.dataset.wod || null,
     lines: part.querySelector('[data-wod-lines]'),
+    // What an adjustment before the run changed in the part (#909), shown under its row at the start.
+    changes: part.querySelector('template[data-changes]'),
     tiles: [...part.querySelectorAll('[data-wod-tiles] li')].map((item) => ({ name: item.dataset.name, scheme: item.textContent })),
     steps: [...part.querySelectorAll('[data-step]')].map((step) => {
       const d = step.dataset;
@@ -818,7 +820,11 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, scores: {}, part
     for (const screen of ['start', 'step', 'score', 'end', 'duration']) $(`run-${screen}`).hidden = state.screen !== screen;
     renderScores();
     if (state.screen === 'start') {
-      list($('run-overview'));
+      list($('run-overview'), (i) => (PARTS[i].changes ? [PARTS[i].changes.content.cloneNode(true)] : []));
+      // #909: a run begun keeps its plan; the suggestion, and the way to undo an adjustment, are for before it.
+      const prep = [...$('run-start').querySelectorAll('[data-prep]')];
+      for (const node of prep) node.hidden = Boolean(state.started);
+      if (prep.length) $('run-begin').classList.toggle('btn-primary', Boolean(state.started) || !prep.some((node) => node.matches('.btn-primary')));
       $('run-problem').hidden = !L.lProblem;
       $('run-problem').firstElementChild.textContent = L.lProblem ?? '';
       $('run-begin').textContent = state.started ? L.lAgain : L.lBegin;

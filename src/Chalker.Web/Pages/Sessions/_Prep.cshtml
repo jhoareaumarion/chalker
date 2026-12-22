@@ -1,0 +1,53 @@
+@model RunModel
+@using Chalker.Domain
+@using Microsoft.AspNetCore.Html
+@inject IStringLocalizer<Sessions> T
+@{
+    // #909, ADR 0061 section 5: the card « Avant ta séance » of the start of a run of today, from the athlete's nights.
+    var share = (int)(SessionAdjustment.Share * 100);
+    string Ms(double value) => Math.Round(value).ToString("0", System.Globalization.CultureInfo.CurrentCulture);
+    string Gap(double gap) => Math.Round(gap * 100) switch
+    {
+        < 0 and var below => $"\u2212{-below:0}\u202f%",
+        > 0 and var above => $"+{above:0}\u202f%",
+        _ => "0\u202f%",
+    };
+    string Hours(int seconds) => T["Prep.Hours", seconds / 3600, (seconds % 3600 / 60).ToString("00", System.Globalization.CultureInfo.InvariantCulture)].Value;
+
+    IHtmlContent Rmssd(NightBand band)
+    {
+        var where = band.Value < band.Low ? "Below" : band.Value > band.High ? "Above" : "Within";
+        var (value, gap, low, high) = (Ms(band.Value), Gap(band.Gap), Ms(band.Low), Ms(band.High));
+        return NightGauge.Band(band.Value, band.Low, band.High, T["Prep.Rmssd.Label", value, gap], T["Prep.Unit.Ms"],
+            T["Prep.Rmssd.Aria", value, gap, T["Prep.Rmssd." + where], low, high]);
+    }
+
+    IHtmlContent Sleep(LastNight night) => NightGauge.Filled(night.Seconds / 3600.0, night.UsualSeconds / 3600.0, Hours(night.Seconds),
+        T["Prep.Sleep.Usual", Hours(night.UsualSeconds)], T["Prep.Unit.Hours"], T["Prep.Sleep.Aria", Hours(night.Seconds), Hours(night.UsualSeconds)]);
+}
+@if (Model.Nights is { } nights)
+{
+<section class="card stack-sm" aria-labelledby="prep-title" data-prep>
+<h2 class="part-label" id="prep-title"><span class="part-kind">@T["Prep.Title"]</span></h2>
+@* A short night alone reads first; with the RMSSD below its band, the RMSSD does, its suggestion winning. *@
+@if (nights.Suggestion == NightSuggestion.LightenWod && nights.Sleep is { } first)
+{
+<div class="prep-fig"><p class="prep-fig-name">@T["Prep.Sleep.Name"]</p>@Sleep(first)</div>
+}
+<div class="prep-fig"><p class="prep-fig-name">@T["Prep.Rmssd.Name"]</p>@Rmssd(nights.Rmssd)</div>
+@if (nights.Suggestion != NightSuggestion.LightenWod && nights.Sleep is { IsShort: true } after)
+{
+<div class="prep-fig"><p class="prep-fig-name">@T["Prep.Sleep.Name"]</p>@Sleep(after)</div>
+}
+<p class="prep-line">@T["Prep.Suggest." + nights.Suggestion, share]</p>
+<p class="muted small">@T["Prep.Note"]</p>
+</section>
+}
+else if (Model.Applied is { } applied)
+{
+<section class="card stack-sm" aria-labelledby="prep-title">
+<h2 class="part-label" id="prep-title"><span class="part-kind">@T["Prep.Title"]</span></h2>
+<p class="prep-line">@T["Prep.Done." + applied, share]</p>
+<div class="btn-row" data-prep><a class="btn btn-sm" href="/sessions/@Model.Session.Id/run"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-x"/></svg> @T["Prep.Cancel"]</a></div>
+</section>
+}

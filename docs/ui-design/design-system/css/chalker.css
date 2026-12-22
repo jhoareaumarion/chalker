@@ -1992,6 +1992,24 @@ html:has(.cal) { overflow-anchor: none; }
 .run-gauge { width: 80%; margin-inline: auto; padding-block: var(--s2); text-align: center; }
 .run-gauge progress { display: block; width: 100%; }
 .run-gauge p { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--s3); margin-top: var(--s2); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+
+/* Before a run of today (#909, mockup #908, look A): where the nights sit against the athlete's usual values, on
+   gauges drawn by the server. Never an alarm colour: the band is the calm info blue, and the position on the scale
+   and the figures say it, each gauge with its words (aria-label). */
+.prep-line { font-weight: 600; }
+.prep-fig { margin: 0; }
+.prep-fig-name { font-size: var(--text-sm); color: var(--ink-2); }
+.prep-gauge { margin-top: var(--s1); }
+.prep-track { fill: var(--bg); stroke: var(--line-soft); stroke-width: 1; }
+.prep-band { fill: var(--info); fill-opacity: 0.2; stroke: var(--info); stroke-width: 1; }
+.prep-fill { fill: var(--ink-2); }
+.prep-edge { fill: var(--ink); font-weight: 700; }
+.prep-marker { stroke: var(--ink); stroke-width: 2; }
+.prep-usual { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 3 2; }
+/* What an adjustment changed: the old value struck, the new one; a part replaced, struck as a whole. */
+.prep-off h3, .prep-off p { color: var(--ink-2); text-decoration: line-through; }
+.adj { white-space: nowrap; }
+.adj del { color: var(--ink-2); }
 /* On a phone the bar of the run stays at the bottom edge, so that its buttons never move. The page reserves the
    height of the tallest one, two rows; it is not the one the list of the plan (without the script) asks for, which
    a rule above gives to any page whose bar is not the run's (#715). */

@@ -34,7 +34,7 @@ internal sealed class OfflinePagesModel(ChalkerDbContext db, SkillCatalogue skil
         var lifts = await db.RepMaxRecords.Select(r => r.MovementId).Distinct().ToListAsync();
 
         // A plan that can be run today can be run without a network (#269).
-        var runs = await db.Sessions.Where(s => s.IsPlanned && s.PerformedOn <= today && s.PerformedOn >= since).Select(s => s.Id).ToListAsync();
+        var runs = await db.Sessions.Where(s => s.IsPlanned && s.PerformedOn <= today && s.PerformedOn >= since).Select(s => new { s.Id, s.PerformedOn }).ToListAsync();
 
         // What corrects or deletes an entry (#200): the sessions of the list, every record and achievement.
         var edited = await db.Sessions.Where(s => s.PerformedOn >= since).Select(s => new { s.Id, s.UpdatedAt }).ToListAsync();
@@ -59,7 +59,10 @@ internal sealed class OfflinePagesModel(ChalkerDbContext db, SkillCatalogue skil
             Same("/prs"),
             Same("/prs/new"),
             Same("/lifts"),
-            .. runs.Select(id => Same($"/sessions/{id}/run")),
+            .. runs.Select(run => Same($"/sessions/{run.Id}/run")),
+            // A plan of today can be adjusted before its run (#909): each adjustment is a page of its own.
+            .. runs.Where(run => run.PerformedOn == today)
+                .SelectMany(run => Adjustments.Select(kind => Same($"/sessions/{run.Id}/run?adjust={RunModel.Code(kind)}"))),
             .. lifts.Select(id => Same($"/lifts/{id}")),
             Same("/skills"),
             Same("/skills/tree/all"),
@@ -74,6 +77,8 @@ internal sealed class OfflinePagesModel(ChalkerDbContext db, SkillCatalogue skil
         ];
         return new JsonResult(new { athlete = User.AthleteId(), pages });
     }
+
+    private static readonly NightSuggestion[] Adjustments = [NightSuggestion.Lighten, NightSuggestion.Recover, NightSuggestion.LightenWod];
 
     private static Entry Same(string path) => new(path, path);
 

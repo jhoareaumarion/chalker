@@ -3588,4 +3588,100 @@
   <data name="Edit.Results.Duration.NoScore" xml:space="preserve">
     <value>Date, RPE et durée</value>
   </data>
+  <data name="Prep.Title" xml:space="preserve">
+    <value>Avant ta séance</value>
+  </data>
+  <data name="Prep.Rmssd.Name" xml:space="preserve">
+    <value>VFC de nuit · moyenne 7 nuits</value>
+  </data>
+  <data name="Prep.Rmssd.Label" xml:space="preserve">
+    <value>{0} ms · {1}</value>
+  </data>
+  <data name="Prep.Rmssd.Aria" xml:space="preserve">
+    <value>VFC de nuit, moyenne des 7 nuits : {0} ms, {1}, {2}, de {3} à {4} ms.</value>
+  </data>
+  <data name="Prep.Rmssd.Below" xml:space="preserve">
+    <value>sous tes valeurs habituelles</value>
+  </data>
+  <data name="Prep.Rmssd.Within" xml:space="preserve">
+    <value>dans tes valeurs habituelles</value>
+  </data>
+  <data name="Prep.Rmssd.Above" xml:space="preserve">
+    <value>au-dessus de tes valeurs habituelles</value>
+  </data>
+  <data name="Prep.Unit.Ms" xml:space="preserve">
+    <value>ms</value>
+  </data>
+  <data name="Prep.Unit.Hours" xml:space="preserve">
+    <value>h</value>
+  </data>
+  <data name="Prep.Hours" xml:space="preserve">
+    <value>{0} h {1}</value>
+  </data>
+  <data name="Prep.Sleep.Name" xml:space="preserve">
+    <value>Dernière nuit</value>
+  </data>
+  <data name="Prep.Sleep.Usual" xml:space="preserve">
+    <value>{0} d’habitude</value>
+  </data>
+  <data name="Prep.Sleep.Aria" xml:space="preserve">
+    <value>Dernière nuit : {0}, pour {1} d’habitude.</value>
+  </data>
+  <data name="Prep.Suggest.Lighten" xml:space="preserve">
+    <value>Suggestion : allège la séance d’environ {0} %.</value>
+  </data>
+  <data name="Prep.Suggest.Recover" xml:space="preserve">
+    <value>Suggestion : une récup active, une vingtaine de minutes faciles.</value>
+  </data>
+  <data name="Prep.Suggest.LightenWod" xml:space="preserve">
+    <value>Suggestion : garde la force, allège le volume du WOD.</value>
+  </data>
+  <data name="Prep.Note" xml:space="preserve">
+    <value>Comparé à tes 4 semaines d’avant. Une aide pour décider : c’est toi qui choisis.</value>
+  </data>
+  <data name="Prep.Do.Lighten" xml:space="preserve">
+    <value>Alléger la séance</value>
+  </data>
+  <data name="Prep.Do.Recover" xml:space="preserve">
+    <value>Passer en récup active</value>
+  </data>
+  <data name="Prep.Do.LightenWod" xml:space="preserve">
+    <value>Alléger le WOD</value>
+  </data>
+  <data name="Prep.Begin.Anyway" xml:space="preserve">
+    <value>Commencer quand même</value>
+  </data>
+  <data name="Prep.Done.Lighten" xml:space="preserve">
+    <value>Séance allégée d’environ {0} %.</value>
+  </data>
+  <data name="Prep.Done.Recover" xml:space="preserve">
+    <value>Séance remplacée par une récup active.</value>
+  </data>
+  <data name="Prep.Done.LightenWod" xml:space="preserve">
+    <value>WOD allégé, force gardée.</value>
+  </data>
+  <data name="Prep.Cancel" xml:space="preserve">
+    <value>Annuler l’ajustement</value>
+  </data>
+  <data name="Prep.Replaced" xml:space="preserve">
+    <value>Parties remplacées</value>
+  </data>
+  <data name="Prep.Recovery.Title" xml:space="preserve">
+    <value>Récup active · {0} min</value>
+  </data>
+  <data name="Prep.Recovery.Part" xml:space="preserve">
+    <value>Récup active d’environ {0} min : row, vélo ou marche, facile, tu peux parler. Puis 5 min de mobilité.</value>
+  </data>
+  <data name="Prep.Change.Becomes" xml:space="preserve">
+    <value>devient</value>
+  </data>
+  <data name="Prep.Change.Rounds" xml:space="preserve">
+    <value>{0} rounds</value>
+  </data>
+  <data name="Prep.Change.Intervals" xml:space="preserve">
+    <value>{0} intervalles</value>
+  </data>
+  <data name="Prep.Change.Cap" xml:space="preserve">
+    <value>Cap</value>
+  </data>
 </root>
