@@ -258,56 +258,110 @@
   <data name="Home.Prs.Retest" xml:space="preserve">
     <value>Ton PR de {0} ({1}RM, {2}&#160;kg) date de {3}&#160;mois. Prévoir une séance PR&#8239;?</value>
   </data>
-  <data name="Home.Trends.Title" xml:space="preserve">
-    <value>Tendances</value>
+  <data name="Home.Forme.Title" xml:space="preserve">
+    <value>Forme</value>
   </data>
-  <data name="Home.Trends.All" xml:space="preserve">
-    <value>Voir les tendances</value>
+  <data name="Home.Forme.All" xml:space="preserve">
+    <value>Voir le détail</value>
   </data>
-  <data name="Home.Trends.Load" xml:space="preserve">
-    <value>Charge sur 7 jours</value>
+  <data name="Home.Forme.Sessions" xml:space="preserve">
+    <value>Séances</value>
   </data>
-  <data name="Home.Trends.Load.Gap" xml:space="preserve">
-    <value>, {0} par rapport aux 4 semaines d’avant</value>
+  <data name="Home.Forme.Load" xml:space="preserve">
+    <value>Charge 7&#8239;j</value>
   </data>
-  <data name="Home.Trends.Rmssd" xml:space="preserve">
+  <data name="Home.Forme.Rmssd" xml:space="preserve">
     <value>VFC de nuit</value>
   </data>
-  <data name="Home.Trends.Rmssd.Over" xml:space="preserve">
-    <value> sur 7 nuits, par rapport à tes 4 semaines d’avant</value>
+  <data name="Home.Forme.Sleep" xml:space="preserve">
+    <value>Sommeil</value>
   </data>
-  <data name="Home.Regularity.Title" xml:space="preserve">
-    <value>Régularité</value>
+  <data name="Home.Forme.Sessions.Ratio" xml:space="preserve">
+    <value>{0} / {1}</value>
   </data>
-  <data name="Home.Regularity.Set" xml:space="preserve">
+  <data name="Home.Forme.Sessions.Reached" xml:space="preserve">
+    <value>Atteint</value>
+  </data>
+  <data name="Home.Forme.Sessions.Held" xml:space="preserve">
+    <value>{0} sem. sur {1}</value>
+  </data>
+  <data name="Home.Forme.Sessions.Set" xml:space="preserve">
     <value>Fixer un objectif</value>
   </data>
-  <data name="Home.Regularity.Change" xml:space="preserve">
-    <value>Modifier l'objectif</value>
+  <data name="Home.Forme.Sessions.First" xml:space="preserve">
+    <value>Première semaine</value>
   </data>
-  <data name="Home.Regularity.Week.One" xml:space="preserve">
-    <value>séance cette semaine</value>
+  <data name="Home.Forme.Sessions.Aria.Target" xml:space="preserve">
+    <value>Séances : {0} sur {1} cette semaine{2}, objectif tenu {3} semaines sur {4}. Modifier l’objectif</value>
   </data>
-  <data name="Home.Regularity.Week.Many" xml:space="preserve">
-    <value>séances cette semaine</value>
+  <data name="Home.Forme.Sessions.Aria.TargetFirst" xml:space="preserve">
+    <value>Séances : {0} sur {1} cette semaine{2}. Modifier l’objectif</value>
   </data>
-  <data name="Home.Regularity.Week.Target" xml:space="preserve">
-    <value>sur {0} cette semaine</value>
+  <data name="Home.Forme.Sessions.Aria.Count" xml:space="preserve">
+    <value>Séances : {0} cette semaine, au moins une séance {1} semaines sur {2}. Fixer un objectif</value>
   </data>
-  <data name="Home.Regularity.Reached" xml:space="preserve">
-    <value>Objectif atteint</value>
+  <data name="Home.Forme.Sessions.Aria.CountFirst" xml:space="preserve">
+    <value>Séances : {0} cette semaine. Fixer un objectif</value>
   </data>
-  <data name="Home.Regularity.Held" xml:space="preserve">
-    <value>Objectif tenu {0}</value>
+  <data name="Home.Forme.Sessions.Aria.Reached" xml:space="preserve">
+    <value>, objectif atteint</value>
   </data>
-  <data name="Home.Regularity.AtLeastOne" xml:space="preserve">
-    <value>Au moins une séance {0}</value>
+  <data name="Home.Forme.Load.Gap" xml:space="preserve">
+    <value>{0} vs 4 sem.</value>
   </data>
-  <data name="Home.Regularity.Weeks.One" xml:space="preserve">
-    <value>{0}&#160;semaine sur&#160;{1}</value>
+  <data name="Home.Forme.Load.NoMean" xml:space="preserve">
+    <value>Repère après 4 sem.</value>
   </data>
-  <data name="Home.Regularity.Weeks.Many" xml:space="preserve">
-    <value>{0}&#160;semaines sur&#160;{1}</value>
+  <data name="Home.Forme.Load.None" xml:space="preserve">
+    <value>Sans RPE ni durée</value>
+  </data>
+  <data name="Home.Forme.Load.Aria" xml:space="preserve">
+    <value>Charge des 7 derniers jours : {0} UA, {1} par rapport à ta moyenne sur les 4 semaines d’avant ({2} UA). Voir le détail</value>
+  </data>
+  <data name="Home.Forme.Load.Aria.NoMean" xml:space="preserve">
+    <value>Charge des 7 derniers jours : {0} UA, pas encore 4 semaines pour comparer. Voir le détail</value>
+  </data>
+  <data name="Home.Forme.Rmssd.In" xml:space="preserve">
+    <value>dans ta zone</value>
+  </data>
+  <data name="Home.Forme.Rmssd.Under" xml:space="preserve">
+    <value>sous ta zone</value>
+  </data>
+  <data name="Home.Forme.Rmssd.Over" xml:space="preserve">
+    <value>au-dessus de ta zone</value>
+  </data>
+  <data name="Home.Forme.Rmssd.Wait.One" xml:space="preserve">
+    <value>Zone dans 1 nuit</value>
+  </data>
+  <data name="Home.Forme.Rmssd.Wait.Many" xml:space="preserve">
+    <value>Zone dans {0} nuits</value>
+  </data>
+  <data name="Home.Forme.Rmssd.NoNight" xml:space="preserve">
+    <value>Pas encore de nuit</value>
+  </data>
+  <data name="Home.Forme.Rmssd.Aria" xml:space="preserve">
+    <value>VFC de nuit : {0} sur 7 nuits par rapport à tes 4 semaines d’avant, {1}. Voir le détail</value>
+  </data>
+  <data name="Home.Forme.Sleep.Value" xml:space="preserve">
+    <value>{0}&#8239;h&#8239;{1}</value>
+  </data>
+  <data name="Home.Forme.Sleep.Mean" xml:space="preserve">
+    <value>moy. 7 nuits</value>
+  </data>
+  <data name="Home.Forme.Sleep.Few" xml:space="preserve">
+    <value>Moins de 4 nuits</value>
+  </data>
+  <data name="Home.Forme.Sleep.Aria" xml:space="preserve">
+    <value>Sommeil : {0} en moyenne sur 7 nuits, {1} d’habitude. Voir le détail</value>
+  </data>
+  <data name="Home.Forme.Sleep.Aria.NoUsual" xml:space="preserve">
+    <value>Sommeil : {0} en moyenne sur 7 nuits. Voir le détail</value>
+  </data>
+  <data name="Home.Forme.NoValue" xml:space="preserve">
+    <value>—</value>
+  </data>
+  <data name="Home.Forme.NoValue.Aria" xml:space="preserve">
+    <value>{0} : pas de valeur, {1}. Voir le détail</value>
   </data>
   <data name="Home.ToDo.Title" xml:space="preserve">
     <value>À faire</value>

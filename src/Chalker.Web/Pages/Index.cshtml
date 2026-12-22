@@ -45,40 +45,10 @@ else
 }
 <div class="btn-row"><a class="@(Model.Shown is null ? "btn btn-primary" : "btn")" href="/sessions/choose"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @SessionsT["New.Button"]</a></div>
 </section>
-@* #613, ADR 0048: this week's done sessions and the weeks that held; left out before the first done session. *@
-@if (Model.Regularity is { } regularity)
+@* #1005, ADR 0064 section 3: four tiles, whether I am in a state to train now; left out before the first done session. *@
+@if (Model.Forme is { } forme)
 {
-<section aria-labelledby="h-regularity" class="stack-sm">
-<div class="title-row"><h2 id="h-regularity">@T["Home.Regularity.Title"]</h2><div class="title-actions"><a class="btn btn-sm" href="/profile/target">@T[regularity.Target is null ? "Home.Regularity.Set" : "Home.Regularity.Change"]</a></div></div>
-<div class="card stack-sm" data-home="regularity">
-<p data-home="week"><span class="count num">@regularity.ThisWeek</span> @(regularity.Target is { } target ? T["Home.Regularity.Week.Target", target] : T[regularity.ThisWeek <= 1 ? "Home.Regularity.Week.One" : "Home.Regularity.Week.Many"])@if (regularity.TargetReached) {<text> </text><span class="tag"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> @T["Home.Regularity.Reached"]</span>}</p>
-@if (regularity.Target is { } max)
-{
-<progress class="progress-bar" max="@max" value="@Math.Min(regularity.ThisWeek, max)" aria-hidden="true"></progress>
-}
-@if (regularity.Weeks.Count > 0)
-{
-<div class="stack-sm" data-home="weeks-line"><p class="small num">@T[regularity.Target is null ? "Home.Regularity.AtLeastOne" : "Home.Regularity.Held", T[regularity.Met <= 1 ? "Home.Regularity.Weeks.One" : "Home.Regularity.Weeks.Many", regularity.Met, regularity.Weeks.Count].Value]</p><span class="gauge" data-home="weeks" aria-hidden="true">@foreach (var met in regularity.Weeks) {<i class="@(met ? "is-done" : null)"></i>}</span></div>
-}
-</div>
-</section>
-}
-@* #912, ADR 0061 section 6: this week's load and the gap of the night's RMSSD, plain text, one line each; a line without value is left out, and the section with none. *@
-@if (Model.TrendLoad is not null || Model.TrendRmssd is not null)
-{
-<section aria-labelledby="h-trends" class="stack-sm" data-home="trends">
-<div class="title-row">@if (Chalker.Web.Operations.ConnectedWatches.SourcesOf(Model.TrendProviders, SessionsT) is { } source) {<div class="row-main"><h2 id="h-trends">@T["Home.Trends.Title"]</h2><p class="muted small data-source">@source</p></div>} else {<h2 id="h-trends">@T["Home.Trends.Title"]</h2>}<div class="title-actions"><a class="btn btn-sm" href="/trends">@T["Home.Trends.All"]</a></div></div>
-<ul class="card tr-home stack-sm">
-@if (Model.TrendLoad is { } trendLoad)
-{
-<li data-home="trend-load"><span class="tr-home-name">@T["Home.Trends.Load"]</span> <span class="num"><strong>@Chalker.Web.Pages.Trends.TrendCharts.Whole(trendLoad.Load)@SessionsT["Effort.Load.Unit"]</strong>@T["Home.Trends.Load.Gap", Chalker.Web.Pages.Trends.TrendCharts.Gap(trendLoad.Gap)]</span></li>
-}
-@if (Model.TrendRmssd is { } trendRmssd)
-{
-<li data-home="trend-rmssd"><span class="tr-home-name">@T["Home.Trends.Rmssd"]</span> <span class="num"><strong>@Chalker.Web.Pages.Trends.TrendCharts.Gap(trendRmssd)</strong>@T["Home.Trends.Rmssd.Over"]</span></li>
-}
-</ul>
-</section>
+<partial name="_Forme" model="forme" />
 }
 @* #875, ADR 0060: the PRs a recent set lets me expect, one line per lift, after Régularité; left out with none. *@
 @if (Model.PrsToTry.Count > 0)

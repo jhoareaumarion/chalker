@@ -140,6 +140,36 @@ public class TrendsTests
         Assert.Equal(7 * 3600, Assert.Single(Trends.Sleep(nights, Today, Paris)).MeanSeconds);
     }
 
+    [Fact]
+    public void The_last_7_nights_keep_their_place_with_a_gap_for_a_night_without_data_and_the_usual_duration_comes_from_the_28_before()
+    {
+        // 7 h a night for the 28 nights before the week, then 8 h on the last 3 nights and 6 h on the 2 before; two nights of the week have none.
+        var nights = Enumerable.Range(7, 28).Select(i => Night(Today.AddDays(-i), 23, 0, 7))
+            .Concat([Night(Today, 23, 0, 8, rmssd: 50), Night(Today.AddDays(-1), 23, 0, 8, rmssd: 50), Night(Today.AddDays(-2), 23, 0, 8, rmssd: 50),
+                     Night(Today.AddDays(-4), 23, 0, 6, rmssd: 40), Night(Today.AddDays(-5), 23, 0, 6, rmssd: 40)]).ToList();
+
+        var week = Trends.LastNights(nights, Today)!;
+
+        Assert.Equal([null, 6 * 3600, 6 * 3600, null, 8 * 3600, 8 * 3600, 8 * 3600], week.Seconds);
+        Assert.Equal([null, 40, 40, null, 50, 50, 50], week.Rmssd);
+        Assert.Equal(7 * 3600, week.UsualSeconds);
+        Assert.Equal((6 + 6 + 8 + 8 + 8) * 3600 / 5, week.MeanSeconds);
+        Assert.Equal("polar", week.Provider);
+    }
+
+    [Fact]
+    public void Fewer_than_four_nights_tell_no_mean_and_a_short_history_no_usual_duration_and_no_night_no_week()
+    {
+        var nights = new[] { Night(Today, 23, 0, 7), Night(Today.AddDays(-1), 23, 0, 7), Night(Today.AddDays(-2), 23, 0, 7) };
+
+        var week = Trends.LastNights(nights, Today)!;
+
+        Assert.Null(week.MeanSeconds);
+        Assert.Null(week.UsualSeconds);
+        Assert.Null(Trends.LastNights([], Today));
+        Assert.Null(Trends.LastNights([Night(Today.AddDays(-9), 23, 0, 7)], Today));
+    }
+
     /// <summary>A night waking on <paramref name="wake"/>, gone to bed at that time in Paris the evening before (or that morning).</summary>
     private static Night Night(DateOnly wake, int hour, int minute, double hours, double rmssd = 60, bool wakeNextDay = true, string provider = "polar")
     {

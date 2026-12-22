@@ -35,6 +35,17 @@ public sealed record NightGaps(DateOnly Day, double? Rmssd, double? HeartRate, s
 public sealed record SleepWeek(DateOnly Monday, int MeanSeconds, int BedtimeMinutes, int SpreadMinutes, IReadOnlyList<string> Providers);
 
 /// <summary>
+/// The last <see cref="NightBands.RecentNights"/> nights of the provider the bands follow, oldest first, the last one
+/// today's waking (#1005): the sleep duration and the RMSSD of each, null for a night without one, and the usual
+/// duration (the median of the baseline's nights), null before <see cref="NightBands.LeastBaseline"/> of them.
+/// </summary>
+public sealed record NightsWeek(IReadOnlyList<int?> Seconds, IReadOnlyList<double?> Rmssd, int? UsualSeconds, string Provider)
+{
+    /// <summary>The mean duration of the nights that have one, in seconds; null before <see cref="NightBands.LeastRecent"/> of them.</summary>
+    public int? MeanSeconds => Seconds.OfType<int>().ToList() is { Count: >= NightBands.LeastRecent } nights ? (int)Math.Round(nights.Average(), MidpointRounding.AwayFromZero) : null;
+}
+
+/// <summary>
 /// Trends (#911, ADR 0061 section 6, ADR 0064 section 5): the load of the last 7 days against the mean of the 4 blocks
 /// of 7 days before, with no threshold, no risk and no label (#1012); the cardio dose beside it; the nights' 7-day gaps;
 /// the sleep's mean and regularity by week, Monday to Sunday in the athlete's zone. Worked out on each view, never stored.
@@ -93,6 +104,33 @@ public static class Trends
         }
 
         return points;
+    }
+
+    /// <summary>
+    /// The last 7 nights as « Forme » draws them (#1005), from the nights of the provider the bands follow; null without
+    /// a night of it in that week. Two watches worn the same night count once.
+    /// </summary>
+    public static NightsWeek? LastNights(IReadOnlyCollection<Night> nights, DateOnly today)
+    {
+        if (NightBands.Followed(nights, today) is not { } provider)
+        {
+            return null;
+        }
+
+        var mine = nights.Where(n => n.Provider == provider && n.WakeDate <= today).GroupBy(n => n.WakeDate).ToDictionary(g => g.Key, g => g.First());
+        var days = Enumerable.Range(1 - NightBands.RecentNights, NightBands.RecentNights).Select(i => today.AddDays(i)).ToList();
+        var week = days.Select(d => mine.GetValueOrDefault(d)).ToList();
+        if (week.All(n => n is null))
+        {
+            return null;
+        }
+
+        var baselineFrom = days[0].AddDays(-NightBands.BaselineNights);
+        var usual = mine.Values.Where(n => n.WakeDate >= baselineFrom && n.WakeDate < days[0] && n.DurationSeconds > 0).Select(n => n.DurationSeconds).Order().ToList();
+        int? median = usual.Count >= NightBands.LeastBaseline
+            ? (usual.Count % 2 == 1 ? usual[usual.Count / 2] : (usual[(usual.Count / 2) - 1] + usual[usual.Count / 2]) / 2)
+            : null;
+        return new NightsWeek([.. week.Select(n => n is { DurationSeconds: > 0 } ? n.DurationSeconds : (int?)null)], [.. week.Select(n => n?.MeanRmssd)], median, provider);
     }
 
     /// <summary>

@@ -212,6 +212,7 @@ my @pairs = (
   ["--on-effort-reserve", "--effort-reserve", 7, "percentage on the green fill of an effort pill"],
   ["--on-effort-near", "--effort-near", 7, "percentage on the yellow fill of an effort pill"],
   ["--on-effort-beyond", "--effort-beyond", 7, "percentage on the red fill of an effort pill"],
+  ["--load", "--surface", 3, "the session load of « Forme » and « Tendances »: its dot and the last 7 days' bars against the card"],
   ["--hrz-1", "--surface", 3, "heart rate zone 1: its bar and swatch against the card"],
   ["--hrz-2", "--surface", 3, "heart rate zone 2: its bar and swatch against the card"],
   ["--hrz-3", "--surface", 3, "heart rate zone 3: its bar and swatch against the card"],

@@ -113,7 +113,7 @@ public class WatchSourceTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal([Garmin265], Sources(garmin[2].QuerySelector($"#session-{linked} .session-head")!));
         Assert.Empty(Sources(garmin[2].QuerySelector($"#session-{proposedTo}")!));
         Assert.Contains($"Séance {Garmin265} de ", garmin[2].QuerySelector($"#session-{proposedTo} .watch-offer")!.TextContent, StringComparison.Ordinal);
-        Assert.Equal(["Garmin"], Sources(garmin[3].QuerySelector("[data-home=trends] .title-row")!));
+        Assert.Equal(["Garmin"], Sources(garmin[3].QuerySelector("[data-home=forme] .title-row")!));
         Assert.Equal("Garmin", garmin[4].QuerySelector(".back-title .data-source")!.TextContent);
         Assert.Equal(["Garmin", "Garmin", "Garmin"], Sources(garmin[4]).Skip(1));
         Assert.Equal([Garmin265], Sources(garmin[5]));
@@ -200,10 +200,10 @@ public class WatchSourceTests(PostgresServer postgres) : IAsyncLifetime
         // The watch gave the duration: the home page's gap reads the 4 blocks of 7 days before too.
         await Execute(db => db.Database.ExecuteSqlAsync($"update sessions set duration_seconds = null, duration_source = null where id = {session}"));
         await Saved(athlete, now.AddDays(-40), rpe: 5, minutes: 60);
-        Assert.Equal("Garmin", (await DaysAgo(34, "/")).QuerySelector("[data-home=trends] .data-source")?.TextContent);
+        Assert.Equal("Garmin", (await DaysAgo(34, "/")).QuerySelector("[data-home=forme] .data-source")?.TextContent);
         var home = await DaysAgo(35, "/");
-        Assert.NotNull(home.QuerySelector("[data-home=trends]"));
-        Assert.Null(home.QuerySelector("[data-home=trends] .data-source"));
+        Assert.NotNull(home.QuerySelector("[data-home=forme]"));
+        Assert.Null(home.QuerySelector("[data-home=forme] .data-source"));
     }
 
     private static string[] Sources(IElement element) => [.. element.QuerySelectorAll(".data-source").Select(e => e.TextContent)];
