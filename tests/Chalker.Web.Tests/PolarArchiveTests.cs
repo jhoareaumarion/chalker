@@ -5,6 +5,7 @@ using Chalker.Web.Data;
 using Chalker.Web.Operations;
 using Chalker.Web.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Chalker.Web.Tests;
@@ -20,7 +21,6 @@ public class PolarArchiveTests(PostgresServer postgres) : IAsyncLifetime
     {
         _app.Settings["Chalker:Wearables:BaseUrl"] = StubOpenWearables.BaseUrl;
         _app.Settings["Chalker:Wearables:ApiKey"] = StubOpenWearables.Key;
-        _app.Settings["Chalker:Wearables:FirstPassDelay"] = "00:00:01";
         _app.Wearables = _wearables;
         return _app.InitializeAsync();
     }
@@ -39,11 +39,16 @@ public class PolarArchiveTests(PostgresServer postgres) : IAsyncLifetime
         _wearables.PolarExercise(user, "Xk3aP0", Ago(2, 18, 5));
         _wearables.Clear();
 
+        // A service of its own, started once the athlete is connected: the one the application runs has waited a day.
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Chalker:Wearables:FirstPassDelay"] = "00:00:01" }).Build();
+        using var service = ActivatorUtilities.CreateInstance<PolarArchive>(_app.Services, configuration);
+        await service.StartAsync(TestContext.Current.CancellationToken);
         for (var i = 0; i < 100 && (await Records()).Count == 0; i++)
         {
             await Task.Delay(100, TestContext.Current.CancellationToken);
         }
 
+        await service.StopAsync(TestContext.Current.CancellationToken);
         Assert.Equal(["Xk3aP0"], (await Records()).Select(r => r.SourceId));
     }
 
