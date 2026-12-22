@@ -213,11 +213,11 @@ public class NightDrawTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Contains(_app.Logs.Lines, l => l.Contains("1 nights, 0 workouts drawn, 1 nights drawn", StringComparison.Ordinal));
 
         // Nothing changed, or Open Wearables did not answer: the night keeps its score.
-        var lines = _app.Logs.Lines.Count(l => l.Contains("Polar archive for athlete", StringComparison.Ordinal));
+        var lines = _app.Logs.Lines.Count(l => l.Contains("Watch archive for athlete", StringComparison.Ordinal));
         await Pass();
         _wearables.Faults[$"/api/v1/users/{user}/health-scores"] = () => new HttpResponseMessage(HttpStatusCode.InternalServerError);
         await Pass();
-        Assert.Equal(lines, _app.Logs.Lines.Count(l => l.Contains("Polar archive for athlete", StringComparison.Ordinal)));
+        Assert.Equal(lines, _app.Logs.Lines.Count(l => l.Contains("Watch archive for athlete", StringComparison.Ordinal)));
         Assert.Equal(45.5, Assert.Single(await Nights()).MeanRmssd);
         Assert.Contains(_app.Logs.Lines, l => l.Contains("Open Wearables did not read the recovery scores", StringComparison.Ordinal));
     }
@@ -253,7 +253,7 @@ public class NightDrawTests(PostgresServer postgres) : IAsyncLifetime
     private async Task Pass()
     {
         _wearables.Clear();
-        await _app.Services.GetRequiredService<PolarArchive>().ReadAll(TestContext.Current.CancellationToken);
+        await _app.Services.GetRequiredService<WatchArchive>().ReadAll(TestContext.Current.CancellationToken);
     }
 
     /// <summary>Connects Polar as #862 does: a user in Open Wearables, and the connection Chalker remembers.</summary>

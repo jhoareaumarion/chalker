@@ -154,7 +154,7 @@ public sealed class HomeTrendsTests(PostgresServer postgres) : IAsyncLifetime
     private async Task Pass()
     {
         _wearables.Clear();
-        await _app.Services.GetRequiredService<PolarArchive>().ReadAll(TestContext.Current.CancellationToken);
+        await _app.Services.GetRequiredService<WatchArchive>().ReadAll(TestContext.Current.CancellationToken);
     }
 
     /// <summary>Connects Polar as #862 does: a user in Open Wearables, and the connection Chalker remembers.</summary>

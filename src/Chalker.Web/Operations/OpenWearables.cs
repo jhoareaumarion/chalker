@@ -209,6 +209,10 @@ internal sealed class OpenWearables(HttpClient http, ChalkerSettings settings, I
         return await Send<JsonObject>(request, "read a Polar workout", SyncTimeout, HttpStatusCode.OK, cancellationToken);
     }
 
+    /// <summary>The user's workouts from one provider, in Open Wearables' common model with their zones, every page (#982). Null on failure.</summary>
+    public Task<IReadOnlyList<JsonObject>?> Workouts(Guid user, string provider, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken) =>
+        Pages($"/api/v1/users/{user}/events/workouts?start_date={Instant(from)}&end_date={Instant(to)}&provider={provider}&include=zones", "read the workouts", cancellationToken);
+
     /// <summary>The user's nights, naps included, from one provider, in Open Wearables' common model, every page. Null on failure.</summary>
     public Task<IReadOnlyList<JsonObject>?> Sleeps(Guid user, string provider, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken) =>
         Pages($"/api/v1/users/{user}/events/sleep?start_date={Instant(from)}&end_date={Instant(to)}&provider={provider}", "read the nights", cancellationToken);

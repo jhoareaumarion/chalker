@@ -85,6 +85,86 @@ public sealed class StubOpenWearables : HttpMessageHandler
     /// <summary>The values of each user from Polar (heart rate, RMSSD, breathing rate), as the timeseries gives them.</summary>
     public ConcurrentDictionary<Guid, List<Sample>> PolarSamples { get; } = new();
 
+    /// <summary>Garmin's workouts of each user (#982), in Open Wearables' common model.</summary>
+    public ConcurrentDictionary<Guid, List<Dictionary<string, object?>>> GarminWorkouts { get; } = new();
+
+    /// <summary>The nights of each user from Garmin, in the same model.</summary>
+    public ConcurrentDictionary<Guid, List<Dictionary<string, object?>>> GarminNights { get; } = new();
+
+    /// <summary>The values of each user from Garmin, as the timeseries gives them.</summary>
+    public ConcurrentDictionary<Guid, List<Sample>> GarminSamples { get; } = new();
+
+    /// <summary>The zones of a Garmin workout as <c>fit_parser.py</c> of 0.11.0 numbers them: 0 is below zone 1.</summary>
+    public static object GarminZones(params (double Seconds, int? Upper)[] zones) =>
+        new { zones = zones.Select((z, i) => new { zone = i, seconds = z.Seconds, max_bpm = z.Upper }).ToArray(), max_hr = (int?)188, threshold_hr = (int?)null };
+
+    /// <summary>Adds a Garmin workout, as Open Wearables 0.11.0 lists it; its row, for a test to change it.</summary>
+    public Dictionary<string, object?> GarminWorkout(Guid user, DateTimeOffset start, int minutes = 52, object? zones = null, string? device = "Garmin Forerunner 265", string type = "strength_training", double? distance = null)
+    {
+        var workout = new Dictionary<string, object?>
+        {
+            ["id"] = Guid.NewGuid(),
+            ["type"] = type,
+            ["name"] = "Afternoon Strength",
+            ["start_time"] = Instant(start),
+            ["end_time"] = Instant(start.AddMinutes(minutes)),
+            ["zone_offset"] = "+01:00",
+            ["duration_seconds"] = minutes * 60,
+            ["source"] = new { provider = "garmin", source = "garmin", device, device_type = "watch" },
+            ["calories_kcal"] = 431.0,
+            ["steps_count"] = 1203,
+            ["distance_meters"] = distance,
+            ["avg_heart_rate_bpm"] = 146,
+            ["max_heart_rate_bpm"] = 181,
+            ["hr_zones"] = zones,
+            ["segments"] = new[] { new { start_position_lat = 48.85, start_position_long = 2.35 } },
+        };
+        Add(GarminWorkouts, user, workout);
+        return workout;
+    }
+
+    /// <summary>Adds a Garmin night with its heart rate and RMSSD every five minutes; its identifier.</summary>
+    public Guid GarminNight(Guid user, DateTimeOffset start, DateTimeOffset end, double rmssd = 48)
+    {
+        var id = Guid.NewGuid();
+        Add(GarminNights, user, new()
+        {
+            ["id"] = id,
+            ["start_time"] = Instant(start),
+            ["end_time"] = Instant(end),
+            ["zone_offset"] = "+01:00",
+            ["source"] = new { provider = "garmin", device = (string?)null },
+            ["duration_seconds"] = (int)(end - start).TotalSeconds,
+            ["efficiency_percent"] = 91.5,
+            ["stages"] = new { deep_minutes = 80 },
+            ["is_nap"] = false,
+        });
+        var samples = GarminSamples.GetOrAdd(user, _ => []);
+        lock (samples)
+        {
+            samples.RemoveAll(s => s.Timestamp >= start && s.Timestamp < end);
+            for (var at = start; at < end; at = at.AddMinutes(5))
+            {
+                samples.Add(new(at, "+01:00", "heart_rate", 51));
+                samples.Add(new(at, "+01:00", "heart_rate_variability_rmssd", rmssd));
+                samples.Add(new(at, "+01:00", "respiratory_rate", 13.5));
+            }
+        }
+
+        return id;
+    }
+
+    private static string Instant(DateTimeOffset at) => at.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture);
+
+    private static void Add(ConcurrentDictionary<Guid, List<Dictionary<string, object?>>> all, Guid user, Dictionary<string, object?> row)
+    {
+        var rows = all.GetOrAdd(user, _ => []);
+        lock (rows)
+        {
+            rows.Add(row);
+        }
+    }
+
     private static readonly string[] Detail = ["samples", "heart_rate_zones", "route"];
 
     /// <summary>
@@ -320,7 +400,7 @@ public sealed class StubOpenWearables : HttpMessageHandler
             var (start, end) = (DateTimeOffset.Parse(query["start_time"]!, CultureInfo.InvariantCulture), DateTimeOffset.Parse(query["end_time"]!, CultureInfo.InvariantCulture));
             var types = query.GetValues("types") ?? [];
             List<Sample> all;
-            var samples = (query["provider"] switch { "withings" => Samples, "polar" => PolarSamples, _ => new() }).GetValueOrDefault(Guid.Parse(reader)) ?? [];
+            var samples = (query["provider"] switch { "withings" => Samples, "polar" => PolarSamples, "garmin" => GarminSamples, _ => new() }).GetValueOrDefault(Guid.Parse(reader)) ?? [];
             lock (samples)
             {
                 all = [.. samples.Where(v => v.Timestamp >= start && v.Timestamp < end && types.Contains(v.Type)).OrderBy(v => v.Timestamp)];
@@ -395,15 +475,16 @@ public sealed class StubOpenWearables : HttpMessageHandler
             return one is null ? Json(HttpStatusCode.NotFound, new { detail = "Not Found" }) : Json(HttpStatusCode.OK, one);
         }
 
-        if (parts is ["api", "v1", "users", var sleeper, "events", "sleep"] && request.Method == HttpMethod.Get)
+        if (parts is ["api", "v1", "users", var sleeper, "events", "sleep" or "workouts"] && request.Method == HttpMethod.Get)
         {
-            // Sessions that start between the two dates, from the provider asked, a page at a time.
+            // Sessions that start between the two dates, from the provider asked, a page at a time; the zones and the
+            // segments of a workout only when asked.
             var (start, end) = (DateTimeOffset.Parse(query["start_date"]!, CultureInfo.InvariantCulture), DateTimeOffset.Parse(query["end_date"]!, CultureInfo.InvariantCulture));
-            var nights = query["provider"] == "polar" ? PolarNights.GetValueOrDefault(Guid.Parse(sleeper)) ?? [] : [];
+            var nights = ((query["provider"], parts[5]) switch { ("polar", "sleep") => PolarNights, ("garmin", "sleep") => GarminNights, ("garmin", "workouts") => GarminWorkouts, _ => new() }).GetValueOrDefault(Guid.Parse(sleeper)) ?? [];
             List<Dictionary<string, object?>> all;
             lock (nights)
             {
-                all = [.. nights.Where(n => DateTimeOffset.Parse((string)n["start_time"]!, CultureInfo.InvariantCulture) is var at && at >= start && at < end)];
+                all = [.. nights.Select(n => n.Where(p => p.Key is not ("hr_zones" or "segments") || (query.GetValues("include") ?? []).Contains(p.Key == "hr_zones" ? "zones" : p.Key)).ToDictionary()).Where(n => DateTimeOffset.Parse((string)n["start_time"]!, CultureInfo.InvariantCulture) is var at && at >= start && at < end)];
             }
 
             var from = query["cursor"] is { } cursor ? int.Parse(Encoding.UTF8.GetString(Convert.FromBase64String(cursor)), CultureInfo.InvariantCulture) : 0;
