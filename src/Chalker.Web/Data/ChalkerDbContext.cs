@@ -60,6 +60,7 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
             {
                 t.HasCheckConstraint("ck_athletes_sex", "sex in ('women', 'men')");
                 t.HasCheckConstraint("ck_athletes_weekly_target", "weekly_target between 1 and 7");
+                t.HasCheckConstraint("ck_athletes_polar_sensor", $"polar_sensor in ('{Workout.Chest}', '{Workout.Wrist}')");
                 t.HasCheckConstraint("ck_athletes_height", $"height_cm between {Athlete.MinHeightCm} and {Athlete.MaxHeightCm}");
                 t.HasCheckConstraint("ck_athletes_default_box", "default_box_cm in (50, 60, 75)");
                 t.HasCheckConstraint("ck_athletes_default_dumbbell", "default_dumbbell_kg in (10, 12.5, 15, 17.5, 20, 22.5)");
@@ -74,6 +75,7 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
             athlete.Property(a => a.Sex).HasColumnName("sex")
                 .HasConversion(s => s == null ? null : SexKey.Of(s.Value), k => k == null ? null : (Sex?)(k == "men" ? Sex.Men : Sex.Women));
             athlete.Property(a => a.WeeklyTarget).HasColumnName("weekly_target");
+            athlete.Property(a => a.PolarSensor).HasMaxLength(5);
             athlete.Property(a => a.PartRestSeconds).HasDefaultValue(Athlete.PartRests[1]);
             athlete.ToTable("athletes");
             athlete.Property(a => a.Id).ValueGeneratedNever();

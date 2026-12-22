@@ -72,6 +72,7 @@ One row per member who has signed in (#23).
 | `wearables_user_id` | uuid | null, unique; the athlete's user in Open Wearables (#832, ADR 0058), created without name or email on the first connection to Withings or Polar, shared by both, and saved before anything else, or written by the operator for a user created in its portal. Kept after « Déconnecter »; the reset deletes that user in Open Wearables before the row. Never taken from a request |
 | `withings_connected_at` | timestamptz | null; when Withings was connected, or first seen connected (#832, ADR 0058). Cleared by « Déconnecter ». Open Wearables says `revoked` both for a lost access and for a disconnection on purpose: set and no longer active means lost, and Profil asks to connect again |
 | `polar_connected_at` | timestamptz | null; when Polar was connected, or first seen connected (#862, ADR 0058), the same rule as `withings_connected_at`. |
+| `polar_sensor` | varchar(5) | null; check `chest` or `wrist`; the heart rate sensor the athlete says their Polar workouts are measured with, set in Polar's settings in Profil (#904, ADR [0061](../explanation/adr/0061-polar-data-in-chalker.md) section 3). Null: left to the inference. It applies to every Polar workout of the athlete, past ones included, and wins over `workouts.heart_rate_source`, which it never rewrites. Kept when Polar is disconnected; cleared with the row by a reset. |
 
 Unique: (`issuer`, `subject`); `wearables_user_id`. Email and username are not stored.
 
@@ -377,7 +378,7 @@ The workouts of a watch, drawn from [`wearable_records`](#wearable_records) into
 | `zone_lower_limits` | smallint[] | null exactly when `zone_seconds` is; the lower limit of each zone in bpm, as the watch gave it |
 | `zone_upper_limits` | smallint[] | null exactly when `zone_seconds` is; the upper limit of each zone |
 | `heart_rate` | smallint[] | null; pass-through: the heart rate every 5 seconds from the start, the mean of the samples (type 0) of each 5 s; a 5 s without a valid sample is a null element. Null when no samples were given. The samples per second stay in the archive |
-| `heart_rate_source` | varchar(5) | null; `chest` when the workout has RR intervals (sample type 11), which only a chest strap records; `wrist` is not inferred yet (#861 is to confirm that the absence of RR intervals means the wrist; #904 lets the athlete set it); null when unknown |
+| `heart_rate_source` | varchar(5) | null; `chest` when the workout has RR intervals (sample type 11), which only a chest strap records; `wrist` is not inferred yet (#861 is to confirm that the absence of RR intervals means the wrist; `PolarSensors.NoRrMeansWrist` turns it on); null when unknown. The source in use is this one unless the athlete chose one (`athletes.polar_sensor`, #904) |
 | `session_id` | uuid | null; the done session the athlete linked it to (#902: « Associer », or « Créer une séance » from a cardio workout), of the same athlete; set to null by « Dissocier », and when that session is deleted |
 | `dismissed_session_id` | uuid | null; the session for which the athlete dismissed its proposal (« Ignorer », #902) or which they dissociated it from, to which it is never proposed again; set to null when it is linked, and when that session is deleted |
 

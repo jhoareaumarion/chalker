@@ -547,10 +547,16 @@
     <value>Connecté</value>
   </data>
   <data name="Row.Waiting" xml:space="preserve">
-    <value>Connecté · première synchro en attente</value>
+    <value>Synchro à venir</value>
   </data>
-  <data name="Row.Synced" xml:space="preserve">
-    <value>Dernière synchro le {0} à {1}</value>
+  <data name="Row.Synced.Today" xml:space="preserve">
+    <value>Synchro à {0}</value>
+  </data>
+  <data name="Row.Synced.Yesterday" xml:space="preserve">
+    <value>Synchro hier</value>
+  </data>
+  <data name="Row.Synced.Date" xml:space="preserve">
+    <value>Synchro {0}</value>
   </data>
   <data name="Row.Lost" xml:space="preserve">
     <value>Connexion perdue</value>
@@ -641,6 +647,54 @@
   </data>
   <data name="Polar.Disconnected" xml:space="preserve">
     <value>Polar est déconnecté. Tes entraînements et tes nuits déjà reçus restent dans Chalker. Chalker a aussi retiré son accès chez Polar : tu peux le vérifier dans les paramètres de ton compte Polar Flow.</value>
+  </data>
+  <data name="Polar.Title" xml:space="preserve">
+    <value>Polar</value>
+  </data>
+  <data name="Polar.Waiting" xml:space="preserve">
+    <value>Connecté · première synchro en attente</value>
+  </data>
+  <data name="Polar.Synced" xml:space="preserve">
+    <value>Connecté · dernière synchro le {0} à {1}</value>
+  </data>
+  <data name="Polar.Sensor.Label" xml:space="preserve">
+    <value>Capteur cardio de tes séances</value>
+  </data>
+  <data name="Polar.Sensor.Auto" xml:space="preserve">
+    <value>Déduire automatiquement</value>
+  </data>
+  <data name="Polar.Sensor.Auto.Hint" xml:space="preserve">
+    <value>Ceinture si la séance a des intervalles RR, poignet sinon.</value>
+  </data>
+  <data name="Polar.Sensor.Unsaid" xml:space="preserve">
+    <value>Ne pas préciser</value>
+  </data>
+  <data name="Polar.Sensor.Unsaid.Hint" xml:space="preserve">
+    <value>Chalker ne nomme le capteur que s’il est sûr : une ceinture, quand la séance a des intervalles RR.</value>
+  </data>
+  <data name="Polar.Sensor.Chest" xml:space="preserve">
+    <value>Ceinture cardio</value>
+  </data>
+  <data name="Polar.Sensor.Chest.Hint" xml:space="preserve">
+    <value>H10, H9 ou une autre ceinture, à chaque séance.</value>
+  </data>
+  <data name="Polar.Sensor.Wrist" xml:space="preserve">
+    <value>Poignet</value>
+  </data>
+  <data name="Polar.Sensor.Wrist.Hint" xml:space="preserve">
+    <value>Le capteur de la montre, sans ceinture.</value>
+  </data>
+  <data name="Polar.Sensor.Hint" xml:space="preserve">
+    <value>La fréquence au poignet est peu fiable en force et en WOD : Chalker le signale sur tes séances.</value>
+  </data>
+  <data name="Polar.Sensor.Saved" xml:space="preserve">
+    <value>Capteur cardio enregistré.</value>
+  </data>
+  <data name="Polar.Connection" xml:space="preserve">
+    <value>Connexion</value>
+  </data>
+  <data name="Polar.Connection.Kept" xml:space="preserve">
+    <value>Tes séances Polar déjà reçues restent dans Chalker si tu déconnectes Polar.</value>
   </data>
   <data name="Polar.Connect.Title" xml:space="preserve">
     <value>Connecter Polar</value>

@@ -72,14 +72,18 @@ public class PolarConnectionTests(PostgresServer postgres) : IAsyncLifetime
         _wearables.PolarConnections[user] = ("active", new DateTimeOffset(2026, 12, 21, 14, 5, 0, TimeSpan.Zero));
         var profile = await Page(browser, "/profile?polar=connected");
         Assert.Equal("Polar est connecté. Tes entraînements seront collectés à partir de maintenant\u202f; Chalker s'en servira dans une prochaine version.", Alert(profile, ".alert-success[role=status]"));
-        var row = Assert.Single(profile.QuerySelectorAll("section[aria-labelledby=h-connections] .row"));
+        var item = Assert.Single(profile.QuerySelectorAll("section[aria-labelledby=h-connections] li"));
+        var row = item.QuerySelector("a.row")!;
+        Assert.Equal("/profile/polar", row.GetAttribute("href"));
         Assert.Equal("Polar", row.QuerySelector(".row-title")!.TextContent);
         Assert.Equal("", row.QuerySelector("img.app-icon")!.GetAttribute("alt"));
         var rowLogo = row.QuerySelector("img.app-icon")!.GetAttribute("src")!;
         Assert.StartsWith("/assets/polar.png?v=", rowLogo, StringComparison.Ordinal);
         Assert.Equal(HttpStatusCode.OK, (await browser.Get(rowLogo)).StatusCode);
-        Assert.StartsWith("Dernière synchro le ", row.QuerySelector(".muted")!.TextContent.Trim(), StringComparison.Ordinal);
-        Assert.Equal(("/profile/polar/disconnect", "Déconnecter Polar"), (row.QuerySelector(".row-end a")!.GetAttribute("href"), row.QuerySelector(".row-end a")!.GetAttribute("aria-label")));
+        Assert.StartsWith("Synchro ", row.QuerySelector(".muted")!.TextContent.Trim(), StringComparison.Ordinal);
+        // The ✕ is beside the link, not inside it.
+        var disconnect = item.QuerySelector(":scope > a.btn-danger")!;
+        Assert.Equal(("/profile/polar/disconnect", "Déconnecter Polar"), (disconnect.GetAttribute("href"), disconnect.GetAttribute("aria-label")));
         Assert.Equal("Connecté", (await Page(browser, "/profile/apps")).QuerySelectorAll(".app-tile")[^1].QuerySelector(".app-tile-foot .tag")!.TextContent.Trim());
     }
 

@@ -80,7 +80,8 @@ internal sealed class DetailModel(ChalkerDbContext db, Clock clock, MovementCata
         var zone = await clock.Zone();
         if (Row.Watch is { } linked)
         {
-            Linked = WatchBlock.Of(linked, zone, text);
+            var sensor = await db.Athletes.Where(a => a.Id == User.AthleteId()!.Value).Select(a => a.PolarSensor).SingleOrDefaultAsync();
+            Linked = WatchBlock.Of(linked, zone, text, sensor);
             return;
         }
 

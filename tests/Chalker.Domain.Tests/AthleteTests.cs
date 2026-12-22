@@ -43,4 +43,27 @@ public class AthleteTests
         Assert.False(athlete.ChooseWeeklyTarget(target));
         Assert.Equal((short?)3, athlete.WeeklyTarget);
     }
+
+    [Theory]
+    [InlineData("chest")]
+    [InlineData("wrist")]
+    [InlineData(null)]
+    public void The_polar_sensor_is_chest_wrist_or_left_to_the_inference(string? sensor)
+    {
+        var athlete = Athlete.FirstSignIn("iss", "sub", "A", DateTimeOffset.UnixEpoch);
+        athlete.ChoosePolarSensor("wrist");
+
+        Assert.True(athlete.ChoosePolarSensor(sensor));
+        Assert.Equal(sensor, athlete.PolarSensor);
+    }
+
+    [Fact]
+    public void Another_polar_sensor_is_refused_and_changes_nothing()
+    {
+        var athlete = Athlete.FirstSignIn("iss", "sub", "A", DateTimeOffset.UnixEpoch);
+        athlete.ChoosePolarSensor("chest");
+
+        Assert.False(athlete.ChoosePolarSensor("elbow"));
+        Assert.Equal("chest", athlete.PolarSensor);
+    }
 }

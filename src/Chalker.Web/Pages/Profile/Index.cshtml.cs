@@ -3,6 +3,7 @@ using Chalker.Web.Data;
 using Chalker.Web.Operations;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 
 namespace Chalker.Web.Pages.Profile;
 
@@ -17,6 +18,21 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, ChalkerSettin
     /// Open Wearables is not configured, and then nothing names an app.
     /// </summary>
     public IReadOnlyList<(ConnectionState State, DateTimeOffset? SyncedAt)> Apps { get; private set; } = [];
+
+    /// <summary>Today in the athlete's zone: the state line of an app says « à 18:59 » or « hier ».</summary>
+    public DateOnly Today { get; private set; }
+
+    /// <summary>
+    /// The short state line of an app's row (#904), the same width at 320 px: « Synchro à 18:59 » today, « Synchro hier »,
+    /// « Synchro 18 déc. » before, « Synchro à venir » before the first one.
+    /// </summary>
+    public string SyncLine(DateTimeOffset? syncedAt, IStringLocalizer text, System.Globalization.CultureInfo culture) => syncedAt switch
+    {
+        null => text["Row.Waiting"].Value,
+        { } at when DateOnly.FromDateTime(at.DateTime) == Today => text["Row.Synced.Today", at.ToString("HH:mm", culture)].Value,
+        { } at when DateOnly.FromDateTime(at.DateTime) == Today.AddDays(-1) => text["Row.Synced.Yesterday"].Value,
+        { } at => text["Row.Synced.Date", at.ToString("d MMM", culture)].Value,
+    };
 
     /// <summary>The apps Profil lists: connected, or whose access was lost.</summary>
     public IEnumerable<(ConnectionState State, DateTimeOffset? SyncedAt)> Listed => Apps.Where(a => a.State.Listed);
@@ -130,6 +146,7 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, ChalkerSettin
             }
 
             Apps = apps;
+            Today = await clock.Today();
         }
 
         Reset = new(await ResetCounts.Of(Db, skills), Refused: false, Wearables: settings.Wearables is not null && athlete.WearablesUserId is not null);

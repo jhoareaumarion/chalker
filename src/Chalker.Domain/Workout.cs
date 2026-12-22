@@ -138,10 +138,32 @@ public sealed class Workout
     public int? CardioDose => Domain.CardioDose.Of(ZoneSeconds);
 
     /// <summary>
-    /// Whether its maximum heart rate is shown (#901, ADR 0061 section 3): not when measured at the wrist, where a single
-    /// artefact sets it.
+    /// The source of the heart rate to use (#904, ADR 0061 section 3): the athlete's choice for their Polar workouts
+    /// (<paramref name="choice"/>, <see cref="Chest"/> or <see cref="Wrist"/>) wins over the inference; without one, what
+    /// was inferred when it was drawn (<see cref="Chest"/>, certain with RR intervals); and, once the absence of RR
+    /// intervals is known to mean the wrist (<paramref name="noRrMeansWrist"/>, #861), <see cref="Wrist"/> for a workout
+    /// whose pass-through details came. Otherwise, and for another provider's workout, null: unknown. Nothing is stored.
     /// </summary>
-    public bool ShowsMaximum => HeartRateSource != Wrist;
+    public string? SourceFor(string? choice, bool noRrMeansWrist)
+    {
+        if (Provider != WearableRecord.Polar)
+        {
+            return null;
+        }
+
+        if (choice is Chest or Wrist)
+        {
+            return choice;
+        }
+
+        return HeartRateSource ?? (noRrMeansWrist && (HeartRate is not null || ZoneSeconds is not null) ? Wrist : null);
+    }
+
+    /// <summary>
+    /// Whether the maximum heart rate is shown for a <paramref name="source"/> (#901, ADR 0061 section 3): not at the
+    /// wrist, where a single artefact sets it.
+    /// </summary>
+    public static bool ShowsMaximum(string? source) => source != Wrist;
 
     /// <summary>
     /// A workout from Open Wearables' common model. A heart rate outside the plausible range, or a negative distance, is
