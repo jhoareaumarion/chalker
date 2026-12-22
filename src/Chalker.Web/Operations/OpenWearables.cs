@@ -47,8 +47,13 @@ internal sealed class OpenWearables(HttpClient http, ChalkerSettings settings, I
     /// <summary>The most Open Wearables gives in a page.</summary>
     private const int PageSize = 1000;
 
-    /// <summary>A hundred days of weigh-ins fit in a page or two: more means a cursor that does not move.</summary>
-    private const int MaxPages = 20;
+    /// <summary>
+    /// Years of daily weigh-ins, three values each, fit in a few dozen pages (#889): more means a cursor that does not move.
+    /// </summary>
+    private const int MaxPages = 50;
+
+    /// <summary>The most days Open Wearables fetches at once from a provider: about ten years (#889, ADR 0059).</summary>
+    public const int HistoryDays = 3650;
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -163,6 +168,26 @@ internal sealed class OpenWearables(HttpClient http, ChalkerSettings settings, I
 
         logger.LogWarning("Open Wearables did not read the weigh-ins: more than {Pages} pages", MaxPages);
         return null;
+    }
+
+    /// <summary>
+    /// Asks Open Wearables to fetch from the app the user's data of the last <see cref="HistoryDays"/> days (#889). It
+    /// answers at once and fetches in the background: <see cref="HistoryRuns"/> tells when it is done. False on failure.
+    /// </summary>
+    public async Task<bool> AskHistory(WearableApp app, Guid user, CancellationToken cancellationToken)
+    {
+        using var request = Request(HttpMethod.Post, $"/api/v1/providers/{app.Key}/users/{user}/sync/historical?days={HistoryDays}");
+        return await Send<JsonObject>(request, $"ask for the {app.Name} history", ShortTimeout, HttpStatusCode.OK, cancellationToken) is not null;
+    }
+
+    /// <summary>
+    /// The fetches of history from the app that Open Wearables started since <paramref name="since"/>, newest first, as
+    /// it stores them: their status (<c>in_progress</c>, <c>success</c>, <c>partial</c>, <c>failed</c>...). Null on failure.
+    /// </summary>
+    public async Task<IReadOnlyList<HistoryRun>?> HistoryRuns(WearableApp app, Guid user, DateTimeOffset since, CancellationToken cancellationToken)
+    {
+        using var request = Request(HttpMethod.Get, $"/api/v1/users/{user}/sync/history?scope=historical&provider={app.Key}&since={Instant(since)}&limit=20");
+        return await Send<List<HistoryRun>>(request, $"read the {app.Name} history runs", ShortTimeout, HttpStatusCode.OK, cancellationToken);
     }
 
     /// <summary>
@@ -297,6 +322,16 @@ internal sealed class OpenWearables(HttpClient http, ChalkerSettings settings, I
         && TimeSpan.TryParseExact(zone[1..], @"hh\:mm", System.Globalization.CultureInfo.InvariantCulture, out var offset) && offset <= TimeSpan.FromHours(14)
             ? (zone[0] == '-' ? -offset : offset)
             : null;
+
+    /// <summary>A fetch of history as Open Wearables stores it; <c>EndedAt</c> is null while it runs.</summary>
+    internal sealed record HistoryRun(string? Status, [property: JsonPropertyName("ended_at")] DateTimeOffset? EndedAt)
+    {
+        /// <summary>Done, and the weigh-ins are there: a partial one fetched some of the types.</summary>
+        public bool Done => Status is "success" or "partial" && EndedAt is not null;
+
+        /// <summary>Ended without the weigh-ins: asked again.</summary>
+        public bool Failed => Status is "failed" or "cancelled" or "stale" or "unfinished" or "skipped";
+    }
 
     private sealed record CreatedUser(Guid Id);
 

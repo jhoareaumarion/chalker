@@ -571,7 +571,7 @@
     <value>Reconnecter</value>
   </data>
   <data name="Withings.Connected" xml:space="preserve">
-    <value>Withings est connecté. Tes pesées des 90 derniers jours vont arriver.</value>
+    <value>Withings est connecté. Tes pesées vont arriver, y compris les plus anciennes.</value>
   </data>
   <data name="Withings.Refused" xml:space="preserve">
     <value>Withings n'est pas connecté. Rien n'a changé dans Chalker.</value>
@@ -595,7 +595,7 @@
     <value>ta masse grasse et ta masse musculaire, si ta balance les estime</value>
   </data>
   <data name="Withings.Connect.When" xml:space="preserve">
-    <value>D'abord tes pesées des 90 derniers jours, puis chaque nouvelle pesée, automatiquement.</value>
+    <value>D'abord toutes tes pesées passées, puis chaque nouvelle pesée, automatiquement.</value>
   </data>
   <data name="Withings.Connect.Consent" xml:space="preserve">
     <value>Tu donnes ton accord sur le site de Withings. Chalker ne voit pas ton mot de passe et n'envoie rien à Withings.</value>

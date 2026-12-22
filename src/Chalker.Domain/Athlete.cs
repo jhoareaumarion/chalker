@@ -192,7 +192,22 @@ public sealed class Athlete
 
     public void WithingsConnected(DateTimeOffset now) => WithingsConnectedAt = now;
 
-    public void WithingsDisconnected() => WithingsConnectedAt = null;
+    /// <summary>A new connection brings the whole history in again (ADR 0059): the next one asks for it anew.</summary>
+    public void WithingsDisconnected()
+    {
+        WithingsConnectedAt = null;
+        WithingsHistoryAskedAt = null;
+        WithingsHistoryReadAt = null;
+    }
+
+    /// <summary>
+    /// When Chalker asked Open Wearables to fetch every weigh-in Withings holds (#889, ADR 0059). Null until asked, and
+    /// again when Open Wearables could not fetch them, so that the next pass asks again.
+    /// </summary>
+    public DateTimeOffset? WithingsHistoryAskedAt { get; private set; }
+
+    /// <summary>When Chalker read that whole history, once (#889, ADR 0059). Null until then.</summary>
+    public DateTimeOffset? WithingsHistoryReadAt { get; private set; }
 
     /// <summary>When Polar was connected, or first seen connected (#862): the same rule as <see cref="WithingsConnectedAt"/>.</summary>
     public DateTimeOffset? PolarConnectedAt { get; private set; }

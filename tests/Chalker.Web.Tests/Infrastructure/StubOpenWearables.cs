@@ -163,6 +163,22 @@ public sealed class StubOpenWearables : HttpMessageHandler
         return id;
     }
 
+    /// <summary>The fetches of Withings history of each user (#889), as Open Wearables stores them; a test adds them.</summary>
+    public ConcurrentDictionary<Guid, List<HistoryRun>> HistoryRuns { get; } = new();
+
+    /// <summary>A stored fetch of history: its status, when it started and, once over, when it ended.</summary>
+    public sealed record HistoryRun(string Status, DateTimeOffset StartedAt, DateTimeOffset? EndedAt);
+
+    /// <summary>Adds a fetch of Withings history of the user.</summary>
+    public void History(Guid user, string status, DateTimeOffset startedAt, DateTimeOffset? endedAt = null)
+    {
+        var runs = HistoryRuns.GetOrAdd(user, _ => []);
+        lock (runs)
+        {
+            runs.Add(new(status, startedAt, endedAt ?? (status == "in_progress" ? null : startedAt.AddMinutes(3))));
+        }
+    }
+
     /// <summary>Every state given, the last one last.</summary>
     public ConcurrentQueue<string> States { get; } = new();
 
@@ -261,6 +277,44 @@ public sealed class StubOpenWearables : HttpMessageHandler
                 pagination = new { next_cursor = more ? Convert.ToBase64String(Encoding.UTF8.GetBytes((from + page.Count).ToString(CultureInfo.InvariantCulture))) : null, previous_cursor = (string?)null, has_more = more, total_count = all.Count },
                 metadata = new { resolution = "raw", sample_count = page.Count },
             });
+        }
+
+        if (parts is ["api", "v1", "providers", "withings" or "polar", "users", var historian, "sync", "historical"] && request.Method == HttpMethod.Post)
+        {
+            // As Open Wearables 0.11.0: the fetch is queued and the answer comes at once; days from 1 to 3650.
+            var days = int.Parse(query["days"] ?? "90", CultureInfo.InvariantCulture);
+            if (days is < 1 or > 3650)
+            {
+                return Json(HttpStatusCode.UnprocessableEntity, new { detail = "days" });
+            }
+
+            return Json(HttpStatusCode.OK, new { success = true, provider = parts[3], user_id = historian, method = "pull_api", task_id = Guid.NewGuid(), message = $"Historical sync queued for {days} days of {parts[3]} data.", days });
+        }
+
+        if (parts is ["api", "v1", "users", var synced, "sync", "history"] && request.Method == HttpMethod.Get)
+        {
+            // Stored runs, newest first, started at or after `since`, of the scope and provider asked.
+            var since = query["since"] is { } s ? DateTimeOffset.Parse(s, CultureInfo.InvariantCulture) : DateTimeOffset.MinValue;
+            var runs = query["provider"] == "withings" && query["scope"] == "historical" ? HistoryRuns.GetValueOrDefault(Guid.Parse(synced)) ?? [] : [];
+            List<HistoryRun> found;
+            lock (runs)
+            {
+                found = [.. runs.Where(r => r.StartedAt >= since).OrderByDescending(r => r.StartedAt)];
+            }
+
+            return Json(HttpStatusCode.OK, found.Select(r => new
+            {
+                run_key = Guid.NewGuid().ToString(),
+                user_id = synced,
+                provider = "withings",
+                source = "pull",
+                scope = "historical",
+                status = r.Status,
+                started_at = r.StartedAt,
+                ended_at = r.EndedAt,
+                items_inserted = 0,
+                items_updated = 0,
+            }));
         }
 
         if (parts is ["api", "v1", "providers", "polar", "users", var athlete, "workouts", ..] && request.Method == HttpMethod.Get)

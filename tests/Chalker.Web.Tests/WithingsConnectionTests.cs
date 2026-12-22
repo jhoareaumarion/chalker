@@ -90,7 +90,7 @@ public class WithingsConnectionTests(PostgresServer postgres) : IAsyncLifetime
 
         _wearables.Connections[user] = ("active", null);
         var profile = await Page(browser, "/profile?withings=connected");
-        Assert.Equal("Withings est connecté. Tes pesées des 90 derniers jours vont arriver.", Alert(profile, ".alert-success[role=status]"));
+        Assert.Equal("Withings est connecté. Tes pesées vont arriver, y compris les plus anciennes.", Alert(profile, ".alert-success[role=status]"));
         Assert.Equal(("Withings", "Synchro à venir", "Déconnecter Withings"), Row(profile));
         var icon = profile.QuerySelector("section[aria-labelledby=h-connections] .row > img.app-icon")!;
         Assert.Equal("", icon.GetAttribute("alt"));
@@ -159,7 +159,7 @@ public class WithingsConnectionTests(PostgresServer postgres) : IAsyncLifetime
 
         var profile = await Page(browser, "/profile?withings=failed");
 
-        Assert.Equal("Withings est connecté. Tes pesées des 90 derniers jours vont arriver.", Alert(profile, ".alert-success[role=status]"));
+        Assert.Equal("Withings est connecté. Tes pesées vont arriver, y compris les plus anciennes.", Alert(profile, ".alert-success[role=status]"));
         Assert.Null(profile.QuerySelector(".alert-error:not([hidden])"));
     }
 
@@ -369,6 +369,8 @@ public class WithingsConnectionTests(PostgresServer postgres) : IAsyncLifetime
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var user = await Connected(browser);
         _wearables.Connections[user] = ("active", null);
+        var now = _app.Time.GetUtcNow();
+        await Execute(db => db.Database.ExecuteSqlAsync($"update athletes set withings_history_asked_at = {now}, withings_history_read_at = {now}"));
         var question = await Page(browser, "/profile/withings/disconnect");
         Assert.Equal("Déconnecter Withings\u202f?", question.QuerySelector("h1")!.TextContent);
         Assert.Equal(["Tes pesées n'arriveront plus dans Chalker. Celles déjà reçues y restent.", "L'accès donné à Chalker se retire ensuite dans ton compte Withings."], question.QuerySelectorAll(".alert-warn p").Select(p => p.TextContent));
@@ -381,6 +383,8 @@ public class WithingsConnectionTests(PostgresServer postgres) : IAsyncLifetime
         Assert.DoesNotContain(_wearables.Requests, r => r.Method == HttpMethod.Delete && r.PathAndQuery == $"/api/v1/users/{user}");
         var athlete = await Athlete();
         Assert.Null(athlete.WithingsConnectedAt);
+        // A new connection brings the whole history again (#889).
+        Assert.Equal(((DateTimeOffset?)null, (DateTimeOffset?)null), (athlete.WithingsHistoryAskedAt, athlete.WithingsHistoryReadAt));
         Assert.Equal(user, athlete.WearablesUserId);
         var profile = await Page(browser, done.Headers.Location!.OriginalString);
         Assert.Equal("Withings est déconnecté. Tes mesures déjà reçues restent dans Chalker. Pour retirer l'accès donné à Chalker, va dans ton compte Withings.", Alert(profile, ".alert-success"));
