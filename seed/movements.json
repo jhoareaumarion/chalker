@@ -2409,6 +2409,19 @@
         "secondary": ["biceps", "erectors", "forearms", "delts"],
         "support": ["hamstrings", "abs"]
       }
+    },
+    {
+      "name": "DB Snatch",
+      "unit": "kg",
+      "lift": false,
+      "group": "weights",
+      "variantOf": "snatch",
+      "implements": ["dumbbell"],
+      "muscles": {
+        "principal": ["glutes", "erectors", "traps"],
+        "secondary": ["quads", "hamstrings", "abs", "delts", "triceps"],
+        "support": ["calves", "forearms"]
+      }
     }
   ]
 }

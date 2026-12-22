@@ -292,6 +292,7 @@ Movements athletes added, completed by the seed. No study read: each level is ta
 | Offset push-up | Pectoraux, triceps | Abdominaux, épaules | Quadriceps, fessiers, lombaires | [36]: the push-up, one hand raised; no direct study |
 | Snatch Grip Bent over Row | Grand dorsal, trapèzes | Biceps, lombaires, avant-bras, épaules | Ischio-jambiers, abdominaux | the barbell row, by analogy; the wide grip takes the elbows out to the sides, which raises the shoulders (rear deltoid) |
 | Half wall walk | Épaules | Abdominaux, trapèzes, triceps | Fessiers, lombaires, pectoraux, avant-bras | the wall walk, by analogy: the same walk up, stopped halfway (chalker-feedbacks#20) |
+| DB Snatch | Fessiers, lombaires, trapèzes | Quadriceps, ischio-jambiers, abdominaux, épaules, triceps | Mollets, avant-bras | the power snatch, by analogy; the lighter load asks less of the calves, and the one-hand grip works the forearms (chalker-feedbacks#25) |
 
 ### Movements of the benchmarks (#615)
 

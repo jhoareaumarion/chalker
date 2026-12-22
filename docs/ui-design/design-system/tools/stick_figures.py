@@ -670,6 +670,15 @@ def _(f):
     f.arrow((8, 40), (8, 28))
 
 
+@figure("db-snatch")
+def _(f):
+    """One dumbbell from the floor to overhead in one move: the pull, one arm down, the arrow all the way up."""
+    s = hinge(f, hip=(15, 34), angle=48, foot=(20, FLOOR))
+    end = f.arm(s, (s[0] + 5.8, 38.3), 1)
+    f.dumbbell(end)
+    f.arrow((37, 34), (37, 6))
+
+
 @figure("bicep-curl")
 def _(f):
     s, _ = stand(f, hands=())

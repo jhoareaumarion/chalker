@@ -87,17 +87,20 @@ public class MovementCatalogueTests
         "Snatch Grip Bent over Row",
         // Data request chalker-feedbacks#20 (#793).
         "Half wall walk",
+
+        // Data request from an athlete (chalker-feedbacks#25).
+        "DB Snatch",
     ];
 
     [Fact]
-    public void The_committed_seed_file_holds_exactly_the_164_signed_off_movements_in_their_groups()
+    public void The_committed_seed_file_holds_exactly_the_166_signed_off_movements_in_their_groups()
     {
         var catalogue = MovementCatalogue.Parse(File.ReadAllText(SeedFile()));
 
         var movements = catalogue.All.Where(m => !m.IsLift).ToList();
 
         Assert.Equal(SignedOffMovements.Order(StringComparer.Ordinal), movements.Select(m => m.Name).Order(StringComparer.Ordinal));
-        Assert.Equal([("cardio", 11), ("gymnastics", 106), ("rest", 1), ("weights", 47)], movements.GroupBy(m => m.Group!).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => (g.Key, g.Count())));
+        Assert.Equal([("cardio", 11), ("gymnastics", 106), ("rest", 1), ("weights", 48)], movements.GroupBy(m => m.Group!).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => (g.Key, g.Count())));
         Assert.All(movements.Where(m => !m.IsRest), m => Assert.NotEmpty(m.Muscles.Principal));
         Assert.True(Assert.Single(movements, m => m.IsRest).Name == "Rest");
     }
@@ -284,7 +287,7 @@ public class MovementCatalogueTests
         Assert.Equal(["Bench press", "Close-grip bench press", "DB Bench press", "Incline bench press", "Pin press"], families["horizontal-press"]);
         // #527, ADR 0046: a Renfo of a lift never holds two cleans, two snatches, or an overhead squat and a snatch balance.
         Assert.Equal(["Clean", "Clean and jerk", "Hang clean", "Hang power clean", "Muscle clean", "Power clean", "Squat clean"], families["clean"]);
-        Assert.Equal(["Hang power snatch", "Power snatch", "Snatch"], families["snatch"]);
+        Assert.Equal(["DB Snatch", "Hang power snatch", "Power snatch", "Snatch"], families["snatch"]);
         Assert.Equal(["Overhead squat", "Snatch balance"], families["overhead-squat"]);
         Assert.Equal(["DB Single-leg Romanian deadlift", "Romanian deadlift"], families["hinge"]);
         Assert.Equal(["Glute bridge", "Hip thrust"], families["hip-thrust"]);

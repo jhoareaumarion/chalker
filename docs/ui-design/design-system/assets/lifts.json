@@ -2271,6 +2271,38 @@
         "Pectoraux",
         "Avant-bras"
       ]
+    },
+    {
+      "movement": "DB Snatch",
+      "group": "weights",
+      "map": {
+        "glutes": 3,
+        "erectors": 3,
+        "traps": 3,
+        "quads": 2,
+        "hamstrings": 2,
+        "abs": 2,
+        "delts": 2,
+        "triceps": 2,
+        "calves": 1,
+        "forearms": 1
+      },
+      "principal": [
+        "Fessiers",
+        "Lombaires",
+        "Trapèzes"
+      ],
+      "secondary": [
+        "Quadriceps",
+        "Ischio-jambiers",
+        "Abdominaux",
+        "Épaules",
+        "Triceps"
+      ],
+      "support": [
+        "Mollets",
+        "Avant-bras"
+      ]
     }
   ]
 }
