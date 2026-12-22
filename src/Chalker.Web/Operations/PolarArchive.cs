@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text.Json.Nodes;
 using Chalker.Domain;
@@ -40,6 +41,9 @@ internal sealed class PolarArchive(
     /// <summary>The values of a night that #864 may use, in Open Wearables' common model.</summary>
     public static readonly IReadOnlyList<string> NightSeries = ["heart_rate", "heart_rate_variability_rmssd", "respiratory_rate"];
 
+    /// <summary>By athlete, the turn of the hourly pass and of the checks at once (#903).</summary>
+    private readonly ConcurrentDictionary<Guid, SemaphoreSlim> _turns = new();
+
     /// <summary>One pass: every athlete with Polar connected, one after the other. One athlete's failure does not stop the others.</summary>
     public async Task ReadAll(CancellationToken cancellation)
     {
@@ -56,28 +60,77 @@ internal sealed class PolarArchive(
         // Disconnected athletes too: what was archived before is drawn all the same (#898).
         var athletes = await shared.Athletes.AsNoTracking()
             .Where(a => a.WearablesUserId != null)
-            .Select(a => new { a.Id, User = a.WearablesUserId!.Value, Connected = a.PolarConnectedAt != null, a.TimeZone })
+            .Select(a => new Reader(a.Id, a.WearablesUserId!.Value, a.PolarConnectedAt != null, a.TimeZone))
             .ToListAsync(cancellation);
         foreach (var athlete in athletes)
         {
             try
             {
-                await using var db = new ChalkerDbContext(options, CurrentAthlete.For(athlete.Id));
-                var zone = Clock.ZoneOf(athlete.TimeZone, settings.TimeZone);
-                var (workouts, nights) = athlete.Connected
-                    ? (await Workouts(db, wearables, athlete.User, zone, cancellation), await Nights(db, wearables, athlete.User, cancellation))
-                    : (0, 0);
-                var drawn = await Draw(db, cancellation);
-                if (workouts + nights + drawn > 0)
-                {
-                    logger.LogInformation("Polar archive for athlete {AthleteId}: {Workouts} workouts, {Nights} nights, {Drawn} workouts drawn", athlete.Id, workouts, nights, drawn);
-                }
+                await Read(options, wearables, athlete, nights: true, cancellation);
             }
             catch (Exception e) when (!cancellation.IsCancellationRequested)
             {
                 // The type only: a message could quote a value.
                 logger.LogError("Polar archive failed for athlete {AthleteId}: {Reason}", athlete.Id, e.GetType().Name);
             }
+        }
+    }
+
+    /// <summary>
+    /// Checking at once (#903, ADR 0061 section 4): for one athlete with Polar connected, the workouts Polar lists now,
+    /// archived, drawn and so matched, as the hourly pass does them. The nights wait for the hourly pass. False when the
+    /// athlete has Polar not connected, or Open Wearables is not configured.
+    /// </summary>
+    public async Task<bool> CheckWorkouts(Guid athleteId, CancellationToken cancellation)
+    {
+        if (settings.Wearables is null)
+        {
+            return false;
+        }
+
+        await using var scope = scopes.CreateAsyncScope();
+        var options = scope.ServiceProvider.GetRequiredService<DbContextOptions<ChalkerDbContext>>();
+        await using var shared = new ChalkerDbContext(options);
+        var athlete = await shared.Athletes.AsNoTracking()
+            .Where(a => a.Id == athleteId && a.WearablesUserId != null && a.PolarConnectedAt != null)
+            .Select(a => new Reader(a.Id, a.WearablesUserId!.Value, true, a.TimeZone))
+            .SingleOrDefaultAsync(cancellation);
+        if (athlete is null)
+        {
+            return false;
+        }
+
+        await Read(options, scope.ServiceProvider.GetRequiredService<OpenWearables>(), athlete, nights: false, cancellation);
+        return true;
+    }
+
+    /// <summary>An athlete as the archive reads them: the Open Wearables user comes from their row, never from a request.</summary>
+    private sealed record Reader(Guid Id, Guid User, bool Connected, string? TimeZone);
+
+    /// <summary>
+    /// One athlete's archive, with a context that sees only their rows (ADR 0005). The hourly pass and a check at once of
+    /// the same athlete take turns, so that Polar is not read twice for the same workouts; between pods, the unique
+    /// indexes keep a row from being added twice (<see cref="Add{T}"/>).
+    /// </summary>
+    private async Task Read(DbContextOptions<ChalkerDbContext> options, OpenWearables wearables, Reader athlete, bool nights, CancellationToken cancellation)
+    {
+        var turn = _turns.GetOrAdd(athlete.Id, _ => new SemaphoreSlim(1, 1));
+        await turn.WaitAsync(cancellation);
+        try
+        {
+            await using var db = new ChalkerDbContext(options, CurrentAthlete.For(athlete.Id));
+            var zone = Clock.ZoneOf(athlete.TimeZone, settings.TimeZone);
+            var workouts = athlete.Connected ? await Workouts(db, wearables, athlete.User, zone, cancellation) : 0;
+            var read = athlete.Connected && nights ? await Nights(db, wearables, athlete.User, cancellation) : 0;
+            var drawn = await Draw(db, cancellation);
+            if (workouts + read + drawn > 0)
+            {
+                logger.LogInformation("Polar archive for athlete {AthleteId}: {Workouts} workouts, {Nights} nights, {Drawn} workouts drawn", athlete.Id, workouts, read, drawn);
+            }
+        }
+        finally
+        {
+            turn.Release();
         }
     }
 
