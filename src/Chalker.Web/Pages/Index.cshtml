@@ -84,6 +84,23 @@ var card = new Chalker.Web.Pages.Sessions.SessionCard(session, null, Model.Day, 
 </div>
 </section>
 }
+@* #912, ADR 0061 section 6: this week's load and the gap of the night's RMSSD, plain text, one line each; a line without value is left out, and the section with none. *@
+@if (Model.TrendLoad is not null || Model.TrendRmssd is not null)
+{
+<section aria-labelledby="h-trends" class="stack-sm" data-home="trends">
+<div class="title-row"><h2 id="h-trends">@T["Home.Trends.Title"]</h2><div class="title-actions"><a class="btn btn-sm" href="/trends">@T["Home.Trends.All"]</a></div></div>
+<ul class="card tr-home stack-sm">
+@if (Model.TrendLoad is { } trendLoad)
+{
+<li data-home="trend-load"><span class="tr-home-name">@T["Home.Trends.Load"]</span> <span class="num"><strong>@Chalker.Web.Pages.Trends.TrendCharts.Whole(trendLoad.Load)@SessionsT["Effort.Load.Unit"]</strong>@T["Home.Trends.Load.Gap", Chalker.Web.Pages.Trends.TrendCharts.Gap(trendLoad.Gap)]</span></li>
+}
+@if (Model.TrendRmssd is { } trendRmssd)
+{
+<li data-home="trend-rmssd"><span class="tr-home-name">@T["Home.Trends.Rmssd"]</span> <span class="num"><strong>@Chalker.Web.Pages.Trends.TrendCharts.Gap(trendRmssd)</strong>@T["Home.Trends.Rmssd.Over"]</span></li>
+}
+</ul>
+</section>
+}
 @* #875, ADR 0060: the PRs a recent set lets me expect, one line per lift, after Régularité; left out with none. *@
 @if (Model.PrsToTry.Count > 0)
 {

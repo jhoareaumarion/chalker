@@ -89,6 +89,12 @@ internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogu
     /// <summary>Régularité (#613, ADR 0048); null before the first done session.</summary>
     public Regularity? Regularity { get; private set; }
 
+    /// <summary>Tendances (#912, ADR 0061 section 6): this week's load and its gap to the mean of the 4 weeks before; null without a value.</summary>
+    public (int Load, double Gap)? TrendLoad { get; private set; }
+
+    /// <summary>Tendances: the gap of the 7-night RMSSD to the 4 weeks before; null without a watch app or before the bands are active.</summary>
+    public double? TrendRmssd { get; private set; }
+
     public IReadOnlyList<SkillsetTile> Skillsets { get; private set; } = [];
 
     /// <summary>The review the tile is drawn from; no priority without a done session.</summary>
@@ -130,6 +136,7 @@ internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogu
         // « PR à tenter » answers the same question as the retest one: while it shows, the question does not (ADR 0060).
         RetestQuestion = PlansAreToday || Offers > 0 || PrsToTryTotal > 0 ? null : await LoadRetest();
         Regularity = await LoadRegularity(me);
+        await LoadTrends(me!.Value);
         Review = await Muscles.MuscleReview.Load(db, movements, settings, DateOnly.FromDateTime(Today.DateTime));
 
         var progress = await db.SkillProgress(catalogue);
@@ -157,6 +164,15 @@ internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogu
     /// Done sessions by their own date, which is a local date and is not converted: only the dates of the window are read,
     /// and the first done session's date, which starts the window (#613).
     /// </summary>
+    private async Task LoadTrends(Guid me)
+    {
+        // The queries of the page « Tendances » (#911): worked out once, there.
+        var watch = await db.ConnectedWatch(me) is not null;
+        var load = await Trends.TrendQueries.Load(db, Day, watch);
+        TrendLoad = load.Current.Load > 0 && load.Gap is { } gap ? (load.Current.Load, gap) : null;
+        TrendRmssd = watch ? await Trends.TrendQueries.RmssdGap(db, Day) : null;
+    }
+
     private async Task<Regularity?> LoadRegularity(Guid? me)
     {
         var done = db.Sessions.AsNoTracking().Where(s => !s.IsPlanned && s.PerformedOn <= Day);
