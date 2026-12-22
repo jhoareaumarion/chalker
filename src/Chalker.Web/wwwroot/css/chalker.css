@@ -2194,6 +2194,17 @@ select.set-edit-n { width: 4.5rem; }
 .zone-sw-4 { background: var(--hrz-4); }
 .zone-sw-5 { background: var(--hrz-5); }
 
+/* « Tendances » (#911, ADR 0061 section 6, mockup #910). The weekly load as bars; the week in progress outlined and
+   dashed; the mean of the 4 weeks before as a dashed reference, never a limit; under the nights' lines, the same bars,
+   faint, and 0 % a little stronger than the other lines. The weeks of sleep: a name, then the figures on one line. */
+.tr-bar { fill: var(--ink-2); }
+.tr-bar-now { fill: var(--surface); stroke: var(--ink-2); stroke-width: 1.5; stroke-dasharray: 3 2; }
+.tr-bar-faint { fill: var(--line-soft); }
+.tr-mean { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 5 3; }
+.tr-zero { stroke: var(--line); }
+.tr-weeks { grid-template-columns: max-content minmax(0, 1fr); }
+.tr-weeks dd { font-weight: 400; white-space: nowrap; }
+
 /* A row that is a link, with its own button beside it, outside the link (#904: the Polar row of Profil). */
 .row-split { display: flex; align-items: center; gap: var(--tap-gap); padding-right: var(--s3); }
 .row-split > a.row { flex: 1 1 auto; min-width: 0; gap: var(--s2); padding-right: 0; }
