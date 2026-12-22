@@ -1,0 +1,62 @@
+@page "/profile/polar"
+@model PolarModel
+@using Chalker.Domain
+@using Chalker.Web.Operations
+@inject IStringLocalizer<Profile> T
+@inject IStringLocalizer<Common> Common
+@{
+    ViewData["Title"] = T["Polar.Title"].Value;
+    ViewData["Nav"] = "profile";
+    var culture = System.Globalization.CultureInfo.CurrentCulture;
+    var app = WearableApp.Polar;
+    var choices = new List<(string Value, string Key)>();
+    if (PolarModel.Infers)
+    {
+        choices.Add((PolarModel.Auto, "Polar.Sensor.Auto"));
+    }
+    else
+    {
+        // Without the inference, leaving it unsaid is what the athlete can go back to.
+        choices.Add((PolarModel.Auto, "Polar.Sensor.Unsaid"));
+    }
+    choices.Add((Workout.Chest, "Polar.Sensor.Chest"));
+    choices.Add((Workout.Wrist, "Polar.Sensor.Wrist"));
+}
+@* Polar's settings (#904): the state, the heart rate sensor of the workouts, and « Déconnecter Polar ». A plain form. *@
+<div class="stack">
+<partial name="_SettingsTitle" model='T["Polar.Name"].Value' />
+@if (Model.Saved)
+{
+<div class="alert alert-success" role="status"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg><p class="alert-body">@T["Polar.Sensor.Saved"]</p></div>
+}
+<form method="post" class="stack">
+<div class="card stack-sm"><div class="row">@if (app.Icon is { } logo){<img class="app-icon" src="~/@logo" asp-append-version="true" alt="" width="40" height="40">}else{<span class="app-initial" aria-hidden="true">P</span>}<span class="row-main"><span class="row-title">@T["Polar.Name"]</span><br><span class="muted small">
+@if (Model.State.Status == ConnectionStatus.Lost)
+{
+<span class="tag tag-modified"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg> @T["Row.Lost"]</span> <a href="@app.ConnectPath" aria-label="@T["Polar.Reconnect"]">@T["Row.Reconnect"]</a>
+}
+else if (Model.State.Status == ConnectionStatus.Unknown)
+{
+@T["Row.Connected"]
+}
+else if (Model.SyncedAt is { } at)
+{
+@Html.Raw(System.Text.Encodings.Web.HtmlEncoder.Default.Encode(T["Polar.Synced", "DATEMARK", "TIMEMARK"].Value)
+    .Replace("DATEMARK", "<span class=\"nowrap\">" + System.Text.Encodings.Web.HtmlEncoder.Default.Encode(at.ToString(Common["Date.Short"], culture)) + "</span>", StringComparison.Ordinal)
+    .Replace("TIMEMARK", "<span class=\"nowrap\">" + at.ToString("HH:mm", culture) + "</span>", StringComparison.Ordinal))
+}
+else
+{
+@T["Row.Waiting"]
+}
+</span></span></div></div>
+<fieldset class="field stack-sm" aria-describedby="sensor-hint"><legend class="label">@T["Polar.Sensor.Label"]</legend>
+@foreach (var (value, key) in choices)
+{
+<label class="check"><input type="radio" name="Sensor" value="@value" checked="@(Model.Sensor == value)"> <span>@T[key]<br><span class="muted small sensor-hint">@T[key + ".Hint"]</span></span></label>
+}
+<p class="hint" id="sensor-hint">@T["Polar.Sensor.Hint"]</p></fieldset>
+<div class="actionbar actionbar-above-tabs"><button type="submit" class="btn btn-primary"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> @T["Save"]</button></div>
+</form>
+<section class="stack-sm" aria-labelledby="h-connection"><h2 id="h-connection">@T["Polar.Connection"]</h2><p class="muted small">@T["Polar.Connection.Kept"]</p><div class="btn-row"><a class="btn btn-danger" href="@app.DisconnectPath"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-x"/></svg> @T["Polar.Disconnect"]</a></div></section>
+</div>

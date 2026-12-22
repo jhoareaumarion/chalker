@@ -91,7 +91,7 @@ public class WithingsConnectionTests(PostgresServer postgres) : IAsyncLifetime
         _wearables.Connections[user] = ("active", null);
         var profile = await Page(browser, "/profile?withings=connected");
         Assert.Equal("Withings est connecté. Tes pesées des 90 derniers jours vont arriver.", Alert(profile, ".alert-success[role=status]"));
-        Assert.Equal(("Withings", "Connecté · première synchro en attente", "Déconnecter Withings"), Row(profile));
+        Assert.Equal(("Withings", "Synchro à venir", "Déconnecter Withings"), Row(profile));
         var icon = profile.QuerySelector("section[aria-labelledby=h-connections] .row > img.app-icon")!;
         Assert.Equal("", icon.GetAttribute("alt"));
         Assert.StartsWith("/assets/withings.png?v=", icon.GetAttribute("src"), StringComparison.Ordinal);
@@ -267,17 +267,17 @@ public class WithingsConnectionTests(PostgresServer postgres) : IAsyncLifetime
 
         var profile = await Page(browser, "/profile");
 
-        Assert.Equal(("Withings", "Dernière synchro le 4 déc. 2026 à 08:15", "Déconnecter Withings"), Row(profile));
+        Assert.Equal(("Withings", "Synchro 4 déc.", "Déconnecter Withings"), Row(profile));
         var disconnect = profile.QuerySelector("section[aria-labelledby=h-connections] .row-end a.btn-danger.btn-icon")!;
         Assert.Equal("/profile/withings/disconnect", disconnect.GetAttribute("href"));
         Assert.NotNull(disconnect.QuerySelector("use[href$='#i-x']"));
         Assert.Empty(profile.QuerySelectorAll("section[aria-labelledby=h-connections] a.row"));
 
         await Execute(db => db.Database.ExecuteSqlAsync($"update athletes set time_zone = 'America/New_York'"));
-        Assert.Equal("Dernière synchro le 4 déc. 2026 à 02:15", Row(await Page(browser, "/profile")).Value);
+        Assert.Equal("Synchro 4 déc.", Row(await Page(browser, "/profile")).Value);
 
         _wearables.Connections[user] = ("active", null);
-        Assert.Equal("Connecté · première synchro en attente", Row(await Page(browser, "/profile")).Value);
+        Assert.Equal("Synchro à venir", Row(await Page(browser, "/profile")).Value);
     }
 
     [Fact]
@@ -343,7 +343,7 @@ public class WithingsConnectionTests(PostgresServer postgres) : IAsyncLifetime
         await Execute(db => db.Database.ExecuteSqlAsync($"update athletes set wearables_user_id = {user}"));
         _wearables.Connections[user] = ("active", null);
 
-        Assert.Equal("Connecté · première synchro en attente", Row(await Page(browser, "/profile")).Value);
+        Assert.Equal("Synchro à venir", Row(await Page(browser, "/profile")).Value);
         Assert.NotNull((await Athlete()).WithingsConnectedAt);
     }
 

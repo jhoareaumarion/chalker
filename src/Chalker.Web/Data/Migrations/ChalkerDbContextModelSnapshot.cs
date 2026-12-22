@@ -16,7 +16,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261221194920_PrAttemptDismissals";
+    public override string LastMigrationId => "20261222051458_PolarSensor";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -118,6 +118,11 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("polar_connected_at");
 
+                b.Property<string>("PolarSensor")
+                    .HasMaxLength(5)
+                    .HasColumnType("character varying(5)")
+                    .HasColumnName("polar_sensor");
+
                 b.Property<string>("Sex")
                     .HasColumnType("text")
                     .HasColumnName("sex");
@@ -165,6 +170,8 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                         t.HasCheckConstraint("ck_athletes_default_kettlebell", "default_kettlebell_kg in (4, 8, 12, 16, 24, 32)");
 
                         t.HasCheckConstraint("ck_athletes_height", "height_cm between 100 and 250");
+
+                        t.HasCheckConstraint("ck_athletes_polar_sensor", "polar_sensor in ('chest', 'wrist')");
 
                         t.HasCheckConstraint("ck_athletes_sex", "sex in ('women', 'men')");
 

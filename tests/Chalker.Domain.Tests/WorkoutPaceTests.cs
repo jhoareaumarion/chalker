@@ -32,11 +32,8 @@ public class WorkoutPaceTests
     [Fact]
     public void The_maximum_heart_rate_is_shown_unless_measured_at_the_wrist()
     {
-        var workout = Workout.Receive("polar", "Xk3aP0", "running", DateTimeOffset.UnixEpoch, 1680, 159, 183, 5200);
-        Assert.True(workout.ShowsMaximum);
-        workout.SetHeartRateSource(Workout.Chest);
-        Assert.True(workout.ShowsMaximum);
-        workout.SetHeartRateSource(Workout.Wrist);
-        Assert.False(workout.ShowsMaximum);
+        Assert.True(Workout.ShowsMaximum(null));
+        Assert.True(Workout.ShowsMaximum(Workout.Chest));
+        Assert.False(Workout.ShowsMaximum(Workout.Wrist));
     }
 }

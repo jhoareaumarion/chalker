@@ -202,6 +202,25 @@ public sealed class Athlete
     public void PolarDisconnected() => PolarConnectedAt = null;
 
     /// <summary>
+    /// The heart rate sensor the athlete says their Polar workouts are measured with (#904, ADR 0061 section 3):
+    /// <see cref="Workout.Chest"/> or <see cref="Workout.Wrist"/>; null leaves it to the inference. It applies to every
+    /// Polar workout, past ones included, and is kept when Polar is disconnected.
+    /// </summary>
+    public string? PolarSensor { get; private set; }
+
+    /// <summary>False, and nothing changes, for anything but <see cref="Workout.Chest"/>, <see cref="Workout.Wrist"/> or null.</summary>
+    public bool ChoosePolarSensor(string? sensor)
+    {
+        if (sensor is not (null or Workout.Chest or Workout.Wrist))
+        {
+            return false;
+        }
+
+        PolarSensor = sensor;
+        return true;
+    }
+
+    /// <summary>
     /// Sets the three defaults (#98). Returns false and changes nothing when one is not a standard value. Logged
     /// sessions keep their own values.
     /// </summary>

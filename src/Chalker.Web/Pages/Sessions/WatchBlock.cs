@@ -1,5 +1,6 @@
 using System.Globalization;
 using Chalker.Domain;
+using Chalker.Web.Operations;
 using Microsoft.AspNetCore.Html;
 using Microsoft.Extensions.Localization;
 
@@ -29,11 +30,13 @@ internal sealed record WatchBlock(
 {
     public bool HasFigures => Dose is not null || Distance is not null;
 
-    public static WatchBlock Of(Workout workout, TimeZoneInfo zone, IStringLocalizer text)
+    /// <param name="polarSensor">The athlete's choice of sensor for their Polar workouts (#904), null to infer.</param>
+    public static WatchBlock Of(Workout workout, TimeZoneInfo zone, IStringLocalizer text, string? polarSensor)
     {
+        var source = workout.SourceFor(polarSensor, PolarSensors.NoRrMeansWrist);
         var view = WorkoutView.Of(workout, zone, text);
         var times = (view.Time, view.End.ToString("HH:mm", CultureInfo.InvariantCulture), view.Minutes);
-        var line = workout.HeartRateSource is { } source
+        var line = source is not null
             ? text["Watch.Line.Source", view.Provider, text["Watch.Source." + source], times.Item1, times.Item2, times.Minutes]
             : text["Watch.Line", view.Provider, times.Item1, times.Item2, times.Minutes];
 
@@ -43,7 +46,7 @@ internal sealed record WatchBlock(
             : pace.Unit is Domain.PaceUnit.Per500Metres or Domain.PaceUnit.Per100Metres ? (meters.ToString("N0", CultureInfo.CurrentCulture), "m")
             : ((meters / 1000m).ToString("0.0", CultureInfo.CurrentCulture), "km");
 
-        var maximum = workout.ShowsMaximum ? workout.MaximumHeartRate : null;
+        var maximum = Workout.ShowsMaximum(source) ? workout.MaximumHeartRate : null;
         var heartRate = (workout.AverageHeartRate, maximum) switch
         {
             ({ } average, { } max) => text["Watch.HeartRate.Both", average, max].Value,
@@ -75,7 +78,7 @@ internal sealed record WatchBlock(
             heartRate,
             chart,
             ZoneRows(workout),
-            workout.HeartRateSource == Workout.Wrist);
+            source == Workout.Wrist);
     }
 
     /// <summary>« 5:23 » for a time per distance, « 28,4 » for kilometres per hour.</summary>

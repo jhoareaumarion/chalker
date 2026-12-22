@@ -83,6 +83,42 @@ public class WorkoutTests
         Assert.Equal(kept, workout.HeartRateSource);
     }
 
+    [Theory]
+    // The athlete's choice wins over what was inferred, in both directions.
+    [InlineData("wrist", true, false, true, "wrist")]
+    [InlineData("chest", false, false, false, "chest")]
+    // No choice: the inference of the RR intervals, which is certain.
+    [InlineData(null, true, false, false, "chest")]
+    [InlineData(null, true, false, true, "chest")]
+    // No choice, no RR: unknown until #861 confirms that it means the wrist, then the wrist for a workout with its details.
+    [InlineData(null, false, true, false, null)]
+    [InlineData(null, false, true, true, "wrist")]
+    [InlineData(null, false, false, true, null)]
+    public void The_source_in_use_is_the_choice_then_the_inference_then_unknown(string? choice, bool rr, bool details, bool noRrMeansWrist, string? expected)
+    {
+        var workout = Workout.Receive("polar", "Xk3aP0", "other", Start, 3120, null, null, null);
+        if (rr)
+        {
+            workout.SetHeartRateSource(Workout.Chest);
+        }
+
+        if (details)
+        {
+            workout.SetHeartRate([100, 110, 120], 5);
+        }
+
+        Assert.Equal(expected, workout.SourceFor(choice, noRrMeansWrist));
+    }
+
+    [Fact]
+    public void The_workout_of_another_provider_has_an_unknown_source()
+    {
+        var workout = Workout.Receive("withings", "W1", "other", Start, 3120, null, null, null);
+        workout.SetHeartRateSource(Workout.Chest);
+
+        Assert.Null(workout.SourceFor(Workout.Wrist, noRrMeansWrist: true));
+    }
+
     [Fact]
     public void Linking_takes_one_session_and_unlinking_keeps_it_from_being_proposed_again_to_it()
     {

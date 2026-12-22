@@ -8,6 +8,42 @@
     ViewData["Title"] = T["Title"].Value;
     ViewData["Nav"] = "profile";
     var culture = System.Globalization.CultureInfo.CurrentCulture;
+    // The pieces of an app's row (#904): the Polar row is a link to Polar's settings with its ✕ beside it, the Withings row is not.
+    async Task AppLogo(WearableApp app)
+    {
+        if (app.Icon is { } logo)
+        {
+<img class="app-icon" src="~/@logo" asp-append-version="true" alt="" width="40" height="40">
+        }
+        else
+        {
+<span class="app-initial" aria-hidden="true">@app.Name[..1]</span>
+        }
+    }
+    async Task Disconnect(WearableApp app)
+    {
+<a class="btn btn-danger btn-icon" href="@app.DisconnectPath" data-disconnect-open="@app.Key" aria-label="@T[app.Name + ".Disconnect"]" title="@T["Disconnect.Short"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-x"/></svg></a>
+    }
+    async Task StateLine(ConnectionState state, DateTimeOffset? synced, bool inLink)
+    {
+        if (state.Status == ConnectionStatus.Lost)
+        {
+<span class="tag tag-modified"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg> @T["Row.Lost"]</span>
+            // A link inside a link is not valid: the Polar row's page carries « Reconnecter ».
+            if (!inLink)
+            {
+<text> </text><a href="@state.App.ConnectPath" aria-label="@T[state.App.Name + ".Reconnect"]">@T["Row.Reconnect"]</a>
+            }
+        }
+        else if (state.Status == ConnectionStatus.Unknown)
+        {
+@T["Row.Connected"]
+        }
+        else
+        {
+<span class="nowrap">@Model.SyncLine(synced, T, culture)</span>
+        }
+    }
 }
 <div class="stack-lg">
 <h1>@T["Title"]</h1>
@@ -73,26 +109,15 @@ var listed = Model.Listed.ToList();
 @foreach (var (state, synced) in listed)
 {
     var app = state.App;
-<li><div class="row">@if (app.Icon is { } logo){<img class="app-icon" src="~/@logo" asp-append-version="true" alt="" width="40" height="40">}else{<span class="app-initial" aria-hidden="true">@app.Name[..1]</span>}<span class="row-main"><span class="row-title">@T[app.Name + ".Name"]</span><br><span class="muted small">
-@if (state.Status == ConnectionStatus.Lost)
+@if (app == WearableApp.Polar)
 {
-<span class="tag tag-modified"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg> @T["Row.Lost"]</span> <a href="@app.ConnectPath" aria-label="@T[app.Name + ".Reconnect"]">@T["Row.Reconnect"]</a>
-}
-else if (state.Status == ConnectionStatus.Unknown)
-{
-@T["Row.Connected"]
-}
-else if (synced is { } at)
-{
-@Html.Raw(System.Text.Encodings.Web.HtmlEncoder.Default.Encode(T["Row.Synced", "DATEMARK", "TIMEMARK"].Value)
-    .Replace("DATEMARK", "<span class=\"nowrap\">" + System.Text.Encodings.Web.HtmlEncoder.Default.Encode(at.ToString(Common["Date.Short"], culture)) + "</span>", StringComparison.Ordinal)
-    .Replace("TIMEMARK", "<span class=\"nowrap\">" + at.ToString("HH:mm", culture) + "</span>", StringComparison.Ordinal))
+<li class="row-split"><a class="row" href="/profile/polar">@{await AppLogo(app);}<span class="row-main"><span class="row-title">@T[app.Name + ".Name"]</span><br><span class="muted small">@{await StateLine(state, synced, true);}</span></span><span class="row-end"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></span></a>@{await Disconnect(app);}</li>
 }
 else
 {
-@T["Row.Waiting"]
+<li><div class="row">@{await AppLogo(app);}<span class="row-main"><span class="row-title">@T[app.Name + ".Name"]</span><br><span class="muted small">@{await StateLine(state, synced, false);}</span></span><span class="row-end">@{await Disconnect(app);}</span></div></li>
 }
-</span></span><span class="row-end"><a class="btn btn-danger btn-icon" href="@app.DisconnectPath" data-disconnect-open="@app.Key" aria-label="@T[app.Name + ".Disconnect"]" title="@T["Disconnect.Short"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-x"/></svg></a></span></div></li>
+
 }
 </ul>
 }
