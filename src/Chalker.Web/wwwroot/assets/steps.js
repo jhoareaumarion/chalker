@@ -1374,6 +1374,8 @@ const flow = (() => {
       before: () => (freeAlone() ? { step: 'round', part: 0 } : { step: 'parts' }),
     },
     rpe: { next: () => ({ step: 'summary' }), before: () => ({ step: 'end' }) },
+    // The duration of a done session being corrected (#906): only steps-edit.js goes there.
+    duration: { next: () => ({ step: 'end' }), before: () => ({ step: 'end' }) },
     summary: { show: drawSummary, before: () => ({ step: ahead() ? 'end' : 'rpe' }) },
   };
 

@@ -198,6 +198,59 @@ public class WatchBlockTests(PostgresServer postgres) : IAsyncLifetime
 
     private DateOnly Today() => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(_app.Time.GetUtcNow(), Zone).DateTime);
 
+    // #906: the watch's value is offered under a typed duration that differs, never imposed, and taking it drops the typed one.
+    [Fact]
+    public async Task The_watch_is_offered_under_a_different_typed_duration_and_taking_it_lets_the_workout_count()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var user = await Connected("athlete-a");
+        var athlete = await AthleteId("athlete-a");
+        _wearables.PolarExercise(user, "Xk3aP0", Ago(1, 18, 5), minutes: 52, average: 131);
+        await Pass();
+        var session = await Saved(athlete, 1, new TimeOnly(18, 0));
+        await Rated(session, 7, 55 * 60, "typed");
+        await Link("Xk3aP0", session);
+
+        var card = (await Page(browser, $"/sessions/{session}/rpe")).QuerySelector("[data-duration-card]")!;
+        Assert.Equal("55", card.QuerySelector("[data-duration-minutes]")!.TextContent);
+        Assert.Equal("· durée saisie", card.QuerySelector("[data-duration-source]")!.TextContent);
+        Assert.Equal("La montre a mesuré 52 min.", card.QuerySelector(".effort-watch p")!.TextContent);
+        Assert.Equal("Prendre 52 min", card.QuerySelector("button[name=Source]")!.TextContent.Trim());
+        // Offered, not imposed: the page alone changes nothing.
+        Assert.Equal("55 typed", await Duration(session));
+
+        var token = await browser.AntiforgeryToken($"/sessions/{session}/rpe");
+        var taken = await browser.Post($"/sessions/{session}/rpe", token, ("Rpe", "7"), ("Source", "watch"), ("Version", (await Page(browser, $"/sessions/{session}/rpe")).QuerySelector("input[name=Version]")!.GetAttribute("value")!));
+        Assert.Equal(HttpStatusCode.Redirect, taken.StatusCode);
+
+        Assert.Equal("none ", await Duration(session));
+        var effort = (await Page(browser, $"/sessions/{session}")).QuerySelector("#effort")!;
+        Assert.Equal("RPE 7 × 52 min · durée d’après la montre", effort.QuerySelector("dd.hint")!.TextContent);
+        var after = (await Page(browser, $"/sessions/{session}/rpe")).QuerySelector("[data-duration-card]")!;
+        Assert.Equal("· d’après la montre", after.QuerySelector("[data-duration-source]")!.TextContent);
+        Assert.Null(after.QuerySelector("button[name=Source]"));
+    }
+
+    [Fact]
+    public async Task The_watch_is_not_offered_when_it_measured_the_typed_duration()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var user = await Connected("athlete-a");
+        var athlete = await AthleteId("athlete-a");
+        _wearables.PolarExercise(user, "Xk3aP0", Ago(1, 18, 5), minutes: 52, average: 131);
+        await Pass();
+        var session = await Saved(athlete, 1, new TimeOnly(18, 0));
+        await Rated(session, 7, 52 * 60, "typed");
+        await Link("Xk3aP0", session);
+
+        var card = (await Page(browser, $"/sessions/{session}/rpe")).QuerySelector("[data-duration-card]")!;
+
+        Assert.Null(card.QuerySelector(".effort-watch"));
+    }
+
+    private Task<string> Duration(Guid session) =>
+        Query(db => db.Database.SqlQuery<string>($"select concat(coalesce((duration_seconds / 60)::text, 'none'), ' ', coalesce(duration_source, '')) as \"Value\" from sessions where id = {session}").SingleAsync());
+
     /// <summary>The instant <paramref name="daysAgo"/> days before today, at that wall-clock time in the athletes' zone.</summary>
     private DateTimeOffset Ago(int daysAgo, int hour, int minute)
     {

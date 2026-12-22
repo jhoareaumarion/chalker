@@ -3519,4 +3519,73 @@
   <data name="Watch.Sport.other" xml:space="preserve">
     <value>Autre sport</value>
   </data>
+  <data name="Duration.Title" xml:space="preserve">
+    <value>Durée de la séance</value>
+  </data>
+  <data name="Duration.Outbox" xml:space="preserve">
+    <value>Durée d’une séance</value>
+  </data>
+  <data name="Duration.Now" xml:space="preserve">
+    <value>Pour l’instant : {0} min, {1}.</value>
+  </data>
+  <data name="Duration.Now.Watch" xml:space="preserve">
+    <value>Pour l’instant : {0} min, {1} ({2} – {3}).</value>
+  </data>
+  <data name="Duration.Now.None" xml:space="preserve">
+    <value>Pas encore de durée.</value>
+  </data>
+  <data name="Duration.Hint" xml:space="preserve">
+    <value>Toute la séance compte, échauffement et retour au calme compris. Avec ton RPE, elle donne la charge de la séance.</value>
+  </data>
+  <data name="Duration.Legend" xml:space="preserve">
+    <value>Durée, en minutes</value>
+  </data>
+  <data name="Duration.Tiles" xml:space="preserve">
+    <value>Durées usuelles, en minutes</value>
+  </data>
+  <data name="Duration.Wheel" xml:space="preserve">
+    <value>Durée de la séance : minutes</value>
+  </data>
+  <data name="Duration.Range" xml:space="preserve">
+    <value>De {0} à {1} min.</value>
+  </data>
+  <data name="Duration.Error" xml:space="preserve">
+    <value>Indique une durée de {0} à {1} min.</value>
+  </data>
+  <data name="Duration.Save" xml:space="preserve">
+    <value>Enregistrer la durée</value>
+  </data>
+  <data name="Duration.Source.Run" xml:space="preserve">
+    <value>durée de la séance lancée</value>
+  </data>
+  <data name="Duration.Source.Typed" xml:space="preserve">
+    <value>durée saisie</value>
+  </data>
+  <data name="Duration.Source.Watch" xml:space="preserve">
+    <value>d’après la montre</value>
+  </data>
+  <data name="Duration.Card.Title" xml:space="preserve">
+    <value>Durée de la séance</value>
+  </data>
+  <data name="Duration.Card.None" xml:space="preserve">
+    <value>Pas de durée. Sans elle, pas de charge.</value>
+  </data>
+  <data name="Duration.Card.Change" xml:space="preserve">
+    <value>Corriger la durée</value>
+  </data>
+  <data name="Duration.Card.Add" xml:space="preserve">
+    <value>Ajouter la durée</value>
+  </data>
+  <data name="Duration.Card.Measured" xml:space="preserve">
+    <value>La montre a mesuré</value>
+  </data>
+  <data name="Duration.Card.Take" xml:space="preserve">
+    <value>Prendre {0} min</value>
+  </data>
+  <data name="Edit.Results.Duration" xml:space="preserve">
+    <value>Date, scores, RPE et durée</value>
+  </data>
+  <data name="Edit.Results.Duration.NoScore" xml:space="preserve">
+    <value>Date, RPE et durée</value>
+  </data>
 </root>

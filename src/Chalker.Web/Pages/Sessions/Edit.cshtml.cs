@@ -35,6 +35,13 @@ internal sealed class EditModel(ChalkerDbContext db, Clock clock, MovementCatalo
 
     public override Guid? SessionId => _id;
 
+    /// <summary>The minutes typed on the page of the duration (#906); empty when the athlete did not correct it.</summary>
+    [BindProperty]
+    public string? DurationMinutes { get; set; }
+
+    /// <summary>The card « Durée de la séance » of a done session (#906).</summary>
+    public DurationCard? Duration { get; private set; }
+
     /// <summary>The session's page.</summary>
     public string BackUrl { get; private set; } = "/sessions";
 
@@ -98,6 +105,11 @@ internal sealed class EditModel(ChalkerDbContext db, Clock clock, MovementCatalo
         }
 
         session.Replace(input, Now);
+        if (!session.IsPlanned && int.TryParse(DurationMinutes?.Trim(), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var typed) && typed is >= DurationModel.Least and <= DurationModel.Most)
+        {
+            session.TypeDuration(typed * 60, Now);
+        }
+
         var recorded = await PrRecorder.Apply(Db, session, Now);
         await Db.SaveChangesAsync();
         PrRecorder.Tell(TempData, recorded);
@@ -119,6 +131,8 @@ internal sealed class EditModel(ChalkerDbContext db, Clock clock, MovementCatalo
     private async Task ShowSteps(Session session)
     {
         await LoadMaxes(session.PerformedOn);
+        // No offer of the watch's value here: « Prendre » is on « Noter l'effort ».
+        Duration = session.IsPlanned ? null : (await DurationCard.Of(Db, session, null)) with { WatchSeconds = null };
         Heading = string.Join(" + ", text.Names(session.PlannedSkills, await Db.PlannedLiftNames(session.PlannedLifts), session.Parts.OrderBy(p => p.Position), p => text.Title(p)));
         SessionJson = SessionSteps.Of(session, Choices, lift => (MaxOf(lift), IsEstimated(lift)), part => text.BenchmarkOf(part) is { } of ? text.BenchmarkName(of.Benchmark, of.Version) : null) is { } parts
             ? System.Text.Json.JsonSerializer.Serialize(new { parts, date = session.PerformedOn.ToDateTime(session.PerformedAt).ToString("yyyy-MM-ddTHH:mm", System.Globalization.CultureInfo.InvariantCulture), rpe = session.Rpe?.ToString(System.Globalization.CultureInfo.InvariantCulture), notes = session.Notes ?? "" }, System.Text.Json.JsonSerializerOptions.Web)

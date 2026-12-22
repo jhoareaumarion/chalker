@@ -67,16 +67,30 @@ public sealed class CorrectSessionTests(PostgresServer postgres)
 
         // The score and the effort, on one page.
         await page.Locator("[data-results]").ClickAsync();
-        await AssertStep(page, "Date, scores et RPE");
+        await AssertStep(page, "Date, scores, RPE et durée");
         await page.Locator("#st-p2-rounds").FillAsync("6");
         await page.Locator("#rpe-8").CheckAsync();
         await phone.AssertNoHorizontalScroll();
+        // #906: the duration, on a page of its own with the wheel; typed, it goes with the one save.
+        await Assertions.Expect(page.Locator("[data-duration-card]")).ToContainTextAsync("Pas de durée");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Ajouter la durée" }).ClickAsync();
+        await AssertStep(page, "Durée de la séance");
+        await Assertions.Expect(page.Locator("[data-wheel=edit-duration-field]")).ToHaveAttributeAsync("aria-valuetext", "60 min");
+        await phone.AssertNoHorizontalScroll();
+        await page.Locator("#edit-duration-45").CheckAsync();
+        await Assertions.Expect(page.Locator("[data-wheel=edit-duration-field]")).ToHaveAttributeAsync("aria-valuetext", "45 min");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer la durée" }).ClickAsync();
+        await AssertStep(page, "Date, scores, RPE et durée");
+        await Assertions.Expect(page.Locator("[data-duration-card]")).ToContainTextAsync("45 min · durée saisie");
+        await Assertions.Expect(page.Locator("#rpe-8")).ToBeCheckedAsync();
         await Continue(page, "OK");
         await Assertions.Expect(page.Locator("[data-band-scores]")).ToContainTextAsync("RPE 8");
         await page.Locator("#notes").FillAsync("Relu");
         await Save(page);
 
         Assert.Equal("rest 120 | AMRAP 720: Wall ball 20, Pull-up 10 = 6 + 4 | 8 Relu", await Words(phone));
+        var typed = await SavedSession(phone);
+        Assert.Equal((2700, DurationSource.Typed), (typed.DurationSeconds, typed.DurationSource));
     }
 
     [Fact]

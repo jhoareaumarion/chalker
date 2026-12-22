@@ -1,0 +1,22 @@
+@model DurationCard
+@inject IStringLocalizer<Sessions> T
+@* #906, mockup seance-duree.html: under the RPE, on « Noter l'effort » and on the run's summary. *@
+<section class="card stack-sm" aria-labelledby="duration-card-title" data-duration-card data-minutes="@Model.Minutes"><h2 class="label" id="duration-card-title">@T["Duration.Card.Title"]</h2>
+<p data-duration-line hidden="@(Model.Counted is null)"><span class="watch-big num" data-duration-minutes>@Model.Minutes</span> @T["Unit.Min"] <span class="muted small" data-duration-source data-typed="· @T["Duration.Source.Typed"]">· @(Model.Counted is { } counted ? T["Duration.Source." + counted.Origin] : "")</span></p>
+<p class="muted" data-duration-none hidden="@(Model.Counted is not null)">@T["Duration.Card.None"]</p>
+<p class="hint">@T["Duration.Hint"]</p>
+@if (Model.OfferedMinutes is { } offered)
+{
+<div class="effort-watch stack-sm"><p>@T["Duration.Card.Measured"] <strong class="num">@T["Steps.Minutes", offered]</strong>.</p><div class="btn-row"><button type="submit" class="btn btn-sm" name="Source" value="watch"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> @T["Duration.Card.Take", offered]</button></div></div>
+}
+<div class="btn-row">
+@if (Model.ChangeUrl is { } url)
+{
+<a class="btn btn-sm" href="@url"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-edit"/></svg> @T[Model.Counted is null ? "Duration.Card.Add" : "Duration.Card.Change"]</a>
+}
+else
+{
+<button type="button" class="btn btn-sm" data-do="duration"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-edit"/></svg> <span data-duration-change data-change="@T["Duration.Card.Change"]">@T[Model.Counted is null ? "Duration.Card.Add" : "Duration.Card.Change"]</span></button>
+}
+</div>
+</section>

@@ -20,6 +20,13 @@ internal sealed class RateModel(ChalkerDbContext db, TimeProvider time, Microsof
     [BindProperty]
     public int? Rpe { get; set; }
 
+    /// <summary>« watch » when the athlete took the watch's duration, which drops the one typed (#906).</summary>
+    [BindProperty]
+    public string? Source { get; set; }
+
+    /// <summary>The card « Durée de la séance » (#906).</summary>
+    public DurationCard Duration { get; private set; } = null!;
+
     /// <summary>The state of the session the form was made from.</summary>
     [BindProperty]
     public string? Version { get; set; }
@@ -35,6 +42,7 @@ internal sealed class RateModel(ChalkerDbContext db, TimeProvider time, Microsof
         }
 
         (Rpe, Version) = (Session.Rpe, EntryVersion.Of(Session.UpdatedAt));
+        Duration = await DurationCard.Of(db, Session, DurationModel.PageUrl(Session.Id));
         return Page();
     }
 
@@ -48,10 +56,22 @@ internal sealed class RateModel(ChalkerDbContext db, TimeProvider time, Microsof
         if (EntryVersion.Changed(Version, Session.UpdatedAt))
         {
             (Conflict, Version) = (common["Conflict.Saved", SessionSummary.Of(Session, common, text)], EntryVersion.Of(Session.UpdatedAt));
-            return EntryVersion.IsReplay(Request) ? EntryVersion.Conflict(Conflict, nameof(Version), Version) : Page();
+            if (EntryVersion.IsReplay(Request))
+            {
+                return EntryVersion.Conflict(Conflict, nameof(Version), Version);
+            }
+
+            Duration = await DurationCard.Of(db, Session, DurationModel.PageUrl(Session.Id));
+            return Page();
         }
 
-        Session.Rate(Rpe, time.GetUtcNow());
+        var now = time.GetUtcNow();
+        Session.Rate(Rpe, now);
+        if (Source == "watch")
+        {
+            Session.DropTypedDuration(now);
+        }
+
         await db.SaveChangesAsync();
         return Redirect(IndexModel.PageUrl(Session.Id));
     }
