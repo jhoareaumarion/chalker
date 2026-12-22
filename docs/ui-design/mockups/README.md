@@ -329,6 +329,25 @@ ADR 0061 section 5, mockup #908. The suggestion of the personal bands from the n
 | --- | --- | --- |
 | `preparer-suggestion.html` | « Ta séance », the start screen of a run of today's plan, with « Avant ta séance »: two gauges that read alike: the 7-night mean of the VFC (« 54 ms · −8 % ») against the usual values (56 to 62 ms, an info-blue band), the last night against its usual duration when short; the main button applies the suggestion (« Alléger la séance », « Passer en récup active », « Alléger le WOD »), « Commencer quand même » second; after it, the parts with the old value struck and « Annuler l’ajustement »; nothing to adjust: « Commencer » as today. | #908 |
 
+### Garmin watches
+
+ADR 0062, mockup #949: the screens of the two sections above with a Garmin watch. « Garmin [device model] », or « Garmin » without a model (always for nights), is plain text under or beside the title of every view that shows its data, and beside each figure worked out from it (`.data-source`, in `assets/mockup.css`; not yet in the design system).
+
+| File | What it shows | Issues |
+| --- | --- | --- |
+| `montre-garmin-seance.html` | The session page linked to a Garmin workout: « Garmin [model] » under the title, no heart rate graph; strap, wrist, sensor not said, without zones, model unknown, proposal, after « Dissocier ». | #949 |
+| `montre-garmin-carte.html` | The session card: the proposal, and the linked card with the watch named under its title, with and without zones, without a model. | #949 |
+| `montre-garmin-a-associer.html` | The workouts not linked: each line names its watch; empty, with the sync and the delay. | #949 |
+| `montre-garmin-fin-run.html` | The run’s summary: « Synchronise ta montre avec Garmin Connect », « Chercher ma séance Garmin », found, « Pas encore là » with the minutes it can take. | #949 |
+| `garmin-seance-duree.html` | « Noter l’effort » when the duration is Garmin’s, or offered beside a typed one. | #949 |
+| `garmin-preparer.html` | « Avant ta séance » (#956) from Garmin nights, « Garmin » in the folded card too; a 5 h 50 night that is not short, a 6 h 05 one that is. | #949 |
+| `garmin-tendances.html` | « Tendances » with « Garmin » under the title and beside each card and figure. | #949 |
+| `garmin-tendances-accueil.html` | The home section, « Garmin » under its title and on each line. | #949 |
+| `profil-garmin-applis.html` | « Applis et appareils » with Garmin Connect, its name and icon; « Accès partiel »; with Polar too. | #949 |
+| `profil-garmin-connecter.html` | Before leaving for Garmin: what is collected, nothing from before, a permission can be refused. | #949 |
+| `profil-garmin.html` | Garmin’s page: « Ne pas préciser » (by default), « Ceinture cardio », « Poignet »; activities or health data refused; « Déconnecter Garmin » and its modal. | #949 |
+| `montre-deux-montres.html` | An athlete with both watches: proposal, the two records in the list, linked, the other left, end of run, the bands of either watch, « Tendances ». | #949 |
+
 ### Planned WODs
 
 ADR 0049, mockup #644: their cards, their validation and their run.

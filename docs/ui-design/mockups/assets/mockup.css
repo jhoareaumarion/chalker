@@ -187,3 +187,10 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .prep-fold summary > .icon:first-child { color: var(--ok); }
 .prep-fold[open] summary > .icon:last-child { transform: rotate(90deg); }
 .prep-few { display: flex; align-items: center; gap: 0.5em; color: var(--ink-2); margin: 0; }
+
+/* M41 (#949): Garmin's name, as text under or beside the title of what shows its data (ADR 0062 section 6).
+   Proposed, not in the design system yet: « .muted.small » gives the look, this only keeps it apart from a bold or
+   uppercase title around it. */
+.data-source { display: block; margin: 0; font-family: var(--font-body); font-weight: 400; text-transform: none; letter-spacing: 0; }
+.data-source[hidden] { display: none; }
+.data-source[hidden] { display: none; }

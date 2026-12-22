@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Séance avec une montre Garmin · Chalker</title>
+<link rel="stylesheet" href="../design-system/css/tokens.css" />
+<link rel="stylesheet" href="../design-system/css/chalker.css" />
+<link rel="stylesheet" href="../design-system/review/theme-preview.css" />
+<link rel="stylesheet" href="assets/mockup.css" />
+<script src="../design-system/review/theme-preview.js"></script>
+<script src="assets/mock-states.js" defer></script>
+</head>
+<body>
+<svg class="sprite" width="0" height="0" aria-hidden="true" focusable="false">
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+<symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+<symbol id="i-die" viewBox="0 0 24 24"><path d="M3 7h7a1.5 1.5 0 011.5 1.5v7A1.5 1.5 0 0110 17H3a1.5 1.5 0 01-1.5-1.5v-7A1.5 1.5 0 013 7zM4.5 10h.01M6.5 12h.01M8.5 14h.01M14 7.5h2c3 0 3 9 6 9M14 16.5h2c3 0 3-9 6-9M20 5.5l2 2-2 2M20 14.5l2 2-2 2"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M5 9.5V20h14V9.5M10 20v-6h4v6"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.5M4 12h.5M4 18h.5"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+<symbol id="i-logout" viewBox="0 0 24 24"><path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-profile" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></symbol>
+<symbol id="i-prs" viewBox="0 0 24 24"><path d="M2 12h20M6 7v10M4 9v6M18 7v10M20 9v6"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></symbol>
+<symbol id="i-sessions" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M8.5 10h7M8.5 14h7M8.5 18h4"/></symbol>
+<symbol id="i-skills" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M12 7.5V12M12 12l-6 4.5M12 12l6 4.5"/></symbol>
+<symbol id="i-sort" viewBox="0 0 24 24"><path d="M8 19V5M4 9l4-4 4 4M16 5v14M12 15l4 4 4-4"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L2.8 9.5l6.1-.9z"/></symbol>
+<symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 7V4h4v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
+<symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3l10 18H2L12 3zM12 10v5M12 18v.5"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="i-offline" viewBox="0 0 24 24"><path d="M3 3l18 18M2 9a15 15 0 0 1 5-3M11 5a15 15 0 0 1 11 4M5 13a10 10 0 0 1 5-3M15 10.5a10 10 0 0 1 4 2.5M8.5 16.5a5 5 0 0 1 7 0M12 20h.01"/></symbol>
+<symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+<symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 011 1v9a1 1 0 01-1 1H4a1 1 0 01-1-1V9a1 1 0 011-1z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+<symbol id="i-image" viewBox="0 0 24 24"><path d="M5 4h14a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2z"/><circle cx="8.5" cy="9" r="1.5"/><path d="M3 17l5-5 5 5 3-3 5 5"/></symbol>
+<symbol id="i-notepad" viewBox="0 0 24 24"><path d="M13 3H6a2 2 0 00-2 2v14a2 2 0 002 2h7M17 8V5a2 2 0 00-2-2h-2M8 8h5M8 12h3"/><path d="M12.5 20.5l.7-3 6.3-6.3a1.4 1.4 0 012 2L15.2 19.5l-2.7 1z"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2"/></symbol>
+<symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 01-10 0c0-2 1-3.5 2-4.5 0 1.5.8 2.5 1.8 2.5C11 8.5 11 5.5 12 3z"/></symbol>
+<symbol id="i-dumbbell" viewBox="0 0 24 24"><path d="M10 14l4-4M6 12l6 6M12 6l6 6M4 16l4 4M16 4l4 4"/></symbol>
+<symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 01-8 0V4zM8 6H5a3 3 0 003 4.5M16 6h3a3 3 0 01-3 4.5M12 13v4M8 20h8M10 17h4v3h-4z"/></symbol>
+<symbol id="i-sprout" viewBox="0 0 24 24"><path d="M12 21v-9M12 13C12 9 9 6.5 4 6.5c0 4.5 3 6.5 8 6.5zM12 10.5C12 7 14.5 4 20 4c0 4.5-3 6.5-8 6.5zM7 21h10"/></symbol>
+</svg>
+<div class="mock-bar" lang="en"><a href="index.html">&#8592; Mockup gallery</a> <span>montre-garmin-seance.html</span> <span>#949</span></div>
+<a class="skip-link" href="#contenu">Aller au contenu</a>
+<header class="topbar">
+<a class="brand" href="home.html"><svg class="brand-mark" viewBox="0 0 28 28" aria-hidden="true" focusable="false"><rect class="brand-chalk" x="3" y="9" width="17" height="11" rx="2.5" transform="rotate(-18 11.5 14.5)"/><circle class="brand-dust" cx="23" cy="21" r="1.6"/><circle class="brand-dust" cx="25" cy="15.5" r="1.1"/><circle class="brand-dust" cx="19.5" cy="24.5" r="1.1"/></svg> Chalker</a>
+<nav class="mainnav" aria-label="Navigation principale">
+<ul>
+<li><a href="home.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-home"/></svg><span>Accueil</span></a></li>
+<li><a href="sessions.html" aria-current="page"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-sessions"/></svg><span>Séances</span></a></li>
+<li><a href="prs.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-prs"/></svg><span>PRs</span></a></li>
+<li><a href="skills-tree.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-skills"/></svg><span>Skills</span></a></li>
+<li><a href="profile.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-profile"/></svg><span>Profil</span></a></li>
+</ul>
+</nav>
+<div class="topbar-who"><span>Enzo MUZART</span>
+<form action="index.html" method="get"><button type="submit" class="btn btn-sm">Se déconnecter</button></form></div>
+</header>
+<main id="contenu" class="page">
+<div class="stack">
+<div class="back-title"><a class="btn btn-ghost btn-icon" href="montre-garmin-carte.html" aria-label="Retour aux séances"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-back"/></svg></a><div class="row-main"><h1>Force 15′ + AMRAP 14′</h1><p class="muted small data-source" data-panel="ceinture">Garmin Forerunner&#160;265</p><p class="muted small data-source" data-panel="poignet" hidden>Garmin Forerunner&#160;265</p><p class="muted small data-source" data-panel="inconnu" hidden>Garmin Forerunner&#160;265</p><p class="muted small data-source" data-panel="sans-zones" hidden>Garmin Forerunner&#160;265</p><p class="muted small data-source" data-panel="sans-modele" hidden>Garmin</p></div></div>
+<nav class="mock-states" aria-label="États de la maquette"><button type="button" class="btn btn-sm" data-state="ceinture" aria-pressed="true">Ceinture</button><button type="button" class="btn btn-sm" data-state="poignet" aria-pressed="false">Poignet</button><button type="button" class="btn btn-sm" data-state="inconnu" aria-pressed="false">Capteur non précisé</button><button type="button" class="btn btn-sm" data-state="sans-zones" aria-pressed="false">Sans zones</button><button type="button" class="btn btn-sm" data-state="sans-modele" aria-pressed="false">Modèle inconnu</button><button type="button" class="btn btn-sm" data-state="proposee" aria-pressed="false">Proposée</button><button type="button" class="btn btn-sm" data-state="dissociee" aria-pressed="false">Après « Dissocier »</button></nav>
+<div class="stack" data-panel="ceinture">
+<nav class="anchor-bar" aria-label="Sections de la séance"><ul><li><a href="#contenu-g1" aria-current="true">Contenu</a></li><li><a href="#effort-g1">Effort</a></li><li><a href="#corps-g1">Corps</a></li></ul></nav>
+<h2 class="visually-hidden anchor-target" id="contenu-g1">Contenu</h2>
+<div class="session-head"><p>Lun. 21 déc. 2026, 18:00</p><a class="btn btn-sm session-head-chev" href="modifier-mix-edition.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-edit"/></svg> Modifier</a></div>
+<div class="score-band"><p class="score-hero"><span class="score-hero-item"><span class="score-kind">FORCE 15′</span> <span class="num">Back squat 100 kg</span></span><span class="score-hero-item"><span class="score-kind">AMRAP 14′</span> <span class="num">6t + 12</span></span></p></div>
+<section class="card stack-sm" aria-labelledby="p1-g1"><h2 class="part-label" id="p1-g1"><span class="part-kind">Force 15′</span></h2><h3>Back squat</h3><ol class="sets-view"><li class="set-row"><span>5 × 3 @ 100 kg</span></li></ol></section>
+<section class="card stack-sm" aria-labelledby="p2-g1"><h2 class="part-label" id="p2-g1"><span class="part-kind">AMRAP 14′</span></h2><ul class="movement-lines"><li>15 Wall ball – 9 kg</li><li>10 Burpee</li><li>15 cal Row</li></ul></section>
+<section class="card stack-sm anchor-target" id="effort-g1" aria-labelledby="w-g1"><h2 class="part-label" id="w-g1"><span class="part-kind">Effort</span></h2>
+<p class="effort-rpe"><span class="rpe-chip rpe-7 num">RPE 7</span> <span>Assez difficile</span></p>
+<dl class="watch-figures"><div><dt>Charge</dt><dd><span class="watch-big num">364</span> UA</dd><dd class="hint">RPE 7 × 52 min · durée d’après Garmin Forerunner&#160;265</dd></div></dl>
+<div class="effort-watch stack-sm"><h3 class="label" id="wt-g1">Montre</h3><p class="muted small num">Garmin Forerunner&#160;265&#160;· ceinture cardio&#160;· 18:05&#160;–&#160;18:57&#160;· 52&#160;min</p>
+<dl class="watch-figures"><div><dt>Dose cardio</dt><dd><span class="watch-big num">126</span></dd><dd class="hint">Minutes par zone × 1 à 5</dd></div></dl>
+<h3 class="label">Fréquence cardiaque</h3>
+<p class="muted small">Moyenne 131 bpm · max 184 bpm</p>
+<h3 class="label" id="z-g1">Temps par zone</h3>
+<ul class="zone-list" aria-labelledby="z-g1"><li><span class="zone-name"><strong>Z5</strong> <span class="muted">171–190</span></span><svg class="zone-bar" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="hr-bar-5" x="0" y="0" width="19" height="10" rx="2"/></svg><span class="num">4 min</span></li><li><span class="zone-name"><strong>Z4</strong> <span class="muted">152–170</span></span><svg class="zone-bar" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="hr-bar-4" x="0" y="0" width="43" height="10" rx="2"/></svg><span class="num">9 min</span></li><li><span class="zone-name"><strong>Z3</strong> <span class="muted">133–151</span></span><svg class="zone-bar" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="hr-bar-3" x="0" y="0" width="24" height="10" rx="2"/></svg><span class="num">5 min</span></li><li><span class="zone-name"><strong>Z2</strong> <span class="muted">114–132</span></span><svg class="zone-bar" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="hr-bar-2" x="0" y="0" width="100" height="10" rx="2"/></svg><span class="num">21 min</span></li><li><span class="zone-name"><strong>Z1</strong> <span class="muted">95–113</span></span><svg class="zone-bar" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="hr-bar-1" x="0" y="0" width="62" height="10" rx="2"/></svg><span class="num">13 min</span></li></ul>
+<form action="montre-garmin-seance.html" method="get"><button type="submit" class="btn btn-sm btn-ghost" aria-label="Dissocier la séance Garmin de cette séance"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"/></svg> Dissocier</button></form></div>
+</section>
+<section class="card stack-sm anchor-target" id="corps-g1" aria-labelledby="mh-g1"><h2 class="part-label" id="mh-g1"><span class="part-kind">Corps</span></h2><p class="mock-note" lang="en">The muscle map of the session, unchanged (seance-page.html), left out here.</p></section>
+<div class="btn-row"><a class="btn" href="nouvelle-seance-libre.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg> Refaire un autre jour</a><a class="btn btn-danger" href="session-delete.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg> Supprimer</a></div>
+</div>
+<div class="stack" data-panel="poignet" hidden>
+<nav class="anchor-bar" aria-label="Sections de la séance"><ul><li><a href="#contenu-g2" aria-current="true">Contenu</a></li><li><a href="#effort-g2">Effort</a></li><li><a href="#corps-g2">Corps</a></li></ul></nav>
+<h2 class="visually-hidden anchor-target" id="contenu-g2">Contenu</h2>
+<div class="session-head"><p>Lun. 21 déc. 2026, 18:00</p><a class="btn btn-sm session-head-chev" href="modifier-mix-edition.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-edit"/></svg> Modifier</a></div>
+<div class="score-band"><p class="score-hero"><span class="score-hero-item"><span class="score-kind">FORCE 15′</span> <span class="num">Back squat 100 kg</span></span><span class="score-hero-item"><span class="score-kind">AMRAP 14′</span> <span class="num">6t + 12</span></span></p></div>
+<section class="card stack-sm" aria-labelledby="p1-g2"><h2 class="part-label" id="p1-g2"><span class="part-kind">Force 15′</span></h2><h3>Back squat</h3><ol class="sets-view"><li class="set-row"><span>5 × 3 @ 100 kg</span></li></ol></section>
+<section class="card stack-sm" aria-labelledby="p2-g2"><h2 class="part-label" id="p2-g2"><span class="part-kind">AMRAP 14′</span></h2><ul class="movement-lines"><li>15 Wall ball – 9 kg</li><li>10 Burpee</li><li>15 cal Row</li></ul></section>
+<section class="card stack-sm anchor-target" id="effort-g2" aria-labelledby="w-g2"><h2 class="part-label" id="w-g2"><span class="part-kind">Effort</span></h2>
+<p class="effort-rpe"><span class="rpe-chip rpe-7 num">RPE 7</span> <span>Assez difficile</span></p>
+<dl class="watch-figures"><div><dt>Charge</dt><dd><span class="watch-big num">364</span> UA</dd><dd class="hint">RPE 7 × 52 min · durée d’après Garmin Forerunner&#160;265</dd></div></dl>
+<div class="effort-watch stack-sm"><h3 class="label" id="wt-g2">Montre</h3><p class="muted small num">Garmin Forerunner&#160;265&#160;· poignet&#160;· 18:05&#160;–&#160;18:57&#160;· 52&#160;min</p>
+<dl class="watch-figures"><div><dt>Dose cardio</dt><dd><span class="watch-big num">126</span></dd><dd class="hint">Minutes par zone × 1 à 5</dd></div></dl>
+<h3 class="label">Fréquence cardiaque</h3>
+<p class="muted small">Moyenne 131 bpm</p>
+<div class="alert alert-warn"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-warn"/></svg><p class="alert-body">Fréquence mesurée au poignet&#8239;: peu fiable en force et en WOD.</p></div>
+<h3 class="label" id="z-g2">Temps par zone</h3>
+<ul class="zone-list" aria-labelledby="z-g2"><li><span class="zone-name"><strong>Z5</strong> <span class="muted">171–190</span></span><svg class="zone-bar" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="hr-bar-5" x="0" y="0" width="19" height="10" rx="2"/></svg><span class="num">4 min</span></li><li><span class="zone-name"><strong>Z4</strong> <span class="muted">152–170</span></span><svg class="zone-bar" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="hr-bar-4" x="0" y="0" width="43" height="10" rx="2"/></svg><span class="num">9 min</span></li><li><span class="zone-name"><strong>Z3</strong> <span class="muted">133–151</span></span><svg class="zone-bar" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="hr-bar-3" x="0" y="0" width="24" height="10" rx="2"/></svg><span class="num">5 min</span></li><li><span class="zone-name"><strong>Z2</strong> <span class="muted">114–132</span></span><svg class="zone-bar" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="hr-bar-2" x="0" y="0" width="100" height="10" rx="2"/></svg><span class="num">21 min</span></li><li><span class="zone-name"><strong>Z1</strong> <span class="muted">95–113</span></span><svg class="zone-bar" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="hr-bar-1" x="0" y="0" width="62" height="10" rx="2"/></svg><span class="num">13 min</span></li></ul>
+<form action="montre-garmin-seance.html" method="get"><button type="submit" class="btn btn-sm btn-ghost" aria-label="Dissocier la séance Garmin de cette séance"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"/></svg> Dissocier</button></form></div>
+</section>
+<section class="card stack-sm anchor-target" id="corps-g2" aria-labelledby="mh-g2"><h2 class="part-label" id="mh-g2"><span class="part-kind">Corps</span></h2><p class="mock-note" lang="en">The muscle map of the session, unchanged (seance-page.html), left out here.</p></section>
+<div class="btn-row"><a class="btn" href="nouvelle-seance-libre.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg> Refaire un autre jour</a><a class="btn btn-danger" href="session-delete.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg> Supprimer</a></div>
+</div>
+<div class="stack" data-panel="inconnu" hidden>
+<nav class="anchor-bar" aria-label="Sections de la séance"><ul><li><a href="#contenu-g3" aria-current="true">Contenu</a></li><li><a href="#effort-g3">Effort</a></li><li><a href="#corps-g3">Corps</a></li></ul></nav>
+<h2 class="visually-hidden anchor-target" id="contenu-g3">Contenu</h2>
+<div class="session-head"><p>Lun. 21 déc. 2026, 18:00</p><a class="btn btn-sm session-head-chev" href="modifier-mix-edition.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-edit"/></svg> Modifier</a></div>
+<div class="score-band"><p class="score-hero"><span class="score-hero-item"><span class="score-kind">FORCE 15′</span> <span class="num">Back squat 100 kg</span></span><span class="score-hero-item"><span class="score-kind">AMRAP 14′</span> <span class="num">6t + 12</span></span></p></div>
+<section class="card stack-sm" aria-labelledby="p1-g3"><h2 class="part-label" id="p1-g3"><span class="part-kind">Force 15′</span></h2><h3>Back squat</h3><ol class="sets-view"><li class="set-row"><span>5 × 3 @ 100 kg</span></li></ol></section>
+<section class="card stack-sm" aria-labelledby="p2-g3"><h2 class="part-label" id="p2-g3"><span class="part-kind">AMRAP 14′</span></h2><ul class="movement-lines"><li>15 Wall ball – 9 kg</li><li>10 Burpee</li><li>15 cal Row</li></ul></section>
+<section class="card stack-sm anchor-target" id="effort-g3" aria-labelledby="w-g3"><h2 class="part-label" id="w-g3"><span class="part-kind">Effort</span></h2>
+<p class="effort-rpe"><span class="rpe-chip rpe-7 num">RPE 7</span> <span>Assez difficile</span></p>
+<dl class="watch-figures"><div><dt>Charge</dt><dd><span class="watch-big num">364</span> UA</dd><dd class="hint">RPE 7 × 52 min · durée d’après Garmin Forerunner&#160;265</dd></div></dl>
+<div class="effort-watch stack-sm"><h3 class="label" id="wt-g3">Montre</h3><p class="muted small num">Garmin Forerunner&#160;265&#160;· 18:05&#160;–&#160;18:57&#160;· 52&#160;min</p>
+<dl class="watch-figures"><div><dt>Dose cardio</dt><dd><span class="watch-big num">126</span></dd><dd class="hint">Minutes par zone × 1 à 5</dd></div></dl>
+<h3 class="label">Fréquence cardiaque</h3>
+<p class="muted small">Moyenne 131 bpm · max 184 bpm</p>
+<h3 class="label" id="z-g3">Temps par zone</h3>
+<ul class="zone-list" aria-labelledby="z-g3"><li><span class="zone-name"><strong>Z5</strong> <span class="muted">171–190</span></span><svg class="zone-bar" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="hr-bar-5" x="0" y="0" width="19" height="10" rx="2"/></svg><span class="num">4 min</span></li><li><span class="zone-name"><strong>Z4</strong> <span class="muted">152–170</span></span><svg class="zone-bar" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="hr-bar-4" x="0" y="0" width="43" height="10" rx="2"/></svg><span class="num">9 min</span></li><li><span class="zone-name"><strong>Z3</strong> <span class="muted">133–151</span></span><svg class="zone-bar" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="hr-bar-3" x="0" y="0" width="24" height="10" rx="2"/></svg><span class="num">5 min</span></li><li><span class="zone-name"><strong>Z2</strong> <span class="muted">114–132</span></span><svg class="zone-bar" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="hr-bar-2" x="0" y="0" width="100" height="10" rx="2"/></svg><span class="num">21 min</span></li><li><span class="zone-name"><strong>Z1</strong> <span class="muted">95–113</span></span><svg class="zone-bar" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="hr-bar-1" x="0" y="0" width="62" height="10" rx="2"/></svg><span class="num">13 min</span></li></ul>
+<form action="montre-garmin-seance.html" method="get"><button type="submit" class="btn btn-sm btn-ghost" aria-label="Dissocier la séance Garmin de cette séance"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"/></svg> Dissocier</button></form></div>
+</section>
+<section class="card stack-sm anchor-target" id="corps-g3" aria-labelledby="mh-g3"><h2 class="part-label" id="mh-g3"><span class="part-kind">Corps</span></h2><p class="mock-note" lang="en">The muscle map of the session, unchanged (seance-page.html), left out here.</p></section>
+<div class="btn-row"><a class="btn" href="nouvelle-seance-libre.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg> Refaire un autre jour</a><a class="btn btn-danger" href="session-delete.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg> Supprimer</a></div>
+</div>
+<div class="stack" data-panel="sans-zones" hidden>
+<nav class="anchor-bar" aria-label="Sections de la séance"><ul><li><a href="#contenu-g4" aria-current="true">Contenu</a></li><li><a href="#effort-g4">Effort</a></li><li><a href="#corps-g4">Corps</a></li></ul></nav>
+<h2 class="visually-hidden anchor-target" id="contenu-g4">Contenu</h2>
+<div class="session-head"><p>Lun. 21 déc. 2026, 18:00</p><a class="btn btn-sm session-head-chev" href="modifier-mix-edition.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-edit"/></svg> Modifier</a></div>
+<div class="score-band"><p class="score-hero"><span class="score-hero-item"><span class="score-kind">FORCE 15′</span> <span class="num">Back squat 100 kg</span></span><span class="score-hero-item"><span class="score-kind">AMRAP 14′</span> <span class="num">6t + 12</span></span></p></div>
+<section class="card stack-sm" aria-labelledby="p1-g4"><h2 class="part-label" id="p1-g4"><span class="part-kind">Force 15′</span></h2><h3>Back squat</h3><ol class="sets-view"><li class="set-row"><span>5 × 3 @ 100 kg</span></li></ol></section>
+<section class="card stack-sm" aria-labelledby="p2-g4"><h2 class="part-label" id="p2-g4"><span class="part-kind">AMRAP 14′</span></h2><ul class="movement-lines"><li>15 Wall ball – 9 kg</li><li>10 Burpee</li><li>15 cal Row</li></ul></section>
+<section class="card stack-sm anchor-target" id="effort-g4" aria-labelledby="w-g4"><h2 class="part-label" id="w-g4"><span class="part-kind">Effort</span></h2>
+<p class="effort-rpe"><span class="rpe-chip rpe-7 num">RPE 7</span> <span>Assez difficile</span></p>
+<dl class="watch-figures"><div><dt>Charge</dt><dd><span class="watch-big num">364</span> UA</dd><dd class="hint">RPE 7 × 52 min · durée d’après Garmin Forerunner&#160;265</dd></div></dl>
+<div class="effort-watch stack-sm"><h3 class="label" id="wt-g4">Montre</h3><p class="muted small num">Garmin Forerunner&#160;265&#160;· ceinture cardio&#160;· 18:05&#160;–&#160;18:57&#160;· 52&#160;min</p>
+<h3 class="label">Fréquence cardiaque</h3>
+<p class="muted small">Moyenne 131 bpm · max 184 bpm</p>
+<form action="montre-garmin-seance.html" method="get"><button type="submit" class="btn btn-sm btn-ghost" aria-label="Dissocier la séance Garmin de cette séance"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"/></svg> Dissocier</button></form></div>
+</section>
+<section class="card stack-sm anchor-target" id="corps-g4" aria-labelledby="mh-g4"><h2 class="part-label" id="mh-g4"><span class="part-kind">Corps</span></h2><p class="mock-note" lang="en">The muscle map of the session, unchanged (seance-page.html), left out here.</p></section>
+<div class="btn-row"><a class="btn" href="nouvelle-seance-libre.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg> Refaire un autre jour</a><a class="btn btn-danger" href="session-delete.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg> Supprimer</a></div>
+</div>
+<div class="stack" data-panel="sans-modele" hidden>
+<nav class="anchor-bar" aria-label="Sections de la séance"><ul><li><a href="#contenu-g5" aria-current="true">Contenu</a></li><li><a href="#effort-g5">Effort</a></li><li><a href="#corps-g5">Corps</a></li></ul></nav>
+<h2 class="visually-hidden anchor-target" id="contenu-g5">Contenu</h2>
+<div class="session-head"><p>Lun. 21 déc. 2026, 18:00</p><a class="btn btn-sm session-head-chev" href="modifier-mix-edition.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-edit"/></svg> Modifier</a></div>
+<div class="score-band"><p class="score-hero"><span class="score-hero-item"><span class="score-kind">FORCE 15′</span> <span class="num">Back squat 100 kg</span></span><span class="score-hero-item"><span class="score-kind">AMRAP 14′</span> <span class="num">6t + 12</span></span></p></div>
+<section class="card stack-sm" aria-labelledby="p1-g5"><h2 class="part-label" id="p1-g5"><span class="part-kind">Force 15′</span></h2><h3>Back squat</h3><ol class="sets-view"><li class="set-row"><span>5 × 3 @ 100 kg</span></li></ol></section>
+<section class="card stack-sm" aria-labelledby="p2-g5"><h2 class="part-label" id="p2-g5"><span class="part-kind">AMRAP 14′</span></h2><ul class="movement-lines"><li>15 Wall ball – 9 kg</li><li>10 Burpee</li><li>15 cal Row</li></ul></section>
+<section class="card stack-sm anchor-target" id="effort-g5" aria-labelledby="w-g5"><h2 class="part-label" id="w-g5"><span class="part-kind">Effort</span></h2>
+<p class="effort-rpe"><span class="rpe-chip rpe-7 num">RPE 7</span> <span>Assez difficile</span></p>
+<dl class="watch-figures"><div><dt>Charge</dt><dd><span class="watch-big num">364</span> UA</dd><dd class="hint">RPE 7 × 52 min · durée d’après Garmin</dd></div></dl>
+<div class="effort-watch stack-sm"><h3 class="label" id="wt-g5">Montre</h3><p class="muted small num">Garmin&#160;· ceinture cardio&#160;· 18:05&#160;–&#160;18:57&#160;· 52&#160;min</p>
+<dl class="watch-figures"><div><dt>Dose cardio</dt><dd><span class="watch-big num">126</span></dd><dd class="hint">Minutes par zone × 1 à 5</dd></div></dl>
+<h3 class="label">Fréquence cardiaque</h3>
+<p class="muted small">Moyenne 131 bpm · max 184 bpm</p>
+<h3 class="label" id="z-g5">Temps par zone</h3>
+<ul class="zone-list" aria-labelledby="z-g5"><li><span class="zone-name"><strong>Z5</strong> <span class="muted">171–190</span></span><svg class="zone-bar" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="hr-bar-5" x="0" y="0" width="19" height="10" rx="2"/></svg><span class="num">4 min</span></li><li><span class="zone-name"><strong>Z4</strong> <span class="muted">152–170</span></span><svg class="zone-bar" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="hr-bar-4" x="0" y="0" width="43" height="10" rx="2"/></svg><span class="num">9 min</span></li><li><span class="zone-name"><strong>Z3</strong> <span class="muted">133–151</span></span><svg class="zone-bar" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="hr-bar-3" x="0" y="0" width="24" height="10" rx="2"/></svg><span class="num">5 min</span></li><li><span class="zone-name"><strong>Z2</strong> <span class="muted">114–132</span></span><svg class="zone-bar" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="hr-bar-2" x="0" y="0" width="100" height="10" rx="2"/></svg><span class="num">21 min</span></li><li><span class="zone-name"><strong>Z1</strong> <span class="muted">95–113</span></span><svg class="zone-bar" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="hr-bar-1" x="0" y="0" width="62" height="10" rx="2"/></svg><span class="num">13 min</span></li></ul>
+<form action="montre-garmin-seance.html" method="get"><button type="submit" class="btn btn-sm btn-ghost" aria-label="Dissocier la séance Garmin de cette séance"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"/></svg> Dissocier</button></form></div>
+</section>
+<section class="card stack-sm anchor-target" id="corps-g5" aria-labelledby="mh-g5"><h2 class="part-label" id="mh-g5"><span class="part-kind">Corps</span></h2><p class="mock-note" lang="en">The muscle map of the session, unchanged (seance-page.html), left out here.</p></section>
+<div class="btn-row"><a class="btn" href="nouvelle-seance-libre.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg> Refaire un autre jour</a><a class="btn btn-danger" href="session-delete.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg> Supprimer</a></div>
+</div>
+<div class="stack" data-panel="proposee" hidden>
+<nav class="anchor-bar" aria-label="Sections de la séance"><ul><li><a href="#contenu-g6" aria-current="true">Contenu</a></li><li><a href="#effort-g6">Effort</a></li><li><a href="#corps-g6">Corps</a></li></ul></nav>
+<h2 class="visually-hidden anchor-target" id="contenu-g6">Contenu</h2>
+<div class="session-head"><p>Lun. 21 déc. 2026, 18:00</p><a class="btn btn-sm session-head-chev" href="modifier-mix-edition.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-edit"/></svg> Modifier</a></div>
+<div class="score-band"><p class="score-hero"><span class="score-hero-item"><span class="score-kind">FORCE 15′</span> <span class="num">Back squat 100 kg</span></span><span class="score-hero-item"><span class="score-kind">AMRAP 14′</span> <span class="num">6t + 12</span></span></p></div>
+<section class="card stack-sm" aria-labelledby="p1-g6"><h2 class="part-label" id="p1-g6"><span class="part-kind">Force 15′</span></h2><h3>Back squat</h3><ol class="sets-view"><li class="set-row"><span>5 × 3 @ 100 kg</span></li></ol></section>
+<section class="card stack-sm" aria-labelledby="p2-g6"><h2 class="part-label" id="p2-g6"><span class="part-kind">AMRAP 14′</span></h2><ul class="movement-lines"><li>15 Wall ball – 9 kg</li><li>10 Burpee</li><li>15 cal Row</li></ul></section>
+<section class="card stack-sm anchor-target" id="effort-g6" aria-labelledby="w-g6"><h2 class="part-label" id="w-g6"><span class="part-kind">Effort</span></h2>
+<p class="effort-rpe"><span class="rpe-chip rpe-7 num">RPE 7</span> <span>Assez difficile</span></p>
+<dl class="watch-figures"><div><dt>Charge</dt><dd><span class="watch-big num">350</span> UA</dd><dd class="hint">RPE 7 × 50 min · durée de la séance lancée</dd></div></dl>
+<div class="effort-watch stack-sm"><p><strong>Séance Garmin Forerunner&#160;265 de 18 h 05, 52 min&#8239;: l’associer&#8239;?</strong></p><p class="muted small">Entraînement fonctionnel · moyenne 131 bpm</p>
+<form class="btn-row" action="montre-garmin-seance.html" method="get"><button type="submit" class="btn btn-sm"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"/></svg> Associer</button><button type="submit" class="btn btn-sm btn-ghost" aria-label="Ignorer la séance Garmin de 18 h 05">Ignorer</button></form>
+<p class="small"><a href="montre-garmin-a-associer.html">Choisir une autre séance Garmin</a></p></div>
+</section>
+<section class="card stack-sm anchor-target" id="corps-g6" aria-labelledby="mh-g6"><h2 class="part-label" id="mh-g6"><span class="part-kind">Corps</span></h2><p class="mock-note" lang="en">The muscle map of the session, unchanged (seance-page.html), left out here.</p></section>
+<div class="btn-row"><a class="btn" href="nouvelle-seance-libre.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg> Refaire un autre jour</a><a class="btn btn-danger" href="session-delete.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg> Supprimer</a></div>
+</div>
+<div class="stack" data-panel="dissociee" hidden>
+<nav class="anchor-bar" aria-label="Sections de la séance"><ul><li><a href="#contenu-g7" aria-current="true">Contenu</a></li><li><a href="#effort-g7">Effort</a></li><li><a href="#corps-g7">Corps</a></li></ul></nav>
+<div class="alert alert-success" role="status"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"/></svg><p class="alert-body">Séance Garmin dissociée. Elle reste dans les séances Garmin à associer.</p></div>
+<h2 class="visually-hidden anchor-target" id="contenu-g7">Contenu</h2>
+<div class="session-head"><p>Lun. 21 déc. 2026, 18:00</p><a class="btn btn-sm session-head-chev" href="modifier-mix-edition.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-edit"/></svg> Modifier</a></div>
+<div class="score-band"><p class="score-hero"><span class="score-hero-item"><span class="score-kind">FORCE 15′</span> <span class="num">Back squat 100 kg</span></span><span class="score-hero-item"><span class="score-kind">AMRAP 14′</span> <span class="num">6t + 12</span></span></p></div>
+<section class="card stack-sm" aria-labelledby="p1-g7"><h2 class="part-label" id="p1-g7"><span class="part-kind">Force 15′</span></h2><h3>Back squat</h3><ol class="sets-view"><li class="set-row"><span>5 × 3 @ 100 kg</span></li></ol></section>
+<section class="card stack-sm" aria-labelledby="p2-g7"><h2 class="part-label" id="p2-g7"><span class="part-kind">AMRAP 14′</span></h2><ul class="movement-lines"><li>15 Wall ball – 9 kg</li><li>10 Burpee</li><li>15 cal Row</li></ul></section>
+<section class="card stack-sm anchor-target" id="effort-g7" aria-labelledby="w-g7"><h2 class="part-label" id="w-g7"><span class="part-kind">Effort</span></h2>
+<p class="effort-rpe"><span class="rpe-chip rpe-7 num">RPE 7</span> <span>Assez difficile</span></p>
+<dl class="watch-figures"><div><dt>Charge</dt><dd><span class="watch-big num">350</span> UA</dd><dd class="hint">RPE 7 × 50 min · durée de la séance lancée</dd></div></dl>
+<div class="effort-watch"><a class="btn btn-sm" href="montre-garmin-a-associer.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg> Associer une séance Garmin</a></div>
+</section>
+<section class="card stack-sm anchor-target" id="corps-g7" aria-labelledby="mh-g7"><h2 class="part-label" id="mh-g7"><span class="part-kind">Corps</span></h2><p class="mock-note" lang="en">The muscle map of the session, unchanged (seance-page.html), left out here.</p></section>
+<div class="btn-row"><a class="btn" href="nouvelle-seance-libre.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg> Refaire un autre jour</a><a class="btn btn-danger" href="session-delete.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg> Supprimer</a></div>
+</div>
+<p class="mock-note" lang="en">#949 (ADR 0062 sections 3 and 6). The session page of montre-seance.html with a Garmin workout. No heart rate graph: « Fréquence cardiaque » keeps the mean and the maximum, and nothing holds the place of the graph. Zones and « Dose cardio » show only when the five zones are certain (« Sans zones »: the FIT file may come later, or its shape is not the expected one). The sensor is the athlete’s choice in Profil: « Poignet » hides the maximum and says why; not said, no sensor is named and the maximum shows.</p>
+<p class="mock-note" lang="en">Attribution: « Garmin Forerunner 265 » under the title of the page, visible without unfolding, again at the head of the « Montre » block and in the calculation of the load, whose duration comes from Garmin. Without a model, « Garmin » alone. The RPE is the athlete’s own, not Garmin data. Nothing is attributed while nothing of Garmin shows (the button after « Dissocier »).</p>
+</div>
+</main>
+</body>
+</html>
