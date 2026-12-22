@@ -1256,6 +1256,11 @@ progress.progress-bar::-moz-progress-bar { background: var(--family, var(--ink))
 .record.is-current { border-left: var(--edge) solid var(--accent); }
 .record.is-current .record-load { font-size: var(--display-lg); }
 
+/* The line of a PR session on the athlete's weight (#891, ADR 0059): an info icon and the sentence, in secondary text,
+   no colour. */
+.weight-context { display: flex; align-items: flex-start; gap: var(--s1); color: var(--ink-2); }
+.weight-context .icon { flex: none; margin-top: .1rem; }
+
 /* Skills ----------------------------------------------------------------------------- */
 /* Skill families: the class sets --family; badges, chips, bars and tree nodes read it. */
 .family-pulling { --family: var(--family-pulling); }

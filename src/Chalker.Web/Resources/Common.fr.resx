@@ -45,6 +45,9 @@
   <data name="Date.Short" xml:space="preserve">
     <value>d MMM yyyy</value>
   </data>
+  <data name="Date.Month" xml:space="preserve">
+    <value>MMMM yyyy</value>
+  </data>
   <data name="Date.Numeric" xml:space="preserve">
     <value>dd/MM/yyyy</value>
   </data>

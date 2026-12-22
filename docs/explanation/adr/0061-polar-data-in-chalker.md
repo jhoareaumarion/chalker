@@ -1,6 +1,6 @@
 # 0061. Watch data in Chalker: Open Wearables' common model first, Polar's details apart; each value has a page and a use
 
-- Status: accepted by the owner on 2026-12-21, by merging its pull request (#880); section 5 amended on 2026-12-21 by the owner, from mockup #908, by #920 (#909): the suggestion shows only on « Ta séance » and adjusts the session there, and the nocturnal RMSSD is shown in ms on a gauge
+- Status: accepted by the owner on 2026-12-21, by merging its pull request (#880); section 5 amended on 2026-12-21 by the owner, from mockup #908, by #920 (#909): the suggestion shows only on « Ta séance » and adjusts the session there, and the nocturnal RMSSD is shown in ms on a gauge; section 2 completed on 2026-12-22 by #955: for Polar, the nightly RMSSD comes from its Nightly Recharge; section 5 amended on 2026-12-22 by the owner, from mockup #956: the card shows whatever the nights, its title says what to do, folded on a normal day
 - Date: 2026-12-21
 - Issues: #864, for the stories of M38 and the milestones after it (epic #865); archive #877, mockup #878, watch trial #861
 - Amends: [0037](0037-session-rpe.md) (« the rating counts in no other figure »: it counts in the session load); [0048](0048-home-page-of-the-day.md) (the session-RPE load « left out on purpose » comes back, as its own condition foresaw: runs store their duration)
@@ -47,6 +47,8 @@ Another provider is a connection decision of its own (ADR 0058 pattern): Garmin 
 | --- | --- | --- |
 | `workouts` | athlete, provider and provider's workout id (unique) | sport (Open Wearables' type), start and end (`timestamptz`), duration, mean and maximum heart rate, distance; from the pass-through: seconds in each of the five zones (null when not given), the zone limits as given, the heart rate every 5 seconds (a `smallint[]`, the mean of the samples in each 5 s; null when not given), the source of the heart rate (`chest`, `wrist` or null); the session it is linked to (`session_id`, null, unique, set to null when the session is deleted); the session for which its proposal was dismissed (null) |
 | `nights` | athlete, provider and date of waking up in the athlete's zone (unique) | sleep start and end, sleep duration, mean RMSSD, mean heart rate |
+
+- **Where the nightly RMSSD comes from** (#955, 2026-12-22). Open Wearables 0.11.0 holds no RMSSD series for Polar, only heart rate and steps. It holds Polar's Nightly Recharge as a recovery score (`/health-scores?category=recovery`), one a night, whose `heart_rate_variability_avg` is the RMSSD of about the first four hours of sleep and `heart_rate_avg` the heart rate over the same window. The hourly pass archives that score with the night of the same day of waking up (under `recovery` in its `wearable_records` row), and a night takes the score's values when its series give none. The series stay the first source, for the providers that give them. This uses the two components as values, not Nightly Recharge or the ANS charge as scores (section 7).
 
 - **Every 5 seconds** is enough for a graph of a phone's width (720 values an hour) and for a time in zone; the samples per second stay in the archive.
 - **Nothing derived is stored**: the session load, Edwards' TRIMP, the pace, the bands and the trends are worked out on each view, as the fatigue of ADR 0036.
@@ -121,11 +123,11 @@ Not read for a session: calories, Polar's Cardio Load and Training Load Pro, Mus
 
 | Value | Rule |
 | --- | --- |
-| Nocturnal RMSSD | the mean of ln RMSSD over the last 7 nights (at least 4 of them) against the baseline: the mean and standard deviation of ln RMSSD of the 28 nights before those 7, at least 14 of them. Shown in ms (`exp` of the 7-night mean) and as a gap in % (`exp` of the difference of the means, minus 1), on a horizontal gauge against the usual values: from `exp(mean − 0.5 SD)` to `exp(mean + 0.5 SD)` of ln RMSSD over the 28 nights before (owner, 2026-12-21, #908) |
+| Nocturnal RMSSD | the mean of ln RMSSD over the last 7 nights (at least 4 of them) against the baseline: the mean and standard deviation of ln RMSSD of the 28 nights before those 7, at least 14 of them. Shown in ms (`exp` of the 7-night mean) and as a gap in % (`exp` of the difference of the means, minus 1), on a scale against the usual values: from `exp(mean − 0.5 SD)` to `exp(mean + 0.5 SD)` of ln RMSSD over the 28 nights before (owner, 2026-12-21, #908; a row of the card since #956) |
 | Nocturnal heart rate | the same, on the mean heart rate, without the log; read beside the RMSSD, it does not change the suggestion |
-| Sleep | last night's duration against the median of the 28 nights before; its start and end against their median times. A short last night is shown on the same kind of gauge, in hours, with the usual duration marked |
+| Sleep | last night's duration against the median of the 28 nights before; its start and end against their median times. Last night is shown on a scale in hours, with the usual duration marked (#956: every night, not only a short one) |
 
-- **Active after 3 weeks** of nights (14 for the baseline, 4 of the 7), within the 2 to 4 weeks the review found; before that, nothing is shown, and nothing says it is coming.
+- **Active after 3 weeks** of nights (14 for the baseline, 4 of the 7), within the 2 to 4 weeks the review found; before that, one line says how many nights are still needed (« Encore 6 nuits avant tes valeurs habituelles », owner, 2026-12-22, #956); with no night at all, nothing.
 - **The baseline starts again** when the provider changes (section 1), and after 14 nights in a row without data (a break, a watch left in a drawer). A new watch of the same provider does not reset it: Open Wearables' common model does not say the device reliably.
 - **Suggestion**, from the rule of DeBlauw 2021 on the RMSSD, below the band only:
   - within 0.5 SD of the baseline, or above it: keep the session. **Above the band nothing is signalled**: it reads as a good sign (owner, 2026-12-21). The literature saw HRV rise in functional overreaching, which is why it is never read alone, but no advice comes from it;
@@ -134,7 +136,8 @@ Not read for a session: calories, Polar's Cardio Load and Training Load Pro, Mus
   - a short night (under 85 % of the median duration, or under 6 hours): keep the strength, lighten the WOD's volume; with the RMSSD below the band, the RMSSD's suggestion wins.
 - **Wording**: a help to decide, measured on the athlete, not a diagnosis; the athlete chooses. No colour of alarm, no « fatigue » or « surentraînement ».
 - **Where** (owner, 2026-12-21, #908): only on « Ta séance », the start screen of the run of a planned session of today (ADR 0032), in a card « Avant ta séance ». It is not on the plan's card, on the home page or later in the run. The text of the notification does not change: it shows on a locked screen and names no more than the time (ADR 0031). There is no notification of its own, so nothing at night.
-- **Nothing to adjust**: no card, and « Commencer » as today. That is the case within the band, above it, and before 3 weeks of nights.
+- **The card** (owner, 2026-12-22, #956) shows whatever the nights, once the bands are active. Its title says what to do: « Séance normale », « Allège ta séance », « Passe en récup active », « Allège le WOD »; once applied, « Séance allégée », « Récup active », « WOD allégé ». Below it, one line of why with the size of the change, then one row per measure: its colour, its name, its value, a small scale and a status word (« habituelle », « basse », « bien basse », « haute », « courte »). Each measure has a colour of its own, violet for sleep and plum for the RMSSD, used again on « Tendances ».
+- **Nothing to adjust** (within the band, above it, no short night): the card is one folded line « Séance normale », which opens to the same rows, and « Commencer » stays the one button.
 - **The suggestion adjusts the session** (owner, 2026-12-21, #908):
   - The main button applies it to this session before it starts: « Alléger la séance », « Passer en récup active », or « Alléger le WOD » for a short night alone.
   - « Commencer » becomes « Commencer quand même ».
@@ -146,7 +149,7 @@ Not read for a session: calories, Polar's Cardio Load and Training Load Pro, Mus
   - **Short night alone:** lightens the WOD only; the strength is kept.
   - **Rounding:**
     - barbell loads to 2.5 kg below;
-    - other loads to the athlete's standard just below, from Profil's standards (a kettlebell of 24 kg becomes 20 kg; dumbbells go down by their step);
+    - other loads to the athlete's standard just below, from Profil's standards (a kettlebell of 24 kg becomes 20 kg; dumbbells too: 22.5 kg becomes 20 kg; owner, 2026-12-22, #954);
     - reps and rounds to the whole number below, never under 1;
     - a timed WOD (AMRAP, EMOM, cap) to the whole minute.
 - **Values to tune.** The 7, 28, 14 and 4 nights, the 0.5 and 1 SD, the 85 % and 6 hours, the 25 % and 20 minutes, and the rounding steps are conventions, constants of the domain. They change as those of ADR 0036, recorded in a reference page of values written with the story; changing the method needs an ADR.
@@ -214,3 +217,4 @@ The duration from the run and the drawing of `workouts` and `nights` show nothin
 10. Time per zone: a histogram on the detail, a stacked bar on the card, in Polar's zone colours with labels (2026-12-21).
 11. A done session's detail has the sections « Contenu », « Effort » and « Corps », with a sticky anchor bar on every done session. « Effort » holds the RPE (or « RPE non noté »), the load and its calculation, and, with a watch app connected, the offer to link a workout or its block. « Corps » is left out when there is no muscle map (2026-12-21).
 12. Preparing a session, from mockup #908 (2026-12-21). The suggestion shows only on « Ta séance », and its button adjusts the session before it starts (« Commencer quand même », « Annuler l'ajustement »), with the adjustment and rounding rules of section 5. The nocturnal RMSSD is shown in ms and in %, on a gauge against the usual values. A short night is shown in hours. There is no card when there is nothing to adjust.
+13. The card « Avant ta séance », from mockup #956 (2026-12-22): it shows whatever the nights once the bands are active, with what to do as its title, one row per measure in a colour of its own (violet for sleep, plum for the RMSSD), folded to « Séance normale » when there is nothing to adjust; before 3 weeks, a line says how many nights are still needed. It replaces the « no card » of item 12.

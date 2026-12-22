@@ -36,10 +36,10 @@ public sealed class Night
     /// <summary>The sleep as the provider measured it, the sum of the sessions of a split night.</summary>
     public int DurationSeconds { get; private set; }
 
-    /// <summary>Mean RMSSD in ms over the sleep periods; null when the series has none.</summary>
+    /// <summary>Mean RMSSD in ms over the sleep periods, or the provider's own for the night (Polar's Nightly Recharge, #955); null when neither gives one.</summary>
     public double? MeanRmssd { get; private set; }
 
-    /// <summary>Mean heart rate in bpm over the sleep periods; null when the series has none.</summary>
+    /// <summary>Mean heart rate in bpm over the sleep periods, or the provider's own for the night; null when neither gives one.</summary>
     public double? MeanHeartRate { get; private set; }
 
     public static Night Draw(string provider, DateOnly wakeDate, IReadOnlyCollection<string> sourceIds, DateTimeOffset startsAt, DateTimeOffset endsAt, int durationSeconds, double? meanRmssd, double? meanHeartRate)
