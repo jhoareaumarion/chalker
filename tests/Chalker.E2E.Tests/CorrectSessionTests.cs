@@ -174,7 +174,7 @@ public sealed class CorrectSessionTests(PostgresServer postgres)
         await Continue(page, "OK");
         await Continue(page, "OK");
         await page.Locator("[data-save-session]").ClickAsync();
-        await AssertStep(page, "Date, scores et RPE");
+        await AssertStep(page, "Date, scores, RPE et durée");
         await Assertions.Expect(page.Locator("#st-p1-tiles-err")).ToBeVisibleAsync();
 
         // Nothing left to save.
