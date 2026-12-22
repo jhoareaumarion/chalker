@@ -209,8 +209,17 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .kpi-tag { vertical-align: middle; font-family: var(--font-body, inherit); }
 .kpi-sub { margin: 0; }
 .kpi-spark { display: block; width: 100%; height: 1.5rem; margin-top: auto; padding-top: var(--s1); box-sizing: content-box; }
-.kpi-bar { fill: var(--line); }
-.kpi-bar-now { fill: var(--ink-2); }
-.kpi-line { fill: none; stroke: var(--ink-2); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.kpi-label .prep-dot-c { display: inline-block; margin-right: 0.35em; vertical-align: 0.05em; }
+.kpi { position: relative; }
+/* Load: neutral, as on « Tendances » (no colour of its own); the week in progress outlined, the mean of the 4 weeks before dashed. */
+.kpi-bar { fill: var(--ink-2); }
+.kpi-bar-now { fill: var(--surface); stroke: var(--ink-2); stroke-width: 1.5; stroke-dasharray: 3 2; }
+.kpi-mean { fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 4 3; }
+/* RMSSD and sleep in their colours of « Avant ta séance » (--hrv, --sleep): the usual zone in the soft hue with its edge,
+   last night in the full hue, the nights before soft. */
+.kpi-band { fill: var(--hrv-soft); stroke: var(--hrv); stroke-width: 1; }
+.kpi-line { fill: none; stroke: var(--hrv); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.kpi-sbar { fill: var(--sleep-soft); }
+.kpi-sbar-last { fill: var(--sleep); }
 .kpi-weeks { margin-top: auto; height: 0.5rem; }
 .kpi-weeks i.is-done { background: var(--ink-2); }
