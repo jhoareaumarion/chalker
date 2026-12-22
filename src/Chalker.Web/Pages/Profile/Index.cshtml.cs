@@ -40,15 +40,16 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, ChalkerSettin
     /// <summary>
     /// The messages about the apps, from the state Open Wearables gives rather than from the address alone (#832): a
     /// return that says connected shows nothing unless it is, and a failure that ended connected says connected. How
-    /// the way back, or « Déconnecter », ended is in <c>?withings=</c> or <c>?polar=</c>: connected, refused, failed or
+    /// the way back, or « Déconnecter », ended is in <c>?withings=</c>, <c>?polar=</c> or <c>?garmin=</c>: connected, refused, failed or
     /// disconnected.
     /// </summary>
     public IEnumerable<(string Key, string Kind)> AppMessages => Apps
-        .Select(a => Message(a.State.App.Name, Request.Query[a.State.App.Key].ToString(), a.State.Connected))
+        .Select(a => Message(a.State.App.Name, Request.Query[a.State.App.Key].ToString(), a.State.Connected, a.State.Missing != MissingAccess.None))
         .OfType<(string, string)>();
 
-    private static (string Key, string Kind)? Message(string app, string outcome, bool connected) => (outcome, connected) switch
+    private static (string Key, string Kind)? Message(string app, string outcome, bool connected, bool partial) => (outcome, connected) switch
     {
+        ("connected" or "refused" or "failed", true) when partial => (app + ".Partial", "info"),
         ("connected" or "refused" or "failed", true) => (app + ".Connected", "success"),
         ("refused", false) => (app + ".Refused", "info"),
         ("failed", false) => (app + ".Failed", "error"),

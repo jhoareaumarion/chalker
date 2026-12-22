@@ -8,10 +8,10 @@ internal static class SecurityHeaders
     public static IApplicationBuilder UseSecurityHeaders(this IApplicationBuilder app, ChalkerSettings settings)
     {
         // form-action must allow Keycloak: Chromium applies it to the redirect that follows the sign-out POST.
-        // With Open Wearables (ADR 0058), the POST of « Continuer vers Withings » or « Continuer vers Polar » is
+        // With Open Wearables (ADR 0058), the POST of « Continuer vers Withings », Polar or Garmin is
         // redirected to the consent page of the app.
         var keycloak = settings.Auth.Authority.GetLeftPart(UriPartial.Authority);
-        var apps = settings.Wearables is null ? "" : string.Concat(WearableApp.All.SelectMany(a => a.ConsentOrigins).Select(o => " " + o));
+        var apps = settings.Wearables is null ? "" : string.Concat(settings.Wearables.Apps.SelectMany(a => a.ConsentOrigins).Select(o => " " + o));
         var policy = string.Join("; ",
             "default-src 'self'",
             "script-src 'self'",

@@ -448,7 +448,7 @@ public class WithingsConnectionTests(PostgresServer postgres) : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.OK, answer.StatusCode);
         var page = await answer.ReadHtml();
-        Assert.Equal("Ton compte n'a pas été réinitialisé, et rien n'a été effacé. Tes données Withings n'ont pas pu être supprimées. Réessaie dans quelques minutes.", Alert(page, ".alert-error[role=alert]"));
+        Assert.Equal("Ton compte n'a pas été réinitialisé, et rien n'a été effacé. Les données de tes applis connectées n'ont pas pu être supprimées. Réessaie dans quelques minutes.", Alert(page, ".alert-error[role=alert]"));
         Assert.Null(page.QuerySelector("#reset-word")!.GetAttribute("value"));
         Assert.Equal(1, await Query(db => db.Athletes.CountAsync()));
         Assert.Equal(1, await Query(db => db.BodyWeights.IgnoreQueryFilters().CountAsync()));

@@ -48,10 +48,18 @@ internal sealed record PushSettings(string PublicKey, string PrivateKey);
 internal sealed record PhotoReadingSettings(Uri BaseUrl, string ApiKey, string Model, int MaxImageBytes, int TimeoutSeconds, int ReadsPerHour, int MaxImageSide = 1600, string? ReasoningEffort = "low");
 
 /// <summary>
-/// Where Withings is read, through Open Wearables (ADR 0058): its in-cluster address and its API key. Without both
-/// nothing mentions Withings. The key opens every user's data: it is never logged nor sent to the browser.
+/// Where the connected apps are read, through Open Wearables (ADR 0058): its in-cluster address and its API key. Without
+/// both nothing mentions an app. The key opens every user's data: it is never logged nor sent to the browser.
 /// </summary>
-internal sealed record WearablesSettings(Uri BaseUrl, string ApiKey);
+/// <param name="Garmin">Whether Garmin is offered (ADR 0062 section 7). Off, its tile says « Bientôt » and its addresses answer 404.</param>
+internal sealed record WearablesSettings(Uri BaseUrl, string ApiKey, bool Garmin = false)
+{
+    /// <summary>The apps an athlete can connect.</summary>
+    public IReadOnlyList<WearableApp> Apps { get; } = [.. WearableApp.All.Where(a => a != WearableApp.Garmin || Garmin)];
+
+    /// <summary>The app of this key, among those offered.</summary>
+    public WearableApp? Find(string? key) => Apps.FirstOrDefault(a => a.Key == key);
+}
 
 /// <summary>Every setting the web server needs, read once at startup. See docs/reference/configuration.md.</summary>
 internal sealed record ChalkerSettings(
@@ -177,7 +185,7 @@ internal sealed class SettingsReader(IConfiguration config)
         return new PhotoReadingSettings(baseUrl, key, model, maxBytes, timeout, perHour, side, effort.Equals("off", StringComparison.OrdinalIgnoreCase) ? null : effort);
     }
 
-    /// <summary>Open Wearables (ADR 0058): the address and the key together, or neither: Withings is off.</summary>
+    /// <summary>Open Wearables (ADR 0058): the address and the key together, or neither: no app is offered.</summary>
     public WearablesSettings? Wearables()
     {
         var url = Optional("Chalker:Wearables:BaseUrl", "");
@@ -199,7 +207,7 @@ internal sealed class SettingsReader(IConfiguration config)
             return null;
         }
 
-        return new WearablesSettings(baseUrl, key);
+        return new WearablesSettings(baseUrl, key, Bool("Chalker:Wearables:GarminEnabled", false));
     }
 
     public Uri? AbsoluteUrl(string key)

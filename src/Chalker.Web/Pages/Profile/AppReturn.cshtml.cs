@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Chalker.Web.Pages.Profile;
 
 /// <summary>
-/// The way back from Withings or Polar (#832, #862, ADR 0058): the gateway redirects here what the app sends to Open
+/// The way back from Withings, Polar or Garmin (#832, #862, #948, ADR 0058): the gateway redirects here what the app sends to Open
 /// Wearables. A refusal, or a state that is not the one given to the signed-in athlete for this app, ends on Profil
 /// without a word to Open Wearables; otherwise the code is handed over at once. Always ends on Profil, which reads the
 /// state itself. Neither the code nor the state is ever logged: the request log keeps the route, not the query.
@@ -16,7 +16,7 @@ internal sealed class AppReturnModel(ChalkerDbContext db, ChalkerSettings settin
 {
     public async Task<IActionResult> OnGetAsync([FromRoute(Name = "app")] string? key, [FromQuery] string? code, [FromQuery] string? state, [FromQuery] string? error)
     {
-        if (settings.Wearables is null || WearableApp.Find(key) is not { } app || await Load(tracked: true) is not { } athlete)
+        if (settings.Wearables?.Find(key) is not { } app || await Load(tracked: true) is not { } athlete)
         {
             return NotFound();
         }

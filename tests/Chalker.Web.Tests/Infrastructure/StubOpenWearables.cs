@@ -16,6 +16,7 @@ public sealed class StubOpenWearables : HttpMessageHandler
     public const string BaseUrl = "http://open-wearables.test:8000";
     public const string Consent = "https://account.withings.com/oauth2_user/authorize2?client_id=x&state=";
     public const string PolarConsent = "https://flow.polar.com/oauth2/authorization?response_type=code&client_id=x&scope=accesslink.read_all&state=";
+    public const string GarminConsent = "https://connect.garmin.com/oauth2Confirm?response_type=code&client_id=x&code_challenge=y&code_challenge_method=S256&state=";
 
     private readonly ConcurrentQueue<Sent> _requests = new();
     private int _states;
@@ -33,10 +34,16 @@ public sealed class StubOpenWearables : HttpMessageHandler
     /// <summary>The Polar connection of each user (#862), as <see cref="Connections"/>.</summary>
     public ConcurrentDictionary<Guid, (string Status, DateTimeOffset? LastSyncedAt)> PolarConnections { get; } = new();
 
-    private static readonly string[] Providers = ["withings", "polar"];
+    /// <summary>The Garmin connection of each user (#948), as <see cref="Connections"/>.</summary>
+    public ConcurrentDictionary<Guid, (string Status, DateTimeOffset? LastSyncedAt)> GarminConnections { get; } = new();
+
+    /// <summary>The permissions each user gave at Garmin, as Open Wearables keeps them in <c>scope</c>; absent means it knows none.</summary>
+    public ConcurrentDictionary<Guid, string> GarminScopes { get; } = new();
+
+    private static readonly string[] Providers = ["withings", "polar", "garmin"];
 
     private ConcurrentDictionary<Guid, (string Status, DateTimeOffset? LastSyncedAt)> Of(string provider) =>
-        provider == "polar" ? PolarConnections : Connections;
+        provider switch { "polar" => PolarConnections, "garmin" => GarminConnections, _ => Connections };
 
     /// <summary>The weigh-in values of each user, one row per value, as the timeseries gives them.</summary>
     public ConcurrentDictionary<Guid, List<Sample>> Samples { get; } = new();
@@ -266,7 +273,7 @@ public sealed class StubOpenWearables : HttpMessageHandler
             }
         }
 
-        if (path is "/api/v1/oauth/withings/callback" or "/api/v1/oauth/polar/callback")
+        if (path is "/api/v1/oauth/withings/callback" or "/api/v1/oauth/polar/callback" or "/api/v1/oauth/garmin/callback")
         {
             // No key is needed here: Withings calls it. A refusal or a state it does not know gives the error page or a 400.
             var known = States.Contains(query["state"] ?? "");
@@ -287,12 +294,12 @@ public sealed class StubOpenWearables : HttpMessageHandler
             return Json(HttpStatusCode.Created, new { id, first_name = (string?)null, email = (string?)null });
         }
 
-        if (request.Method == HttpMethod.Get && path is "/api/v1/oauth/withings/authorize" or "/api/v1/oauth/polar/authorize")
+        if (request.Method == HttpMethod.Get && path is "/api/v1/oauth/withings/authorize" or "/api/v1/oauth/polar/authorize" or "/api/v1/oauth/garmin/authorize")
         {
             var state = $"stub-state-{Interlocked.Increment(ref _states)}-{Guid.NewGuid():N}";
             States.Enqueue(state);
             RedirectUri = query["redirect_uri"];
-            return Json(HttpStatusCode.OK, new { authorization_url = (path.Contains("polar", StringComparison.Ordinal) ? PolarConsent : Consent) + state, state });
+            return Json(HttpStatusCode.OK, new { authorization_url = path.Split('/')[4] switch { "polar" => PolarConsent, "garmin" => GarminConsent, _ => Consent } + state, state });
         }
 
         var parts = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
@@ -302,7 +309,7 @@ public sealed class StubOpenWearables : HttpMessageHandler
             return Json(HttpStatusCode.OK, Providers
                 .Where(provider => Of(provider).ContainsKey(id))
                 .Select(provider => (provider, c: Of(provider)[id]))
-                .Select(p => new { id = Guid.NewGuid(), user_id = id, p.provider, status = p.c.Status, last_synced_at = p.c.LastSyncedAt })
+                .Select(p => new { id = Guid.NewGuid(), user_id = id, p.provider, status = p.c.Status, last_synced_at = p.c.LastSyncedAt, scope = p.provider == "garmin" ? GarminScopes.GetValueOrDefault(id) : null })
                 .ToArray());
         }
 
@@ -436,7 +443,7 @@ public sealed class StubOpenWearables : HttpMessageHandler
             });
         }
 
-        if (parts is ["api", "v1", "users", var owner, "connections", "withings" or "polar", "data"] && request.Method == HttpMethod.Delete)
+        if (parts is ["api", "v1", "users", var owner, "connections", "withings" or "polar" or "garmin", "data"] && request.Method == HttpMethod.Delete)
         {
             var id = Guid.Parse(owner);
             var connections = Of(parts[5]);
@@ -453,6 +460,7 @@ public sealed class StubOpenWearables : HttpMessageHandler
         {
             Connections.TryRemove(Guid.Parse(deleted), out _);
             PolarConnections.TryRemove(Guid.Parse(deleted), out _);
+            GarminConnections.TryRemove(Guid.Parse(deleted), out _);
             return new HttpResponseMessage(HttpStatusCode.NoContent);
         }
 

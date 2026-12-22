@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Chalker.Web.Pages.Profile;
 
 /// <summary>
-/// « Connecter Withings » or « Connecter Polar » (#832, #862, ADR 0058): what Chalker will receive, then a POST that
+/// « Connecter Withings », Polar or Garmin (#832, #862, #948, ADR 0058): what Chalker will receive, then a POST that
 /// asks Open Wearables for the consent page of the app and goes there. The state that comes back is kept in a
 /// protected cookie of that app, with the athlete it was given to, for 15 minutes. « Reconnecter » posts here too.
 /// </summary>
@@ -23,7 +23,7 @@ internal sealed class AppConnectModel(ChalkerDbContext db, ChalkerSettings setti
 
     public IActionResult OnGet()
     {
-        if (settings.Wearables is null || WearableApp.Find(AppKey) is not { } app)
+        if (settings.Wearables?.Find(AppKey) is not { } app)
         {
             return NotFound();
         }
@@ -34,7 +34,7 @@ internal sealed class AppConnectModel(ChalkerDbContext db, ChalkerSettings setti
 
     public async Task<IActionResult> OnPostAsync()
     {
-        if (settings.Wearables is null || WearableApp.Find(AppKey) is not { } app || await Load(tracked: false) is not { } athlete)
+        if (settings.Wearables?.Find(AppKey) is not { } app || await Load(tracked: false) is not { } athlete)
         {
             return NotFound();
         }

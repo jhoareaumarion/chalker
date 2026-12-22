@@ -1,4 +1,4 @@
-@page "/profile/{app:regex(^(withings|polar)$)}/connect"
+@page "/profile/{app:regex(^(withings|polar|garmin)$)}/connect"
 @model AppConnectModel
 @using Chalker.Web.Operations
 @inject IStringLocalizer<Profile> T
