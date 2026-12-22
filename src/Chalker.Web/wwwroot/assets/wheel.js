@@ -40,13 +40,21 @@ const wireWheels = (root) => {
       painted = list.children[at];
       painted.classList.add('is-on');
     };
+    // Where show() put the column: the scroll it causes is not the athlete's choice (#932).
+    let drawn = null;
+    let settled;
     const show = () => {
+      // The field has just been set: a choice still settling would put the old one back over it.
+      clearTimeout(settled);
       const at = index();
       const value = from + at * Number(by);
       paint(at);
       column.setAttribute('aria-valuenow', String(tenths ? value / 10 : value));
       column.setAttribute('aria-valuetext', format(words, said(value)));
-      if (height() > 0) column.scrollTop = at * height();
+      if (height() > 0) {
+        column.scrollTop = at * height();
+        drawn = column.scrollTop;
+      }
     };
     const set = (at) => {
       const value = from + bound(at) * Number(by);
@@ -60,9 +68,8 @@ const wireWheels = (root) => {
       const { least, most } = column.closest('.wheel').dataset;
       fillField(wheel, least ? Math.max(Number(least), Math.min(Number(most), total)) : total);
     };
-    let settled;
     column.addEventListener('scroll', () => {
-      if (height() === 0) return;
+      if (height() === 0 || column.scrollTop === drawn) return;
       const at = bound(Math.round(column.scrollTop / height()));
       paint(at);
       clearTimeout(settled);
