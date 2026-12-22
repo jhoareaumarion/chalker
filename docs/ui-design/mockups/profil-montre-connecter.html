@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Profil : Garmin Connect dans les applis · Chalker</title>
+<title>Connecter ta montre · Chalker</title>
 <link rel="stylesheet" href="../design-system/css/tokens.css" />
 <link rel="stylesheet" href="../design-system/css/chalker.css" />
 <link rel="stylesheet" href="../design-system/review/theme-preview.css" />
@@ -51,7 +51,7 @@
 <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 01-8 0V4zM8 6H5a3 3 0 003 4.5M16 6h3a3 3 0 01-3 4.5M12 13v4M8 20h8M10 17h4v3h-4z"/></symbol>
 <symbol id="i-sprout" viewBox="0 0 24 24"><path d="M12 21v-9M12 13C12 9 9 6.5 4 6.5c0 4.5 3 6.5 8 6.5zM12 10.5C12 7 14.5 4 20 4c0 4.5-3 6.5-8 6.5zM7 21h10"/></symbol>
 </svg>
-<div class="mock-bar" lang="en"><a href="index.html">&#8592; Mockup gallery</a> <span>profil-garmin-applis.html</span> <span>#949</span></div>
+<div class="mock-bar" lang="en"><a href="index.html">&#8592; Mockup gallery</a> <span>profil-montre-connecter.html</span> <span>#862, #943, #949</span></div>
 <a class="skip-link" href="#contenu">Aller au contenu</a>
 <header class="topbar">
 <a class="brand" href="home.html"><svg class="brand-mark" viewBox="0 0 28 28" aria-hidden="true" focusable="false"><rect class="brand-chalk" x="3" y="9" width="17" height="11" rx="2.5" transform="rotate(-18 11.5 14.5)"/><circle class="brand-dust" cx="23" cy="21" r="1.6"/><circle class="brand-dust" cx="25" cy="15.5" r="1.1"/><circle class="brand-dust" cx="19.5" cy="24.5" r="1.1"/></svg> Chalker</a>
@@ -68,22 +68,47 @@
 <form action="index.html" method="get"><button type="submit" class="btn btn-sm">Se déconnecter</button></form></div>
 </header>
 <main id="contenu" class="page">
-<div class="stack-lg">
-<h1>Profil</h1>
-<nav class="mock-states" aria-label="États de la maquette"><button type="button" class="btn btn-sm" data-state="seul" aria-pressed="true">Garmin connecté</button><button type="button" class="btn btn-sm" data-state="partiel" aria-pressed="false">Autorisation refusée</button><button type="button" class="btn btn-sm" data-state="deux" aria-pressed="false">Polar et Garmin</button></nav>
-<div class="stack" data-panel="seul">
-<section class="stack-sm" aria-labelledby="h-apps-a"><div class="section-head"><h2 id="h-apps-a">Applis et appareils</h2><a class="btn btn-ghost btn-icon" href="applis-catalogue.html" aria-label="Connecter une appli ou un appareil"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></a></div>
-<ul class="list"><li class="row-split"><a class="row" href="profil-garmin.html"><img class="app-icon" src="assets/garmin.png" alt="" width="40" height="40" /><span class="row-main"><span class="row-title">Garmin Connect</span><br /><span class="muted small nowrap">Synchro à 18:59</span></span><span class="row-end"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></span></a><button type="button" class="btn btn-danger btn-icon" aria-label="Déconnecter Garmin Connect" title="Déconnecter"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"/></svg></button></li><li><div class="row"><img class="app-icon" src="assets/withings.png" alt="" width="40" height="40" /><span class="row-main"><span class="row-title">Withings</span><br /><span class="muted small nowrap">Synchro à 07:42</span></span><span class="row-end"><button type="button" class="btn btn-danger btn-icon" aria-label="Déconnecter Withings" title="Déconnecter"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"/></svg></button></span></div></li></ul></section>
+<div class="stack">
+<div class="back-title">
+<a class="btn btn-ghost btn-icon" href="applis-catalogue.html" aria-label="Retour aux applis"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-back"/></svg></a>
+<div class="row-main"><h1><span data-panel="polar">Connecter Polar</span><span data-panel="garmin" hidden="hidden">Connecter Garmin Connect</span></h1></div>
 </div>
-<div class="stack" data-panel="partiel" hidden>
-<section class="stack-sm" aria-labelledby="h-apps-b"><div class="section-head"><h2 id="h-apps-b">Applis et appareils</h2><a class="btn btn-ghost btn-icon" href="applis-catalogue.html" aria-label="Connecter une appli ou un appareil"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></a></div>
-<ul class="list"><li class="row-split"><a class="row" href="profil-garmin.html"><img class="app-icon" src="assets/garmin.png" alt="" width="40" height="40" /><span class="row-main"><span class="row-title">Garmin Connect</span><br /><span class="muted small nowrap"><span class="tag tag-modified"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-warn"/></svg> Accès partiel</span></span></span><span class="row-end"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></span></a><button type="button" class="btn btn-danger btn-icon" aria-label="Déconnecter Garmin Connect" title="Déconnecter"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"/></svg></button></li><li><div class="row"><img class="app-icon" src="assets/withings.png" alt="" width="40" height="40" /><span class="row-main"><span class="row-title">Withings</span><br /><span class="muted small nowrap">Synchro à 07:42</span></span><span class="row-end"><button type="button" class="btn btn-danger btn-icon" aria-label="Déconnecter Withings" title="Déconnecter"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"/></svg></button></span></div></li></ul></section>
+<nav class="mock-states" aria-label="États de la maquette"><button type="button" class="btn btn-sm" data-state="polar" aria-pressed="true">Polar</button><button type="button" class="btn btn-sm" data-state="garmin" aria-pressed="false">Garmin</button></nav>
+<div class="stack" data-panel="polar">
+<div class="card stack-sm">
+<p>Chalker collectera de Polar&#160;:</p>
+<ul class="bullets">
+<li>tes entraînements, avec leur durée, leur fréquence cardiaque et leurs calories</li>
+<li>ton sommeil, ta récupération nocturne, ta fréquence cardiaque et ton activité du jour</li>
+</ul>
 </div>
-<div class="stack" data-panel="deux" hidden>
-<section class="stack-sm" aria-labelledby="h-apps-c"><div class="section-head"><h2 id="h-apps-c">Applis et appareils</h2><a class="btn btn-ghost btn-icon" href="applis-catalogue.html" aria-label="Connecter une appli ou un appareil"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></a></div>
-<ul class="list"><li class="row-split"><a class="row" href="profil-garmin.html"><img class="app-icon" src="assets/garmin.png" alt="" width="40" height="40" /><span class="row-main"><span class="row-title">Garmin Connect</span><br /><span class="muted small nowrap">Synchro à 18:59</span></span><span class="row-end"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></span></a><button type="button" class="btn btn-danger btn-icon" aria-label="Déconnecter Garmin Connect" title="Déconnecter"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"/></svg></button></li><li class="row-split"><a class="row" href="profil-polar.html"><img class="app-icon" src="assets/polar.png" alt="" width="40" height="40" /><span class="row-main"><span class="row-title">Polar</span><br /><span class="muted small nowrap">Synchro hier</span></span><span class="row-end"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></span></a><button type="button" class="btn btn-danger btn-icon" aria-label="Déconnecter Polar" title="Déconnecter"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"/></svg></button></li><li><div class="row"><img class="app-icon" src="assets/withings.png" alt="" width="40" height="40" /><span class="row-main"><span class="row-title">Withings</span><br /><span class="muted small nowrap">Synchro à 07:42</span></span><span class="row-end"><button type="button" class="btn btn-danger btn-icon" aria-label="Déconnecter Withings" title="Déconnecter"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"/></svg></button></span></div></li></ul></section>
+<p>Tes entraînements arrivent à partir de maintenant, automatiquement&#160;: Polar ne transmet pas ceux d'avant. Ton sommeil et ta récupération des 28 derniers jours arrivent tout de suite. Chalker ne les montre pas encore&#160;: il s'en servira dans une prochaine version.</p>
+<p>Tu donnes ton accord sur le site de Polar. Chalker ne voit pas ton mot de passe et n'envoie rien à Polar.</p>
+<p class="muted small">Aucun autre athlète ne voit ces données.</p>
+<p><a class="text-link" href="confidentialite.html">Ce que Chalker fait de tes données</a></p>
+<div class="actionbar actionbar-above-tabs">
+<a class="btn btn-primary" href="profil-montre-applis.html">Continuer vers Polar</a>
 </div>
-<p class="mock-note" lang="en">#949. The section « Applis et appareils » of profil-applis-polar.html, the other sections left out. The Garmin row leads to profil-garmin.html and keeps the app’s name and icon. A refused permission shows on the row as « Accès partiel ». With both watches, one row each, by name.</p>
+</div>
+<div class="stack" data-panel="garmin" hidden="hidden">
+<div class="card stack-sm">
+<p>Chalker collectera de Garmin&#160;:</p>
+<ul class="bullets">
+<li>tes entraînements, avec leur durée, leur distance, leur fréquence cardiaque et ton temps par zone</li>
+<li>tes nuits, avec leur durée, ta VFC et ta fréquence cardiaque</li>
+</ul>
+</div>
+<p>Tes entraînements arrivent à partir de maintenant, automatiquement&#160;: Garmin ne transmet pas ceux d'avant. Tes nuits non plus&#160;: rien d'avant la connexion n'arrive.</p>
+<p>Tu donnes ton accord sur le site de Garmin. Tu peux y refuser tes activités ou tes données de santé&#160;: Chalker ne recevra que le reste. Chalker ne voit pas ton mot de passe et n'envoie rien à Garmin.</p>
+<p class="muted small">Aucun autre athlète ne voit ces données.</p>
+<p><a class="text-link" href="confidentialite.html">Ce que Chalker fait de tes données</a></p>
+<div class="actionbar actionbar-above-tabs">
+<a class="btn btn-primary" href="profil-montre-applis.html">Continuer vers Garmin</a>
+</div>
+</div>
+<p class="mock-note" lang="en">#943: drawn here for its link to the privacy page; the screen exists since #862 and is the one of Withings with Polar's words, copied as they are in the app.</p>
+<p class="mock-note" lang="en">#949. One page before leaving for every watch. What is collected, and the one or two sentences true of a brand only (what arrives from before, a permission that can be refused), are words in the same places.</p>
+
 </div>
 </main>
 </body>

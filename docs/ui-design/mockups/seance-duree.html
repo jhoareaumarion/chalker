@@ -51,7 +51,7 @@
 <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 01-8 0V4zM8 6H5a3 3 0 003 4.5M16 6h3a3 3 0 01-3 4.5M12 13v4M8 20h8M10 17h4v3h-4z"/></symbol>
 <symbol id="i-sprout" viewBox="0 0 24 24"><path d="M12 21v-9M12 13C12 9 9 6.5 4 6.5c0 4.5 3 6.5 8 6.5zM12 10.5C12 7 14.5 4 20 4c0 4.5-3 6.5-8 6.5zM7 21h10"/></symbol>
 </svg>
-<div class="mock-bar" lang="en"><a href="index.html">&#8592; Mockup gallery</a> <span>seance-duree.html</span> <span>#905</span></div>
+<div class="mock-bar" lang="en"><a href="index.html">&#8592; Mockup gallery</a> <span>seance-duree.html</span> <span>#905, #949</span></div>
 <a class="skip-link" href="#contenu">Aller au contenu</a>
 <header class="topbar">
 <a class="brand" href="home.html"><svg class="brand-mark" viewBox="0 0 28 28" aria-hidden="true" focusable="false"><rect class="brand-chalk" x="3" y="9" width="17" height="11" rx="2.5" transform="rotate(-18 11.5 14.5)"/><circle class="brand-dust" cx="23" cy="21" r="1.6"/><circle class="brand-dust" cx="25" cy="15.5" r="1.1"/><circle class="brand-dust" cx="19.5" cy="24.5" r="1.1"/></svg> Chalker</a>
@@ -69,8 +69,8 @@
 </header>
 <main id="contenu" class="page">
 <div class="stack">
-<div class="back-title"><a class="btn btn-ghost btn-icon" href="montre-seance.html" aria-label="Retour à la séance"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-back"/></svg></a><h1>Noter l’effort</h1></div>
-<nav class="mock-states" aria-label="États de la maquette"><button type="button" class="btn btn-sm" data-state="lancee" aria-pressed="true">Séance lancée</button><button type="button" class="btn btn-sm" data-state="montre" aria-pressed="false">Montre associée</button><button type="button" class="btn btn-sm" data-state="saisie" aria-pressed="false">Saisie, la montre diffère</button><button type="button" class="btn btn-sm" data-state="sans" aria-pressed="false">Sans durée</button><button type="button" class="btn btn-sm" data-state="effort" aria-pressed="false">Après : « Effort »</button></nav>
+<div class="back-title"><a class="btn btn-ghost btn-icon" href="montre-seance.html" aria-label="Retour à la séance"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-back"/></svg></a><div class="row-main"><h1>Noter l’effort</h1><p class="muted small data-source" data-panel="montre" hidden="hidden">Polar</p><p class="muted small data-source" data-panel="saisie" hidden="hidden">Polar</p><p class="muted small data-source" data-panel="garmin" hidden="hidden">Garmin Forerunner&#160;265</p><p class="muted small data-source" data-panel="garmin-saisie" hidden="hidden">Garmin Forerunner&#160;265</p></div></div>
+<nav class="mock-states" aria-label="États de la maquette"><button type="button" class="btn btn-sm" data-state="lancee" aria-pressed="true">Séance lancée</button><button type="button" class="btn btn-sm" data-state="montre" aria-pressed="false">Polar associée</button><button type="button" class="btn btn-sm" data-state="saisie" aria-pressed="false">Saisie, Polar diffère</button><button type="button" class="btn btn-sm" data-state="sans" aria-pressed="false">Sans durée</button><button type="button" class="btn btn-sm" data-state="effort" aria-pressed="false">Après : « Effort »</button><button type="button" class="btn btn-sm" data-state="garmin" aria-pressed="false">Garmin associée</button><button type="button" class="btn btn-sm" data-state="garmin-saisie" aria-pressed="false">Saisie, Garmin diffère</button></nav>
 <div class="stack" data-panel="lancee">
 <form action="seance-duree.html" method="get" novalidate="novalidate" class="stack">
 <p class="item-title">Lun. 21 déc. 2026, 18:00 · Force 15′ + AMRAP 14′</p>
@@ -234,9 +234,88 @@
 <dl class="watch-figures"><div><dt>Charge</dt><dd><span class="watch-big num">385</span> UA</dd><dd class="hint">RPE 7 × 55 min · durée saisie</dd></div></dl>
 <p class="mock-note" lang="en">The rest of « Effort » (the linked workout, montre-seance.html) is unchanged: the watch's own times stay on its sub-block.</p></section>
 </div>
+<div class="stack" data-panel="garmin" hidden>
+<form action="seance-duree.html" method="get" novalidate="novalidate" class="stack">
+<p class="item-title">Lun. 21 déc. 2026, 18:00 · Force 15′ + AMRAP 14′</p>
+<fieldset class="rpe stack-sm">
+<legend>Comment était ta séance, dans son ensemble&#8239;? (RPE) <span class="optional">(facultatif)</span></legend>
+<div class="rpe-grid">
+<div class="rpe-item"><input type="radio" id="rpe-montre-1-garmin" name="rpe-montre-garmin" value="1" /><label for="rpe-montre-1-garmin" class="rpe-1 num">1</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-montre-2-garmin" name="rpe-montre-garmin" value="2" /><label for="rpe-montre-2-garmin" class="rpe-2 num">2</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-montre-3-garmin" name="rpe-montre-garmin" value="3" /><label for="rpe-montre-3-garmin" class="rpe-3 num">3</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-montre-4-garmin" name="rpe-montre-garmin" value="4" /><label for="rpe-montre-4-garmin" class="rpe-4 num">4</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-montre-5-garmin" name="rpe-montre-garmin" value="5" /><label for="rpe-montre-5-garmin" class="rpe-5 num">5</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-montre-6-garmin" name="rpe-montre-garmin" value="6" /><label for="rpe-montre-6-garmin" class="rpe-6 num">6</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-montre-7-garmin" name="rpe-montre-garmin" value="7" checked="checked" /><label for="rpe-montre-7-garmin" class="rpe-7 num">7</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-montre-8-garmin" name="rpe-montre-garmin" value="8" /><label for="rpe-montre-8-garmin" class="rpe-8 num">8</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-montre-9-garmin" name="rpe-montre-garmin" value="9" /><label for="rpe-montre-9-garmin" class="rpe-9 num">9</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-montre-10-garmin" name="rpe-montre-garmin" value="10" /><label for="rpe-montre-10-garmin" class="rpe-10 num">10</label></div>
+</div>
+<div aria-live="polite">
+<p class="rpe-hint hint">Touche un chiffre pour voir ce qu’il veut dire.</p>
+<p class="rpe-say rpe-say-1"><strong>1 · Extrêmement facile</strong> : tu as à peine senti la séance.</p>
+<p class="rpe-say rpe-say-2"><strong>2 · Facile</strong> : tout est passé sans forcer.</p>
+<p class="rpe-say rpe-say-3"><strong>3 · Facile</strong> : facile, avec quelques passages un peu plus exigeants.</p>
+<p class="rpe-say rpe-say-4"><strong>4 · Assez facile</strong> : il fallait s’y mettre, sans avoir à lutter.</p>
+<p class="rpe-say rpe-say-5"><strong>5 · Assez facile</strong> : un effort réel, encore confortable.</p>
+<p class="rpe-say rpe-say-6"><strong>6 · Assez difficile</strong> : il a fallu de la volonté par moments.</p>
+<p class="rpe-say rpe-say-7"><strong>7 · Assez difficile</strong> : il a fallu de la volonté pendant une bonne partie de la séance.</p>
+<p class="rpe-say rpe-say-8"><strong>8 · Difficile</strong> : tu as dû t’accrocher.</p>
+<p class="rpe-say rpe-say-9"><strong>9 · Difficile</strong> : tu étais tout près de ta limite.</p>
+<p class="rpe-say rpe-say-10"><strong>10 · Extrêmement difficile</strong> : tu n’aurais pas pu faire plus.</p>
+</div>
+</fieldset>
+<section class="card stack-sm" aria-labelledby="dh-montre-garmin"><h2 class="label" id="dh-montre-garmin">Durée de la séance</h2>
+<p><span class="watch-big num">52</span> min <span class="muted small">· d’après la montre</span></p>
+<p class="hint">Toute la séance compte, échauffement et retour au calme compris. Avec ton RPE, elle donne la charge de la séance.</p>
+<div class="btn-row"><a class="btn btn-sm" href="seance-duree-roue.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-edit"/></svg> Corriger la durée</a></div>
+</section>
+<div class="actionbar"><button type="submit" class="btn btn-primary">Enregistrer</button></div>
+</form>
+</div>
+<div class="stack" data-panel="garmin-saisie" hidden>
+<form action="seance-duree.html" method="get" novalidate="novalidate" class="stack">
+<p class="item-title">Lun. 21 déc. 2026, 18:00 · Force 15′ + AMRAP 14′</p>
+<fieldset class="rpe stack-sm">
+<legend>Comment était ta séance, dans son ensemble&#8239;? (RPE) <span class="optional">(facultatif)</span></legend>
+<div class="rpe-grid">
+<div class="rpe-item"><input type="radio" id="rpe-saisie-1-garmin-saisie" name="rpe-saisie-garmin-saisie" value="1" /><label for="rpe-saisie-1-garmin-saisie" class="rpe-1 num">1</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-saisie-2-garmin-saisie" name="rpe-saisie-garmin-saisie" value="2" /><label for="rpe-saisie-2-garmin-saisie" class="rpe-2 num">2</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-saisie-3-garmin-saisie" name="rpe-saisie-garmin-saisie" value="3" /><label for="rpe-saisie-3-garmin-saisie" class="rpe-3 num">3</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-saisie-4-garmin-saisie" name="rpe-saisie-garmin-saisie" value="4" /><label for="rpe-saisie-4-garmin-saisie" class="rpe-4 num">4</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-saisie-5-garmin-saisie" name="rpe-saisie-garmin-saisie" value="5" /><label for="rpe-saisie-5-garmin-saisie" class="rpe-5 num">5</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-saisie-6-garmin-saisie" name="rpe-saisie-garmin-saisie" value="6" /><label for="rpe-saisie-6-garmin-saisie" class="rpe-6 num">6</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-saisie-7-garmin-saisie" name="rpe-saisie-garmin-saisie" value="7" checked="checked" /><label for="rpe-saisie-7-garmin-saisie" class="rpe-7 num">7</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-saisie-8-garmin-saisie" name="rpe-saisie-garmin-saisie" value="8" /><label for="rpe-saisie-8-garmin-saisie" class="rpe-8 num">8</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-saisie-9-garmin-saisie" name="rpe-saisie-garmin-saisie" value="9" /><label for="rpe-saisie-9-garmin-saisie" class="rpe-9 num">9</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-saisie-10-garmin-saisie" name="rpe-saisie-garmin-saisie" value="10" /><label for="rpe-saisie-10-garmin-saisie" class="rpe-10 num">10</label></div>
+</div>
+<div aria-live="polite">
+<p class="rpe-hint hint">Touche un chiffre pour voir ce qu’il veut dire.</p>
+<p class="rpe-say rpe-say-1"><strong>1 · Extrêmement facile</strong> : tu as à peine senti la séance.</p>
+<p class="rpe-say rpe-say-2"><strong>2 · Facile</strong> : tout est passé sans forcer.</p>
+<p class="rpe-say rpe-say-3"><strong>3 · Facile</strong> : facile, avec quelques passages un peu plus exigeants.</p>
+<p class="rpe-say rpe-say-4"><strong>4 · Assez facile</strong> : il fallait s’y mettre, sans avoir à lutter.</p>
+<p class="rpe-say rpe-say-5"><strong>5 · Assez facile</strong> : un effort réel, encore confortable.</p>
+<p class="rpe-say rpe-say-6"><strong>6 · Assez difficile</strong> : il a fallu de la volonté par moments.</p>
+<p class="rpe-say rpe-say-7"><strong>7 · Assez difficile</strong> : il a fallu de la volonté pendant une bonne partie de la séance.</p>
+<p class="rpe-say rpe-say-8"><strong>8 · Difficile</strong> : tu as dû t’accrocher.</p>
+<p class="rpe-say rpe-say-9"><strong>9 · Difficile</strong> : tu étais tout près de ta limite.</p>
+<p class="rpe-say rpe-say-10"><strong>10 · Extrêmement difficile</strong> : tu n’aurais pas pu faire plus.</p>
+</div>
+</fieldset>
+<section class="card stack-sm" aria-labelledby="dh-saisie-garmin-saisie"><h2 class="label" id="dh-saisie-garmin-saisie">Durée de la séance</h2>
+<p><span class="watch-big num">55</span> min <span class="muted small">· durée saisie</span></p>
+<p class="hint">Toute la séance compte, échauffement et retour au calme compris. Avec ton RPE, elle donne la charge de la séance.</p>
+<div class="effort-watch stack-sm"><p>La montre a mesuré <strong class="num">52 min</strong>.</p><div class="btn-row"><button type="submit" class="btn btn-sm" name="dur-src-saisie" value="watch"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"/></svg> Prendre 52 min</button></div></div><div class="btn-row"><a class="btn btn-sm" href="seance-duree-roue.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-edit"/></svg> Corriger la durée</a></div>
+</section>
+<div class="actionbar"><button type="submit" class="btn btn-primary">Enregistrer</button></div>
+</form>
+</div>
 <p class="mock-note" lang="en">#905 (ADR 0061 section 3). The duration of a done session is asked where its rating is: here the page « Noter l'effort » (opened by the RPE chip of a card); the same card « Durée de la séance » comes under the RPE at the end of a run (montre-fin-run.html, above « Montre »), and on the page « Date, scores et RPE » of a correction (modifier-mix-score.html), whose row in the editing state becomes « Date, scores, RPE et durée ». It shows the duration that counts and where it comes from: « durée de la séance lancée », « d'après la montre », « durée saisie », in that order of the ADR reversed (typed, then the linked workout's, then the run's). The hint says what counts (the whole session) and what it is for.</p>
 <p class="mock-note" lang="en">« Corriger la durée » (« Ajouter la durée » without one) opens a short page of its own, seance-duree-roue.html: the M31 wheel is only for a short page (forms.md), where a finger going down the page does not stop on it. In a run it is a step of the run, as the RPE, and comes back to the summary with the choices kept. Nothing changes unless the athlete saves there: a value saved from the wheel is a typed duration and is never overwritten.</p>
 <p class="mock-note" lang="en">A typed duration and a linked workout that measured another: the watch offers its value under the typed one, « La montre a mesuré 52 min » and « Prendre 52 min », which drops the typed duration (the watch's counts again); it never replaces it by itself. The same offer never appears when they are equal. A watch that covered only the WOD shows its short duration as « d'après la montre », with no guess and no warning (ADR: the athlete corrects it). No duration (a session typed in, no run, no watch): « Pas de durée. Sans elle, pas de charge. » and « Ajouter la durée ».</p>
+<p class="mock-note" lang="en">#949. When the duration shown or offered comes from a watch, the watch is named under the title of the page; « d’après la montre » and « La montre a mesuré » are the same for every watch.</p>
 </div>
 </main>
 </body>

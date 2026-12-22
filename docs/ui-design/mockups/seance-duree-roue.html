@@ -52,7 +52,7 @@
 <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 01-8 0V4zM8 6H5a3 3 0 003 4.5M16 6h3a3 3 0 01-3 4.5M12 13v4M8 20h8M10 17h4v3h-4z"/></symbol>
 <symbol id="i-sprout" viewBox="0 0 24 24"><path d="M12 21v-9M12 13C12 9 9 6.5 4 6.5c0 4.5 3 6.5 8 6.5zM12 10.5C12 7 14.5 4 20 4c0 4.5-3 6.5-8 6.5zM7 21h10"/></symbol>
 </svg>
-<div class="mock-bar" lang="en"><a href="index.html">&#8592; Mockup gallery</a> <span>seance-duree-roue.html</span> <span>#905</span></div>
+<div class="mock-bar" lang="en"><a href="index.html">&#8592; Mockup gallery</a> <span>seance-duree-roue.html</span> <span>#905, #949</span></div>
 <a class="skip-link" href="#contenu">Aller au contenu</a>
 <header class="topbar">
 <a class="brand" href="home.html"><svg class="brand-mark" viewBox="0 0 28 28" aria-hidden="true" focusable="false"><rect class="brand-chalk" x="3" y="9" width="17" height="11" rx="2.5" transform="rotate(-18 11.5 14.5)"/><circle class="brand-dust" cx="23" cy="21" r="1.6"/><circle class="brand-dust" cx="25" cy="15.5" r="1.1"/><circle class="brand-dust" cx="19.5" cy="24.5" r="1.1"/></svg> Chalker</a>
@@ -70,8 +70,8 @@
 </header>
 <main id="contenu" class="page">
 <div class="stack">
-<div class="back-title"><a class="btn btn-ghost btn-icon" href="seance-duree.html" aria-label="Retour"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-back"/></svg></a><h1>Durée de la séance</h1></div>
-<nav class="mock-states" aria-label="États de la maquette"><button type="button" class="btn btn-sm" data-state="lancee" aria-pressed="true">Depuis la séance lancée</button><button type="button" class="btn btn-sm" data-state="montre" aria-pressed="false">Avec une montre</button><button type="button" class="btn btn-sm" data-state="sans" aria-pressed="false">Sans durée</button></nav>
+<div class="back-title"><a class="btn btn-ghost btn-icon" href="seance-duree.html" aria-label="Retour"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-back"/></svg></a><div class="row-main"><h1>Durée de la séance</h1><p class="muted small data-source" data-panel="montre" hidden="hidden">Polar</p><p class="muted small data-source" data-panel="garmin" hidden="hidden">Garmin Forerunner&#160;265</p></div></div>
+<nav class="mock-states" aria-label="États de la maquette"><button type="button" class="btn btn-sm" data-state="lancee" aria-pressed="true">Depuis la séance lancée</button><button type="button" class="btn btn-sm" data-state="montre" aria-pressed="false">Avec une Polar</button><button type="button" class="btn btn-sm" data-state="sans" aria-pressed="false">Sans durée</button><button type="button" class="btn btn-sm" data-state="garmin" aria-pressed="false">Avec une Garmin</button></nav>
 <div class="stack" data-panel="lancee">
 <form action="seance-duree.html" method="get" novalidate="novalidate" class="stack">
 <p class="item-title">Lun. 21 déc. 2026, 18:00 · Force 15′ + AMRAP 14′</p>
@@ -96,6 +96,15 @@
 <p class="muted small">Pas encore de durée.</p>
 <p class="hint">Toute la séance compte, échauffement et retour au calme compris. Avec ton RPE, elle donne la charge de la séance.</p>
 <div class="stack-sm"><fieldset class="field"><legend class="label">Durée, en minutes</legend><div class="seg seg-values duration-tiles"><div class="seg-item"><input type="radio" id="d-sans-0" name="dq-sans" value="0" data-fill="dur-sans" data-value="30" /><label for="d-sans-0">30</label></div><div class="seg-item"><input type="radio" id="d-sans-1" name="dq-sans" value="1" data-fill="dur-sans" data-value="45" /><label for="d-sans-1">45</label></div><div class="seg-item"><input type="radio" id="d-sans-2" name="dq-sans" value="2" data-fill="dur-sans" data-value="60" checked="checked" /><label for="d-sans-2">60</label></div><div class="seg-item"><input type="radio" id="d-sans-3" name="dq-sans" value="3" data-fill="dur-sans" data-value="75" /><label for="d-sans-3">75</label></div><div class="seg-item"><input type="radio" id="d-sans-4" name="dq-sans" value="4" data-fill="dur-sans" data-value="90" /><label for="d-sans-4">90</label></div></div></fieldset><div class="wheel" role="group" aria-label="Durée de la séance"><div class="wheel-unit"><input type="hidden" id="dur-sans" name="dur-sans" value="60" /><div class="wheel-col" role="spinbutton" tabindex="0" aria-label="Durée de la séance&#8239;: minutes" aria-valuemin="1" aria-valuemax="240" aria-valuenow="60" aria-valuetext="60 minutes" data-wheel="dur-sans" data-step="1" data-pad="0"></div><span class="unit" aria-hidden="true">min</span></div></div><p class="hint">De 1 à 240 min.</p></div>
+<div class="actionbar"><button type="submit" class="btn btn-primary"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"/></svg> Enregistrer la durée</button></div>
+</form>
+</div>
+<div class="stack" data-panel="garmin" hidden>
+<form action="seance-duree.html" method="get" novalidate="novalidate" class="stack">
+<p class="item-title">Lun. 21 déc. 2026, 18:00 · Force 15′ + AMRAP 14′</p>
+<p class="muted small">Pour l’instant&#8239;: 52 min, d’après la montre (18:05 – 18:57).</p>
+<p class="hint">Toute la séance compte, échauffement et retour au calme compris. Avec ton RPE, elle donne la charge de la séance.</p>
+<div class="stack-sm"><fieldset class="field"><legend class="label">Durée, en minutes</legend><div class="seg seg-values duration-tiles"><div class="seg-item"><input type="radio" id="d-montre-0-garmin" name="dq-montre-garmin" value="0" data-fill="dur-montre-garmin" data-value="30" /><label for="d-montre-0-garmin">30</label></div><div class="seg-item"><input type="radio" id="d-montre-1-garmin" name="dq-montre-garmin" value="1" data-fill="dur-montre-garmin" data-value="45" /><label for="d-montre-1-garmin">45</label></div><div class="seg-item"><input type="radio" id="d-montre-2-garmin" name="dq-montre-garmin" value="2" data-fill="dur-montre-garmin" data-value="60" /><label for="d-montre-2-garmin">60</label></div><div class="seg-item"><input type="radio" id="d-montre-3-garmin" name="dq-montre-garmin" value="3" data-fill="dur-montre-garmin" data-value="75" /><label for="d-montre-3-garmin">75</label></div><div class="seg-item"><input type="radio" id="d-montre-4-garmin" name="dq-montre-garmin" value="4" data-fill="dur-montre-garmin" data-value="90" /><label for="d-montre-4-garmin">90</label></div></div></fieldset><div class="wheel" role="group" aria-label="Durée de la séance"><div class="wheel-unit"><input type="hidden" id="dur-montre-garmin" name="dur-montre" value="52" /><div class="wheel-col" role="spinbutton" tabindex="0" aria-label="Durée de la séance&#8239;: minutes" aria-valuemin="1" aria-valuemax="240" aria-valuenow="52" aria-valuetext="52 minutes" data-wheel="dur-montre" data-step="1" data-pad="0"></div><span class="unit" aria-hidden="true">min</span></div></div><p class="hint">De 1 à 240 min.</p></div>
 <div class="actionbar"><button type="submit" class="btn btn-primary"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"/></svg> Enregistrer la durée</button></div>
 </form>
 </div>

@@ -142,9 +142,9 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 
 /* M38 (#878): a watch workout on a done session. Proposed, not in the design system yet;
    the stories of #864 move what is kept into chalker.css with its specimens (#901 moved the zones). */
-/* The line under each choice of the Polar sensor (profil-polar.html): not bold as its label. */
+/* The line under each choice of the watch’s sensor (profil-montre.html): not bold as its label. */
 .sensor-hint { font-weight: 400; }
-/* A row that is a link, with its own button beside it, outside the link (profil-applis-polar.html). */
+/* A row that is a link, with its own button beside it, outside the link (profil-montre-applis.html). */
 .row-split { display: flex; align-items: center; gap: var(--tap-gap); padding-right: var(--s3); }
 .row-split > a.row { flex: 1 1 auto; min-width: 0; gap: var(--s2); padding-right: 0; }
 .row-split > .btn { flex: none; }
@@ -188,9 +188,8 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .prep-fold[open] summary > .icon:last-child { transform: rotate(90deg); }
 .prep-few { display: flex; align-items: center; gap: 0.5em; color: var(--ink-2); margin: 0; }
 
-/* M41 (#949): Garmin's name, as text under or beside the title of what shows its data (ADR 0062 section 6).
+/* M41 (#949): the watch’s name, as text under or beside the title of what shows its data (ADR 0062 section 6).
    Proposed, not in the design system yet: « .muted.small » gives the look, this only keeps it apart from a bold or
    uppercase title around it. */
 .data-source { display: block; margin: 0; font-family: var(--font-body); font-weight: 400; text-transform: none; letter-spacing: 0; }
-.data-source[hidden] { display: none; }
 .data-source[hidden] { display: none; }

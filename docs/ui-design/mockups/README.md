@@ -89,7 +89,7 @@ Class names changed when the mockups moved onto the design system; the old-to-ne
 | `profil-withings.html` | Withings: not connected. Profil with a section « Applis et appareils », one row each; Withings with « Connecter ». | #830, #832 |
 | `profil-withings-connecter.html` | Withings: before leaving. What Chalker will receive, then « Continuer vers Withings ». | #830, #832 |
 | `profil-withings-connecter-erreur.html` | Withings: could not leave. Open Wearables does not answer. | #830, #832 |
-| `profil-polar-connecter.html` | Polar: before leaving. What Chalker will collect, then « Continuer vers Polar ». | #862, #943 |
+| `profil-montre-connecter.html` | The watch, before leaving: what Chalker will collect, then « Continuer vers Polar » or « Garmin ». | #862, #943, #949 |
 | `profil-withings-connecte.html` | Withings: back, connected. Profil; the first weigh-ins are on their way. | #830, #832 |
 | `profil-withings-refus.html` | Withings: back, refused. Profil says that nothing is connected. | #830, #832 |
 | `profil-withings-echec.html` | Withings: back, failed. An expired link or a failure of Withings: try again. | #830, #832 |
@@ -115,8 +115,8 @@ ADR 0061 section 6, mockup #910. Weeks run Monday to Sunday; every figure is des
 
 | File | What it shows | Issues |
 | --- | --- | --- |
-| `tendances-accueil.html` | The section « Tendances » of the home page: this week’s load against the mean of the 4 weeks before, the gap of the « VFC de nuit », « Voir les tendances »; a line without value left out, the section left out when none has one. | #910 |
-| `tendances.html` | The page « Tendances »: « Charge par semaine » (sum, gap to the 4-week mean, sessions without load, dose cardio), « Nuits » (7-night gaps of the VFC and the nocturnal heart rate over the weekly load), « Sommeil » (mean duration, spread of the bedtimes); without a watch, the load only; fewer than 4 weeks. | #910 |
+| `tendances-accueil.html` | The section « Tendances » of the home page: this week’s load against the mean of the 4 weeks before, the gap of the « VFC de nuit », « Voir les tendances »; a line without value left out, the section left out when none has one. | #910, #949 |
+| `tendances.html` | The page « Tendances »: « Charge par semaine » (sum, gap to the 4-week mean, sessions without load, dose cardio), « Nuits » (7-night gaps of the VFC and the nocturnal heart rate over the weekly load), « Sommeil » (mean duration, spread of the bedtimes); without a watch, the load only; fewer than 4 weeks. | #910, #949 |
 
 ### Home page of the day
 
@@ -308,18 +308,21 @@ ADR 0056, mockup #820. A PR session, a Renfo Haltéro and a Renfo Skill open on 
 
 ### A watch workout on a done session
 
+The watch screens, here and in the sections on preparing a session and on trends, are common to every watch (#949, ADR 0062): one page per screen for Polar and Garmin. The brand, with its model when known, is plain text under or beside the title of what shows its data (`.data-source`, in `assets/mockup.css`; not yet in the design system); a value or a block without data is left out.
+
 Proposal #864, mockup #878. The buttons at the top of a page switch its states. The few new styles (zone bands and bars, the figures, the suggestion inset) are in `assets/mockup.css` until the stories move what is kept into the design system.
 
 | File | What it shows | Issues |
 | --- | --- | --- |
-| `montre-seance.html` | The session page, for every done session: the anchor bar « Contenu · Effort · Corps »; « Effort » holds the RPE (moved out of the score band) and the load = RPE × duration with its calculation, then, with a watch app connected, the suggestion or « Associer une séance Polar », or the linked workout (dose cardio = Edwards’ TRIMP, heart-rate graph with its zones, time per zone, distance and pace for cardio, the source, « Dissocier »); without a watch, RPE and load only. | #878 |
-| `montre-carte.html` | The session card: the suggestion with « Associer » and « Ignorer », the line and the stacked bar of time per zone of a linked session, nothing. | #878 |
-| `montre-a-associer.html` | The workouts not linked of the last 30 days: « Associer », « Créer une séance » from a cardio workout; empty. | #878 |
-| `montre-fin-run.html` | The run’s summary: sync the watch, then « Chercher ma séance Polar »; searching, found and ticked, not there yet; without Polar connected. | #878 |
-| `profil-applis-polar.html` | Profil, « Applis et appareils » with Polar: its row is a link to the Polar page. | #878 |
-| `profil-polar.html` | Polar: state and last sync, the heart-rate sensor (« Déduire automatiquement », « Ceinture cardio », « Poignet »), « Déconnecter Polar » and its modal. | #878 |
-| `seance-duree.html` | The duration of a done session where the rating is asked (« Noter l’effort », end of a run, correction): the duration that counts and where it comes from; the watch offers its value beside a typed one, never replacing it; without one; then « durée saisie » in « Effort ». | #905 |
-| `seance-duree-roue.html` | The short page of the duration: the M31 wheel in minutes, from the run’s, the watch’s, or none. | #905 |
+| `montre-seance.html` | The session page, for every done session: the anchor bar « Contenu · Effort · Corps »; « Effort » holds the RPE (moved out of the score band) and the load = RPE × duration with its calculation, then, with a watch app connected, the suggestion or « Associer une séance Polar », or the linked workout (dose cardio = Edwards’ TRIMP, heart-rate graph with its zones, time per zone, distance and pace for cardio, the source, « Dissocier »); without a watch, RPE and load only. | #878, #949 |
+| `montre-carte.html` | The session card: the suggestion with « Associer » and « Ignorer », the line and the stacked bar of time per zone of a linked session, nothing. | #878, #949 |
+| `montre-a-associer.html` | The workouts not linked of the last 30 days: « Associer », « Créer une séance » from a cardio workout; empty. | #878, #949 |
+| `montre-fin-run.html` | The run’s summary: sync the watch, then « Chercher ma séance Polar » or « Garmin »; searching, found and ticked, not there yet; without a watch connected. | #878, #949 |
+| `profil-montre-applis.html` | Profil, « Applis et appareils » with a watch (Polar, Garmin or both): its row is a link to its page; a missing permission. | #878, #949 |
+| `profil-montre.html` | The watch’s page: state and last sync, the heart-rate sensor (« Automatique », « Ceinture cardio », « Poignet »), a missing permission, « Déconnecter » and its modal. | #878, #949 |
+| `seance-duree.html` | The duration of a done session where the rating is asked (« Noter l’effort », end of a run, correction): the duration that counts and where it comes from; the watch offers its value beside a typed one, never replacing it; without one; then « durée saisie » in « Effort ». | #905, #949 |
+| `seance-duree-roue.html` | The short page of the duration: the M31 wheel in minutes, from the run’s, the watch’s, or none. | #905, #949 |
+| `montre-deux-montres.html` | Polar and Garmin together: proposal, the two records in the list, the other left, end of run, the bands of either watch, « Tendances ». | #949 |
 
 ### Preparing a session
 
@@ -327,26 +330,7 @@ ADR 0061 section 5, mockup #908. The suggestion of the personal bands from the n
 
 | File | What it shows | Issues |
 | --- | --- | --- |
-| `preparer-suggestion.html` | « Ta séance », the start screen of a run of today's plan, with « Avant ta séance »: two gauges that read alike: the 7-night mean of the VFC (« 54 ms · −8 % ») against the usual values (56 to 62 ms, an info-blue band), the last night against its usual duration when short; the main button applies the suggestion (« Alléger la séance », « Passer en récup active », « Alléger le WOD »), « Commencer quand même » second; after it, the parts with the old value struck and « Annuler l’ajustement »; nothing to adjust: « Commencer » as today. | #908 |
-
-### Garmin watches
-
-ADR 0062, mockup #949: the screens of the two sections above with a Garmin watch. « Garmin [device model] », or « Garmin » without a model (always for nights), is plain text under or beside the title of every view that shows its data, and beside each figure worked out from it (`.data-source`, in `assets/mockup.css`; not yet in the design system).
-
-| File | What it shows | Issues |
-| --- | --- | --- |
-| `montre-garmin-seance.html` | The session page linked to a Garmin workout: « Garmin [model] » under the title, no heart rate graph; strap, wrist, sensor not said, without zones, model unknown, proposal, after « Dissocier ». | #949 |
-| `montre-garmin-carte.html` | The session card: the proposal, and the linked card with the watch named under its title, with and without zones, without a model. | #949 |
-| `montre-garmin-a-associer.html` | The workouts not linked: each line names its watch; empty, with the sync and the delay. | #949 |
-| `montre-garmin-fin-run.html` | The run’s summary: « Synchronise ta montre avec Garmin Connect », « Chercher ma séance Garmin », found, « Pas encore là » with the minutes it can take. | #949 |
-| `garmin-seance-duree.html` | « Noter l’effort » when the duration is Garmin’s, or offered beside a typed one. | #949 |
-| `garmin-preparer.html` | « Avant ta séance » (#956) from Garmin nights, « Garmin » in the folded card too; a 5 h 50 night that is not short, a 6 h 05 one that is. | #949 |
-| `garmin-tendances.html` | « Tendances » with « Garmin » under the title and beside each card and figure. | #949 |
-| `garmin-tendances-accueil.html` | The home section, « Garmin » under its title and on each line. | #949 |
-| `profil-garmin-applis.html` | « Applis et appareils » with Garmin Connect, its name and icon; « Accès partiel »; with Polar too. | #949 |
-| `profil-garmin-connecter.html` | Before leaving for Garmin: what is collected, nothing from before, a permission can be refused. | #949 |
-| `profil-garmin.html` | Garmin’s page: « Ne pas préciser » (by default), « Ceinture cardio », « Poignet »; activities or health data refused; « Déconnecter Garmin » and its modal. | #949 |
-| `montre-deux-montres.html` | An athlete with both watches: proposal, the two records in the list, linked, the other left, end of run, the bands of either watch, « Tendances ». | #949 |
+| `preparer-suggestion.html` | « Ta séance », the start screen of a run of today's plan, with « Avant ta séance »: two gauges that read alike: the 7-night mean of the VFC (« 54 ms · −8 % ») against the usual values (56 to 62 ms, an info-blue band), the last night against its usual duration when short; the main button applies the suggestion (« Alléger la séance », « Passer en récup active », « Alléger le WOD »), « Commencer quand même » second; after it, the parts with the old value struck and « Annuler l’ajustement »; nothing to adjust: « Commencer » as today. | #908, #949 |
 
 ### Planned WODs
 
