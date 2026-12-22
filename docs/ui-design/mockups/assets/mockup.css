@@ -219,3 +219,22 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .home-lines .row-main > span:not([data-home]) { display: block; }
 .home-lines [data-home="week"] { display: flex; }
 .alert > .btn { flex: none; align-self: center; }
+
+/* « Forme » as four figures (#1003, owner 2026-12-22): a label with a chevron (the tile opens its card on « Tendances »),
+   one figure, what it is compared with, a small chart in the ink of the trends. No colour for good or bad (ADR 0061). */
+.kpi-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2); margin: 0; padding: 0; list-style: none; }
+@media (min-width: 50rem) { .kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.kpi { display: flex; flex-direction: column; gap: 2px; padding: var(--s3); min-width: 0; }
+.kpi-label { display: flex; align-items: center; justify-content: space-between; gap: var(--s1); margin: 0; font-size: var(--text-sm); font-weight: 600; color: var(--ink-2); }
+.kpi-label a { color: inherit; }
+.kpi-chev { flex: none; color: var(--ink-2); }
+.kpi-value { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: var(--text-xl); line-height: 1.2; white-space: nowrap; }
+.kpi-value small { font-size: var(--text-sm); font-weight: 600; }
+.kpi-tag { vertical-align: middle; font-family: var(--font-body, inherit); }
+.kpi-sub { margin: 0; }
+.kpi-spark { display: block; width: 100%; height: 1.5rem; margin-top: auto; padding-top: var(--s1); box-sizing: content-box; }
+.kpi-bar { fill: var(--line); }
+.kpi-bar-now { fill: var(--ink-2); }
+.kpi-line { fill: none; stroke: var(--ink-2); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.kpi-weeks { margin-top: auto; height: 0.5rem; }
+.kpi-weeks i.is-done { background: var(--ink-2); }
