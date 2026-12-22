@@ -15,6 +15,8 @@ internal static class PrRecorder
 
     private const string TryKey = "PrsToTry";
 
+    private const string QueuedKey = "PrsRecordedQueued";
+
     /// <summary>Removes the records that no set supports any more and adds those of the sets heavier than the PR; the records added.</summary>
     public static async Task<IReadOnlyList<RepMaxRecord>> Apply(ChalkerDbContext db, Session session, DateTimeOffset now)
     {
@@ -33,15 +35,25 @@ internal static class PrRecorder
         return outcome.Added;
     }
 
-    /// <summary>Keeps the ids for the page the athlete lands on after the save.</summary>
-    public static void Tell(ITempDataDictionary tempData, IReadOnlyList<RepMaxRecord> added)
+    /// <summary>
+    /// Keeps the ids for the page the athlete lands on after the save, and whether the save waited in the outbox: a
+    /// session validated offline gives no ratio to the weight when it is sent (#890, ADR 0059).
+    /// </summary>
+    public static void Tell(ITempDataDictionary tempData, IReadOnlyList<RepMaxRecord> added, HttpRequest request)
     {
         if (added.Count > 0)
         {
             // A prefix: the cookie provider turns a string that is a single guid into a Guid.
             tempData[Key] = "ids:" + string.Join(',', added.Select(r => r.Id));
+            if (request.Headers.ContainsKey(AppliedOnce.Queued))
+            {
+                tempData[QueuedKey] = "queued";
+            }
         }
     }
+
+    /// <summary>The save told by <see cref="Tell"/> waited in the outbox; read once, with the ids.</summary>
+    public static bool ToldQueued(ITempDataDictionary tempData) => tempData[QueuedKey] is "queued";
 
     /// <summary>The ids told by <see cref="Tell"/>, once.</summary>
     public static IReadOnlyList<Guid> Told(ITempDataDictionary tempData) =>

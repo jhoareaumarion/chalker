@@ -430,7 +430,7 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
         db.Sessions.Add(session);
         var recorded = await PrRecorder.Apply(db, session, Now);
         await db.SaveChangesAsync();
-        PrRecorder.Tell(TempData, recorded);
+        PrRecorder.Tell(TempData, recorded, Request);
         PrRecorder.TellToTry(TempData, Request, session);
         return ShowSession(session);
     }

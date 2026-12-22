@@ -10,7 +10,7 @@
 <ul>
 @foreach (var pr in Model)
 {
-<li><strong>@S["Prs.Recorded.Lift", pr.Lift, pr.Reps]</strong> <span class="num">@S["Load", pr.LoadKg.ToString("0.##", culture)]</span>@if (pr.Gain is { } gain) {<text> <span class="delta-up num"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-up"/></svg>@S["Prs.Recorded.Gain", gain.ToString("0.##", culture)]</span></text>}</li>
+<li><strong>@S["Prs.Recorded.Lift", pr.Lift, pr.Reps]</strong> <span class="num">@S["Load", pr.LoadKg.ToString("0.##", culture)]</span>@if (pr.Ratio is { } ratio) {<text><span class="num">@S["Prs.Recorded.Ratio", ratio.ToString("0.00", culture)]</span></text>}@if (pr.Gain is { } gain) {<text> <span class="delta-up num"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-up"/></svg>@S["Prs.Recorded.Gain", gain.ToString("0.##", culture)]</span></text>}</li>
 }
 </ul>
 <p>@S["Prs.Recorded.Hint"]</p>

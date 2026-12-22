@@ -83,9 +83,10 @@ let staling = Promise.resolve();
 
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 
-// A redirect is left unfollowed: it means the sign-in has ended, and the copies stay as they are.
+// A redirect is left unfollowed: it means the sign-in has ended, and the copies stay as they are. The header tells the
+// server that the page is for the copies, which carry no weight (#890, ADR 0059).
 const ask = async (url) => {
-  const options = { redirect: 'manual', cache: 'no-store' };
+  const options = { redirect: 'manual', cache: 'no-store', headers: { 'Chalker-Copy': '1' } };
   const response = await fetch(url, options);
   if (response.status !== 429) return response;
   await pause(1000);

@@ -10,6 +10,9 @@
     var culture = System.Globalization.CultureInfo.CurrentCulture;
     string Kg(decimal load) => T["Load", load.ToString("0.##", culture)];
     string Day(DateOnly date) => date.ToString(Common["Date.Short"], culture);
+    // The weight beside the records (#890, ADR 0059): a ratio to two decimals, a weight to one.
+    string Ratio(decimal ratio) => T["Ratio", ratio.ToString("0.00", culture)];
+    string Weight(decimal kg) => kg.ToString("0.0", culture);
 }
 <div class="stack">
 <a class="text-link" href="/prs"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-back"/></svg> @T["Lift.Back"]</a>
@@ -34,6 +37,10 @@
 else
 {
 <p>@T["Saved.NewPr.First", rm]</p>
+}
+@if (Model.SavedWeightKg is { } savedWeight)
+{
+<p class="num">@T["Saved.NewPr.Ratio.Lead"] <strong>@Ratio(Chalker.Domain.WeightOfDay.Ratio(saved.LoadKg, savedWeight))</strong> @T["Saved.NewPr.Ratio.Weight", Weight(savedWeight)]</p>
 }
 </div></div>
     }
@@ -70,6 +77,10 @@ else
 {
     var current = Model.History[0].Record;
 <p><span class="muted">@T["History.Current"]</span> <strong class="num">@T["History.CurrentValue", Kg(current.LoadKg), Day(current.PerformedOn)]</strong></p>
+@if (Model.BestRatio is { Ratio: { } bestRatio } best)
+{
+<p><span class="muted">@T["BestRatio"]</span> <strong class="num">@Ratio(bestRatio)</strong>, <span class="num">@T["BestRatio.Record", Kg(best.Record.LoadKg), Day(best.Record.PerformedOn)]</span></p>
+}
 @if (Model.Attempt is { } attempt)
 {
     var source = attempt.Source;
@@ -81,13 +92,20 @@ else
 <div class="btn-row pr-try-actions"><a class="btn btn-sm" href="/prs/session?lift=@Model.Id&amp;reps-@Model.Id=@attempt.Reps"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-trophy"/></svg> @T["Try.Plan"]</a>
 <form method="post" asp-page-handler="Ignore" asp-route-id="@Model.Id" asp-route-reps="@attempt.Reps"><button type="submit" class="btn btn-sm btn-ghost">@T["Try.Ignore"]</button></form></div></section>
 }
-<p class="muted small">@T["History.Legend"]</p>
+<p class="muted small">@T["History.Legend"]@if (Model.History.Any(h => h.Ratio is not null)) {<text> @T["History.Legend.Weight"]</text>}</p>
 <ul class="list">
 @foreach (var row in Model.History)
 {
-<li class="record@(row.IsCurrentPr ? " is-current" : "")"><p class="record-load">@Kg(row.Record.LoadKg)@if (row.IsCurrentPr) {<text> <span class="tag tag-pr"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-star"/></svg> @T["Tag.Current"]</span></text>} else if (row.IsPastPr) {<text> <span class="tag tag-pr-past">@T["Tag.Past"]</span></text>}@if (row.Gain is { } gain) {<text> <span class="gain">@T["Gain", gain.ToString("0.##", culture)]</span></text>}</p><p class="num nowrap">@Day(row.Record.PerformedOn)</p><p class="record-note muted">@row.Record.Note@if (row.SessionUrl is { } sessionUrl) {<text> <a class="text-link" href="@sessionUrl">@T["History.Session"]</a></text>}</p><a class="text-link" href="/prs/@row.Record.Id/edit" aria-label="@T["Edit.Link.Label", Day(row.Record.PerformedOn), Kg(row.Record.LoadKg)]"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-edit"/></svg> @T["Edit.Link"]</a></li>
+<li class="record@(row.IsCurrentPr ? " is-current" : "")"><p class="record-load">@Kg(row.Record.LoadKg)@if (row.IsCurrentPr) {<text> <span class="tag tag-pr"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-star"/></svg> @T["Tag.Current"]</span></text>} else if (row.IsPastPr) {<text> <span class="tag tag-pr-past">@T["Tag.Past"]</span></text>}@if (row.Gain is { } gain) {<text> <span class="gain">@T["Gain", gain.ToString("0.##", culture)]</span></text>}@if (row.IsBestRatio) {<text> <span class="tag">@T["Tag.BestRatio"]</span></text>}</p><p class="num nowrap">@Day(row.Record.PerformedOn)</p>@if (row is { Ratio: { } ratio, WeightKg: { } weight }) {<p class="num small record-ratio"><strong>@Ratio(ratio)</strong> <span class="muted">@T["Ratio.Weight", Weight(weight)]</span></p>}<p class="record-note muted">@row.Record.Note@if (row.SessionUrl is { } sessionUrl) {<text> <a class="text-link" href="@sessionUrl">@T["History.Session"]</a></text>}</p><a class="text-link" href="/prs/@row.Record.Id/edit" aria-label="@T["Edit.Link.Label", Day(row.Record.PerformedOn), Kg(row.Record.LoadKg)]"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-edit"/></svg> @T["Edit.Link"]</a></li>
 }
 </ul>
+@if (Model.Curve.Count > 0)
+{
+    var missing = Model.History.Where(h => h.Ratio is null).Select(h => Day(h.Record.PerformedOn)).ToList();
+<section class="card stack-sm" aria-labelledby="h-weight"><h2 class="item-title" id="h-weight">@T["Weight.Chart.Title"]</h2>
+@Chalker.Web.Pages.Prs.WeightChart.Render(Model.Curve, [.. Model.History.Where(h => h.WeightKg is not null).Select(h => (h.Record.PerformedOn, h.WeightKg!.Value, h.Record.LoadKg))], T, Common["Date.Short"])
+<p class="small muted">@T["Weight.Chart.Note"]@if (missing.Count == 1) {<text> @T["Weight.Chart.Missing.One", missing[0]]</text>} else if (missing.Count > 1) {<text> @T["Weight.Chart.Missing.Many", string.Join(", ", missing[..^1]) + T["Weight.Chart.And"] + missing[^1]]</text>}</p></section>
+}
 }
 <div class="actionbar actionbar-above-tabs"><a class="btn btn-primary" href="/prs/new?lift=@Model.Id"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Lift.Record"]</a></div>
 </div>
