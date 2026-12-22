@@ -1,6 +1,7 @@
 @page "/error/signin-unavailable"
 @model SigninUnavailableModel
 @inject IStringLocalizer<Errors> T
+@inject IStringLocalizer<Privacy> Privacy
 @{
     Layout = "_PlainLayout";
     ViewData["Title"] = T["SigninUnavailable.Title"].Value;
@@ -13,4 +14,5 @@
 <p>@T["SigninUnavailable.Body"]</p>
 <p>@T["SigninUnavailable.Hint"]</p>
 <a class="btn btn-primary btn-block" href="/">@T["SigninUnavailable.Retry"]</a>
+<p><a class="text-link" href="/privacy">@Privacy["Link"]</a></p>
 </div>

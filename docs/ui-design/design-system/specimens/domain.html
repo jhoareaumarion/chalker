@@ -323,6 +323,15 @@
 </div>
 </section>
 
+<section class="spec" aria-labelledby="s-trends-home">
+<h2 id="s-trends-home">Trends on the home page (#912, ADR 0061 section 6)</h2>
+<p class="spec-note">The section « Tendances » of the home page, after « Régularité »: <code>ul.card.tr-home.stack-sm</code>, two lines at most, each a <code>.tr-home-name</code> above a figure in <code>strong.num</code>, in plain text. « Voir les tendances » in <code>.title-actions</code>, as the other sections. A line without value is left out, the section when no line has one; no chip, no colour for a rise or a fall.</p>
+<div class="spec-demo stack-sm" lang="fr">
+<div class="title-row"><h2>Tendances</h2><div class="title-actions"><a class="btn btn-sm" href="#s-trends-home">Voir les tendances</a></div></div>
+<ul class="card tr-home stack-sm"><li><span class="tr-home-name">Charge de la semaine</span> <span class="num"><strong>1 240 UA</strong>, +18&#8239;% par rapport à ta moyenne sur 4 semaines</span></li><li><span class="tr-home-name">VFC de nuit</span> <span class="num"><strong>−4&#8239;%</strong> sur 7 nuits, par rapport à tes 4 semaines d’avant</span></li></ul>
+</div>
+</section>
+
 <section class="spec" aria-labelledby="s-records">
 <h2 id="s-records">Record history</h2>
 <p class="spec-note">Heaviest first. .record.is-current: the current PR, with a yellow left edge, a larger load and the star tag. Records that were the PR on their day carry the outlined "Ancien PR" tag. Each row shows the gain and an edit link.</p>

@@ -78,6 +78,8 @@ public class ChalkerFactory(PostgresServer postgres) : WebApplicationFactory<Pro
             ["Chalker:Database:Username"] = postgres.Server.Username,
             ["Chalker:Database:Password"] = postgres.Server.Password,
             ["Chalker:RateLimit:RequestsPerSecond"] = "100000",
+            // The Polar archive's timed first pass stays out of the tests: they run a pass themselves (#965).
+            ["Chalker:Wearables:FirstPassDelay"] = "1.00:00:00",
         };
         foreach (var (key, value) in Settings)
         {

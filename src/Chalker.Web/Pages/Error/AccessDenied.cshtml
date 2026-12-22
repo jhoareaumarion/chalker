@@ -1,6 +1,7 @@
 @page "/error/access-denied"
 @model AccessDeniedModel
 @inject IStringLocalizer<Errors> T
+@inject IStringLocalizer<Privacy> Privacy
 @{
     Layout = "_PlainLayout";
     ViewData["Title"] = T["AccessDenied.Title"].Value;
@@ -13,4 +14,5 @@
 <p>@T["AccessDenied.Body"]</p>
 <p>@T["AccessDenied.Hint"]</p>
 <partial name="_SignOutButton" model="@("btn-primary btn-block")" />
+<p><a class="text-link" href="/privacy">@Privacy["Link"]</a></p>
 </div>

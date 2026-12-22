@@ -157,7 +157,10 @@ public sealed class CorrectSessionTests(PostgresServer postgres)
         // 500 minutes, which only the server refuses.
         await page.Locator("[data-time] a").ClickAsync();
         await AssertStep(page, "Quelle durée ?");
-        await page.Locator("#st-duration").EvaluateAsync("field => { field.value = '500'; field.form.dispatchEvent(new Event('input')); field.closest('section').querySelector('[data-next]').click(); }");
+        // The wheel settles 120 ms after the scroll that drew it: the value typed meanwhile is not its to put back (#932).
+        await page.Locator("#st-duration").EvaluateAsync("async field => { field.value = '500'; field.form.dispatchEvent(new Event('input')); await new Promise((done) => setTimeout(done, 300)); }");
+        await Assertions.Expect(page.Locator("#st-duration")).ToHaveValueAsync("500");
+        await page.Locator("[data-step=time] [data-next]").ClickAsync();
         await AssertStep(page, "AMRAP");
         await Continue(page, "OK");
         phone.ExpectErrors = true;

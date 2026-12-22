@@ -1,0 +1,303 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Confidentialité</value>
+  </data>
+  <data name="Updated" xml:space="preserve">
+    <value>Dernière mise à jour :</value>
+  </data>
+  <data name="Brief.Title" xml:space="preserve">
+    <value>En bref</value>
+  </data>
+  <data name="Brief.Private" xml:space="preserve">
+    <value>Chalker est un carnet d'entraînement privé, pour un groupe d'amis, sans but commercial.</value>
+  </data>
+  <data name="Brief.Others" xml:space="preserve">
+    <value>Les autres athlètes ne voient pas tes séances, tes records ni tes mesures.</value>
+  </data>
+  <data name="Brief.NoAds" xml:space="preserve">
+    <value>Pas de publicité, pas de mesure d'audience, pas de vente de tes données.</value>
+  </data>
+  <data name="Brief.Apps" xml:space="preserve">
+    <value>Withings et Polar n'envoient rien à Chalker tant que tu ne les connectes pas.</value>
+  </data>
+  <data name="Brief.Outside" xml:space="preserve">
+    <value>Certaines actions font sortir des données du serveur de Chalker : photo du tableau, signalement de bug (lu aussi par une IA), notifications.</value>
+  </data>
+  <data name="Brief.Reset" xml:space="preserve">
+    <value>« Réinitialiser mon compte » efface tes données d'entraînement, mais pas tout : le détail est plus bas.</value>
+  </data>
+  <data name="Who.Title" xml:space="preserve">
+    <value>Qui s'occupe de Chalker</value>
+  </data>
+  <data name="Who.Body" xml:space="preserve">
+    <value>Jordan HOAREAU MARION gère Chalker et décide de ce qui est fait de tes données. Pour toute question ou demande : {0}.</value>
+  </data>
+  <data name="Kept.Title" xml:space="preserve">
+    <value>Ce que Chalker enregistre</value>
+  </data>
+  <data name="Kept.Account.Title" xml:space="preserve">
+    <value>Ton compte</value>
+  </data>
+  <data name="Kept.Account.Name" xml:space="preserve">
+    <value>ton nom affiché, un identifiant de connexion, la date de ta première et de ta dernière connexion</value>
+  </data>
+  <data name="Kept.Account.Email" xml:space="preserve">
+    <value>ton adresse e-mail, ton prénom et ton nom, lus quand tu te connectes et gardés avec ta session, qui dure 30 jours</value>
+  </data>
+  <data name="Kept.Account.Password" xml:space="preserve">
+    <value>Ton mot de passe est géré par le service de connexion, installé sur le même serveur, pas par Chalker. Ce service garde ton compte (identifiant, nom, e-mail, mot de passe illisible), qui peut aussi servir à d'autres applications de ce serveur.</value>
+  </data>
+  <data name="Kept.Training.Title" xml:space="preserve">
+    <value>Ton entraînement et toi</value>
+  </data>
+  <data name="Kept.Training.Sessions" xml:space="preserve">
+    <value>tes séances, faites ou prévues : date, exercices, charges, scores, notes, effort ressenti, durée</value>
+  </data>
+  <data name="Kept.Training.Records" xml:space="preserve">
+    <value>tes records et tes skills</value>
+  </data>
+  <data name="Kept.Training.Sex" xml:space="preserve">
+    <value>ton sexe, demandé à ton arrivée pour les charges des benchmarks</value>
+  </data>
+  <data name="Kept.Training.Body" xml:space="preserve">
+    <value>ta taille et ton poids, si tu les saisis</value>
+  </data>
+  <data name="Kept.Training.Settings" xml:space="preserve">
+    <value>tes réglages, et l'adresse technique de ton appareil si tu actives les notifications</value>
+  </data>
+  <data name="Apps.Title" xml:space="preserve">
+    <value>Les applis que tu connectes</value>
+  </data>
+  <data name="Apps.Consent" xml:space="preserve">
+    <value>Tu donnes ton accord sur le site de l'appli. Chalker ne voit pas ton mot de passe et ne lui envoie aucune de tes données d'entraînement.</value>
+  </data>
+  <data name="Apps.OpenWearables" xml:space="preserve">
+    <value>La connexion passe par Open Wearables, un logiciel libre installé sur le même serveur. Il garde les clés d'accès et une copie de ce qu'il lit, dans sa propre base.</value>
+  </data>
+  <data name="Apps.Withings.Title" xml:space="preserve">
+    <value>Withings</value>
+  </data>
+  <data name="Apps.Withings.Data" xml:space="preserve">
+    <value>ton poids, ta masse grasse et ta masse musculaire (des estimations de ta balance)</value>
+  </data>
+  <data name="Apps.Withings.When" xml:space="preserve">
+    <value>à la connexion, toutes tes pesées passées, puis chaque nouvelle pesée</value>
+  </data>
+  <data name="Apps.Polar.Title" xml:space="preserve">
+    <value>Polar</value>
+  </data>
+  <data name="Apps.Polar.Workouts" xml:space="preserve">
+    <value>tes entraînements : sport, date, durée, distance, calories, zones et fréquence cardiaque, jusqu'à chaque seconde (et l'intervalle entre les battements, avec une ceinture)</value>
+  </data>
+  <data name="Apps.Polar.Nights" xml:space="preserve">
+    <value>tes nuits : horaires et durée du sommeil, fréquence cardiaque, variabilité cardiaque, respiration, récupération nocturne calculée par Polar</value>
+  </data>
+  <data name="Apps.Polar.Also" xml:space="preserve">
+    <value>Open Wearables reçoit aussi ta fréquence cardiaque en continu et ton activité du jour</value>
+  </data>
+  <data name="Apps.Polar.NoRoute" xml:space="preserve">
+    <value>Chalker ne garde pas le tracé GPS de tes entraînements.</value>
+  </data>
+  <data name="Apps.HealthData" xml:space="preserve">
+    <value>Poids, composition corporelle, fréquence cardiaque et sommeil sont des {0}. Tu choisis de les donner : en connectant une appli, ou en saisissant ton poids, ce qui est facultatif.</value>
+  </data>
+  <data name="Use.Title" xml:space="preserve">
+    <value>À quoi elles servent</value>
+  </data>
+  <data name="Use.Show" xml:space="preserve">
+    <value>afficher tes séances et ta progression</value>
+  </data>
+  <data name="Use.Compute" xml:space="preserve">
+    <value>calculer tes records et le travail de tes muscles</value>
+  </data>
+  <data name="Use.Propose" xml:space="preserve">
+    <value>te proposer des séances et les ajuster, d'après ton historique et ta montre</value>
+  </data>
+  <data name="Use.Notify" xml:space="preserve">
+    <value>t'envoyer les notifications que tu as activées</value>
+  </data>
+  <data name="Use.NotSold" xml:space="preserve">
+    <value>Elles ne sont ni vendues ni utilisées pour de la publicité.</value>
+  </data>
+  <data name="See.Title" xml:space="preserve">
+    <value>Qui peut les voir</value>
+  </data>
+  <data name="See.You" xml:space="preserve">
+    <value>Toi.</value>
+  </data>
+  <data name="See.Others" xml:space="preserve">
+    <value>Pas les autres athlètes. Une exception : un mouvement que tu ajoutes rejoint le catalogue commun, sans ton nom.</value>
+  </data>
+  <data name="See.Operator" xml:space="preserve">
+    <value>La personne qui gère Chalker peut techniquement lire tout ce qui est enregistré, sauvegardes comprises : ces données ne sont pas chiffrées à part.</value>
+  </data>
+  <data name="Where.Title" xml:space="preserve">
+    <value>Où elles vont</value>
+  </data>
+  <data name="Where.Server" xml:space="preserve">
+    <value>Chalker, Open Wearables, leurs bases et leurs sauvegardes sont sur un serveur personnel, administré par la personne qui gère Chalker. La connexion avec ton téléphone est chiffrée (HTTPS).</value>
+  </data>
+  <data name="Where.Others" xml:space="preserve">
+    <value>D'autres services reçoivent des données dans ces cas :</value>
+  </data>
+  <data name="Photo.Title" xml:space="preserve">
+    <value>Photo du tableau : Mistral</value>
+  </data>
+  <data name="Photo.Sent" xml:space="preserve">
+    <value>Si « Nouvelle séance » te propose la photo et que tu l'utilises, la photo et ton prénom sont envoyés à Mistral, qui lit le tableau. Chalker ne garde pas la photo.</value>
+  </data>
+  <data name="Photo.Free.Strong" xml:space="preserve">
+    <value>L'offre utilisée est gratuite : Mistral peut se servir de la photo et du prénom pour entraîner ses modèles.</value>
+  </data>
+  <data name="Photo.Free.Rest" xml:space="preserve">
+    <value>La photo peut montrer les noms d'autres personnes : cadre en conséquence.</value>
+  </data>
+  <data name="GitHub.Title" xml:space="preserve">
+    <value>Signalement de bug et nouveau mouvement : GitHub</value>
+  </data>
+  <data name="GitHub.Report" xml:space="preserve">
+    <value>Un signalement part avec ton texte, ton nom, ton adresse e-mail, la date, la page précédente, des informations sur ton appareil et ton identifiant interne. La personne qui gère Chalker le traite avec des assistants d'IA : Claude, d'Anthropic, qui peut donc recevoir tout ce que contient le signalement, et des modèles installés chez elle.</value>
+  </data>
+  <data name="GitHub.Movement" xml:space="preserve">
+    <value>Quand tu ajoutes un mouvement, son nom et la date sont envoyés, sans ton nom.</value>
+  </data>
+  <data name="Push.Title" xml:space="preserve">
+    <value>Notifications : le service de ton navigateur</value>
+  </data>
+  <data name="Push.Body" xml:space="preserve">
+    <value>Google, Apple, Mozilla ou Microsoft, selon ton appareil, transmet la notification. Son contenu est chiffré ; le service voit à quel appareil et quand elle part.</value>
+  </data>
+  <data name="Email.Title" xml:space="preserve">
+    <value>E-mails d'invitation et de mot de passe : Proton</value>
+  </data>
+  <data name="Email.Body" xml:space="preserve">
+    <value>Ils passent par la messagerie Proton, avec ton adresse e-mail.</value>
+  </data>
+  <data name="Where.Abroad" xml:space="preserve">
+    <value>GitHub, Anthropic, Google, Apple, Mozilla et Microsoft sont des entreprises américaines, Proton est suisse : ces données peuvent sortir de l'Union européenne.</value>
+  </data>
+  <data name="Device.Title" xml:space="preserve">
+    <value>Cookies et données sur ton téléphone</value>
+  </data>
+  <data name="Device.Cookies" xml:space="preserve">
+    <value>Chalker n'utilise que des cookies nécessaires : pour rester connecté (30 jours), protéger les formulaires et, le temps de connecter une appli, retenir ta demande (15 minutes). La page de connexion a aussi les siens. Aucun cookie de publicité ni de mesure d'audience.</value>
+  </data>
+  <data name="Device.Copies" xml:space="preserve">
+    <value>Pour marcher sans réseau, Chalker garde sur ton téléphone des copies de tes pages, tes brouillons, la séance en cours et les saisies pas encore envoyées. Te déconnecter les efface, y compris ce qui n'est pas encore envoyé.</value>
+  </data>
+  <data name="Logs.Title" xml:space="preserve">
+    <value>Journaux techniques</value>
+  </data>
+  <data name="Logs.Body" xml:space="preserve">
+    <value>Le serveur note chaque demande : quelle page, avec quel résultat, en combien de temps, et ton identifiant interne, pas ton nom. Chalker n'y écrit pas tes mesures. Ces journaux sont effacés au bout de 14 jours.</value>
+  </data>
+  <data name="Time.Title" xml:space="preserve">
+    <value>Combien de temps</value>
+  </data>
+  <data name="Time.Kept" xml:space="preserve">
+    <value>Tes données restent tant que tu ne les effaces pas, même si tu n'utilises plus Chalker.</value>
+  </data>
+  <data name="Time.Backups" xml:space="preserve">
+    <value>Chaque nuit, les bases de Chalker et d'Open Wearables sont sauvegardées. Une sauvegarde est gardée 14 jours : ce que tu effaces y reste jusque-là.</value>
+  </data>
+  <data name="Delete.Title" xml:space="preserve">
+    <value>Effacer</value>
+  </data>
+  <data name="Delete.One.Title" xml:space="preserve">
+    <value>Un élément</value>
+  </data>
+  <data name="Delete.One.Body" xml:space="preserve">
+    <value>Tu peux supprimer une séance, un record ou une pesée. D'une pesée reçue de Withings, il reste une ligne sans valeur (date et heure) pour qu'elle ne revienne pas. Une pesée supprimée chez Withings reste dans Chalker tant que tu ne la supprimes pas ici. Les entraînements et les nuits reçus de Polar ne se suppriment pas un par un.</value>
+  </data>
+  <data name="Delete.Disconnect.Title" xml:space="preserve">
+    <value>Déconnecter une appli</value>
+  </data>
+  <data name="Delete.Disconnect.Received" xml:space="preserve">
+    <value>Ce que Chalker a déjà reçu reste : les pesées de Withings, les entraînements et les nuits de Polar.</value>
+  </data>
+  <data name="Delete.Disconnect.Erased" xml:space="preserve">
+    <value>Les données et les clés de cette appli sont effacées d'Open Wearables.</value>
+  </data>
+  <data name="Delete.Disconnect.Polar" xml:space="preserve">
+    <value>Polar : Chalker demande aussi le retrait de son accès ; vérifie dans ton compte Polar Flow.</value>
+  </data>
+  <data name="Delete.Disconnect.Withings" xml:space="preserve">
+    <value>Withings : retire toi-même l'accès dans ton compte Withings.</value>
+  </data>
+  <data name="Delete.Reset.Title" xml:space="preserve">
+    <value>Réinitialiser mon compte, dans Profil</value>
+  </data>
+  <data name="Delete.Reset.Erased" xml:space="preserve">
+    <value>Sont effacés : ton profil Chalker, tes séances, tes records, tes skills, ton sexe, ta taille, tes poids, tes réglages, tout ce que tes applis ont envoyé (dans Chalker et dans Open Wearables) et tes connexions ouvertes sur tes appareils. Si Open Wearables ne répond pas, rien n'est effacé : réessaie.</value>
+  </data>
+  <data name="Delete.Reset.Remain" xml:space="preserve">
+    <value>Restent :</value>
+  </data>
+  <data name="Delete.Reset.Account" xml:space="preserve">
+    <value>ton compte de connexion (identifiant, nom, e-mail)</value>
+  </data>
+  <data name="Delete.Reset.Movements" xml:space="preserve">
+    <value>les mouvements que tu as ajoutés, sans ton nom</value>
+  </data>
+  <data name="Delete.Reset.Reports" xml:space="preserve">
+    <value>tes signalements de bug sur GitHub, avec ton nom et ton adresse e-mail</value>
+  </data>
+  <data name="Delete.Reset.Backups" xml:space="preserve">
+    <value>les sauvegardes et les journaux, 14 jours au plus</value>
+  </data>
+  <data name="Delete.Reset.Services" xml:space="preserve">
+    <value>ce que Withings, Polar et les autres services ci-dessus ont de leur côté</value>
+  </data>
+  <data name="Delete.Reset.Copies" xml:space="preserve">
+    <value>d'éventuelles copies sur un autre téléphone, jusqu'à ta prochaine connexion sur celui-ci</value>
+  </data>
+  <data name="Delete.Reset.Contact" xml:space="preserve">
+    <value>Pour faire supprimer ton compte de connexion ou tes signalements, écris à {0}.</value>
+  </data>
+  <data name="Rights.Title" xml:space="preserve">
+    <value>Tes droits</value>
+  </data>
+  <data name="Rights.Gdpr" xml:space="preserve">
+    <value>Le RGPD te permet de demander à voir tes données, à les corriger, à les effacer, à en limiter l'usage, à t'y opposer, et à les recevoir dans un fichier réutilisable. Tu peux retirer ton accord à tout moment, par exemple en déconnectant une appli.</value>
+  </data>
+  <data name="Rights.Export" xml:space="preserve">
+    <value>Chalker n'a pas encore de bouton pour télécharger tes données : demande-les à {0}.</value>
+  </data>
+  <data name="Rights.Complaint" xml:space="preserve">
+    <value>Tu peux aussi déposer une réclamation auprès de la CNIL ({0}).</value>
+  </data>
+  <data name="Changes.Title" xml:space="preserve">
+    <value>Si ce texte change</value>
+  </data>
+  <data name="Changes.Body" xml:space="preserve">
+    <value>La date en haut de la page change avec lui.</value>
+  </data>
+  <data name="Apps.HealthData.Strong" xml:space="preserve">
+    <value>données de santé</value>
+  </data>
+  <data name="Contact.Address" xml:space="preserve">
+    <value>jordan@hoareau-marion.eu</value>
+  </data>
+  <data name="Rights.Cnil" xml:space="preserve">
+    <value>cnil.fr</value>
+  </data>
+  <data name="Link" xml:space="preserve">
+    <value>Confidentialité</value>
+  </data>
+  <data name="Link.Connect" xml:space="preserve">
+    <value>Ce que Chalker fait de tes données</value>
+  </data>
+</root>

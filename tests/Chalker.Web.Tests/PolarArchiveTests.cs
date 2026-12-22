@@ -5,6 +5,7 @@ using Chalker.Web.Data;
 using Chalker.Web.Operations;
 using Chalker.Web.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Chalker.Web.Tests;
@@ -20,10 +21,6 @@ public class PolarArchiveTests(PostgresServer postgres) : IAsyncLifetime
     {
         _app.Settings["Chalker:Wearables:BaseUrl"] = StubOpenWearables.BaseUrl;
         _app.Settings["Chalker:Wearables:ApiKey"] = StubOpenWearables.Key;
-        // The service's own pass, soon after the start, only for the test about it: in the others, it would read Open
-        // Wearables at the same time as Archive() and its requests would be counted with theirs.
-        _app.Settings["Chalker:Wearables:FirstPassDelay"] =
-            TestContext.Current.TestMethod?.MethodName == nameof(The_service_runs_its_first_pass_soon_after_the_start_without_waiting_for_the_hour) ? "00:00:01" : "01:00:00";
         _app.Wearables = _wearables;
         return _app.InitializeAsync();
     }
@@ -42,11 +39,16 @@ public class PolarArchiveTests(PostgresServer postgres) : IAsyncLifetime
         _wearables.PolarExercise(user, "Xk3aP0", Ago(2, 18, 5));
         _wearables.Clear();
 
+        // A service of its own, started once the athlete is connected: the one the application runs has waited a day.
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Chalker:Wearables:FirstPassDelay"] = "00:00:01" }).Build();
+        using var service = ActivatorUtilities.CreateInstance<PolarArchive>(_app.Services, configuration);
+        await service.StartAsync(TestContext.Current.CancellationToken);
         for (var i = 0; i < 100 && (await Records()).Count == 0; i++)
         {
             await Task.Delay(100, TestContext.Current.CancellationToken);
         }
 
+        await service.StopAsync(TestContext.Current.CancellationToken);
         Assert.Equal(["Xk3aP0"], (await Records()).Select(r => r.SourceId));
     }
 
