@@ -1,0 +1,180 @@
+@page "/privacy"
+@model PrivacyModel
+@using System.Text.Encodings.Web
+@using Chalker.Web.Auth
+@using Microsoft.AspNetCore.Html
+@inject IStringLocalizer<Privacy> T
+@inject IStringLocalizer<Common> Common
+@inject HtmlEncoder Encoder
+@{
+    // An athlete keeps the app around the page, with the way back to Profil; anyone else, signed in or not, gets no navigation.
+    var athlete = User.AthleteId() is not null;
+    Layout = athlete ? "_Layout" : "_PlainLayout";
+    ViewData["Title"] = T["Title"].Value;
+    ViewData["Nav"] = "profile";
+    var culture = System.Globalization.CultureInfo.CurrentCulture;
+
+    // A sentence of the resource file, "{0}" standing for the markup given.
+    IHtmlContent Fill(string key, string markup) =>
+        new HtmlString(Encoder.Encode(T[key].Value).Replace("{0}", markup, StringComparison.Ordinal));
+
+    var address = Encoder.Encode(T["Contact.Address"].Value);
+    var contact = $"<a class=\"nowrap\" href=\"mailto:{address}\">{address}</a>";
+}
+<div class="stack-lg">
+<div class="stack-sm">
+@if (athlete)
+{
+<div class="back-title"><partial name="_Back" model='"/profile"' /><h1>@T["Title"]</h1></div>
+}
+else
+{
+<h1>@T["Title"]</h1>
+}
+<p class="muted small">@T["Updated"] <time datetime="@PrivacyModel.LastChanged.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)">@PrivacyModel.LastChanged.ToString(Common["Date.Long"], culture)</time></p>
+</div>
+<section class="card stack-sm" aria-labelledby="h-brief">
+<h2 id="h-brief">@T["Brief.Title"]</h2>
+<ul class="bullets">
+<li>@T["Brief.Private"]</li>
+<li>@T["Brief.Others"]</li>
+<li>@T["Brief.NoAds"]</li>
+<li>@T["Brief.Apps"]</li>
+<li>@T["Brief.Outside"]</li>
+<li>@T["Brief.Reset"]</li>
+</ul>
+</section>
+<section class="stack-sm" aria-labelledby="h-who">
+<h2 id="h-who">@T["Who.Title"]</h2>
+<p>@Fill("Who.Body", contact)</p>
+</section>
+<section class="stack-sm" aria-labelledby="h-kept">
+<h2 id="h-kept">@T["Kept.Title"]</h2>
+<h3>@T["Kept.Account.Title"]</h3>
+<ul class="bullets">
+<li>@T["Kept.Account.Name"]</li>
+<li>@T["Kept.Account.Email"]</li>
+</ul>
+<p>@T["Kept.Account.Password"]</p>
+<h3>@T["Kept.Training.Title"]</h3>
+<ul class="bullets">
+<li>@T["Kept.Training.Sessions"]</li>
+<li>@T["Kept.Training.Records"]</li>
+<li>@T["Kept.Training.Sex"]</li>
+<li>@T["Kept.Training.Body"]</li>
+<li>@T["Kept.Training.Settings"]</li>
+</ul>
+</section>
+<section class="stack-sm" aria-labelledby="h-apps">
+<h2 id="h-apps">@T["Apps.Title"]</h2>
+<p>@T["Apps.Consent"]</p>
+<p>@T["Apps.OpenWearables"]</p>
+<div class="card stack-sm">
+<h3>@T["Apps.Withings.Title"]</h3>
+<ul class="bullets">
+<li>@T["Apps.Withings.Data"]</li>
+<li>@T["Apps.Withings.When"]</li>
+</ul>
+</div>
+<div class="card stack-sm">
+<h3>@T["Apps.Polar.Title"]</h3>
+<ul class="bullets">
+<li>@T["Apps.Polar.Workouts"]</li>
+<li>@T["Apps.Polar.Nights"]</li>
+<li>@T["Apps.Polar.Also"]</li>
+</ul>
+<p>@T["Apps.Polar.NoRoute"]</p>
+</div>
+<p>@Fill("Apps.HealthData", $"<strong>{Encoder.Encode(T["Apps.HealthData.Strong"].Value)}</strong>")</p>
+</section>
+<section class="stack-sm" aria-labelledby="h-use">
+<h2 id="h-use">@T["Use.Title"]</h2>
+<ul class="bullets">
+<li>@T["Use.Show"]</li>
+<li>@T["Use.Compute"]</li>
+<li>@T["Use.Propose"]</li>
+<li>@T["Use.Notify"]</li>
+</ul>
+<p>@T["Use.NotSold"]</p>
+</section>
+<section class="stack-sm" aria-labelledby="h-see">
+<h2 id="h-see">@T["See.Title"]</h2>
+<ul class="bullets">
+<li>@T["See.You"]</li>
+<li>@T["See.Others"]</li>
+<li>@T["See.Operator"]</li>
+</ul>
+</section>
+<section class="stack-sm" aria-labelledby="h-where">
+<h2 id="h-where">@T["Where.Title"]</h2>
+<p>@T["Where.Server"]</p>
+<p>@T["Where.Others"]</p>
+<div class="card stack-sm">
+<h3>@T["Photo.Title"]</h3>
+<p>@T["Photo.Sent"]</p>
+<p><strong>@T["Photo.Free.Strong"]</strong> @T["Photo.Free.Rest"]</p>
+</div>
+<div class="card stack-sm">
+<h3>@T["GitHub.Title"]</h3>
+<p>@T["GitHub.Report"]</p>
+<p>@T["GitHub.Movement"]</p>
+</div>
+<div class="card stack-sm">
+<h3>@T["Push.Title"]</h3>
+<p>@T["Push.Body"]</p>
+</div>
+<div class="card stack-sm">
+<h3>@T["Email.Title"]</h3>
+<p>@T["Email.Body"]</p>
+</div>
+<p>@T["Where.Abroad"]</p>
+</section>
+<section class="stack-sm" aria-labelledby="h-device">
+<h2 id="h-device">@T["Device.Title"]</h2>
+<p>@T["Device.Cookies"]</p>
+<p>@T["Device.Copies"]</p>
+</section>
+<section class="stack-sm" aria-labelledby="h-logs">
+<h2 id="h-logs">@T["Logs.Title"]</h2>
+<p>@T["Logs.Body"]</p>
+</section>
+<section class="stack-sm" aria-labelledby="h-time">
+<h2 id="h-time">@T["Time.Title"]</h2>
+<p>@T["Time.Kept"]</p>
+<p>@T["Time.Backups"]</p>
+</section>
+<section class="stack-sm" aria-labelledby="h-delete">
+<h2 id="h-delete">@T["Delete.Title"]</h2>
+<h3>@T["Delete.One.Title"]</h3>
+<p>@T["Delete.One.Body"]</p>
+<h3>@T["Delete.Disconnect.Title"]</h3>
+<ul class="bullets">
+<li>@T["Delete.Disconnect.Received"]</li>
+<li>@T["Delete.Disconnect.Erased"]</li>
+<li>@T["Delete.Disconnect.Polar"]</li>
+<li>@T["Delete.Disconnect.Withings"]</li>
+</ul>
+<h3>@T["Delete.Reset.Title"]</h3>
+<p>@T["Delete.Reset.Erased"]</p>
+<p>@T["Delete.Reset.Remain"]</p>
+<ul class="bullets">
+<li>@T["Delete.Reset.Account"]</li>
+<li>@T["Delete.Reset.Movements"]</li>
+<li>@T["Delete.Reset.Reports"]</li>
+<li>@T["Delete.Reset.Backups"]</li>
+<li>@T["Delete.Reset.Services"]</li>
+<li>@T["Delete.Reset.Copies"]</li>
+</ul>
+<p>@Fill("Delete.Reset.Contact", contact)</p>
+</section>
+<section class="stack-sm" aria-labelledby="h-rights">
+<h2 id="h-rights">@T["Rights.Title"]</h2>
+<p>@T["Rights.Gdpr"]</p>
+<p>@Fill("Rights.Export", contact)</p>
+<p>@Fill("Rights.Complaint", $"<a href=\"https://www.cnil.fr/\">{Encoder.Encode(T["Rights.Cnil"].Value)}</a>")</p>
+</section>
+<section class="stack-sm" aria-labelledby="h-changes">
+<h2 id="h-changes">@T["Changes.Title"]</h2>
+<p>@T["Changes.Body"]</p>
+</section>
+</div>

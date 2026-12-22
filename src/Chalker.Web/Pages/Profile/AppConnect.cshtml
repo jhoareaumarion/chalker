@@ -2,6 +2,7 @@
 @model AppConnectModel
 @using Chalker.Web.Operations
 @inject IStringLocalizer<Profile> T
+@inject IStringLocalizer<Privacy> Privacy
 @{
     var name = Model.App.Name;
     ViewData["Title"] = T[name + ".Connect.Title"].Value;
@@ -28,6 +29,7 @@
 <p>@T[name + ".Connect.When"]</p>
 <p>@T[name + ".Connect.Consent"]</p>
 <p class="muted small">@T[name + ".Connect.Private"]</p>
+<p><a class="text-link" href="/privacy">@Privacy["Link.Connect"]</a></p>
 <div class="actionbar actionbar-above-tabs">
 <button type="submit" class="btn btn-primary">@T[name + ".Connect.Continue"]</button>
 </div>
