@@ -16,6 +16,7 @@
 <div class="stack">
 <h1>@T["Nav.Sessions"]</h1>
 <partial name="_PrsRecorded" model="Model.PrsRecorded" />
+<partial name="_PrsToTry" model="Model.PrsToTry" />
 @* Runs validated without a network, not sent yet (#269). *@
 <ul class="stack-sm" data-outbox-pending="run" hidden></ul>
 <ul class="stack-sm" data-outbox-pending="session" hidden></ul>
@@ -44,7 +45,7 @@ else
 {
 <li class="day-sep eyebrow@(row.PerformedOn == Model.Today ? " is-today" : "")" id="day-@day" data-when="@(Model.Rows[0].PerformedOn > Model.Today ? When(row.PerformedOn) : null)">@Day(row.PerformedOn)</li>
 }
-<partial name="_SessionCard" model="new SessionCard(row, i + 1, Model.Today)" />
+<partial name="_SessionCard" model="new SessionCard(row, i + 1, Model.Today, Proposed: Model.Proposals.GetValueOrDefault(row.Id))" />
 
 }
 </ul>

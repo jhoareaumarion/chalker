@@ -177,7 +177,7 @@ public class LogSessionTests(PostgresServer postgres) : IAsyncLifetime
         // #79: the date heads the session.
         Assert.Equal("Jeu. 3 déc. 2026", page.QuerySelector("main .stack-sm p")!.TextContent);
         Assert.Equal("Peu dormi.\nBonnes sensations.", page.QuerySelector("main .prewrap")!.TextContent);
-        var part = Assert.Single(page.QuerySelectorAll("main section.card"));
+        var part = Assert.Single(page.QuerySelectorAll("main section.card:not(#effort)"));
         Assert.Equal("Libre", part.QuerySelector("h2.part-label")!.TextContent);
         Assert.Equal(["21-15-9", "Thrusters", "Pull-ups"], part.QuerySelectorAll(".wod-line").Select(l => l.TextContent));
     }

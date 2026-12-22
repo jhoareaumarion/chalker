@@ -304,4 +304,26 @@ public class SessionRunTests
 
         Assert.Equal([270, 60, 270], SessionRun.Steps(plan).Select(s => s.Cost));
     }
+
+    // #897, ADR 0061.
+    [Fact]
+    public void A_plan_has_no_duration_and_a_typed_one_is_never_overwritten_by_a_run()
+    {
+        var plan = Plan(Superset());
+        var now = new DateTimeOffset(2026, 12, 5, 19, 0, 0, TimeSpan.Zero);
+
+        Assert.False(plan.TimeRun(600, now));
+        Assert.Null(plan.DurationSeconds);
+
+        Assert.True(SessionRun.Finish(plan, All(plan), Started, now));
+        Assert.True(plan.TimeRun(3600, now));
+        Assert.Equal((3600, DurationSource.Run), (plan.DurationSeconds, plan.DurationSource));
+        Assert.True(plan.TimeRun(1800, now));
+        Assert.Equal(1800, plan.DurationSeconds);
+
+        // No way to type one yet (#906): set it as the correction will.
+        typeof(Session).GetProperty(nameof(Session.DurationSource))!.SetValue(plan, DurationSource.Typed);
+        Assert.False(plan.TimeRun(900, now));
+        Assert.Equal((1800, DurationSource.Typed), (plan.DurationSeconds, plan.DurationSource));
+    }
 }

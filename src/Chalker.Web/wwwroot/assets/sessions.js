@@ -430,3 +430,27 @@ const wireSexSave = () => {
   }
 };
 wireSexSave();
+
+// The anchor bar of a done session's page (#899): the link of the section in view is the current one. Without this,
+// the bar is plain links to the sections. The bar sticks at the top, so a section is "in view" once it crosses the
+// line just under it.
+const wireAnchorBar = () => {
+  const bar = document.querySelector('[data-anchor-bar]');
+  if (!bar || !('IntersectionObserver' in window)) return;
+  const links = [...bar.querySelectorAll('a[href^="#"]')];
+  const targets = links.map((link) => document.getElementById(link.getAttribute('href').slice(1)));
+  if (targets.some((target) => !target)) return;
+  const current = (link) => links.forEach((other) => other.setAttribute('aria-current', String(other === link)));
+  const choose = () => {
+    // The last section that has started above the line, else the first.
+    const line = bar.getBoundingClientRect().bottom + 1;
+    const started = targets.filter((target) => target.getBoundingClientRect().top <= line + 16);
+    // At the bottom of a short page the last section never reaches the line: it is the current one.
+    const atEnd = innerHeight + scrollY >= document.documentElement.scrollHeight - 2;
+    current(links[atEnd && scrollY > 0 ? links.length - 1 : Math.max(started.length - 1, 0)]);
+  };
+  const observer = new IntersectionObserver(choose, { rootMargin: `-${Math.ceil(bar.getBoundingClientRect().bottom)}px 0px 0px 0px`, threshold: [0, 1] });
+  targets.forEach((target) => observer.observe(target));
+  choose();
+};
+wireAnchorBar();

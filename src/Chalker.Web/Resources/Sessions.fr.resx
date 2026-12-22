@@ -3108,4 +3108,415 @@
   <data name="Validate.Parts" xml:space="preserve">
     <value>Corriger les parties</value>
   </data>
+  <data name="Detail.Sections" xml:space="preserve">
+    <value>Sections de la séance</value>
+  </data>
+  <data name="Detail.Section.Content" xml:space="preserve">
+    <value>Contenu</value>
+  </data>
+  <data name="Detail.Section.Effort" xml:space="preserve">
+    <value>Effort</value>
+  </data>
+  <data name="Detail.Section.Body" xml:space="preserve">
+    <value>Corps</value>
+  </data>
+  <data name="Effort.NoRpe" xml:space="preserve">
+    <value>RPE non noté</value>
+  </data>
+  <data name="Effort.Load" xml:space="preserve">
+    <value>Charge</value>
+  </data>
+  <data name="Effort.Load.Unit" xml:space="preserve">
+    <value> UA</value>
+  </data>
+  <data name="Effort.Load.Basis" xml:space="preserve">
+    <value>RPE {0} × {1} min · {2}</value>
+  </data>
+  <data name="Effort.Source.Run" xml:space="preserve">
+    <value>durée de la séance lancée</value>
+  </data>
+  <data name="Effort.Source.Typed" xml:space="preserve">
+    <value>durée saisie</value>
+  </data>
+  <data name="Watch.Time" xml:space="preserve">
+    <value>H' h 'mm</value>
+  </data>
+  <data name="Watch.Day" xml:space="preserve">
+    <value>ddd d MMM</value>
+  </data>
+  <data name="Watch.Offer" xml:space="preserve">
+    <value>Séance {0} de {1}, {2} min : l’associer ?</value>
+  </data>
+  <data name="Watch.Offer.Link.Label" xml:space="preserve">
+    <value>Associer la séance {0} de {1} à {2}</value>
+  </data>
+  <data name="Watch.Offer.Ignore.Label" xml:space="preserve">
+    <value>Ignorer la séance {0} de {1}</value>
+  </data>
+  <data name="Watch.Link" xml:space="preserve">
+    <value>Associer</value>
+  </data>
+  <data name="Watch.Ignore" xml:space="preserve">
+    <value>Ignorer</value>
+  </data>
+  <data name="Watch.Other" xml:space="preserve">
+    <value>Choisir une autre séance {0}</value>
+  </data>
+  <data name="Watch.Link.Open" xml:space="preserve">
+    <value>Associer une séance {0}</value>
+  </data>
+  <data name="Run.Watch.Sync.polar" xml:space="preserve">
+    <value>Synchronise ta montre avec Polar Flow, puis cherche ta séance.</value>
+  </data>
+  <data name="Run.Watch.Search" xml:space="preserve">
+    <value>Chercher ma séance {0}</value>
+  </data>
+  <data name="Run.Watch.Searching" xml:space="preserve">
+    <value>Recherche auprès de {0}…</value>
+  </data>
+  <data name="Run.Watch.Found" xml:space="preserve">
+    <value>Associer la séance {0} de {1}, {2} min</value>
+  </data>
+  <data name="Run.Watch.NotYet" xml:space="preserve">
+    <value>Pas encore là. Réessaie dans un instant, ou associe-la plus tard depuis la carte de la séance.</value>
+  </data>
+  <data name="Run.Watch.Retry" xml:space="preserve">
+    <value>Réessayer</value>
+  </data>
+  <data name="Watch.Block" xml:space="preserve">
+    <value>Montre</value>
+  </data>
+  <data name="Watch.Line" xml:space="preserve">
+    <value>{0} · {1} – {2} · {3} min</value>
+  </data>
+  <data name="Effort.Source.Watch" xml:space="preserve">
+    <value>durée d’après la montre</value>
+  </data>
+  <data name="Watch.Line.Source" xml:space="preserve">
+    <value>{0} · {1} · {2} – {3} · {4} min</value>
+  </data>
+  <data name="Watch.Source.chest" xml:space="preserve">
+    <value>ceinture cardio</value>
+  </data>
+  <data name="Watch.Source.wrist" xml:space="preserve">
+    <value>poignet</value>
+  </data>
+  <data name="Watch.Wrist" xml:space="preserve">
+    <value>Fréquence mesurée au poignet : peu fiable en force et en WOD.</value>
+  </data>
+  <data name="Watch.Dose" xml:space="preserve">
+    <value>Dose cardio</value>
+  </data>
+  <data name="Watch.Dose.Basis" xml:space="preserve">
+    <value>Minutes par zone × 1 à 5</value>
+  </data>
+  <data name="Watch.Distance" xml:space="preserve">
+    <value>Distance</value>
+  </data>
+  <data name="Watch.Pace" xml:space="preserve">
+    <value>Allure</value>
+  </data>
+  <data name="Watch.Speed" xml:space="preserve">
+    <value>Vitesse</value>
+  </data>
+  <data name="Watch.Pace.PerKilometre" xml:space="preserve">
+    <value>/km</value>
+  </data>
+  <data name="Watch.Pace.Per500Metres" xml:space="preserve">
+    <value>/500 m</value>
+  </data>
+  <data name="Watch.Pace.Per100Metres" xml:space="preserve">
+    <value>/100 m</value>
+  </data>
+  <data name="Watch.Pace.KilometresPerHour" xml:space="preserve">
+    <value>km/h</value>
+  </data>
+  <data name="Watch.HeartRate" xml:space="preserve">
+    <value>Fréquence cardiaque</value>
+  </data>
+  <data name="Watch.HeartRate.Both" xml:space="preserve">
+    <value>Moyenne {0} bpm · max {1} bpm</value>
+  </data>
+  <data name="Watch.HeartRate.Average" xml:space="preserve">
+    <value>Moyenne {0} bpm</value>
+  </data>
+  <data name="Watch.HeartRate.Max" xml:space="preserve">
+    <value>Max {0} bpm</value>
+  </data>
+  <data name="Watch.Chart" xml:space="preserve">
+    <value>Fréquence cardiaque de {0} à {1}</value>
+  </data>
+  <data name="Watch.Chart.Said" xml:space="preserve">
+    <value>{0} : {1}.</value>
+  </data>
+  <data name="Watch.Chart.Average" xml:space="preserve">
+    <value>moyenne {0} bpm</value>
+  </data>
+  <data name="Watch.Chart.Max" xml:space="preserve">
+    <value>max {0} bpm à {1}</value>
+  </data>
+  <data name="Watch.Chart.Zones" xml:space="preserve">
+    <value>Zones 1 à 5 en bandes de fond.</value>
+  </data>
+  <data name="Watch.Chart.Peak" xml:space="preserve">
+    <value>Max {0} bpm, à {1}</value>
+  </data>
+  <data name="Watch.Zones" xml:space="preserve">
+    <value>Temps par zone</value>
+  </data>
+  <data name="Watch.Card" xml:space="preserve">
+    <value>Montre · {0} min</value>
+  </data>
+  <data name="Watch.Card.Load" xml:space="preserve">
+    <value>charge {0} UA</value>
+  </data>
+  <data name="Watch.Card.Dose" xml:space="preserve">
+    <value>dose cardio {0}</value>
+  </data>
+  <data name="Watch.Stack.Label" xml:space="preserve">
+    <value>Temps par zone : {0}</value>
+  </data>
+  <data name="Watch.Stack.Zone" xml:space="preserve">
+    <value>Z{0} {1} min</value>
+  </data>
+  <data name="Watch.Stack.Key" xml:space="preserve">
+    <value>Z{0} {1}′</value>
+  </data>
+  <data name="Watch.Unlink" xml:space="preserve">
+    <value>Dissocier</value>
+  </data>
+  <data name="Watch.Unlink.Label" xml:space="preserve">
+    <value>Dissocier la séance {0} de {1}</value>
+  </data>
+  <data name="Watch.Unlinked" xml:space="preserve">
+    <value>Séance {0} dissociée.</value>
+  </data>
+  <data name="Watch.List.For" xml:space="preserve">
+    <value>À {0}, {1} à {2}.</value>
+  </data>
+  <data name="Watch.List.Intro" xml:space="preserve">
+    <value>Séances {0} des 30 derniers jours, pas encore associées.</value>
+  </data>
+  <data name="Watch.List.Empty" xml:space="preserve">
+    <value>Aucune séance {0} à associer sur les 30 derniers jours.</value>
+  </data>
+  <data name="Watch.List.Empty.Hint" xml:space="preserve">
+    <value>Une séance qui vient de finir peut mettre quelques minutes à arriver de {0}.</value>
+  </data>
+  <data name="Watch.List.Link.Label" xml:space="preserve">
+    <value>Associer la séance {0} {1} du {2} à {3}</value>
+  </data>
+  <data name="Watch.List.Create.Label" xml:space="preserve">
+    <value>Créer une séance à partir de {0} du {1} à {2}</value>
+  </data>
+  <data name="Watch.Create" xml:space="preserve">
+    <value>Créer une séance</value>
+  </data>
+  <data name="Watch.Minutes" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="Watch.Average" xml:space="preserve">
+    <value>moyenne {0} bpm</value>
+  </data>
+  <data name="Watch.Created" xml:space="preserve">
+    <value>{0}, {1}</value>
+  </data>
+  <data name="Watch.Sport.alpine_skiing" xml:space="preserve">
+    <value>Ski alpin</value>
+  </data>
+  <data name="Watch.Sport.american_football" xml:space="preserve">
+    <value>Football américain</value>
+  </data>
+  <data name="Watch.Sport.backcountry_skiing" xml:space="preserve">
+    <value>Ski de randonnée</value>
+  </data>
+  <data name="Watch.Sport.badminton" xml:space="preserve">
+    <value>Badminton</value>
+  </data>
+  <data name="Watch.Sport.baseball" xml:space="preserve">
+    <value>Baseball</value>
+  </data>
+  <data name="Watch.Sport.basketball" xml:space="preserve">
+    <value>Basket</value>
+  </data>
+  <data name="Watch.Sport.boxing" xml:space="preserve">
+    <value>Boxe</value>
+  </data>
+  <data name="Watch.Sport.canoeing" xml:space="preserve">
+    <value>Canoë</value>
+  </data>
+  <data name="Watch.Sport.cardio_training" xml:space="preserve">
+    <value>Cardio</value>
+  </data>
+  <data name="Watch.Sport.cross_country_skiing" xml:space="preserve">
+    <value>Ski de fond</value>
+  </data>
+  <data name="Watch.Sport.cycling" xml:space="preserve">
+    <value>Vélo</value>
+  </data>
+  <data name="Watch.Sport.cyclocross" xml:space="preserve">
+    <value>Cyclo-cross</value>
+  </data>
+  <data name="Watch.Sport.dance" xml:space="preserve">
+    <value>Danse</value>
+  </data>
+  <data name="Watch.Sport.elliptical" xml:space="preserve">
+    <value>Vélo elliptique</value>
+  </data>
+  <data name="Watch.Sport.floorball" xml:space="preserve">
+    <value>Floorball</value>
+  </data>
+  <data name="Watch.Sport.football" xml:space="preserve">
+    <value>Football</value>
+  </data>
+  <data name="Watch.Sport.generic" xml:space="preserve">
+    <value>Entraînement</value>
+  </data>
+  <data name="Watch.Sport.golf" xml:space="preserve">
+    <value>Golf</value>
+  </data>
+  <data name="Watch.Sport.handball" xml:space="preserve">
+    <value>Handball</value>
+  </data>
+  <data name="Watch.Sport.hiking" xml:space="preserve">
+    <value>Randonnée</value>
+  </data>
+  <data name="Watch.Sport.hockey" xml:space="preserve">
+    <value>Hockey</value>
+  </data>
+  <data name="Watch.Sport.horseback_riding" xml:space="preserve">
+    <value>Équitation</value>
+  </data>
+  <data name="Watch.Sport.ice_skating" xml:space="preserve">
+    <value>Patin à glace</value>
+  </data>
+  <data name="Watch.Sport.indoor_climbing" xml:space="preserve">
+    <value>Escalade en salle</value>
+  </data>
+  <data name="Watch.Sport.indoor_cycling" xml:space="preserve">
+    <value>Vélo d’intérieur</value>
+  </data>
+  <data name="Watch.Sport.inline_skating" xml:space="preserve">
+    <value>Roller</value>
+  </data>
+  <data name="Watch.Sport.kayaking" xml:space="preserve">
+    <value>Kayak</value>
+  </data>
+  <data name="Watch.Sport.kitesurfing" xml:space="preserve">
+    <value>Kitesurf</value>
+  </data>
+  <data name="Watch.Sport.martial_arts" xml:space="preserve">
+    <value>Arts martiaux</value>
+  </data>
+  <data name="Watch.Sport.motorcycling" xml:space="preserve">
+    <value>Moto</value>
+  </data>
+  <data name="Watch.Sport.mountain_biking" xml:space="preserve">
+    <value>VTT</value>
+  </data>
+  <data name="Watch.Sport.mountaineering" xml:space="preserve">
+    <value>Alpinisme</value>
+  </data>
+  <data name="Watch.Sport.multisport" xml:space="preserve">
+    <value>Multisport</value>
+  </data>
+  <data name="Watch.Sport.open_water_swimming" xml:space="preserve">
+    <value>Nage en eau libre</value>
+  </data>
+  <data name="Watch.Sport.orienteering" xml:space="preserve">
+    <value>Course d’orientation</value>
+  </data>
+  <data name="Watch.Sport.padel" xml:space="preserve">
+    <value>Padel</value>
+  </data>
+  <data name="Watch.Sport.pilates" xml:space="preserve">
+    <value>Pilates</value>
+  </data>
+  <data name="Watch.Sport.pool_swimming" xml:space="preserve">
+    <value>Natation en piscine</value>
+  </data>
+  <data name="Watch.Sport.rock_climbing" xml:space="preserve">
+    <value>Escalade</value>
+  </data>
+  <data name="Watch.Sport.rowing" xml:space="preserve">
+    <value>Aviron</value>
+  </data>
+  <data name="Watch.Sport.rowing_machine" xml:space="preserve">
+    <value>Rameur</value>
+  </data>
+  <data name="Watch.Sport.rugby" xml:space="preserve">
+    <value>Rugby</value>
+  </data>
+  <data name="Watch.Sport.sailing" xml:space="preserve">
+    <value>Voile</value>
+  </data>
+  <data name="Watch.Sport.skateboarding" xml:space="preserve">
+    <value>Skateboard</value>
+  </data>
+  <data name="Watch.Sport.snowboarding" xml:space="preserve">
+    <value>Snowboard</value>
+  </data>
+  <data name="Watch.Sport.snowshoeing" xml:space="preserve">
+    <value>Raquettes</value>
+  </data>
+  <data name="Watch.Sport.soccer" xml:space="preserve">
+    <value>Football</value>
+  </data>
+  <data name="Watch.Sport.squash" xml:space="preserve">
+    <value>Squash</value>
+  </data>
+  <data name="Watch.Sport.stair_climbing" xml:space="preserve">
+    <value>Escaliers</value>
+  </data>
+  <data name="Watch.Sport.stand_up_paddleboarding" xml:space="preserve">
+    <value>Stand up paddle</value>
+  </data>
+  <data name="Watch.Sport.strength_training" xml:space="preserve">
+    <value>Musculation</value>
+  </data>
+  <data name="Watch.Sport.stretching" xml:space="preserve">
+    <value>Étirements</value>
+  </data>
+  <data name="Watch.Sport.surfing" xml:space="preserve">
+    <value>Surf</value>
+  </data>
+  <data name="Watch.Sport.swimming" xml:space="preserve">
+    <value>Natation</value>
+  </data>
+  <data name="Watch.Sport.table_tennis" xml:space="preserve">
+    <value>Tennis de table</value>
+  </data>
+  <data name="Watch.Sport.tennis" xml:space="preserve">
+    <value>Tennis</value>
+  </data>
+  <data name="Watch.Sport.trail_running" xml:space="preserve">
+    <value>Trail</value>
+  </data>
+  <data name="Watch.Sport.treadmill" xml:space="preserve">
+    <value>Course sur tapis</value>
+  </data>
+  <data name="Watch.Sport.triathlon" xml:space="preserve">
+    <value>Triathlon</value>
+  </data>
+  <data name="Watch.Sport.volleyball" xml:space="preserve">
+    <value>Volley</value>
+  </data>
+  <data name="Watch.Sport.walking" xml:space="preserve">
+    <value>Marche</value>
+  </data>
+  <data name="Watch.Sport.water_skiing" xml:space="preserve">
+    <value>Ski nautique</value>
+  </data>
+  <data name="Watch.Sport.windsurfing" xml:space="preserve">
+    <value>Planche à voile</value>
+  </data>
+  <data name="Watch.Sport.yoga" xml:space="preserve">
+    <value>Yoga</value>
+  </data>
+  <data name="Watch.Sport.running" xml:space="preserve">
+    <value>Course à pied</value>
+  </data>
+  <data name="Watch.Sport.other" xml:space="preserve">
+    <value>Autre sport</value>
+  </data>
 </root>

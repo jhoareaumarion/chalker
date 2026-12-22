@@ -13,6 +13,30 @@
 <li class="card card-link session-fold@(row.Planned ? " planned" : "")" id="session-@row.Id" data-date="@day">
 <div class="session-head">@Html.Raw($"<{Model.HeadingTag} class=\"item-title\">")<a class="stretched"@(Model.Number is { } n ? Html.Raw($" id=\"s-{n}\"") : null) href="@IndexModel.PageUrl(row.Id)">@heading<span class="visually-hidden">, @SessionDate.Heading(row.PerformedOn, S["List.Date"])@if (row.IsModified) {<text>, @S["Modified.Tag"]</text>}</span></a>@Html.Raw($"</{Model.HeadingTag}>")@if (row.IsModified) {<partial name="Sessions/_ModifiedTag" />}@if (Model.Best) {<span class="tag tag-pr">@S["Cmp.Best.Tag"]</span>}@if (row.Planned) {<span class="tag">@S["List.Planned"]</span>}<svg class="icon session-head-chev" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></div>
 <partial name="Sessions/_ScoreBand" model="new ScoreBand(row, Model.Today)" />
+@if (row.Watch is { } watch)
+{
+    @* #901: the linked workout in one line, and its time per zone as one stacked bar with its legend spread under it. *@
+    var said = new List<string> { S["Watch.Card", SessionLoad.Minutes(watch.DurationSeconds) ?? 0] };
+    if (row.Load is { } load) { said.Add(S["Watch.Card.Load", load]); }
+    if (watch.CardioDose is { } dose) { said.Add(S["Watch.Card.Dose", dose]); }
+    var stack = ZoneStack.Of(watch);
+<div class="stack-sm"><p class="muted small num">@string.Join(" · ", said)</p>@if (stack is not null)
+{
+    var x = 0;
+<div><svg class="zone-bar zone-stack" viewBox="0 0 @stack.Total 10" preserveAspectRatio="none" role="img" aria-label="@stack.Label(S)"><title>@stack.Label(S)</title>@foreach (var (number, minutes) in stack.Zones)
+{
+<rect class="hr-bar-@number" x="@x" y="0" width="@minutes" height="10"/>
+    x += minutes;
+}</svg><p class="zone-legend num" aria-hidden="true">@foreach (var (number, minutes) in stack.Zones) {<span class="zone-key"><span class="zone-sw zone-sw-@number"></span>@S["Watch.Stack.Key", number, minutes]</span>}</p></div>
+}</div>
+}
+@if (Model.Proposed is { } proposed)
+{
+@* #902: above the card's link, as its chips; both answers come back to the card. *@
+<div class="watch-offer stack-sm"><p class="small"><strong>@S["Watch.Offer", proposed.Provider, proposed.SpokenTime(S), proposed.Minutes]</strong></p>
+<form class="btn-row" method="post" asp-page="/Sessions/Workouts" asp-page-handler="Link"><input type="hidden" name="workout" value="@proposed.Id" /><input type="hidden" name="session" value="@row.Id" /><input type="hidden" name="from" value="@Model.From" />
+<button type="submit" class="btn btn-sm" aria-label="@S["Watch.Offer.Link.Label", proposed.Provider, proposed.SpokenTime(S), heading]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> @S["Watch.Link"]</button><button type="submit" class="btn btn-sm btn-ghost" asp-page="/Sessions/Workouts" asp-page-handler="Ignore" aria-label="@S["Watch.Offer.Ignore.Label", proposed.Provider, proposed.SpokenTime(S)]">@S["Watch.Ignore"]</button></form></div>
+}
 @* The closed card (#402): per part, its title, then a tile for each movement. *@
 <div class="session-fold-lines">
 @foreach (var (part, title) in row.Parts.Zip(titled))

@@ -840,4 +840,88 @@
   <data name="Renfo.Technique" xml:space="preserve">
     <value>Ce lift dépend surtout de la technique : le renfo construit la force, la technique se travaille avec la barre.</value>
   </data>
+  <data name="Try.Approx" xml:space="preserve">
+    <value>≈</value>
+  </data>
+  <data name="Try.Estimated" xml:space="preserve">
+    <value>estimé</value>
+  </data>
+  <data name="Try.Date" xml:space="preserve">
+    <value>d MMM</value>
+  </data>
+  <data name="Try.Part.Amrap" xml:space="preserve">
+    <value>AMRAP</value>
+  </data>
+  <data name="Try.Part.ForTime" xml:space="preserve">
+    <value>For Time</value>
+  </data>
+  <data name="Try.Part.Emom" xml:space="preserve">
+    <value>EMOM</value>
+  </data>
+  <data name="Try.Part.Renfo" xml:space="preserve">
+    <value>Renfo</value>
+  </data>
+  <data name="Try.Part.Force" xml:space="preserve">
+    <value>Force</value>
+  </data>
+  <data name="Try.Source" xml:space="preserve">
+    <value>D’après {0} × {1} kg, {2} du {3}</value>
+  </data>
+  <data name="Try.Title" xml:space="preserve">
+    <value>PR à tenter</value>
+  </data>
+  <data name="Try.Possible" xml:space="preserve">
+    <value>possible en {0}RM</value>
+  </data>
+  <data name="Try.From" xml:space="preserve">
+    <value>D’après {0} × {1} kg au</value>
+  </data>
+  <data name="Try.Capped" xml:space="preserve">
+    <value>compté comme {0} répétitions au plus : les séries d’un WOD ont pu être coupées.</value>
+  </data>
+  <data name="Try.Estimate" xml:space="preserve">
+    <value>Une estimation ; seule une tentative en fait un record.</value>
+  </data>
+  <data name="Try.Plan" xml:space="preserve">
+    <value>Prévoir une séance PR</value>
+  </data>
+  <data name="Try.Ignore" xml:space="preserve">
+    <value>Ignorer</value>
+  </data>
+  <data name="Try.Date.Of" xml:space="preserve">
+    <value>du {0}</value>
+  </data>
+  <data name="Try.Current" xml:space="preserve">
+    <value>PR actuel</value>
+  </data>
+  <data name="Try.Possibly" xml:space="preserve">
+    <value>, possible</value>
+  </data>
+  <data name="Try.Home.Intro" xml:space="preserve">
+    <value>Tes séries récentes annoncent mieux que ton PR. Une estimation, à confirmer par une tentative.</value>
+  </data>
+  <data name="Try.Home.Plan" xml:space="preserve">
+    <value>Prévoir</value>
+  </data>
+  <data name="Try.Home.PlanLabel" xml:space="preserve">
+    <value>Prévoir une séance PR de {0}</value>
+  </data>
+  <data name="Try.Home.Planned" xml:space="preserve">
+    <value>Prévu le {0}</value>
+  </data>
+  <data name="Try.Home.PlanDate" xml:space="preserve">
+    <value>ddd d MMM</value>
+  </data>
+  <data name="Try.Home.IgnoreLabel" xml:space="preserve">
+    <value>Ignorer les PR à tenter de {0}</value>
+  </data>
+  <data name="Try.Home.More" xml:space="preserve">
+    <value>Voir les {0}</value>
+  </data>
+  <data name="Try.Saved.Title" xml:space="preserve">
+    <value>Nouveau PR à tenter : {0}</value>
+  </data>
+  <data name="Try.Saved.Text" xml:space="preserve">
+    <value>D’après {0} × {1} kg du {2}. Un WOD ne fait pas de record : ses séries ont pu être coupées.</value>
+  </data>
 </root>

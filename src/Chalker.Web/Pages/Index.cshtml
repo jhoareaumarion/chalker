@@ -32,7 +32,7 @@ var names = string.Join(", ", Model.Completed.Select(m => $"« {m.Name} »"));
 @if (Model.Shown is { } shown)
 {
 <ul class="stack-sm">
-@{ var card = new Chalker.Web.Pages.Sessions.SessionCard(shown, null, Model.Day, false, "h3"); }
+@{ var card = new Chalker.Web.Pages.Sessions.SessionCard(shown, null, Model.Day, false, "h3", Model.Proposals.GetValueOrDefault(shown.Id), Chalker.Web.Pages.Sessions.WorkoutsModel.FromHome); }
 <partial name="Sessions/_SessionCard" model="card" />
 </ul>
 }
@@ -52,7 +52,7 @@ else
 {
 <li class="day-sep eyebrow">@Chalker.Web.Pages.Sessions.SessionDate.Heading(session.PerformedOn, SessionsT["List.Day"])</li>
 }
-var card = new Chalker.Web.Pages.Sessions.SessionCard(session, null, Model.Day, false, "h3");
+var card = new Chalker.Web.Pages.Sessions.SessionCard(session, null, Model.Day, false, "h3", Model.Proposals.GetValueOrDefault(session.Id), Chalker.Web.Pages.Sessions.WorkoutsModel.FromHome);
 <partial name="Sessions/_SessionCard" model="card" />
 }
 @if (Model.Offers > 0)
@@ -82,6 +82,26 @@ var card = new Chalker.Web.Pages.Sessions.SessionCard(session, null, Model.Day, 
 <div class="stack-sm" data-home="weeks-line"><p class="small num">@T[regularity.Target is null ? "Home.Regularity.AtLeastOne" : "Home.Regularity.Held", T[regularity.Met <= 1 ? "Home.Regularity.Weeks.One" : "Home.Regularity.Weeks.Many", regularity.Met, regularity.Weeks.Count].Value]</p><span class="gauge" data-home="weeks" aria-hidden="true">@foreach (var met in regularity.Weeks) {<i class="@(met ? "is-done" : null)"></i>}</span></div>
 }
 </div>
+</section>
+}
+@* #875, ADR 0060: the PRs a recent set lets me expect, one line per lift, after Régularité; left out with none. *@
+@if (Model.PrsToTry.Count > 0)
+{
+<section aria-labelledby="h-try" class="stack-sm" data-home="pr-try">
+<div class="title-row"><h2 id="h-try"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-target"/></svg> @PrsT["Try.Title"]</h2></div>
+<p class="muted small">@PrsT["Try.Home.Intro"]</p>
+<ul class="stack-sm">
+@foreach (var line in Model.PrsToTry)
+{
+var source = line.Source;
+<li class="card stack-sm pr-try-line"><div class="row">@if (line.PictogramSlug is { } slug) { @Chalker.Web.LiftPictograms.LiftPictogram.Render(slug) }<span class="row-main"><a class="row-title" href="/lifts/@line.LiftId">@line.Name</a><partial name="Prs/_PrTryCounts" model="line.Attempts" /><span class="muted small">@PrsT["Try.Source", source.Reps, source.LoadKg.ToString("0.##", System.Globalization.CultureInfo.CurrentCulture), PrsT["Try.Part." + source.Part].Value, source.On.ToString(PrsT["Try.Date"], System.Globalization.CultureInfo.CurrentCulture)].</span></span></div>
+<div class="btn-row pr-try-actions">@if (Model.Planned.TryGetValue(line.LiftId, out var plan)) {<a class="btn btn-sm" href="@Chalker.Web.Pages.Sessions.IndexModel.PageUrl(plan.SessionId)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> @PrsT["Try.Home.Planned", plan.On.ToString(PrsT["Try.Home.PlanDate"], System.Globalization.CultureInfo.CurrentCulture)]</a>} else {<a class="btn btn-sm" href="/prs/session?lift=@line.LiftId&amp;reps-@line.LiftId=@line.LowestReps" aria-label="@PrsT["Try.Home.PlanLabel", line.Name]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-trophy"/></svg> @PrsT["Try.Home.Plan"]</a>}<form method="post" asp-page-handler="IgnoreTry" asp-route-id="@line.LiftId"><button type="submit" class="btn btn-sm btn-ghost" aria-label="@PrsT["Try.Home.IgnoreLabel", line.Name]">@PrsT["Try.Ignore"]</button></form></div></li>
+}
+</ul>
+@if (Model.PrsToTryTotal > Model.PrsToTry.Count)
+{
+<a class="text-link" href="/prs">@PrsT["Try.Home.More", Model.PrsToTryTotal] <svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></a>
+}
 </section>
 }
 @* #612, ADR 0048: the latest PRs, each opening its lift; left out when there is none, unless a lift is to retest (#614). *@

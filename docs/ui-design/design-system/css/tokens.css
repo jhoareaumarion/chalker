@@ -77,6 +77,15 @@
   --effort-beyond: #a1231c;      /* red: beyond the predicted maximum */
   --on-effort-beyond: #fffdf8;
 
+  /* Heart rate zones of a watch's workout (#901, ADR 0061), Polar's
+     colours: grey, blue, green, yellow-orange, red. Each keeps 3:1 against
+     the card; never alone: Z1 to Z5 are always written beside them. */
+  --hrz-1: #808890;
+  --hrz-2: #1f7ac4;
+  --hrz-3: #2e8b36;
+  --hrz-4: #c07a00;
+  --hrz-5: #d3172b;
+
   /* Effort of a session (#391), from 1 to 10, the same in both themes; its button is violet, outside the scale. */
   --rpe-1: #1a7f37;
   --rpe-2: #3f9b35;
@@ -224,6 +233,11 @@
     --on-effort-near: #15181a;
     --effort-beyond: #ff9a90;
     --on-effort-beyond: #15181a;
+    --hrz-1: #8f989d;
+    --hrz-2: #3fa3e6;
+    --hrz-3: #5cbf4f;
+    --hrz-4: #f2c300;
+    --hrz-5: #ff4d57;
     --rpe-1: #1a7f37;
     --rpe-2: #3f9b35;
     --rpe-3: #74b52e;

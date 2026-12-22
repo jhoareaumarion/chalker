@@ -60,7 +60,7 @@ public class PolarArchiveTests(PostgresServer postgres) : IAsyncLifetime
         {
             Assert.True(json.RootElement.TryGetProperty("samples", out _));
             Assert.True(json.RootElement.TryGetProperty("heart_rate_zones", out var zones));
-            Assert.Equal(167, zones[1].GetProperty("lower_limit").GetInt32());
+            Assert.Equal(167, zones[4].GetProperty("lower-limit").GetInt32());
             Assert.False(json.RootElement.TryGetProperty("route", out _));
         }
 
@@ -161,7 +161,7 @@ public class PolarArchiveTests(PostgresServer postgres) : IAsyncLifetime
         await Archive();
 
         Assert.Equal(4, (await Records()).Count);
-        Assert.DoesNotContain(_app.Logs.Lines, l => l.Contains("151", StringComparison.Ordinal) || l.Contains("47.25", StringComparison.Ordinal) || l.Contains("47,25", StringComparison.Ordinal));
+        Assert.Empty(LoggedValues.Stating(_app.Logs.Lines, "151", "47.25", "47,25"));
     }
 
     [Fact]

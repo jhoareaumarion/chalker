@@ -215,6 +215,92 @@ public class AutomaticPrTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(["90 kg|2026-12-04"], await Records(squat));
     }
 
+    // #873, ADR 0060: a Renfo set of a lift at 1, 3 or 5 reps is recorded as a Force set is; a WOD line never is.
+    [Fact]
+    public async Task A_Renfo_set_of_a_lift_is_recorded_told_marked_kept_in_step_and_deleted_with_its_session()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var deadlift = await LiftId("deadlift");
+
+        var saved = await Wod(browser, "accessory", deadlift, "5", "100");
+
+        Assert.Equal(["100 kg|2026-12-03"], await Records(deadlift));
+        var list = await (await browser.Get(saved)).ReadHtml();
+        Assert.Contains("Deadlift · 5RM", list.QuerySelector(".alert-pr li")!.TextContent, StringComparison.Ordinal);
+        Assert.Equal("PR", list.QuerySelector("main .movement-lines .tag-pr")!.TextContent);
+
+        var edit = Html.EditPath(saved);
+        var form = await (await browser.Get(edit)).ReadHtml();
+        var lowered = await browser.Post(edit, form.QuerySelector("input[name=__RequestVerificationToken]")!.GetAttribute("value"),
+            ("Version", form.QuerySelector("input[name=Version]")!.GetAttribute("value")!), ("Date", "2026-12-03T10:00"), ("Parts[0].Type", "accessory"),
+            ("Parts[0].Movements[0]", deadlift.ToString()), ("Parts[0].Reps[0]", "5"), ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Unit", "kg"), ("Parts[0].Qty[0].Value", "90"));
+        Assert.Equal(HttpStatusCode.Redirect, lowered.StatusCode);
+        Assert.Equal(["90 kg|2026-12-03"], await Records(deadlift));
+
+        var delete = Html.DeletePath(saved);
+        await browser.Post(delete, await browser.AntiforgeryToken(delete));
+        Assert.Empty(await Records(deadlift));
+    }
+
+    [Theory]
+    [InlineData("amrap")]
+    [InlineData("for_time")]
+    [InlineData("emom")]
+    public async Task A_WOD_line_of_a_lift_never_creates_a_record(string type)
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var deadlift = await LiftId("deadlift");
+
+        await Wod(browser, type, deadlift, "5", "100");
+
+        Assert.Empty(await Records(deadlift));
+    }
+
+    [Fact]
+    public async Task Renfo_sets_of_sessions_saved_before_are_found_added_or_ignored()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var deadlift = await LiftId("deadlift");
+        var squat = await LiftId("back squat");
+        await Wod(browser, "accessory", deadlift, "5", "100", "2026-12-03");
+        await Wod(browser, "accessory", squat, "3", "80", "2026-12-04");
+        await Exec("DELETE FROM rep_max_records");
+
+        var offers = await (await browser.Get("/records/offers")).ReadHtml();
+        Assert.Equal(["Back squat · 3RM", "Deadlift · 5RM"], offers.QuerySelectorAll("main li.card h3").Select(h => h.TextContent));
+
+        var token = await browser.AntiforgeryToken("/records/offers");
+        var set = offers.QuerySelectorAll("main li.card form input[name=set]")[0].GetAttribute("value")!;
+        await browser.Post("/records/offers?handler=Decline", token, ("set", set));
+        Assert.Equal(1, await Scalar("SELECT count(*)::int AS \"Value\" FROM part_movements WHERE pr_declined"));
+        Assert.Equal(["Deadlift · 5RM"], (await (await browser.Get("/records/offers")).ReadHtml()).QuerySelectorAll("main li.card h3").Select(h => h.TextContent));
+
+        await browser.Post("/records/offers?handler=AddAll", token);
+        Assert.Equal(["100 kg|2026-12-03"], await Records(deadlift));
+        Assert.Empty(await Records(squat));
+    }
+
+    /// <summary>A Renfo or a WOD part with one set of a lift; the address of the page it lands on.</summary>
+    private static async Task<string> Wod(HttpClient browser, string type, Guid lift, string reps, string load, string date = "2026-12-03")
+    {
+        List<(string, string)> fields = [("Date", date), ("Parts[0].Type", type), ("Parts[0].Movements[0]", lift.ToString()), ("Parts[0].Reps[0]", reps),
+            ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Unit", "kg"), ("Parts[0].Qty[0].Value", load)];
+        switch (type)
+        {
+            case "amrap":
+                fields.AddRange([("Parts[0].DurationMin", "10"), ("Parts[0].Rounds", "5"), ("Parts[0].ExtraReps", "0")]);
+                break;
+            case "for_time":
+                fields.AddRange([("Parts[0].CapMin", "10"), ("Parts[0].Outcome", "finished"), ("Parts[0].TimeMin", "8"), ("Parts[0].TimeSec", "0")]);
+                break;
+            case "emom":
+                fields.AddRange([("Parts[0].IntervalSeconds", "60"), ("Parts[0].IntervalCount", "10"), ("Parts[0].TotalReps", "50")]);
+                break;
+        }
+
+        return (await Save(browser, [.. fields])).Headers.Location!.OriginalString;
+    }
+
     private static async Task Record(HttpClient browser, Guid lift, int reps, string load, string date)
     {
         var response = await browser.Post("/prs/new", await browser.AntiforgeryToken("/prs/new"), ("Lift", lift.ToString()), ("Reps", reps.ToString(CultureInfo.InvariantCulture)), ("Load", load), ("Date", date), ("Note", ""));

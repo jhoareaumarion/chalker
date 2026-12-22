@@ -22,6 +22,7 @@ internal sealed class RunModel(
     MovementCatalogue catalogue,
     SkillCatalogue skills,
     PartText partText,
+    PolarCheck check,
     IStringLocalizer<Resources.Sessions> text) : PageModel
 {
     /// <summary>A part with its steps and the letter it goes by in the row of parts; null for a warm-up.</summary>
@@ -165,6 +166,9 @@ internal sealed class RunModel(
     /// <summary>By movement name key, the skill skillset it is coloured with (#298).</summary>
     public IReadOnlyDictionary<string, string> Skillsets { get; private set; } = new Dictionary<string, string>();
 
+    /// <summary>The watch app connected (#903): with one, the summary offers to search the run's workout; null without.</summary>
+    public WearableApp? Watch { get; private set; }
+
     /// <summary>The athlete's get-ready countdown (#267).</summary>
     public short Countdown { get; private set; }
 
@@ -187,7 +191,7 @@ internal sealed class RunModel(
     /// Saves what was done (#266). A run finished without a network comes later from the outbox (#269, ADR 0025): a
     /// refusal is then answered with the page, never with a redirect, which would count as applied and drop it.
     /// </summary>
-    public async Task<IActionResult> OnPostAsync(Guid id, long version, long? startedAt, List<StepResult> results, int? rpe = null, Dictionary<int, ScoreInput>? scores = null)
+    public async Task<IActionResult> OnPostAsync(Guid id, long version, long? startedAt, long? endedAt, List<StepResult> results, int? rpe = null, Dictionary<int, ScoreInput>? scores = null, Guid? workout = null)
     {
         if (await Find(id, tracked: true) is not { } session)
         {
@@ -231,10 +235,28 @@ internal sealed class RunModel(
         }
 
         session.Rate(rpe, now);
+        // ADR 0061: the end was taken on the phone, so that a run saved later from the outbox is not lengthened. A run
+        // without a start or an end, or kept for more than a day, has no duration.
+        if (startedAt is > 0 && endedAt is { } end)
+        {
+            var seconds = (Math.Min(end, now.ToUnixTimeMilliseconds()) - startedAt.Value) / 1000;
+            if (seconds is > 0 and <= 86400)
+            {
+                session.TimeRun((int)seconds, now);
+            }
+        }
+
+        // The workout found at the end of the run, left ticked (#903): one of the athlete's, linked to no session yet.
+        if (workout is { } chosen && await db.ConnectedWatch(athlete.Id!.Value) is not null
+            && await db.Workouts.SingleOrDefaultAsync(w => w.Id == chosen) is { } found)
+        {
+            found.Link(session.Id);
+        }
 
         var recorded = await PrRecorder.Apply(db, session, now);
         await db.SaveChangesAsync();
         PrRecorder.Tell(TempData, recorded);
+        PrRecorder.TellToTry(TempData, Request, session);
         var card = IndexModel.PageUrl(session.Id);
         // It waited on the phone, maybe for hours: the athlete is told it arrived.
         if (Request.Headers.ContainsKey(AppliedOnce.Queued))
@@ -243,6 +265,28 @@ internal sealed class RunModel(
         }
 
         return Redirect(card);
+    }
+
+    /// <summary>
+    /// « Chercher ma séance Polar » (#903, ADR 0061 section 4, view 3): checks Polar at once, then answers the « Montre »
+    /// card of the summary, with the workout of the run ticked, or « Pas encore là ». The run is from
+    /// <paramref name="startedAt"/> to <paramref name="endedAt"/>, taken on the phone; nothing is saved.
+    /// </summary>
+    public async Task<IActionResult> OnPostWatchAsync(Guid id, long? startedAt, long? endedAt)
+    {
+        if (await db.Sessions.AsNoTracking().SingleOrDefaultAsync(s => s.Id == id) is not { } session || !await Runnable(session)
+            || await db.ConnectedWatch(athlete.Id!.Value) is not { } watch)
+        {
+            return NotFound();
+        }
+
+        await check.Ask(athlete.Id!.Value, HttpContext.RequestAborted);
+        var now = time.GetUtcNow();
+        var ended = endedAt is { } end && end > 0 && end <= now.ToUnixTimeMilliseconds() ? DateTimeOffset.FromUnixTimeMilliseconds(end) : now;
+        var started = startedAt is { } start && start > 0 && start <= ended.ToUnixTimeMilliseconds() ? DateTimeOffset.FromUnixTimeMilliseconds(start) : ended;
+        var zone = await clock.Zone();
+        var found = await db.RunWorkout(session.Id, started, ended, zone);
+        return Partial("_RunWatch", new RunWatch(watch, true, found is null ? null : WorkoutView.Of(found, zone, text)));
     }
 
     // The score of every WOD part done, or why one is refused, said with the part's name as the run calls it.
@@ -345,6 +389,7 @@ internal sealed class RunModel(
         (Countdown, BarKg, BoxCm) = (settings.CountdownSeconds, settings.BarKg, settings.DefaultBoxCm);
         Show(session, settings.PartRestSeconds);
         PlannedLifts = await db.PlannedLiftNames(session.PlannedLifts);
+        Watch = await db.ConnectedWatch(athlete.Id!.Value);
         return Page();
     }
 

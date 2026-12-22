@@ -16,7 +16,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261221160856_WearableRecords";
+    public override string LastMigrationId => "20261221194920_PrAttemptDismissals";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -431,6 +431,12 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("smallint")
                     .HasColumnName("position");
 
+                b.Property<bool>("PrDeclined")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(false)
+                    .HasColumnName("pr_declined");
+
                 b.Property<short?>("Reps")
                     .HasColumnType("smallint")
                     .HasColumnName("reps");
@@ -529,6 +535,46 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("planned_sets");
             });
 
+        modelBuilder.Entity("Chalker.Domain.PrAttemptDismissal", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("AthleteId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("athlete_id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<decimal>("EstimateKg")
+                    .HasPrecision(5, 2)
+                    .HasColumnType("numeric(5,2)")
+                    .HasColumnName("estimate_kg");
+
+                b.Property<Guid>("MovementId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("movement_id");
+
+                b.Property<short>("Reps")
+                    .HasColumnType("smallint")
+                    .HasColumnName("reps");
+
+                b.HasKey("Id");
+
+                b.HasIndex("MovementId");
+
+                b.HasIndex("AthleteId", "MovementId", "Reps")
+                    .IsUnique();
+
+                b.ToTable("pr_attempt_dismissals", t =>
+                    {
+                        t.HasCheckConstraint("ck_pr_attempt_dismissals_reps", "reps in (1, 3, 5)");
+                    });
+            });
+
         modelBuilder.Entity("Chalker.Domain.RepMaxRecord", b =>
             {
                 b.Property<Guid>("Id")
@@ -612,6 +658,15 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("created_at");
 
+                b.Property<int?>("DurationSeconds")
+                    .HasColumnType("integer")
+                    .HasColumnName("duration_seconds");
+
+                b.Property<string>("DurationSource")
+                    .HasMaxLength(5)
+                    .HasColumnType("character varying(5)")
+                    .HasColumnName("duration_source");
+
                 b.Property<bool>("IsPlanned")
                     .ValueGeneratedOnAdd()
                     .HasColumnType("boolean")
@@ -665,6 +720,8 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable("sessions", t =>
                     {
+                        t.HasCheckConstraint("ck_sessions_duration", "(duration_seconds is null and duration_source is null) or (duration_seconds between 1 and 86400 and duration_source in ('run', 'typed') and not is_planned)");
+
                         t.HasCheckConstraint("ck_sessions_rpe", "rpe is null or (rpe between 1 and 10 and not is_planned)");
                     });
             });
@@ -956,6 +1013,111 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                         t.HasCheckConstraint("ck_wearable_records_kind", "kind in ('workout', 'night')");
 
                         t.HasCheckConstraint("ck_wearable_records_provider", "provider in ('polar')");
+                    });
+            });
+
+        modelBuilder.Entity("Chalker.Domain.Workout", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("AthleteId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("athlete_id");
+
+                b.Property<short?>("AverageHeartRate")
+                    .HasColumnType("smallint")
+                    .HasColumnName("average_heart_rate");
+
+                b.Property<Guid?>("DismissedSessionId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("dismissed_session_id");
+
+                b.Property<int?>("DistanceMeters")
+                    .HasColumnType("integer")
+                    .HasColumnName("distance_meters");
+
+                b.Property<int>("DurationSeconds")
+                    .HasColumnType("integer")
+                    .HasColumnName("duration_seconds");
+
+                b.Property<DateTimeOffset>("EndsAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("ends_at");
+
+                b.PrimitiveCollection<short?[]>("HeartRate")
+                    .HasColumnType("smallint[]")
+                    .HasColumnName("heart_rate");
+
+                b.Property<string>("HeartRateSource")
+                    .HasMaxLength(5)
+                    .HasColumnType("character varying(5)")
+                    .HasColumnName("heart_rate_source");
+
+                b.Property<short?>("MaximumHeartRate")
+                    .HasColumnType("smallint")
+                    .HasColumnName("maximum_heart_rate");
+
+                b.Property<string>("Provider")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)")
+                    .HasColumnName("provider");
+
+                b.Property<Guid?>("SessionId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("session_id");
+
+                b.Property<string>("SourceId")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("source_id");
+
+                b.Property<string>("Sport")
+                    .IsRequired()
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("sport");
+
+                b.Property<DateTimeOffset>("StartsAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("starts_at");
+
+                b.PrimitiveCollection<short[]>("ZoneLowerLimits")
+                    .HasColumnType("smallint[]")
+                    .HasColumnName("zone_lower_limits");
+
+                b.PrimitiveCollection<int[]>("ZoneSeconds")
+                    .HasColumnType("integer[]")
+                    .HasColumnName("zone_seconds");
+
+                b.PrimitiveCollection<short[]>("ZoneUpperLimits")
+                    .HasColumnType("smallint[]")
+                    .HasColumnName("zone_upper_limits");
+
+                b.HasKey("Id");
+
+                b.HasIndex("DismissedSessionId");
+
+                b.HasIndex("SessionId")
+                    .IsUnique();
+
+                b.HasIndex("AthleteId", "StartsAt");
+
+                b.HasIndex("AthleteId", "Provider", "SourceId")
+                    .IsUnique();
+
+                b.ToTable("workouts", t =>
+                    {
+                        t.HasCheckConstraint("ck_workouts_heart_rate_source", "heart_rate_source in ('chest', 'wrist')");
+
+                        t.HasCheckConstraint("ck_workouts_provider", "provider in ('polar')");
+
+                        t.HasCheckConstraint("ck_workouts_times", "duration_seconds >= 0 and ends_at >= starts_at");
+
+                        t.HasCheckConstraint("ck_workouts_zones", "(zone_seconds is null and zone_lower_limits is null and zone_upper_limits is null) or (cardinality(zone_seconds) = 5 and cardinality(zone_lower_limits) = 5 and cardinality(zone_upper_limits) = 5)");
                     });
             });
 
@@ -1454,6 +1616,21 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
+        modelBuilder.Entity("Chalker.Domain.PrAttemptDismissal", b =>
+            {
+                b.HasOne("Chalker.Domain.Athlete", null)
+                    .WithMany()
+                    .HasForeignKey("AthleteId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("Chalker.Domain.Movement", null)
+                    .WithMany()
+                    .HasForeignKey("MovementId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("Chalker.Domain.RepMaxRecord", b =>
             {
                 b.HasOne("Chalker.Domain.Athlete", null)
@@ -1537,6 +1714,25 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("AthleteId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
+            });
+
+        modelBuilder.Entity("Chalker.Domain.Workout", b =>
+            {
+                b.HasOne("Chalker.Domain.Athlete", null)
+                    .WithMany()
+                    .HasForeignKey("AthleteId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("Chalker.Domain.Session", null)
+                    .WithMany()
+                    .HasForeignKey("DismissedSessionId")
+                    .OnDelete(DeleteBehavior.SetNull);
+
+                b.HasOne("Chalker.Domain.Session", null)
+                    .WithMany()
+                    .HasForeignKey("SessionId")
+                    .OnDelete(DeleteBehavior.SetNull);
             });
 
         modelBuilder.Entity("Chalker.Web.Data.AuthSession", b =>

@@ -107,6 +107,15 @@ Class names changed when the mockups moved onto the design system; the old-to-ne
 | `access-denied.html` | 403 "no access" with sign-out button | #19 |
 | `signin-unavailable.html` | Sign-in unavailable | #17 |
 
+### Trends over weeks
+
+ADR 0061 section 6, mockup #910. Weeks run Monday to Sunday; every figure is described against the athlete’s own weeks, with no threshold, risk or label. Charts on `.load-chart`, bars in `assets/mockup.css` (`.tr-*`).
+
+| File | What it shows | Issues |
+| --- | --- | --- |
+| `tendances-accueil.html` | The section « Tendances » of the home page: this week’s load against the mean of the 4 weeks before, the gap of the « VFC de nuit », « Voir les tendances »; a line without value left out, the section left out when none has one. | #910 |
+| `tendances.html` | The page « Tendances »: « Charge par semaine » (sum, gap to the 4-week mean, sessions without load, dose cardio), « Nuits » (7-night gaps of the VFC and the nocturnal heart rate over the weekly load), « Sommeil » (mean duration, spread of the bedtimes); without a watch, the load only; fewer than 4 weeks. | #910 |
+
 ### Home page of the day
 
 ADR 0048, mockup #609. The new blocks' few styles are in `assets/accueil.css`, hooked by `data-home` and `data-retest` attributes, until #610 to #623 move them into the design system.
@@ -294,6 +303,29 @@ ADR 0056, mockup #820. A PR session, a Renfo Haltéro and a Renfo Skill open on 
 | `proposee-skill-partie.html` | Renfo Skill: the die: The die and « Changer », before and after a draw. | #822 |
 | `proposee-date.html` | The date: A past date: refused, or the session is done. | #821, #822 |
 | `proposee-rien.html` | Nothing to propose: Nothing can be done in the place. | #822 |
+
+### A watch workout on a done session
+
+Proposal #864, mockup #878. The buttons at the top of a page switch its states. The few new styles (zone bands and bars, the figures, the suggestion inset) are in `assets/mockup.css` until the stories move what is kept into the design system.
+
+| File | What it shows | Issues |
+| --- | --- | --- |
+| `montre-seance.html` | The session page, for every done session: the anchor bar « Contenu · Effort · Corps »; « Effort » holds the RPE (moved out of the score band) and the load = RPE × duration with its calculation, then, with a watch app connected, the suggestion or « Associer une séance Polar », or the linked workout (dose cardio = Edwards’ TRIMP, heart-rate graph with its zones, time per zone, distance and pace for cardio, the source, « Dissocier »); without a watch, RPE and load only. | #878 |
+| `montre-carte.html` | The session card: the suggestion with « Associer » and « Ignorer », the line and the stacked bar of time per zone of a linked session, nothing. | #878 |
+| `montre-a-associer.html` | The workouts not linked of the last 30 days: « Associer », « Créer une séance » from a cardio workout; empty. | #878 |
+| `montre-fin-run.html` | The run’s summary: sync the watch, then « Chercher ma séance Polar »; searching, found and ticked, not there yet; without Polar connected. | #878 |
+| `profil-applis-polar.html` | Profil, « Applis et appareils » with Polar: its row is a link to the Polar page. | #878 |
+| `profil-polar.html` | Polar: state and last sync, the heart-rate sensor (« Déduire automatiquement », « Ceinture cardio », « Poignet »), « Déconnecter Polar » and its modal. | #878 |
+| `seance-duree.html` | The duration of a done session where the rating is asked (« Noter l’effort », end of a run, correction): the duration that counts and where it comes from; the watch offers its value beside a typed one, never replacing it; without one; then « durée saisie » in « Effort ». | #905 |
+| `seance-duree-roue.html` | The short page of the duration: the M31 wheel in minutes, from the run’s, the watch’s, or none. | #905 |
+
+### Preparing a session
+
+ADR 0061 section 5, mockup #908. The suggestion of the personal bands from the nights, on « Ta séance » only, and the adjustment it offers before starting; never an alarm.
+
+| File | What it shows | Issues |
+| --- | --- | --- |
+| `preparer-suggestion.html` | « Ta séance », the start screen of a run of today's plan, with « Avant ta séance »: two gauges that read alike: the 7-night mean of the VFC (« 54 ms · −8 % ») against the usual values (56 to 62 ms, an info-blue band), the last night against its usual duration when short; the main button applies the suggestion (« Alléger la séance », « Passer en récup active », « Alléger le WOD »), « Commencer quand même » second; after it, the parts with the old value struck and « Annuler l’ajustement »; nothing to adjust: « Commencer » as today. | #908 |
 
 ### Planned WODs
 

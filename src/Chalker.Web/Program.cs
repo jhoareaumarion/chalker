@@ -117,6 +117,7 @@ builder.Services.AddSingleton<WithingsSync>();
 builder.Services.AddHostedService(services => services.GetRequiredService<WithingsSync>());
 builder.Services.AddSingleton<PolarArchive>();
 builder.Services.AddHostedService(services => services.GetRequiredService<PolarArchive>());
+builder.Services.AddSingleton<PolarCheck>();
 builder.Services.AddChalkerAuthentication(settings);
 builder.Services.AddChalkerRateLimiting(settings);
 builder.Services.AddAuthorization(o =>

@@ -161,9 +161,9 @@ Polar goes the same way as Withings: the athlete connects from Profil, « Applis
 ### What is asked and collected
 
 - Polar's AccessLink has no fine-grained scopes. Open Wearables asks for `accesslink.read_all` (`POLAR_DEFAULT_SCOPE`, not set here): everything the account gives to a partner. It cannot be narrowed, as `WITHINGS_DEFAULT_SCOPE` narrows Withings.
-- At each hourly sync Open Wearables reads the workouts of the last 30 days (AccessLink only returns those), and the sleep, the daily activity (steps, calories, active time), the continuous heart rate, the nightly recharge, the cardio load and Polar's other recovery measures (SleepWise, skin temperature, SpO2, ECG) that the account has. A Polar workout only carries type, start, duration, average and maximum heart rate, calories and distance.
+- At each hourly sync Open Wearables reads the workouts uploaded to Polar Flow after the connection, within the last 30 days (AccessLink only returns those), and the sleep, the daily activity (steps, calories, active time), the continuous heart rate, the nightly recharge, the cardio load and Polar's other recovery measures (SleepWise, skin temperature, SpO2, ECG) that the account has. A Polar workout only carries type, start, duration, average and maximum heart rate, calories and distance.
 - Open Wearables registers the athlete at AccessLink when they connect (`POST /v3/users`), which AccessLink requires before any data is given.
-- On the first connection Open Wearables asks for the last 90 days; Polar gives less: 30 days of workouts, about 28 days of sleep and nightly recharge. `PULL_SYNC_LOOKBACK` (7 days, for every provider) only widens the window of the following syncs.
+- On the first connection Open Wearables asks for the last 90 days; Polar gives less. AccessLink's `/v3/exercises` returns only the exercises uploaded to Flow after the user's registration with the client, within 30 days, so no workout history arrives on the first connection. Sleep and nightly recharge have 28 days. `PULL_SYNC_LOOKBACK` (7 days, for every provider) only widens the window of the following syncs.
 - Polar's webhooks are not set up here, so a workout arrives with the next hourly sync after the watch has uploaded it to Polar Flow, not at once.
 
 ### Connect, and what the gateway does
@@ -189,7 +189,7 @@ To do once, after #862 is deployed and the redirect merged. Write the answers in
    }
    ```
 
-3. Right after the connection, run `workouts` (choose **Sync now** on the Polar connection of your user in the portal first, and wait a minute): the workouts of the last 30 days must be there. A workout older than 30 days is not expected.
+3. Right after the connection, run `workouts` (choose **Sync now** on the Polar connection of your user in the portal first, and wait a minute): no past workout is expected, only the sleep, which arrives at once. The owner's trial on 2026-12-21 confirmed it: 21 nights of sleep, no workout. A workout only appears once it is uploaded to Polar Flow after the connection.
 4. Record a workout with the watch, synchronise the watch with Polar Flow, and note the time. Run `workouts` every 15 minutes: write the delay between the synchronisation and the line. The hourly sync is the expected upper bound.
 5. Last, withdraw the access (below) and look at Profil.
 
