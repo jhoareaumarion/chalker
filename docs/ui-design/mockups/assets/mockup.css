@@ -173,6 +173,3 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .prep-c-sleep .lc-pt { fill: var(--sleep); stroke: var(--surface); stroke-width: 1.5; }
 
 
-/* « PR à tenter » (#1003): the gain of each rep count in a column of its own, at the right. */
-.try-gain-grid[data-pr-try="counts"] { grid-template-columns: max-content minmax(0, 1fr) max-content; }
-.try-gain-grid .prog-gain { text-align: right; }

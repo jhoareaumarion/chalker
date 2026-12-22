@@ -1183,6 +1183,9 @@ progress.progress-bar::-moz-progress-bar { background: var(--family, var(--ink))
 .pr-try-counts > div { display: contents; }
 .pr-try-counts dt { color: var(--ink-2); font-size: var(--text-sm); font-weight: 600; }
 .pr-try-counts dd { font-weight: 600; }
+/* With the gain of each rep count (the page « PR à tenter », #1013): a third column at the right. */
+.pr-try-counts.pr-try-gains { grid-template-columns: max-content minmax(0, 1fr) max-content; }
+.pr-try-gains .prog-gain { text-align: right; }
 
 /* Lift families and the muscle map -------------------------------------------------- */
 /* The map is inline SVG drawn by the server (assets/body-map.svg): a
