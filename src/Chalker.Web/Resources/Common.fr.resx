@@ -264,6 +264,24 @@
   <data name="Home.Prs.Retest" xml:space="preserve">
     <value>Ton PR de {0} ({1}RM, {2}&#160;kg) date de {3}&#160;mois. Prévoir une séance PR&#8239;?</value>
   </data>
+  <data name="Home.Trends.Title" xml:space="preserve">
+    <value>Tendances</value>
+  </data>
+  <data name="Home.Trends.All" xml:space="preserve">
+    <value>Voir les tendances</value>
+  </data>
+  <data name="Home.Trends.Load" xml:space="preserve">
+    <value>Charge de la semaine</value>
+  </data>
+  <data name="Home.Trends.Load.Gap" xml:space="preserve">
+    <value>, {0} par rapport à ta moyenne sur 4 semaines</value>
+  </data>
+  <data name="Home.Trends.Rmssd" xml:space="preserve">
+    <value>VFC de nuit</value>
+  </data>
+  <data name="Home.Trends.Rmssd.Over" xml:space="preserve">
+    <value> sur 7 nuits, par rapport à tes 4 semaines d’avant</value>
+  </data>
   <data name="Home.Regularity.Title" xml:space="preserve">
     <value>Régularité</value>
   </data>

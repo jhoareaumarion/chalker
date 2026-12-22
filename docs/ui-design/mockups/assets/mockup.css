@@ -154,11 +154,6 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .run-start-title { font-size: var(--text-2xl); }
 .prep-actions { display: grid; gap: var(--s2); }
 
-/* M38 (#910): trends. The bars, the mean and the weeks of sleep are the product's (#911, chalker.css); the home
-   section stays here until #912. */
-.tr-home { margin: 0; list-style: none; }
-.tr-home-name { display: block; color: var(--ink-2); font-size: var(--text-sm); }
-
 
 /* #956 (mockup only, until the story ports it): a colour of its own for each night measure, violet for sleep and
    plum for HRV, two hues no other measure uses (accent yellow, RPE and effort greens to reds, muscles orange, volume

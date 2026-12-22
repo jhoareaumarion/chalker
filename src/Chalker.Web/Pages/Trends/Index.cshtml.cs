@@ -34,31 +34,14 @@ internal sealed class TrendsModel(ChalkerDbContext db, Clock clock) : PageModel
         var first = Domain.Trends.FirstDay(Today);
         Watch = await db.ConnectedWatch(User.AthleteId()!.Value) is not null;
 
-        var done = db.Sessions.AsNoTracking().Where(s => !s.IsPlanned && s.PerformedOn <= Today);
-        var firstDone = await done.MinAsync(s => (DateOnly?)s.PerformedOn);
-        var sessions = await done.Where(s => s.PerformedOn >= first)
-            .Select(s => new { s.Id, s.PerformedOn, s.Rpe, s.DurationSeconds, s.DurationSource })
-            .ToListAsync();
-        // The workout linked to a session counts its duration in the load (#901), with or without a watch app.
-        IReadOnlyDictionary<Guid, Workout> linked = sessions.Count > 0 ? await db.LinkedWorkouts([.. sessions.Select(s => s.Id)]) : new Dictionary<Guid, Workout>();
-        Load = Domain.Trends.Load(
-            sessions.Select(s =>
-            {
-                var workout = linked.GetValueOrDefault(s.Id);
-                var duration = SessionLoad.Counted(s.DurationSeconds, s.DurationSource, workout?.DurationSeconds);
-                return new TrendSession(s.PerformedOn, SessionLoad.Of(s.Rpe, duration?.Seconds), Watch ? CardioDose.Of(workout?.ZoneSeconds) : null);
-            }),
-            Today,
-            firstDone);
+        Load = await TrendQueries.Load(db, Today, Watch);
 
         if (!Watch)
         {
             return;
         }
 
-        // The first day's bands read the 35 nights before it.
-        var since = first.AddDays(-(NightBands.RecentNights + NightBands.BaselineNights));
-        var nights = await db.Nights.AsNoTracking().Where(n => n.WakeDate > since && n.WakeDate <= Today).ToListAsync();
+        var nights = await TrendQueries.NightsSince(db, first, Today);
         var points = Domain.Trends.Nights(nights, Today);
         Nights = points[^1].Rmssd is null ? null : points;
         Sleep = Domain.Trends.Sleep(nights, Today, await clock.Zone());
