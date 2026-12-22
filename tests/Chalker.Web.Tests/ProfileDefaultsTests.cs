@@ -26,7 +26,7 @@ public class ProfileDefaultsTests(PostgresServer postgres) : IAsyncLifetime
         var page = await (await browser.Get("/profile/standards")).ReadHtml();
 
         Assert.Equal("Standards par défaut", page.QuerySelector("h1")!.TextContent);
-        Assert.Equal(["50 60 75", "10 12,5 15 17,5 20 22,5", "4 8 12 16 24 32"], Keys.Select(k => string.Join(' ', page.QuerySelectorAll($"input[name={k}]").Select(i => i.GetAttribute("value")))));
+        Assert.Equal(["50 60 75", "10 12,5 15 17,5 20 22,5", "4 8 12 16 20 24 32"], Keys.Select(k => string.Join(' ', page.QuerySelectorAll($"input[name={k}]").Select(i => i.GetAttribute("value")))));
         Assert.Equal(["60", "12,5", "12"], Keys.Select(k => page.QuerySelector($"input[name={k}][checked]")!.GetAttribute("value")));
     }
 

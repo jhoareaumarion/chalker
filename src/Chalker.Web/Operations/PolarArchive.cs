@@ -19,15 +19,20 @@ namespace Chalker.Web.Operations;
 /// <item>the nights of the last 30 days: each new one, and those of the last 3 days again, since their values arrive
 /// late, with the heart rate, RMSSD and breathing rate of the night.</item>
 /// </list>
-/// The first pass, an hour after the start, so catches up the 30 days Polar still gives. No value is ever logged: only counts.
+/// The first pass runs a minute after the start, then one every hour: deploys restart the pod often, and an hour of
+/// waiting would never come, so the nights would not be read. It catches up the 30 days Polar still gives. No value is ever logged: only counts.
 /// </summary>
 internal sealed class PolarArchive(
     IServiceScopeFactory scopes,
     ChalkerSettings settings,
     TimeProvider time,
+    IConfiguration configuration,
     ILogger<PolarArchive> logger) : BackgroundService
 {
     private static readonly TimeSpan Period = TimeSpan.FromHours(1);
+
+    /// <summary>The wait before the first pass when <c>Chalker:Wearables:FirstPassDelay</c> is not set.</summary>
+    private static readonly TimeSpan DefaultFirstPassDelay = TimeSpan.FromMinutes(1);
 
     /// <summary>The nights read at each pass: what Polar still gives, and a margin.</summary>
     public const int Days = 30;
@@ -146,7 +151,8 @@ internal sealed class PolarArchive(
         using var timer = new PeriodicTimer(Period);
         try
         {
-            while (await timer.WaitForNextTickAsync(stoppingToken))
+            await Task.Delay(configuration.GetValue<TimeSpan?>("Chalker:Wearables:FirstPassDelay") ?? DefaultFirstPassDelay, stoppingToken);
+            do
             {
                 try
                 {
@@ -157,6 +163,7 @@ internal sealed class PolarArchive(
                     logger.LogError("Polar archive failed: {Reason}", e.GetType().Name);
                 }
             }
+            while (await timer.WaitForNextTickAsync(stoppingToken));
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
         {
@@ -366,6 +373,25 @@ internal sealed class PolarArchive(
             {
                 drawn++;
             }
+        }
+
+        // Zones drawn wrongly before #935 (numbered from 0): a workout without zones is drawn again from its record. The
+        // link to a session and the dismissal stay, as only the zones are taken.
+        var bare = await db.Workouts.Where(w => w.ZoneSeconds == null).ToListAsync(cancellation);
+        foreach (var kept in bare)
+        {
+            var source = await db.WearableRecords.AsNoTracking()
+                .SingleOrDefaultAsync(r => r.Kind == WearableRecord.Workout && r.Provider == kept.Provider && r.SourceId == kept.SourceId, cancellation);
+            if (source is { Provider: WearableRecord.Polar } && PolarWorkouts.Draw(source) is { ZoneSeconds: not null } again)
+            {
+                kept.TakeZones(again);
+            }
+        }
+
+        if (db.ChangeTracker.HasChanges())
+        {
+            drawn += bare.Count(w => w.ZoneSeconds is not null);
+            await db.SaveChangesAsync(cancellation);
         }
 
         return drawn;

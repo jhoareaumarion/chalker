@@ -52,11 +52,11 @@ internal static class PolarWorkouts
             Whole(Number(heartRate?["maximum"])),
             Whole(distance));
 
-        // The pass-through, apart.
+        // The pass-through, apart. AccessLink numbers the zones from 0 (zone 1 is index 0); Chalker's are 1 to 5 (#935).
         if (exercise["heart_rate_zones"] is JsonArray zones)
         {
             workout.SetZones([.. zones.OfType<JsonObject>().Select(z => (
-                Whole(Number(z["index"])) ?? 0,
+                Whole(Number(z["index"])) is { } index ? index + 1 : 0,
                 Whole(Number(Either(z, "lower-limit", "lower_limit"))),
                 Whole(Number(Either(z, "upper-limit", "upper_limit"))),
                 Duration(Either(z, "in-zone", "in_zone") is JsonValue v && v.TryGetValue<string>(out var t) ? t : null) is { } inZone ? (int?)Math.Round(inZone.TotalSeconds) : null))]);

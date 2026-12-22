@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Chalker.Web.Data.Migrations;
 
 [DbContext(typeof(ChalkerDbContext))]
-[Migration("20261222083212_WithingsHistory")]
-partial class _20261222083212_WithingsHistory
+[Migration("20261222082225_KettlebellTwenty")]
+partial class _20261222082225_KettlebellTwenty
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -151,14 +151,6 @@ partial class _20261222083212_WithingsHistory
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("withings_connected_at");
 
-                b.Property<DateTimeOffset?>("WithingsHistoryAskedAt")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("withings_history_asked_at");
-
-                b.Property<DateTimeOffset?>("WithingsHistoryReadAt")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("withings_history_read_at");
-
                 b.HasKey("Id");
 
                 b.HasIndex("WearablesUserId")
@@ -173,7 +165,7 @@ partial class _20261222083212_WithingsHistory
 
                         t.HasCheckConstraint("ck_athletes_default_dumbbell", "default_dumbbell_kg in (10, 12.5, 15, 17.5, 20, 22.5)");
 
-                        t.HasCheckConstraint("ck_athletes_default_kettlebell", "default_kettlebell_kg in (4, 8, 12, 16, 24, 32)");
+                        t.HasCheckConstraint("ck_athletes_default_kettlebell", "default_kettlebell_kg in (4, 8, 12, 16, 20, 24, 32)");
 
                         t.HasCheckConstraint("ck_athletes_height", "height_cm between 100 and 250");
 

@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Chalker.Web.Data.Migrations;
 
 /// <inheritdoc />
-public partial class _20261222083212_WithingsHistory : Migration
+public partial class _20261222085407_WithingsHistory : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)

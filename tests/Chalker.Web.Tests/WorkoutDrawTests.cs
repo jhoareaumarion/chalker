@@ -166,6 +166,26 @@ public class WorkoutDrawTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_workout_stored_without_zones_gets_them_again_from_its_record_and_keeps_its_session()
+    {
+        await _app.SignedInBrowser(StubUser.Member());
+        var user = await Connected("athlete-a");
+        var start = Ago(2, 18, 5);
+        _wearables.PolarExercise(user, "Xk3aP0", start);
+        await Pass();
+        var athlete = await AthleteId("athlete-a");
+        var session = await Saved(athlete, DateOnly.FromDateTime(start.UtcDateTime), new TimeOnly(19, 0), planned: false);
+        // As the workout stored before #935: no zones, linked to a session.
+        await Execute(db => db.Database.ExecuteSqlAsync($"update workouts set session_id = {session}, zone_seconds = null, zone_lower_limits = null, zone_upper_limits = null where source_id = 'Xk3aP0'"));
+
+        await Pass();
+
+        var workout = Assert.Single(await Workouts());
+        Assert.Equal([480, 600, 900, 650, 492], workout.ZoneSeconds!);
+        Assert.Equal(session, workout.SessionId);
+    }
+
+    [Fact]
     public async Task Each_athlete_draws_and_is_proposed_only_their_own_workouts()
     {
         await _app.SignedInBrowser(StubUser.Member("isolation-athlete-a", "Athlete A"));

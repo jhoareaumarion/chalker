@@ -207,6 +207,10 @@ public sealed class Workout
         ZoneUpperLimits = [.. ordered.Select(z => Plausible(z.Upper)!.Value)];
     }
 
+    /// <summary>Takes the zones of a workout drawn again from the same record (#935); the link to a session is kept.</summary>
+    public void TakeZones(Workout drawn) =>
+        (ZoneSeconds, ZoneLowerLimits, ZoneUpperLimits) = (drawn.ZoneSeconds, drawn.ZoneLowerLimits, drawn.ZoneUpperLimits);
+
     /// <summary>The heart rate samples of the pass-through, one every <paramref name="recordingRateSeconds"/> from the start.</summary>
     public void SetHeartRate(IReadOnlyList<int?> samples, int recordingRateSeconds) =>
         HeartRate = EveryStep(samples, recordingRateSeconds);

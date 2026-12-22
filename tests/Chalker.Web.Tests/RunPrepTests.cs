@@ -120,8 +120,8 @@ public sealed class RunPrepTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Null(page.QuerySelector("#run-start .actionbar a"));
         Assert.Equal("Commencer", page.QuerySelector("#run-begin")!.TextContent);
         var changes = page.QuerySelectorAll("template[data-changes]").Select(t => string.Join(' ', ((IHtmlTemplateElement)t).Content.TextContent.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))).ToList();
-        Assert.Equal(["Back squat 100 devient → 75 kg", "KB Row 24 devient → 16 kg"], changes);
-        Assert.Equal(["75", "75", "75", "16"], page.QuerySelectorAll("[data-step]:not([data-kind=rest])").Select(s => s.GetAttribute("data-load")));
+        Assert.Equal(["Back squat 100 devient → 75 kg", "KB Row 24 devient → 20 kg"], changes);
+        Assert.Equal(["75", "75", "75", "20"], page.QuerySelectorAll("[data-step]:not([data-kind=rest])").Select(s => s.GetAttribute("data-load")));
         Assert.Equal("lighten", page.QuerySelector("#run-finish input[name=adjust]")!.GetAttribute("value"));
         Assert.EndsWith(":lighten", page.QuerySelector("#run")!.GetAttribute("data-key"), StringComparison.Ordinal);
 

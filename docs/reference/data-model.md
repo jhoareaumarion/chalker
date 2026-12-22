@@ -69,7 +69,7 @@ One row per member who has signed in (#23).
 | `part_rest_seconds` | smallint | not null, default 120; the rest between two parts of a run, 60, 120, 180 or 300 (#332) |
 | `default_box_cm` | numeric(5,2) | not null, 60 by default; 50, 60 or 75 (#98) |
 | `default_dumbbell_kg` | numeric(5,2) | not null, 12.5 by default; 10, 12.5, 15, 17.5, 20 or 22.5 (#98) |
-| `default_kettlebell_kg` | numeric(5,2) | not null, 12 by default; 4, 8, 12, 16, 24 or 32 (#98) |
+| `default_kettlebell_kg` | numeric(5,2) | not null, 12 by default; 4, 8, 12, 16, 20, 24 or 32 (#98) |
 | `wearables_user_id` | uuid | null, unique; the athlete's user in Open Wearables (#832, ADR 0058), created without name or email on the first connection to Withings or Polar, shared by both, and saved before anything else, or written by the operator for a user created in its portal. Kept after « Déconnecter »; the reset deletes that user in Open Wearables before the row. Never taken from a request |
 | `withings_connected_at` | timestamptz | null; when Withings was connected, or first seen connected (#832, ADR 0058). Cleared by « Déconnecter ». Open Wearables says `revoked` both for a lost access and for a disconnection on purpose: set and no longer active means lost, and Profil asks to connect again |
 | `withings_history_asked_at` | timestamptz | null; when Chalker asked Open Wearables to fetch every weigh-in Withings holds (#889, ADR 0059). Cleared when the fetch failed, so that the next pass asks again, and by « Déconnecter » |
