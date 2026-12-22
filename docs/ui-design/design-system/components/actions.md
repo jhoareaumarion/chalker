@@ -74,7 +74,7 @@ The run of a session (#298) colours its buttons by what they do, in addition to 
 
 `.text-link`: a link with an 18 px icon, weight 600, 48 px tall; its target reaches 4 px past the text on each side. Three uses:
 
-- **Back to the parent list**, first element of a detail page: chevron-left icon, then the name of the list ("Séances", "PRs", "Skills"), not the word "Retour".
+- **Back to the parent list**, first element of a detail page: chevron-left icon, then the name of the list ("Séances", "Haltéro", "Skills"), not the word "Retour".
 - **Forward to a related page**, in the page head: the label, then a chevron-right icon ("Tous les lifts").
 - **A quiet action on a row**: "Modifier" on each record. Its accessible name says which row ("Modifier le record du 14 nov. 2026, 105 kg").
 
@@ -108,7 +108,22 @@ Pressed: the pressed fill behind the text. A link inside a sentence needs no cla
 - Content, in order: an `h2` with the question, one paragraph with the consequence, a `.btn-row` with "Annuler" (`.btn-ghost`) then the confirm button. The same words as the confirmation page.
 - The dialog names itself with `aria-labelledby` on its `h2`. "Annuler" is first in the focus order. Escape closes it.
 - At most 28 rem wide, 16 px from the screen edges on a phone, over a darkened backdrop.
-- No other use: a dialog is never used for a form or a message. Nor for a choice of options: that is a page of links, as « Nouvelle séance » is (ADR 0052).
+- No other use: a dialog is never used for a form or a message. A choice of options is a page of links, as « Nouvelle séance » is (ADR 0052); the one dialog that offers one is the [action sheet](#action-sheet) below.
+
+## Action sheet
+
+`dialog.dialog.dialog-sheet` (D53). **An enhancement of a link** (architecture rules 3 and 9): the button is a link to a page that offers the same choices, which is what a tap does when the script has not run. The first-party script opens the sheet in a native modal dialog instead of following the link. It works without a network: its rows are links.
+
+Use it when **one button leads to a few pages of the same kind**: today, « Prévoir » on the PR board (« Séance PR » or « Renfo »). Not for a list of unrelated actions, not for a destructive choice (that is a confirmation) and not for a form.
+
+- **Trigger**: one button in the action bar, named by what its choices share (« Prévoir »). It is secondary when the page's primary action is another one (« Enregistrer un max »), so that the bar keeps two buttons ([action bar](#action-bar)).
+- **Content, in order**: an `h2` with the name of the task, a `ul.list` of two to four rows, then a `.btn-row` with "Annuler" (`.btn.btn-ghost`). The dialog names itself with `aria-labelledby` on the `h2`.
+- **A row** is an `a.row`, 56 px tall at least, the whole width: an icon (`.icon`, first child, decoration: `aria-hidden`), then a title and, under it, one line in secondary ink saying what it prepares, then the chevron.
+- **Order**: the most likely choice lowest, nearest the thumb. For « Prévoir »: « Séance PR » first, « Renfo » last, since a Renfo is planned far more often than a PR attempt.
+- **The page without script** has the same rows, words and order, under a `.back-title` with the sheet's title.
+- **Placement on a phone**: stuck to the bottom of the screen, full width, rounded at the top, over a darkened backdrop. It clears the home indicator (`safe-area-inset-bottom`).
+- **From 800 px (tablet, computer)**: the same dialog becomes a window centred on the screen, 28 rem wide and rounded on all sides, over the same backdrop, like the confirmation dialog. It appears at once: no slide, so there is nothing to switch off for those who ask for less motion.
+- **Closing**: "Annuler", a tap on the backdrop, or Escape; the focus goes back to the trigger. The first row has the focus when it opens.
 
 ## Photo rows
 
