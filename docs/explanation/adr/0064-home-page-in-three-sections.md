@@ -1,0 +1,114 @@
+# 0064. The home page in three sections: « À faire », « Forme », « Progression »
+
+- Status: accepted by the owner, by merging its pull request; the three sections, their names, the order of the cards of « À faire » and the merge of progression and priorities decided by the owner on 2026-12-22
+- Date: 2026-12-22
+- Issues: #1002, for #1003, #1004, #1005 and #1006 (milestone M46, epic #1001)
+- Supersedes: in [0048](0048-home-page-of-the-day.md), the order of the page, the blocks Aujourd'hui and En attente as two sections, and « Mes PR » as a section; in [0039](0039-muscle-review.md), the tile of the muscle review on the home page; in [0060](0060-prs-from-wod-and-renfo-lines.md), the block « PR à tenter » on the home page; in [0061](0061-polar-data-in-chalker.md) section 6, the section « Tendances » of the home page
+- Keeps: [0052](0052-one-new-session-button.md) (one button « Nouvelle séance »), and every rule that computes what the sections show
+- Builds on: [0036](0036-estimated-muscle-fatigue.md), [0045](0045-pr-session-and-pr-offers.md), [0059](0059-weight-beside-the-prs.md), [0061](0061-polar-data-in-chalker.md)
+
+## Context
+
+The home page grew one section per milestone: Aujourd'hui and En attente (0048), Régularité (0048), Tendances (0061, #912), PR à tenter (0060), Mes PR (0048), the skillset tiles (#335) and the muscle review (0039). On a phone that is eight sections, in the order they were built, and an athlete scrolls through all of them to answer a question none of them asks.
+
+Chalker's aim is to help the athlete decide: whether to train hard, lighten or recover today, what to strengthen, and what to aim for next. The evidence reviews (the Polar, Garmin and Withings reports behind 0059, 0061 and 0062) say which indicators bear those decisions and which do not:
+
+- **Whether I am fit to train**: the weekly session load against the weeks before is valid in functional training, as a description and never as a risk of injury (the acute:chronic ratio is refuted); the nocturnal RMSSD read in a personal band over 7 days, and the sleep duration, are the values a watch measures well enough. No readiness score of a watch maker is validated.
+- **What to work on**: the muscle priority (0039) and the next skill rest on conventions more than on measures; a PR to attempt (0060) and a lift to retest (0048 B7) on the noise of a test.
+- **Whether I progress**: records, and records against the weight (0059).
+
+The owner decided on 2026-12-22 to rebuild the page around those questions, in three sections.
+
+## Decision
+
+### 1. Order of the page
+
+From the top, under the date and the greeting, which do not change:
+
+1. the message about completed movements (#430), as today;
+2. the banner of unsent sessions, when the phone holds some (section 2);
+3. **À faire**;
+4. **Forme**;
+5. **Progression**.
+
+Nothing else stays on the home page. Each section is short, says what it is about in a few lines, and leads to its detail pages; the detail pages do not change, except where this ADR says so.
+
+### 2. À faire
+
+« À faire » replaces Aujourd'hui and En attente (owner, 2026-12-22; « Agenda » was set aside). It is **one row of cards of one size**, each with a title, one line of context and one action, scrolled sideways on a phone like the skillset tiles (#335), with « < » and « > », and a grid from 50rem. The cards come in a fixed order, the most useful first (owner, 2026-12-22):
+
+1. **the session of today**: the earliest plan dated today, with « Lancer »; else the latest session done today, with its RPE or the « RPE » chip; the rule of 0048 (#693) does not change;
+2. **the sessions to rate**: the done sessions of today and yesterday without a rating, other than the first card, with the « RPE » chip to the rating page;
+3. **the plans of past days**, the most recent first, with « Valider » to their edit page (0029);
+4. **the PRs found**: one card « N PR trouvés » to `/records/offers` (0045).
+
+A sign shows that more cards follow: the next card shows at the right edge, and a count (« 1 / 3 ») says how many there are. The cards of the sessions are no longer the card of the sessions list (0048, #609): one size for every card is what makes a row readable. They keep the name of the session and its chip; the mockup draws them.
+
+**Unsent sessions are a banner, not a card.** They are sessions that could be lost, not a task among others, so they stay in sight above the section whatever the position of the row. The script counts them from the phone's outbox, as today (`chalkerOutbox.count`); without the script there is no outbox and no banner.
+
+**« Nouvelle séance »** (0052) stays under the row, in the same place in every case: the primary button when no session of today is shown, a plain one otherwise. With no card, the section says « Rien de prévu aujourd'hui. » above the button; it is never left out.
+
+### 3. Forme
+
+« Forme » says whether I am in a state to train this week (owner, 2026-12-22; « Récupération » was too narrow once Régularité is in it). It replaces Régularité and the section « Tendances », with « Voir le détail » to `/trends`. At most four lines, in plain text:
+
+1. **Régularité**: this week's done sessions, « 2 sur 3 cette semaine », with the bar and « Objectif atteint » when the target is met, or the count alone without a target (0048 B5). The line opens the setting of the target (`/profile/target`). The row of the last 8 weeks moves to « Tendances », as a first card « Régularité » (section 5).
+2. **Charge de la semaine**: the session load of the week against the mean of the 4 weeks before, « 1 240 UA, +18 % par rapport à ta moyenne sur 4 semaines » (0061 section 6).
+3. **VFC de nuit**: the gap of the 7-night mean of the RMSSD to the 4 weeks before, « −4 % sur 7 nuits » (0061 section 6), with a watch app.
+4. **Sommeil**: the mean duration of the last 7 nights, « 7 h 10 en moyenne sur 7 nuits », with a watch app. Seven nights, like the RMSSD, rather than last week as on « Tendances »: the section speaks of now.
+
+The nocturnal heart rate stays on « Tendances »: it would repeat the RMSSD on the home page.
+
+Régularité and the load sit together because they are both « this week » and read together: three sessions and +40 % do not say what one session and +40 % say. A line without value is left out, as today; without a watch app the section holds Régularité and the load; the section is left out when no line has a value, which is the case of a new account. **No score, no threshold, no risk label, no colour for good or bad**, as 0061 decided for the trends: the section describes, the athlete decides. The suggestion before a session (« Avant ta séance », 0061 section 5) stays on « Ta séance » only.
+
+### 4. Progression
+
+« Progression » holds both where I stand and what to work on next (owner, 2026-12-22): a priority only means something from a state. It replaces PR à tenter, Mes PR, the skillset tiles and the tile of the muscle review. **One line per domain**, each written as « where I stand → the next step » and each a link to its page. One line per domain also settles how the three kinds of suggestion are ordered: they are not mixed into one list.
+
+1. **Force**, to `/prs`:
+   - the first PR to attempt, in the order of 0060 (the lift with the newest set first), « Back squat · 1RM 105 kg → ≈ 110 kg », with « Prévoir », or « Prévu le mer. 23 déc. » when a plan holds it (0060), and « + 2 autres » when there are more;
+   - else the lift to retest (0048 B7), as the question of Mes PR asks it;
+   - else the latest PR, « Dernier PR : … »;
+   - with no record, « Aucun PR pour l'instant » and « Enregistrer un max ».
+2. **Skills**, to the tree of the skill's skillset: « 18/34 acquis → Strict pull-up ». The next skill is the most advanced started skill, in the athlete's order of skillsets (`/skills/order`); else the first available skill of the first skillset in that order. With every skill achieved, the count alone.
+3. **Muscles**, to `/muscles`: « À renforcer : ischios, mollets, pectoraux », the muscles of « Priorité haute » (0039), three at most, else those of the next level; « Rien à signaler. » with none; with no done session, one sentence that says to record one. « Provisoire » under 21 days of history, and the note « une suggestion, pas une mesure », as 0039 requires.
+
+The section is always shown: each line has its empty state, which says how to fill it. The skillset rings and the body map leave the home page; they are on `/skills` and `/muscles` already. The list of the latest PRs leaves it too; the PR board shows them.
+
+**Benchmarks** (0047) get no line: Chalker has no rule that says which benchmark comes next, and a line that only repeats a score is not a next step. A later milestone can add one.
+
+### 5. « Tendances »
+
+The page gets the row of the last 8 weeks of Régularité as its first card, with « Fixer un objectif » or « Modifier l'objectif », since the home page keeps only this week. The rest of the page does not change with this ADR. Two of its contents are to be reviewed with the owner before any change, in an issue of their own: the weekly « dose cardio » (Edwards' TRIMP), which follows the session load closely (r = 0.83–0.89) and covers only the sessions linked to a workout with zones; and the spread of the bedtimes, which none of the evidence reviews backs.
+
+### 6. What does not change
+
+- Every rule that computes what the sections show: the session of today and the sessions to rate (0048), the regularity (0048 B5), the trends and the bands (0061), the PRs to attempt (0060), the retest (0048 B7), the skill states (0007), the muscle priority (0039). The sections read them; they compute nothing new and store nothing.
+- Each section reads only the athlete's own data (0005). No health value is logged (0057).
+- The home page works without the script: the row of « À faire » is a list that wraps, « < » and « > » are the script's, and the banner needs the script, as the outbox does.
+
+## Consequences
+
+- The home page holds three sections instead of eight, in an order that follows a decision: what is planned, whether I can do it, what I aim for next.
+- Each domain loses its visual on the home page: the skillset rings, the body map, the cards of the sessions list. They stay one tap away.
+- A session to rate can be the third card of the row. The count and the next card at the edge are what keep it from being missed; if athletes still miss it, the order is the place to change, not a second section.
+- The cards of « À faire » are a new component of the design system, of one size for every kind; the card of the sessions list is no longer used on the home page.
+- The 8-week row of Régularité is one tap further away.
+- `features.md` (Home, Trends) and the mockup index change with the stories.
+
+## Alternatives considered
+
+- **Four sections, Progression and Priorisation apart**: priorities come from the same records, skills and muscles as the state; two sections would show the same domains twice.
+- **« Agenda »** for the first section: the owner did not want it; « Aujourd'hui » no longer fits since the section holds yesterday's ratings and past plans.
+- **« Récupération »** for the second: too narrow once Régularité and the load are in it, and it suggests a diagnosis.
+- **Unsent sessions as a card**: they could sit out of sight at the end of the row, while they are the only item that can lose data.
+- **A readiness score** combining the load, the RMSSD and the sleep: no such score is validated, the watch makers' included, and 0061 chose to describe rather than judge.
+- **Keeping the sections and reordering them**: the page would stay a list of what was built, and still need eight sections.
+- **The dose cardio on the home page**: it repeats the load for the sessions it covers and leaves the others out.
+
+## Implementation
+
+- #1003: mockup of the whole page, its states (one card, four, none; the banner; without a watch app; a new account; from 50rem), light and dark. The owner merges it.
+- #1004: « À faire », its cards and the banner.
+- #1005: « Forme », and the card « Régularité » on « Tendances ».
+- #1006: « Progression ».
