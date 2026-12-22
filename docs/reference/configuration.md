@@ -94,6 +94,7 @@ The interface language is not a setting. The culture is fixed to `fr-FR` for tex
 | `/manifest.webmanifest` | web app manifest, which lets a browser install Chalker |
 | `/error/...` | error pages: rendered pages with fixed French text and no user data |
 | `/profile/reset/done` | where Keycloak returns after an athlete resets their account (#554): fixed French text, no user data |
+| `/privacy` | what Chalker keeps and why (#944): fixed French text, no user data, no cookie. An athlete signed in sees the same text inside the app's navigation |
 
 `/profile/withings/return` and `/profile/polar/return`, where the app comes back with the code and the `state`, are not public: they need the session of the athlete who asked, and the protected cookie of that app, `__Host-chalker-withings` or `__Host-chalker-polar` (Data Protection, one purpose per app, bound to that athlete, 15 minutes, HttpOnly, Secure, SameSite=Lax) holds the `state` to compare. Neither the code nor the `state` is logged: the request line keeps the route, not the query, and the client of Open Wearables has no request logging.
 

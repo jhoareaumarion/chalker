@@ -14,7 +14,7 @@ namespace Chalker.Web.Tests;
 public class SecurityTests(PostgresServer postgres) : IAsyncLifetime
 {
     /// <summary>
-    /// The routes reachable without a session: the error pages. This list is the single reviewed definition
+    /// The routes reachable without a session: the error pages and the privacy page. This list is the single reviewed definition
     /// of what is public (with the OIDC callbacks and the static files, which are not routes).
     /// </summary>
     private static readonly HashSet<string> PublicRoutes =
@@ -23,6 +23,7 @@ public class SecurityTests(PostgresServer postgres) : IAsyncLifetime
         "/error/signin-unavailable",
         "/error/access-denied",
         "/offline",
+        "/privacy",
         "/profile/reset/done",
     ];
 

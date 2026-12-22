@@ -57,6 +57,7 @@ public class WithingsConnectionTests(PostgresServer postgres) : IAsyncLifetime
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var connect = await Page(browser, "/profile/withings/connect");
         Assert.Equal("Connecter Withings", connect.QuerySelector("h1")!.TextContent);
+        Assert.Equal("Ce que Chalker fait de tes données", connect.QuerySelector("form a.text-link[href='/privacy']")!.TextContent);
         Assert.Equal(["ton poids", "ta masse grasse et ta masse musculaire, si ta balance les estime"], connect.QuerySelectorAll("ul.bullets li").Select(l => l.TextContent));
 
         var leaving = await Connect(browser);

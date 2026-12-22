@@ -28,3 +28,6 @@ public sealed class Skills;
 
 /// <summary>The apps catalogue (#855).</summary>
 public sealed class Apps;
+
+/// <summary>The public privacy page (#944) and the links to it.</summary>
+public sealed class Privacy;
