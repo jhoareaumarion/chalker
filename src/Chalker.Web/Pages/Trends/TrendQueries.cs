@@ -5,12 +5,12 @@ using Microsoft.EntityFrameworkCore;
 namespace Chalker.Web.Pages.Trends;
 
 /// <summary>
-/// What « Tendances » (#911) and the home page's section (#912) both read: the weekly load and the nights, worked out once
+/// What « Tendances » (#911) and the home page's section (#912) both read: the load of the last 7 days and the nights, worked out once
 /// here. Only the athlete's own sessions, workouts and nights are read (ADR 0005); nothing is stored.
 /// </summary>
 internal static class TrendQueries
 {
-    /// <summary>The weekly loads of the done sessions up to <paramref name="today"/>; with <paramref name="watch"/>, the cardio dose of the linked workouts too.</summary>
+    /// <summary>The loads, by blocks of 7 days ending today, of the done sessions up to <paramref name="today"/>; with <paramref name="watch"/>, the cardio dose of the linked workouts too.</summary>
     public static async Task<LoadTrend> Load(ChalkerDbContext db, DateOnly today, bool watch)
     {
         var first = Domain.Trends.FirstDay(today);

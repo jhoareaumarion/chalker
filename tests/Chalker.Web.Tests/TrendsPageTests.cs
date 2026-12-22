@@ -34,16 +34,16 @@ public sealed class TrendsPageTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Without_a_watch_the_load_of_the_week_is_compared_with_the_four_before_and_nothing_names_a_watch()
+    public async Task Without_a_watch_the_load_of_the_last_7_days_is_compared_with_the_four_blocks_before_and_nothing_names_a_watch()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var athlete = await AthleteId("athlete-a");
-        var monday = Domain.Trends.MondayOf(Today());
+        var monday = Today();
         await Saved(athlete, monday, rpe: 7, minutes: 60);
         await Saved(athlete, monday, rpe: null, minutes: 60);
         for (var week = 1; week <= 4; week++)
         {
-            await Saved(athlete, monday.AddDays(-7 * week), rpe: 5, minutes: 60);
+            await Saved(athlete, monday.AddDays((-7 * week) - 6), rpe: 5, minutes: 60);
         }
 
         var page = await Page(browser, Trends);
@@ -52,11 +52,11 @@ public sealed class TrendsPageTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("Tendances", main.QuerySelector("h1")?.TextContent);
         var load = main.QuerySelector("#charge")!;
         Assert.Equal(["Charge 420 UA"], load.QuerySelectorAll(".watch-figures > div").Select(Figure));
-        Assert.Equal("+40\u202f% par rapport à ta moyenne sur 4 semaines (300 UA).", load.QuerySelector("p:has(strong)")?.TextContent);
-        Assert.Contains("1 séance de la semaine sans charge (sans RPE ou sans durée).", load.TextContent, StringComparison.Ordinal);
+        Assert.Equal("+40\u202f% par rapport aux 4 semaines d’avant (300 UA en moyenne).", load.QuerySelector("p:has(strong)")?.TextContent);
+        Assert.Contains("1 séance des 7 derniers jours sans charge (sans RPE ou sans durée).", load.TextContent, StringComparison.Ordinal);
         var chart = load.QuerySelector("svg.load-chart[role=img]")!;
         Assert.Equal(8, chart.QuerySelectorAll("rect.tr-bar").Length);
-        Assert.Equal("Cette semaine\u202f: 420 UA", chart.QuerySelector("rect.tr-bar-now title")?.TextContent);
+        Assert.Equal("7 derniers jours\u202f: 420 UA", chart.QuerySelector("rect.tr-bar-now title")?.TextContent);
         Assert.NotNull(chart.QuerySelector("line.tr-mean"));
         Assert.Null(main.QuerySelector("nav.anchor-bar"));
         Assert.Null(main.QuerySelector("#nuits"));
@@ -71,7 +71,7 @@ public sealed class TrendsPageTests(PostgresServer postgres) : IAsyncLifetime
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var user = await Connected("athlete-a");
         var athlete = await AthleteId("athlete-a");
-        var monday = Domain.Trends.MondayOf(Today());
+        var monday = Today();
         var session = await Saved(athlete, monday, rpe: 7, minutes: null);
         _wearables.PolarExercise(user, "Wod1", At(monday, 7, 0));
         // 29 nights from 23:00 to 06:30, the last 7 with an RMSSD of 50 ms, the 22 before around 60.
@@ -90,7 +90,7 @@ public sealed class TrendsPageTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(["#charge", "#nuits", "#sommeil"], main.QuerySelectorAll("nav.anchor-bar a").Select(a => a.GetAttribute("href")));
         // The workout's 52 minutes count in the load; its zones give the dose: 8 × 1 + 10 × 2 + 15 × 3 + 11 × 4 + 8 × 5.
         Assert.Equal(["Charge 364 UA", "Dose cardio 157 avec la montre"], main.QuerySelectorAll("#charge .watch-figures > div").Select(Figure));
-        Assert.Equal("Pas encore 4 semaines avant celle-ci pour comparer.", main.QuerySelector("#charge > p:not(.muted):not(.hint)")?.TextContent);
+        Assert.Equal("Pas encore 4 semaines avant ces 7 jours pour comparer.", main.QuerySelector("#charge > p:not(.muted):not(.hint)")?.TextContent);
 
         var nights = main.QuerySelector("#nuits")!;
         Assert.Equal(["VFC de nuit \u221216\u202f% sur 7 nuits", "Fréquence de nuit 0\u202f% sur 7 nuits"], nights.QuerySelectorAll(".watch-figures > div").Select(Figure));
@@ -118,7 +118,7 @@ public sealed class TrendsPageTests(PostgresServer postgres) : IAsyncLifetime
         var a = await Connected("isolation-athlete-a");
         await Connected("isolation-athlete-b");
         var athleteA = await AthleteId("isolation-athlete-a");
-        var monday = Domain.Trends.MondayOf(Today());
+        var monday = Today();
         var session = await Saved(athleteA, monday, rpe: 7, minutes: null);
         _wearables.PolarExercise(a, "WodA", At(monday, 7, 0));
         for (var i = 0; i < 29; i++)
@@ -134,7 +134,7 @@ public sealed class TrendsPageTests(PostgresServer postgres) : IAsyncLifetime
         var main = (await Page(browserB, Trends)).QuerySelector("main")!;
 
         Assert.Equal(["Charge 0 UA"], main.QuerySelectorAll("#charge .watch-figures > div").Select(Figure));
-        Assert.Contains("Aucune séance avec une charge sur ces 8 semaines.", main.TextContent, StringComparison.Ordinal);
+        Assert.Contains("Aucune séance avec une charge sur ces 56 jours.", main.TextContent, StringComparison.Ordinal);
         Assert.Null(main.QuerySelector("#nuits"));
         Assert.Null(main.QuerySelector("#sommeil"));
         Assert.Null(main.QuerySelector("nav.anchor-bar"));

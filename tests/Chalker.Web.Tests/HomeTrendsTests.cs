@@ -33,16 +33,16 @@ public sealed class HomeTrendsTests(PostgresServer postgres) : IAsyncLifetime
     private const string Section = "[data-home=trends]";
 
     [Fact]
-    public async Task The_home_page_tells_the_load_against_the_four_weeks_before_and_the_gap_of_the_nights_and_links_to_the_page()
+    public async Task The_home_page_tells_the_last_7_days_against_the_four_blocks_before_and_the_gap_of_the_nights_and_links_to_the_page()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var user = await Connected("athlete-a");
         var athlete = await AthleteId("athlete-a");
-        var monday = Domain.Trends.MondayOf(Today());
+        var monday = Today();
         await Saved(athlete, monday, rpe: 7, minutes: 60);
         for (var week = 1; week <= 4; week++)
         {
-            await Saved(athlete, monday.AddDays(-7 * week), rpe: 5, minutes: 60);
+            await Saved(athlete, monday.AddDays((-7 * week) - 6), rpe: 5, minutes: 60);
         }
 
         await Nights(user);
@@ -52,7 +52,7 @@ public sealed class HomeTrendsTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("Tendances", section.QuerySelector("h2")?.TextContent);
         Assert.Equal("/trends", section.QuerySelector(".title-actions a")?.GetAttribute("href"));
         Assert.Equal(
-            ["Charge de la semaine 420 UA, +40\u202f% par rapport à ta moyenne sur 4 semaines", "VFC de nuit \u221216\u202f% sur 7 nuits, par rapport à tes 4 semaines d’avant"],
+            ["Charge sur 7 jours 420 UA, +40\u202f% par rapport aux 4 semaines d’avant", "VFC de nuit \u221216\u202f% sur 7 nuits, par rapport à tes 4 semaines d’avant"],
             section.QuerySelectorAll("li").Select(l => Squeezed(l.TextContent)));
         Assert.Empty(LoggedValues.Stating(_app.Logs.Lines, "420", "16"));
     }
@@ -63,8 +63,8 @@ public sealed class HomeTrendsTests(PostgresServer postgres) : IAsyncLifetime
         var withoutMean = await _app.SignedInBrowser(StubUser.Member("home-trends-a", "Athlete A"));
         var withoutWatch = await _app.SignedInBrowser(StubUser.Member("home-trends-b", "Athlete B"));
         var a = await Connected("home-trends-a");
-        var monday = Domain.Trends.MondayOf(Today());
-        // A: a session this week and nothing before, so no mean to compare with; nights, so the RMSSD alone.
+        var monday = Today();
+        // A: a session today and nothing before, so no mean to compare with; nights, so the RMSSD alone.
         await Saved(await AthleteId("home-trends-a"), monday, rpe: 7, minutes: 60);
         await Nights(a);
         // B: no watch app, the load alone.
@@ -72,21 +72,21 @@ public sealed class HomeTrendsTests(PostgresServer postgres) : IAsyncLifetime
         await Saved(b, monday, rpe: 7, minutes: 60);
         for (var week = 1; week <= 4; week++)
         {
-            await Saved(b, monday.AddDays(-7 * week), rpe: 5, minutes: 60);
+            await Saved(b, monday.AddDays((-7 * week) - 6), rpe: 5, minutes: 60);
         }
 
         var onlyRmssd = (await Home(withoutMean)).QuerySelectorAll($"{Section} li").Select(l => Squeezed(l.TextContent));
         var onlyLoad = (await Home(withoutWatch)).QuerySelectorAll($"{Section} li").Select(l => Squeezed(l.TextContent));
 
         Assert.Equal(["VFC de nuit \u221216\u202f% sur 7 nuits, par rapport à tes 4 semaines d’avant"], onlyRmssd);
-        Assert.Equal(["Charge de la semaine 420 UA, +40\u202f% par rapport à ta moyenne sur 4 semaines"], onlyLoad);
+        Assert.Equal(["Charge sur 7 jours 420 UA, +40\u202f% par rapport aux 4 semaines d’avant"], onlyLoad);
     }
 
     [Fact]
     public async Task Without_any_value_the_section_is_left_out()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
-        await Saved(await AthleteId("athlete-a"), Domain.Trends.MondayOf(Today()), rpe: 7, minutes: 60);
+        await Saved(await AthleteId("athlete-a"), Today(), rpe: 7, minutes: 60);
 
         var page = await Home(browser);
 
@@ -103,11 +103,11 @@ public sealed class HomeTrendsTests(PostgresServer postgres) : IAsyncLifetime
         var a = await Connected("isolation-athlete-a");
         await Connected("isolation-athlete-b");
         var athleteA = await AthleteId("isolation-athlete-a");
-        var monday = Domain.Trends.MondayOf(Today());
+        var monday = Today();
         await Saved(athleteA, monday, rpe: 7, minutes: 60);
         for (var week = 1; week <= 4; week++)
         {
-            await Saved(athleteA, monday.AddDays(-7 * week), rpe: 5, minutes: 60);
+            await Saved(athleteA, monday.AddDays((-7 * week) - 6), rpe: 5, minutes: 60);
         }
 
         await Nights(a);

@@ -58,6 +58,8 @@
   --sleep-soft: #d9d2f2;
   --hrv: #9a2f6b;
   --hrv-soft: #f1d6e5;
+  --load: #a15c07;
+  --load-soft: #f1d29a;
   --skip: #8a3b00;
   --skip-bg: #ffe6d1;
   --focus: #0b57d0;
@@ -145,6 +147,8 @@
   --sleep-soft: #3b3366;
   --hrv: #ec8fc0;
   --hrv-soft: #5a2c46;
+  --load: #f0a93a;
+  --load-soft: #6a4a12;
   --skip: #ffb27a;
   --skip-bg: #43260f;
   --focus: #8fc7ff;
