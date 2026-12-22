@@ -13,7 +13,7 @@ namespace Chalker.Web.Tests;
 
 // #903, ADR 0061 section 4: Polar is checked at once, for the athlete alone, when they ask at the end of a run and when a
 // done session with nothing linked is shown, through the stub of Open Wearables. No hourly pass runs here.
-public class PolarCheckTests(PostgresServer postgres) : IAsyncLifetime
+public class WatchCheckTests(PostgresServer postgres) : IAsyncLifetime
 {
     private readonly StubOpenWearables _wearables = new();
     private readonly ChalkerFactory _app = new(postgres);
@@ -22,6 +22,7 @@ public class PolarCheckTests(PostgresServer postgres) : IAsyncLifetime
     {
         _app.Settings["Chalker:Wearables:BaseUrl"] = StubOpenWearables.BaseUrl;
         _app.Settings["Chalker:Wearables:ApiKey"] = StubOpenWearables.Key;
+        _app.Settings["Chalker:Wearables:GarminEnabled"] = "true";
         _app.Wearables = _wearables;
         return _app.InitializeAsync();
     }
@@ -112,7 +113,7 @@ public class PolarCheckTests(PostgresServer postgres) : IAsyncLifetime
         var answer = await Search(browser, run, token, now.AddMinutes(-60), now);
 
         Assert.StartsWith("Pas encore là.", answer.QuerySelector("p")?.TextContent, StringComparison.Ordinal);
-        Assert.DoesNotContain(_app.Logs.Lines, l => l.Contains("Polar check failed", StringComparison.Ordinal));
+        Assert.DoesNotContain(_app.Logs.Lines, l => l.Contains("Watch check failed", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -131,7 +132,7 @@ public class PolarCheckTests(PostgresServer postgres) : IAsyncLifetime
         watch.Stop();
 
         Assert.StartsWith("Pas encore là.", answer.QuerySelector("p")?.TextContent, StringComparison.Ordinal);
-        Assert.InRange(watch.Elapsed, PolarCheck.Wait, PolarCheck.Wait + TimeSpan.FromSeconds(3));
+        Assert.InRange(watch.Elapsed, WatchCheck.Wait, WatchCheck.Wait + TimeSpan.FromSeconds(3));
 
         // Open Wearables answers at last: the check archives it for the next view.
         slow.SetResult();
@@ -225,6 +226,70 @@ public class PolarCheckTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(await AthleteId("isolation-athlete-a"), theirs.AthleteId);
     }
 
+    // #983, ADR 0062 sections 3 and 5: the same search for Garmin, in what Open Wearables received.
+    [Fact]
+    public async Task With_a_Garmin_watch_the_run_finds_its_workout_and_the_sensor_chosen_for_Garmin_applies()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var user = await Watches("athlete-a", polar: false, garmin: true);
+        await Execute(db => db.Database.ExecuteSqlAsync($"update athletes set garmin_sensor = 'wrist', polar_sensor = 'chest'"));
+        var (run, version, token) = await Plan(browser);
+        var card = (await Page(browser, run)).QuerySelector("#run-watch")!;
+        Assert.Equal("Synchronise ta montre avec Garmin Connect, puis cherche ta séance.", card.QuerySelector("p")!.TextContent);
+        Assert.Equal("Chercher ma séance Garmin", card.QuerySelector("button[data-watch-search]")!.TextContent.Trim());
+        var now = _app.Time.GetUtcNow();
+        var (started, ended) = (now.AddMinutes(-60), now.AddMinutes(-5));
+        var id = _wearables.GarminWorkout(user, started.AddMinutes(3))["id"]!.ToString()!;
+
+        var found = await Search(browser, run, token, started, ended);
+
+        Assert.StartsWith("Associer la séance Garmin", found.QuerySelector("input[name=workout]")!.ParentElement!.TextContent.Trim(), StringComparison.Ordinal);
+        Assert.DoesNotContain(_wearables.Requests, r => r.PathAndQuery.Contains("polar", StringComparison.Ordinal));
+        var saved = await browser.Post(run, token, ("version", version), ("startedAt", Ms(started)), ("endedAt", Ms(ended)),
+            ("results[0].Step", "0"), ("results[0].Reps", "12"), ("results[0].Load", "20"), ("workout", (await Workout(id)).Id.ToString()));
+        var session = Html.SessionId(saved.Headers.Location!.OriginalString);
+        Assert.Equal(Guid.Parse(session), (await Workout(id)).SessionId);
+
+        // The wrist: no maximum, no graph, and the warning.
+        var effort = (await Page(browser, $"/sessions/{session}")).QuerySelector("#effort .effort-watch")!;
+        Assert.Contains("poignet", effort.QuerySelector("p.muted")!.TextContent, StringComparison.Ordinal);
+        Assert.DoesNotContain("181", effort.TextContent, StringComparison.Ordinal);
+        Assert.Null(effort.QuerySelector("svg.hr-chart"));
+        Assert.DoesNotContain("Polar", effort.TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task With_two_watches_both_are_searched_one_is_proposed_and_the_other_stays_in_the_list()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var user = await Watches("athlete-a", polar: true, garmin: true);
+        var (run, _, _) = await Plan(browser);
+        var card = (await Page(browser, run)).QuerySelector("#run-watch")!;
+        Assert.Equal("Synchronise ta montre avec Polar Flow ou Garmin Connect, puis cherche ta séance.", card.QuerySelector("p")!.TextContent);
+        Assert.Equal("Chercher ma séance", card.QuerySelector("button[data-watch-search]")!.TextContent.Trim());
+        Assert.Equal("Recherche auprès de Polar et Garmin…", card.QuerySelector("button[data-watch-search]")!.GetAttribute("data-searching"));
+
+        var start = new DateTimeOffset(_app.Time.GetUtcNow().AddMinutes(-70).UtcDateTime.AddTicks(-(_app.Time.GetUtcNow().AddMinutes(-70).Ticks % TimeSpan.TicksPerMinute)), TimeSpan.Zero);
+        var session = await Saved(await AthleteId("athlete-a"), start);
+        var exercise = _wearables.PolarExercise(user, "Xk3aP0", start.AddMinutes(4));
+        exercise.Remove("heart_rate_zones");
+        var garmin = _wearables.GarminWorkout(user, start.AddMinutes(4).AddSeconds(20), zones: StubOpenWearables.GarminZones((120, 95), (300, 114), (600, 133), (900, 152), (720, 171), (480, 190)))["id"]!.ToString()!;
+        await _app.Services.GetRequiredService<WatchArchive>().CheckWorkouts(await AthleteId("athlete-a"), TestContext.Current.CancellationToken);
+
+        var page = await Page(browser, $"/sessions/{session}");
+        Assert.StartsWith("Séance Garmin de", page.QuerySelector("#effort .effort-watch strong")!.TextContent, StringComparison.Ordinal);
+        Assert.Contains(page.QuerySelectorAll("#effort a"), a => a.TextContent == "Choisir une autre séance de montre");
+        var list = await Page(browser, $"/sessions/workouts?session={session}");
+        Assert.Equal("Associer une séance de montre", list.QuerySelector("h1")!.TextContent);
+        Assert.Contains("Séances Polar et Garmin des 30 derniers jours, pas encore associées.", list.QuerySelector("main")!.TextContent, StringComparison.Ordinal);
+
+        await browser.Post("/sessions/workouts?handler=Link", await browser.AntiforgeryToken($"/sessions/workouts?session={session}"), ("workout", (await Workout(garmin)).Id.ToString()), ("session", session.ToString()));
+
+        Assert.Equal(session, (await Workout(garmin)).SessionId);
+        Assert.Null((await Workout("Xk3aP0")).SessionId);
+        Assert.Single((await Page(browser, "/sessions/workouts")).QuerySelectorAll("main li.card"));
+    }
+
     /// <summary>« Chercher ma séance Polar », as run.js posts it: what the card then holds.</summary>
     private static async Task<IHtmlDocument> Search(HttpClient browser, string run, string token, DateTimeOffset started, DateTimeOffset ended)
     {
@@ -296,6 +361,15 @@ public class PolarCheckTests(PostgresServer postgres) : IAsyncLifetime
         var now = _app.Time.GetUtcNow();
         await Execute(db => db.Database.ExecuteSqlAsync($"update athletes set wearables_user_id = {user}, polar_connected_at = {now} where subject = {subject}"));
         _wearables.PolarConnections[user] = ("active", now);
+        return user;
+    }
+
+    private async Task<Guid> Watches(string subject, bool polar, bool garmin)
+    {
+        var user = Guid.NewGuid();
+        var now = _app.Time.GetUtcNow();
+        DateTimeOffset? none = null;
+        await Execute(db => db.Database.ExecuteSqlAsync($"update athletes set wearables_user_id = {user}, polar_connected_at = {(polar ? now : none)}, garmin_connected_at = {(garmin ? now : none)} where subject = {subject}"));
         return user;
     }
 

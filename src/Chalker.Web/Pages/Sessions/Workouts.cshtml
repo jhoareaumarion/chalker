@@ -2,7 +2,7 @@
 @model WorkoutsModel
 @inject IStringLocalizer<Sessions> S
 @{
-    var title = S["Watch.Link.Open", Model.Watch.Name].Value;
+    var title = S["Watch.Link.Open", Model.Watch.OfSession(S)].Value;
     ViewData["Title"] = title;
     ViewData["Nav"] = "sessions";
     var session = Model.Session;
@@ -19,11 +19,11 @@
 }
 @if (Model.Workouts.Count == 0)
 {
-<div class="card stack-sm"><p>@S["Watch.List.Empty", Model.Watch.Name]</p><p class="muted small">@S["Watch.List.Empty.Hint", Model.Watch.Name]</p></div>
+<div class="card stack-sm"><p>@S["Watch.List.Empty", Model.Watch.OfSession(S)]</p><p class="muted small">@S["Watch.List.Empty.Hint", Model.Watch.Either(S)]</p></div>
 }
 else
 {
-<p class="muted small">@S["Watch.List.Intro", Model.Watch.Name]</p>
+<p class="muted small">@S["Watch.List.Intro", Model.Watch.All(S)]</p>
 <ul class="stack-sm">
 @for (var i = 0; i < Model.Workouts.Count; i++)
 {

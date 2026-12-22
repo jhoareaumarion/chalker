@@ -3168,6 +3168,24 @@
   <data name="Run.Watch.Sync.polar" xml:space="preserve">
     <value>Synchronise ta montre avec Polar Flow, puis cherche ta séance.</value>
   </data>
+  <data name="Run.Watch.Sync.garmin" xml:space="preserve">
+    <value>Synchronise ta montre avec Garmin Connect, puis cherche ta séance.</value>
+  </data>
+  <data name="Run.Watch.Sync.any" xml:space="preserve">
+    <value>Synchronise ta montre avec Polar Flow ou Garmin Connect, puis cherche ta séance.</value>
+  </data>
+  <data name="Run.Watch.Search.Any" xml:space="preserve">
+    <value>Chercher ma séance</value>
+  </data>
+  <data name="Watch.Any" xml:space="preserve">
+    <value>de montre</value>
+  </data>
+  <data name="Watch.And" xml:space="preserve">
+    <value>{0} et {1}</value>
+  </data>
+  <data name="Watch.Or" xml:space="preserve">
+    <value>{0} ou {1}</value>
+  </data>
   <data name="Run.Watch.Search" xml:space="preserve">
     <value>Chercher ma séance {0}</value>
   </data>

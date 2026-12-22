@@ -76,7 +76,7 @@ One row per member who has signed in (#23).
 | `withings_history_read_at` | timestamptz | null; when Chalker read that whole history, once (#889, ADR 0059). Cleared by « Déconnecter »: a new connection brings the history again |
 | `polar_connected_at` | timestamptz | null; when Polar was connected, or first seen connected (#862, ADR 0058), the same rule as `withings_connected_at`. |
 | `garmin_connected_at` | timestamptz | null; when Garmin was connected, or first seen connected (#948, ADR [0062](../explanation/adr/0062-garmin-through-open-wearables.md)), the same rule. |
-| `garmin_sensor` | varchar(5) | null; check `chest` or `wrist`; as `polar_sensor`, for Garmin workouts. Null: the source is unknown, since nothing tells it. Used from #950 on. |
+| `garmin_sensor` | varchar(5) | null; check `chest` or `wrist`; as `polar_sensor`, for Garmin workouts. Null: the source is unknown, since nothing tells it. Used since #983. |
 | `shows_weight_with_prs` | boolean | not null, default true; the athlete's weight shows beside their records: ratios, weight curve, the ratio after a PR (#890), the line of a PR session (#891, ADR 0059). Set on « Poids » |
 | `polar_sensor` | varchar(5) | null; check `chest` or `wrist`; the heart rate sensor the athlete says their Polar workouts are measured with, set in Polar's settings in Profil (#904, ADR [0061](../explanation/adr/0061-polar-data-in-chalker.md) section 3). Null: left to the inference. It applies to every Polar workout of the athlete, past ones included, and wins over `workouts.heart_rate_source`, which it never rewrites. Kept when Polar is disconnected; cleared with the row by a reset. |
 
@@ -393,7 +393,7 @@ Unique: (`athlete_id`, `provider`, `source_id`): drawn once, even by two pods at
 
 Checks: `provider` is `polar` or `garmin`; `ends_at` is not before `starts_at`; `heart_rate_source` is `chest` or `wrist`; the three zone columns are all null or all of five values.
 
-The proposal of a workout to a done session is worked out on each view, never stored (`WorkoutQueries.ProposedWorkouts`, the rule `WorkoutMatching` of the domain): the session spans from its date and time in the athlete's zone for its `duration_seconds`, 2 hours without one, widened by 30 minutes on each side; a workout overlapping it is proposed only to the overlapping session whose start is closest to its own, and a session gets only the closest of such workouts. A plan, a session at 00:00, a linked session or workout, and a dismissed pair get none. The rows and their links stay after « Déconnecter Polar »; the reset deletes them.
+The proposal of a workout to a done session is worked out on each view, never stored (`WorkoutQueries.ProposedWorkouts`, the rule `WorkoutMatching` of the domain): the session spans from its date and time in the athlete's zone for its `duration_seconds`, 2 hours without one, widened by 30 minutes on each side; a workout overlapping it is proposed only to the overlapping session whose start is closest to its own, and a session gets only the closest of such workouts, within the same minute the one with its zones; once a session is linked to one watch's workout, another watch's record of it is not proposed to a session it overlaps less (#983). A plan, a session at 00:00, a linked session or workout, and a dismissed pair get none. The rows and their links stay after « Déconnecter Polar »; the reset deletes them.
 
 ### `nights`
 

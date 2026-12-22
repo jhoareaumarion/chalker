@@ -1,18 +1,18 @@
 namespace Chalker.Web.Operations;
 
 /// <summary>
-/// Checking Polar at once (#903, ADR 0061 section 4): instead of waiting for the hourly pass, the archive reads one
+/// Checking the watches at once (#903, ADR 0061 section 4; every connected watch, #983): instead of waiting for the hourly pass, the archive reads one
 /// athlete's workouts now, through <see cref="WatchArchive.CheckWorkouts"/>. A check runs apart from the request that
 /// starts it, so that a page left or a wait given up does not stop it: what it archives late shows on the next view.
 /// <list type="bullet">
-/// <item><see cref="Ask"/>, when the athlete asks (« Chercher ma séance Polar », « Réessayer »): at most once every
+/// <item><see cref="Ask"/>, when the athlete asks (« Chercher ma séance », « Réessayer »): at most once every
 /// <see cref="AskedEvery"/>, to absorb a double tap; within them, the check already started is waited for.</item>
 /// <item><see cref="Open"/>, when a done session with nothing linked is shown: at most once every
-/// <see cref="OpenedEvery"/>, never waited for, so that a page is not slowed and a view does not hammer Polar.</item>
+/// <see cref="OpenedEvery"/>, never waited for, so that a page is not slowed and a view does not hammer the watch's service.</item>
 /// </list>
 /// The times are kept in memory, by athlete: Chalker runs in one pod. A failure is logged by its type only (ADR 0057).
 /// </summary>
-internal sealed class PolarCheck(WatchArchive archive, TimeProvider time, IHostApplicationLifetime lifetime, ILogger<PolarCheck> logger)
+internal sealed class WatchCheck(WatchArchive archive, TimeProvider time, IHostApplicationLifetime lifetime, ILogger<WatchCheck> logger)
 {
     /// <summary>The least time between two checks the athlete asks for.</summary>
     public static readonly TimeSpan AskedEvery = TimeSpan.FromSeconds(15);
@@ -35,7 +35,7 @@ internal sealed class PolarCheck(WatchArchive archive, TimeProvider time, IHostA
         }
         catch (TimeoutException)
         {
-            // Polar or Open Wearables is slow: the page shows what is archived, and the check goes on.
+            // Polar's or Open Wearables' answer is slow: the page shows what is archived, and the check goes on.
         }
     }
 
@@ -68,7 +68,7 @@ internal sealed class PolarCheck(WatchArchive archive, TimeProvider time, IHostA
         catch (Exception e) when (!stopping.IsCancellationRequested)
         {
             // The type only: a message could quote a value. Nothing is shown: the hourly pass tries again.
-            logger.LogWarning("Polar check failed for athlete {AthleteId}: {Reason}", athleteId, e.GetType().Name);
+            logger.LogWarning("Watch check failed for athlete {AthleteId}: {Reason}", athleteId, e.GetType().Name);
         }
         catch (OperationCanceledException)
         {

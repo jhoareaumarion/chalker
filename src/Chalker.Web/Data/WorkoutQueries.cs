@@ -13,13 +13,13 @@ internal static class WorkoutQueries
     public const int ListDays = 30;
 
     /// <summary>
-    /// The watch app the athlete has connected, through which workouts are proposed (#902, ADR 0061 section 8); null
+    /// The watch apps the athlete has connected, through which workouts are proposed (#902, ADR 0061 section 8); null
     /// without one, and then nothing about watches shows. A scale is not a watch.
     /// </summary>
-    public static async Task<WearableApp?> ConnectedWatch(this ChalkerDbContext db, Guid athleteId)
+    public static async Task<ConnectedWatches?> ConnectedWatch(this ChalkerDbContext db, Guid athleteId)
     {
         var athlete = await db.Athletes.AsNoTracking().SingleOrDefaultAsync(a => a.Id == athleteId);
-        return athlete is null ? null : WearableApp.Watches.FirstOrDefault(w => w.ConnectedAtOf(athlete) is not null);
+        return athlete is not null && WearableApp.Watches.Where(w => w.ConnectedAtOf(athlete) is not null).ToList() is { Count: > 0 } apps ? new(apps) : null;
     }
 
     /// <summary>
@@ -62,7 +62,7 @@ internal static class WorkoutQueries
             .ToListAsync();
         var proposals = WorkoutMatching.Proposals(
             sessions,
-            workouts.Select(w => new MatchedWorkout(w.Id, w.StartsAt, w.EndsAt, w.SessionId, w.DismissedSessionId)),
+            workouts.Select(w => new MatchedWorkout(w.Id, w.StartsAt, w.EndsAt, w.SessionId, w.DismissedSessionId, w.Provider, w.ZoneSeconds is not null)),
             zone);
         var shown = sessions.Where(s => s.PerformedOn >= first && s.PerformedOn <= last).Select(s => s.Id).ToHashSet();
         var byId = workouts.ToDictionary(w => w.Id);

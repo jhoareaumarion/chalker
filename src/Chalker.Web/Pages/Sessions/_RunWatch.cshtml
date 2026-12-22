@@ -10,10 +10,10 @@
 else if (Model.Asked)
 {
 <p data-watch-said>@T["Run.Watch.NotYet"]</p>
-<div class="btn-row"><button type="button" class="btn" data-watch-search data-searching="@T["Run.Watch.Searching", Model.Watch.Name]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-search"/></svg> @T["Run.Watch.Retry"]</button></div>
+<div class="btn-row"><button type="button" class="btn" data-watch-search data-searching="@T["Run.Watch.Searching", Model.Watch.All(T)]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-search"/></svg> @T["Run.Watch.Retry"]</button></div>
 }
 else
 {
-<p>@T["Run.Watch.Sync." + Model.Watch.Key]</p>
-<div class="btn-row"><button type="button" class="btn" data-watch-search data-searching="@T["Run.Watch.Searching", Model.Watch.Name]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-search"/></svg> @T["Run.Watch.Search", Model.Watch.Name]</button></div>
+<p>@Model.Watch.Sync(T)</p>
+<div class="btn-row"><button type="button" class="btn" data-watch-search data-searching="@T["Run.Watch.Searching", Model.Watch.All(T)]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-search"/></svg> @Model.Watch.Search(T)</button></div>
 }
