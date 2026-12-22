@@ -66,4 +66,17 @@ public class AthleteTests
         Assert.False(athlete.ChoosePolarSensor("elbow"));
         Assert.Equal("chest", athlete.PolarSensor);
     }
+
+    [Fact]
+    public void The_sensor_of_Garmin_is_checked_the_same_way_and_leaves_Polars_alone()
+    {
+        var athlete = Athlete.FirstSignIn("iss", "sub", "A", DateTimeOffset.UnixEpoch);
+        athlete.ChoosePolarSensor("chest");
+
+        Assert.True(athlete.ChooseGarminSensor("wrist"));
+        Assert.False(athlete.ChooseGarminSensor("elbow"));
+        Assert.Equal(("wrist", "chest"), (athlete.GarminSensor, athlete.PolarSensor));
+        Assert.True(athlete.ChooseGarminSensor(null));
+        Assert.Null(athlete.GarminSensor);
+    }
 }

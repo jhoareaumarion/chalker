@@ -20,7 +20,7 @@ internal enum ConnectionStatus
 }
 
 /// <summary>The state Profil shows for an app. <c>KnownConnected</c> is what Chalker remembers, used when Open Wearables does not answer.</summary>
-internal sealed record ConnectionState(WearableApp App, ConnectionStatus Status, DateTimeOffset? LastSyncedAt, bool KnownConnected)
+internal sealed record ConnectionState(WearableApp App, ConnectionStatus Status, DateTimeOffset? LastSyncedAt, bool KnownConnected, MissingAccess Missing = MissingAccess.None)
 {
     /// <summary>Connected for Open Wearables, or remembered as connected when it does not answer.</summary>
     public bool Connected => Status == ConnectionStatus.Connected || (Status == ConnectionStatus.Unknown && KnownConnected);
@@ -34,19 +34,20 @@ internal sealed record ConnectionState(WearableApp App, ConnectionStatus Status,
 /// one call, and the Open Wearables user, created on the first connection to any app and shared by all. Every method
 /// takes the signed-in athlete's row, never an identifier from a request.
 /// </summary>
-internal sealed class WearablesAccount(ChalkerDbContext db, OpenWearables wearables, TimeProvider time, ILogger<WearablesAccount> logger)
+internal sealed class WearablesAccount(ChalkerDbContext db, ChalkerSettings settings, OpenWearables wearables, TimeProvider time, ILogger<WearablesAccount> logger)
 {
-    /// <summary>The state of every app, in the order of <see cref="WearableApp.All"/>.</summary>
+    /// <summary>The state of every app offered, in the order of <see cref="WearablesSettings.Apps"/>.</summary>
     public async Task<IReadOnlyList<ConnectionState>> States(Athlete athlete, CancellationToken cancellationToken)
     {
+        var apps = settings.Wearables?.Apps ?? [];
         if (athlete.WearablesUserId is not { } user)
         {
-            return [.. WearableApp.All.Select(app => new ConnectionState(app, ConnectionStatus.NotConnected, null, app.ConnectedAtOf(athlete) is not null))];
+            return [.. apps.Select(app => new ConnectionState(app, ConnectionStatus.NotConnected, null, app.ConnectedAtOf(athlete) is not null))];
         }
 
         var read = await wearables.Connections(user, cancellationToken);
         var states = new List<ConnectionState>();
-        foreach (var app in WearableApp.All)
+        foreach (var app in apps)
         {
             states.Add(await State(athlete, app, read, cancellationToken));
         }
@@ -73,7 +74,7 @@ internal sealed class WearablesAccount(ChalkerDbContext db, OpenWearables wearab
                     .ExecuteUpdateAsync(set => set.SetProperty(app.ConnectedAt, time.GetUtcNow()), cancellationToken);
             }
 
-            return new(app, ConnectionStatus.Connected, connection.LastSyncedAt, true);
+            return new(app, ConnectionStatus.Connected, connection.LastSyncedAt, true, app.MissingFrom(connection.Scope));
         }
 
         return connection is not null && known

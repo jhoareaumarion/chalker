@@ -1,0 +1,57 @@
+@page "/profile/{app:regex(^(polar|garmin)$)}"
+@model WatchModel
+@using Chalker.Domain
+@using Chalker.Web.Operations
+@inject IStringLocalizer<Profile> T
+@inject IStringLocalizer<Common> Common
+@{
+    ViewData["Title"] = T[Model.App.Name + ".Name"].Value;
+    ViewData["Nav"] = "profile";
+    var culture = System.Globalization.CultureInfo.CurrentCulture;
+    var app = Model.App;
+    var name = app.Name;
+    (string Value, string Key)[] choices = [(WatchModel.Auto, "Watch.Sensor.Auto"), (Workout.Chest, "Watch.Sensor.Chest"), (Workout.Wrist, "Watch.Sensor.Wrist")];
+}
+@* A watch's page (#904, #948): the state, what it may not send, the heart rate sensor of its workouts, and « Déconnecter ». The same for every watch (ADR 0062 section 6). A plain form. *@
+<div class="stack">
+<partial name="_SettingsTitle" model='T[name + ".Name"].Value' />
+@if (Model.Saved)
+{
+<div class="alert alert-success" role="status"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg><p class="alert-body">@T["Watch.Sensor.Saved"]</p></div>
+}
+@if (Model.State.Missing != MissingAccess.None)
+{
+    var missing = "Watch.Missing." + Model.State.Missing;
+<div class="alert alert-warn" role="status"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><div class="alert-body"><p class="alert-title">@T[missing + ".Title", name]</p><p>@T[missing, name]</p><p><a href="@app.ConnectPath">@T[name + ".Reconnect"]</a></p></div></div>
+}
+<form method="post" class="stack">
+<div class="card stack-sm"><div class="row">@if (app.Icon is { } logo){<img class="app-icon" src="~/@logo" asp-append-version="true" alt="" width="40" height="40">}else{<span class="app-initial" aria-hidden="true">@name[..1]</span>}<span class="row-main"><span class="row-title">@T[name + ".Name"]</span><br><span class="muted small">
+@if (Model.State.Status == ConnectionStatus.Lost)
+{
+<span class="tag tag-modified"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg> @T["Row.Lost"]</span> <a href="@app.ConnectPath" aria-label="@T[name + ".Reconnect"]">@T["Row.Reconnect"]</a>
+}
+else if (Model.State.Status == ConnectionStatus.Unknown)
+{
+@T["Row.Connected"]
+}
+else if (Model.SyncedAt is { } at)
+{
+@Html.Raw(System.Text.Encodings.Web.HtmlEncoder.Default.Encode(T["Watch.Synced", "DATEMARK", "TIMEMARK"].Value)
+    .Replace("DATEMARK", "<span class=\"nowrap\">" + System.Text.Encodings.Web.HtmlEncoder.Default.Encode(at.ToString(Common["Date.Short"], culture)) + "</span>", StringComparison.Ordinal)
+    .Replace("TIMEMARK", "<span class=\"nowrap\">" + at.ToString("HH:mm", culture) + "</span>", StringComparison.Ordinal))
+}
+else
+{
+@T["Row.Waiting"]
+}
+</span></span></div></div>
+<fieldset class="field stack-sm" aria-describedby="sensor-hint"><legend class="label">@T["Watch.Sensor.Label"]</legend>
+@foreach (var (value, key) in choices)
+{
+<label class="check"><input type="radio" name="Sensor" value="@value" checked="@(Model.Sensor == value)"> <span>@T[key]<br><span class="muted small sensor-hint">@T[key + ".Hint"]</span></span></label>
+}
+<p class="hint" id="sensor-hint">@T["Watch.Sensor.Hint"]</p></fieldset>
+<div class="actionbar actionbar-above-tabs"><button type="submit" class="btn btn-primary"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> @T["Save"]</button></div>
+</form>
+<section class="stack-sm" aria-labelledby="h-connection"><h2 id="h-connection">@T["Watch.Connection"]</h2><p class="muted small">@T["Watch.Connection.Kept", name]</p><div class="btn-row"><a class="btn btn-danger" href="@app.DisconnectPath"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-x"/></svg> @T[name + ".Disconnect"]</a></div></section>
+</div>

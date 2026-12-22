@@ -9,7 +9,7 @@
     ViewData["Title"] = T["Title"].Value;
     ViewData["Nav"] = "profile";
     var culture = System.Globalization.CultureInfo.CurrentCulture;
-    // The pieces of an app's row (#904): the Polar row is a link to Polar's settings with its ✕ beside it, the Withings row is not.
+    // The pieces of an app's row (#904): a watch's row is a link to its page with its ✕ beside it, the Withings row is not.
     async Task AppLogo(WearableApp app)
     {
         if (app.Icon is { } logo)
@@ -30,11 +30,15 @@
         if (state.Status == ConnectionStatus.Lost)
         {
 <span class="tag tag-modified"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg> @T["Row.Lost"]</span>
-            // A link inside a link is not valid: the Polar row's page carries « Reconnecter ».
+            // A link inside a link is not valid: the watch's page carries « Reconnecter ».
             if (!inLink)
             {
 <text> </text><a href="@state.App.ConnectPath" aria-label="@T[state.App.Name + ".Reconnect"]">@T["Row.Reconnect"]</a>
             }
+        }
+        else if (state.Missing != MissingAccess.None)
+        {
+<span class="tag tag-modified"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg> @T["Row.Partial"]</span>
         }
         else if (state.Status == ConnectionStatus.Unknown)
         {
@@ -110,9 +114,9 @@ var listed = Model.Listed.ToList();
 @foreach (var (state, synced) in listed)
 {
     var app = state.App;
-@if (app == WearableApp.Polar)
+@if (app.IsWatch)
 {
-<li class="row-split"><a class="row" href="/profile/polar">@{await AppLogo(app);}<span class="row-main"><span class="row-title">@T[app.Name + ".Name"]</span><br><span class="muted small">@{await StateLine(state, synced, true);}</span></span><span class="row-end"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></span></a>@{await Disconnect(app);}</li>
+<li class="row-split"><a class="row" href="@app.SettingsPath">@{await AppLogo(app);}<span class="row-main"><span class="row-title">@T[app.Name + ".Name"]</span><br><span class="muted small">@{await StateLine(state, synced, true);}</span></span><span class="row-end"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></span></a>@{await Disconnect(app);}</li>
 }
 else
 {

@@ -9,7 +9,8 @@ namespace Chalker.Web.Operations;
 /// <summary>The state of an athlete's connection to an app as Open Wearables gives it (ADR 0058).</summary>
 /// <param name="Status"><c>active</c>, <c>revoked</c> or <c>expired</c>.</param>
 /// <param name="LastSyncedAt">The last time Open Wearables read the app; null before the first one.</param>
-internal sealed record AppConnection(string Status, DateTimeOffset? LastSyncedAt)
+/// <param name="Scope">The permissions the athlete gave, separated by spaces; null when Open Wearables knows none.</param>
+internal sealed record AppConnection(string Status, DateTimeOffset? LastSyncedAt, string? Scope = null)
 {
     public bool Active => Status == "active";
 }
@@ -121,7 +122,7 @@ internal sealed class OpenWearables(HttpClient http, ChalkerSettings settings, I
         return new(true, connections
             .Where(c => c.Provider is not null)
             .GroupBy(c => c.Provider!)
-            .ToDictionary(g => g.Key, g => new AppConnection(g.First().Status ?? "", g.First().LastSyncedAt)));
+            .ToDictionary(g => g.Key, g => new AppConnection(g.First().Status ?? "", g.First().LastSyncedAt, g.First().Scope)));
     }
 
     /// <summary>
@@ -379,5 +380,5 @@ internal sealed class OpenWearables(HttpClient http, ChalkerSettings settings, I
 
     private sealed record Authorization([property: JsonPropertyName("authorization_url")] string? AuthorizationUrl, string? State);
 
-    private sealed record Connection(string? Provider, string? Status, [property: JsonPropertyName("last_synced_at")] DateTimeOffset? LastSyncedAt);
+    private sealed record Connection(string? Provider, string? Status, string? Scope, [property: JsonPropertyName("last_synced_at")] DateTimeOffset? LastSyncedAt);
 }

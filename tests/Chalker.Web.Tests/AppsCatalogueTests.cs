@@ -43,7 +43,7 @@ public class AppsCatalogueTests(PostgresServer postgres) : IAsyncLifetime
         var page = await Page(browser, "/profile/apps");
 
         Assert.Equal("Applis et appareils", page.QuerySelector("h1")!.TextContent);
-        Assert.Equal(["Polar", "Withings", "Garmin", "Google Fit", "Samsung Health", "Strava"], Names(page));
+        Assert.Equal(["Polar", "Withings", "Garmin Connect", "Google Fit", "Samsung Health", "Strava"], Names(page));
         Assert.Null(page.QuerySelector("[role=status]"));
         // Polar (#862, #884): its logo, what it brings, and that Chalker uses it in a coming version.
         var polar = page.QuerySelectorAll(".app-tile")[0];
@@ -61,7 +61,7 @@ public class AppsCatalogueTests(PostgresServer postgres) : IAsyncLifetime
 
         var soon = page.QuerySelectorAll(".app-tile.is-soon").ToList();
         Assert.Equal(4, soon.Count);
-        Dictionary<string, string> logos = new() { ["Garmin"] = "garmin", ["Google Fit"] = "google-fit", ["Samsung Health"] = "samsung-health", ["Strava"] = "strava" };
+        Dictionary<string, string> logos = new() { ["Garmin Connect"] = "garmin", ["Google Fit"] = "google-fit", ["Samsung Health"] = "samsung-health", ["Strava"] = "strava" };
         Assert.All(soon, tile =>
         {
             Assert.Empty(tile.QuerySelectorAll("a, button, [tabindex]"));
@@ -89,7 +89,7 @@ public class AppsCatalogueTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("/profile/apps", page.QuerySelector("[role=status] a")!.GetAttribute("href"));
 
         var several = await Page(browser, "/profile/apps?q=g");
-        Assert.Equal(["Withings", "Garmin", "Google Fit", "Samsung Health"], Names(several));
+        Assert.Equal(["Withings", "Garmin Connect", "Google Fit", "Samsung Health"], Names(several));
         Assert.StartsWith("4 applis sur 6 contiennent «\u00a0g\u00a0».", several.QuerySelector("[role=status]")!.TextContent, StringComparison.Ordinal);
     }
 
@@ -117,7 +117,7 @@ public class AppsCatalogueTests(PostgresServer postgres) : IAsyncLifetime
 
         var page = await Page(browser, "/profile/apps");
 
-        Assert.Equal(["Polar", "Garmin", "Google Fit", "Samsung Health", "Strava", "Withings"], Names(page));
+        Assert.Equal(["Polar", "Garmin Connect", "Google Fit", "Samsung Health", "Strava", "Withings"], Names(page));
         var tile = page.QuerySelectorAll(".app-tile")[^1];
         Assert.Equal("Connecté", tile.QuerySelector(".app-tile-foot .tag")!.TextContent.Trim());
         Assert.Equal("Voir dans Profil", tile.QuerySelector("a.stretched")!.TextContent);
