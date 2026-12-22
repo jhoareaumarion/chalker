@@ -16,7 +16,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222051458_PolarSensor";
+    public override string LastMigrationId => "20261222063923_Nights";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -391,6 +391,64 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("movements", t =>
                     {
                         t.HasCheckConstraint("ck_movements_name_length", "char_length(btrim(name)) between 2 and 60");
+                    });
+            });
+
+        modelBuilder.Entity("Chalker.Domain.Night", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("AthleteId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("athlete_id");
+
+                b.Property<int>("DurationSeconds")
+                    .HasColumnType("integer")
+                    .HasColumnName("duration_seconds");
+
+                b.Property<DateTimeOffset>("EndsAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("ends_at");
+
+                b.Property<double?>("MeanHeartRate")
+                    .HasColumnType("double precision")
+                    .HasColumnName("mean_heart_rate");
+
+                b.Property<double?>("MeanRmssd")
+                    .HasColumnType("double precision")
+                    .HasColumnName("mean_rmssd");
+
+                b.Property<string>("Provider")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)")
+                    .HasColumnName("provider");
+
+                b.PrimitiveCollection<string[]>("SourceIds")
+                    .IsRequired()
+                    .HasColumnType("text[]")
+                    .HasColumnName("source_ids");
+
+                b.Property<DateTimeOffset>("StartsAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("starts_at");
+
+                b.Property<DateOnly>("WakeDate")
+                    .HasColumnType("date")
+                    .HasColumnName("wake_date");
+
+                b.HasKey("Id");
+
+                b.HasIndex("AthleteId", "Provider", "WakeDate")
+                    .IsUnique();
+
+                b.ToTable("nights", t =>
+                    {
+                        t.HasCheckConstraint("ck_nights_provider", "provider in ('polar')");
+
+                        t.HasCheckConstraint("ck_nights_times", "duration_seconds >= 0 and ends_at >= starts_at");
                     });
             });
 
@@ -1577,6 +1635,15 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     .WithMany()
                     .HasForeignKey("CreatedByAthleteId")
                     .OnDelete(DeleteBehavior.Restrict);
+            });
+
+        modelBuilder.Entity("Chalker.Domain.Night", b =>
+            {
+                b.HasOne("Chalker.Domain.Athlete", null)
+                    .WithMany()
+                    .HasForeignKey("AthleteId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("Chalker.Domain.PartMovement", b =>

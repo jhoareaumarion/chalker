@@ -44,6 +44,8 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
 
     public DbSet<Workout> Workouts => Set<Workout>();
 
+    public DbSet<Night> Nights => Set<Night>();
+
     public DbSet<AppliedOperation> AppliedOperations => Set<AppliedOperation>();
 
     public DbSet<DeviceSubscription> PushSubscriptions => Set<DeviceSubscription>();
@@ -382,6 +384,21 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
             workout.HasIndex(w => w.DismissedSessionId);
             workout.HasIndex(w => new { w.AthleteId, w.StartsAt });
             workout.HasQueryFilter(OwnershipFilter, w => w.AthleteId == CurrentAthleteId);
+        });
+
+        modelBuilder.Entity<Night>(night =>
+        {
+            night.ToTable("nights", t =>
+            {
+                t.HasCheckConstraint("ck_nights_provider", $"provider in ('{WearableRecord.Polar}')");
+                t.HasCheckConstraint("ck_nights_times", "duration_seconds >= 0 and ends_at >= starts_at");
+            });
+            night.Property(n => n.Id).ValueGeneratedNever();
+            night.Property(n => n.Provider).HasMaxLength(16);
+            night.HasOne<Athlete>().WithMany().HasForeignKey(n => n.AthleteId).OnDelete(DeleteBehavior.Restrict);
+            // One night per athlete, provider and day of waking up: two pods drawing at once add it once.
+            night.HasIndex(n => new { n.AthleteId, n.Provider, n.WakeDate }).IsUnique();
+            night.HasQueryFilter(OwnershipFilter, n => n.AthleteId == CurrentAthleteId);
         });
 
         modelBuilder.Entity<AppliedOperation>(operation =>
