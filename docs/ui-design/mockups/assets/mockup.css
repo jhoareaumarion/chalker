@@ -152,7 +152,6 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 /* M38 (#908): before a session. The gauges, the struck values and the band of look A are the product's (#909,
    chalker.css); the title and the two buttons of the mockup stay here. */
 .run-start-title { font-size: var(--text-2xl); }
-.prep-look-a .prep-band { fill: var(--info); fill-opacity: 0.2; stroke: var(--info); stroke-width: 1; }
 .prep-actions { display: grid; gap: var(--s2); }
 
 /* M38 (#910): trends. The weekly load as bars; the week in progress outlined and dashed; the mean of the 4 weeks
@@ -166,3 +165,32 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .tr-weeks dd { font-weight: 400; white-space: nowrap; }
 .tr-home { margin: 0; list-style: none; }
 .tr-home-name { display: block; color: var(--ink-2); font-size: var(--text-sm); }
+
+
+/* #956 (mockup only, until the story ports it): a colour of its own for each night measure, violet for sleep and
+   plum for HRV, two hues no other measure uses (accent yellow, RPE and effort greens to reds, muscles orange, volume
+   teal, priority and info blue, heart-rate zones grey/blue/green/amber/red). */
+:root { --sleep: #5b45b0; --sleep-soft: #d9d2f2; --hrv: #9a2f6b; --hrv-soft: #f1d6e5; }
+@media (prefers-color-scheme: dark) { :root { --sleep: #a898f2; --sleep-soft: #3b3366; --hrv: #ec8fc0; --hrv-soft: #5a2c46; } }
+.prep-c-hrv { --c: var(--hrv); }
+.prep-c-sleep { --c: var(--sleep); }
+.prep-dot-c { width: 0.6em; height: 0.6em; border-radius: 50%; background: var(--c); }
+.prep-title { font-size: var(--text-lg, 1.15rem); font-weight: 700; margin: 0; }
+.prep-why { display: flex; gap: 0.4em; align-items: flex-start; margin: 0; }
+.prep-why .icon, .prep-fold summary .icon, .prep-few .icon { width: 1.1em; height: 1.1em; flex: none; }
+.prep-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2, 0.6rem); }
+.prep-row { display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "dot name val" ". mini status"; column-gap: 0.5em; row-gap: 2px; align-items: center; }
+.prep-row .prep-dot-c { grid-area: dot; }
+.prep-row-name { grid-area: name; }
+.prep-row-val { grid-area: val; font-weight: 700; font-variant-numeric: tabular-nums; }
+.prep-mini { grid-area: mini; width: 100%; height: 14px; }
+.prep-row-status { grid-area: status; color: var(--ink-2); font-size: var(--text-xs, 0.8rem); }
+.prep-row .prep-band { fill: var(--c); fill-opacity: 0.22; stroke: var(--c); stroke-width: 1; }
+.prep-row .prep-fill { fill: var(--sleep-soft); }
+.prep-row .lc-pt { fill: var(--c); stroke: var(--surface); stroke-width: 1.5; }
+.prep-fold summary { display: flex; align-items: center; gap: 0.5em; cursor: pointer; list-style: none; font-weight: 600; min-height: 44px; }
+.prep-fold summary::-webkit-details-marker { display: none; }
+.prep-fold summary > span { flex: 1; }
+.prep-fold summary > .icon:first-child { color: var(--ok); }
+.prep-fold[open] summary > .icon:last-child { transform: rotate(90deg); }
+.prep-few { display: flex; align-items: center; gap: 0.5em; color: var(--ink-2); margin: 0; }
