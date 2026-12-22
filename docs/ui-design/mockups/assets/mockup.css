@@ -167,7 +167,7 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .prep-bars .prep-usual-band { fill: var(--bg); stroke: var(--line); stroke-width: 1; stroke-dasharray: 3 2; }
 .prep-legend { display: block; color: var(--ink-2); font-size: var(--text-xs, 0.8rem); margin-top: 2px; }
 .prep-swatch { display: inline-block; vertical-align: -0.1em; margin-right: 0.4em; width: 1.4em; height: 0.8em; background: var(--bg); border: 1px dashed var(--line); flex: none; }
-.prep-bars .prep-bar-time { text-anchor: middle; fill: var(--sleep); font-weight: 700; }
+.prep-bars .prep-bar-time { text-anchor: start; fill: var(--sleep); font-weight: 700; }
 /* The nights' chart and its legend span the whole card, centred as a whole, its axis labels included. */
 
 /* #985, structure: the folded summary carries the conclusion and its main reason; open, « Pourquoi » lists one finding per measure, the one that decides first, then « Ce que ça change », then the method. */
@@ -195,3 +195,6 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .prep-c-hrv .prep-band { fill: var(--hrv-soft); stroke: var(--hrv); stroke-width: 1; }
 .prep-c-hrv .lc-pt { fill: var(--hrv); stroke: var(--surface); stroke-width: 1.5; }
 .prep-fold summary > .icon.prep-sum-down { color: var(--ink); }
+/* A short night: the sleep it lacks against the usual duration, as an empty dashed bar above its own. */
+.prep-bars .prep-bar-missing { fill: var(--surface); stroke: var(--sleep); stroke-width: 2; stroke-dasharray: 2 2; }
+.prep-missing { color: var(--sleep); }
