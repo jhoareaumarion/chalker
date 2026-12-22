@@ -106,7 +106,12 @@ public sealed class OfflineCorrectionTests(PostgresServer postgres)
         await WaitForTheCopyOf(page, $"/prs/{record}/edit");
         await WaitForTheCopyOf(page, $"/prs/{record}/delete");
         await WaitForTheCopyOf(page, "/skills/ring-row/remove");
+        await WaitForTheCopyOf(page, "/lifts");
         await phone.CutNetwork();
+
+        // A tab of « Haltéro » that cannot be brought in place opens its copy (#991).
+        await page.Locator("[data-section-tabs] a[href='/lifts']").ClickAsync();
+        await Assertions.Expect(page.Locator("body[data-kept] #q")).ToBeVisibleAsync();
 
         // « Prévoir » opens its sheet, on the copy too (#972); closing it gives the focus back.
         await page.Visit("/prs");
