@@ -1,6 +1,6 @@
 # 0061. Watch data in Chalker: Open Wearables' common model first, Polar's details apart; each value has a page and a use
 
-- Status: accepted by the owner on 2026-12-21, by merging its pull request (#880); section 5 amended on 2026-12-21 by the owner, from mockup #908, by #920 (#909): the suggestion shows only on « Ta séance » and adjusts the session there, and the nocturnal RMSSD is shown in ms on a gauge
+- Status: accepted by the owner on 2026-12-21, by merging its pull request (#880); section 5 amended on 2026-12-21 by the owner, from mockup #908, by #920 (#909): the suggestion shows only on « Ta séance » and adjusts the session there, and the nocturnal RMSSD is shown in ms on a gauge; section 2 completed on 2026-12-22 by #955: for Polar, the nightly RMSSD comes from its Nightly Recharge
 - Date: 2026-12-21
 - Issues: #864, for the stories of M38 and the milestones after it (epic #865); archive #877, mockup #878, watch trial #861
 - Amends: [0037](0037-session-rpe.md) (« the rating counts in no other figure »: it counts in the session load); [0048](0048-home-page-of-the-day.md) (the session-RPE load « left out on purpose » comes back, as its own condition foresaw: runs store their duration)
@@ -47,6 +47,8 @@ Another provider is a connection decision of its own (ADR 0058 pattern): Garmin 
 | --- | --- | --- |
 | `workouts` | athlete, provider and provider's workout id (unique) | sport (Open Wearables' type), start and end (`timestamptz`), duration, mean and maximum heart rate, distance; from the pass-through: seconds in each of the five zones (null when not given), the zone limits as given, the heart rate every 5 seconds (a `smallint[]`, the mean of the samples in each 5 s; null when not given), the source of the heart rate (`chest`, `wrist` or null); the session it is linked to (`session_id`, null, unique, set to null when the session is deleted); the session for which its proposal was dismissed (null) |
 | `nights` | athlete, provider and date of waking up in the athlete's zone (unique) | sleep start and end, sleep duration, mean RMSSD, mean heart rate |
+
+- **Where the nightly RMSSD comes from** (#955, 2026-12-22). Open Wearables 0.11.0 holds no RMSSD series for Polar, only heart rate and steps. It holds Polar's Nightly Recharge as a recovery score (`/health-scores?category=recovery`), one a night, whose `heart_rate_variability_avg` is the RMSSD of about the first four hours of sleep and `heart_rate_avg` the heart rate over the same window. The hourly pass archives that score with the night of the same day of waking up (under `recovery` in its `wearable_records` row), and a night takes the score's values when its series give none. The series stay the first source, for the providers that give them. This uses the two components as values, not Nightly Recharge or the ANS charge as scores (section 7).
 
 - **Every 5 seconds** is enough for a graph of a phone's width (720 values an hour) and for a time in zone; the samples per second stay in the archive.
 - **Nothing derived is stored**: the session load, Edwards' TRIMP, the pace, the bands and the trends are worked out on each view, as the fatigue of ADR 0036.

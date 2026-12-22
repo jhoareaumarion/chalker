@@ -130,8 +130,12 @@ public sealed class StubOpenWearables : HttpMessageHandler
         return exercise;
     }
 
-    /// <summary>Adds a Polar night, with its heart rate, RMSSD and breathing rate every five minutes; its identifier.</summary>
-    public Guid PolarNight(Guid user, DateTimeOffset start, DateTimeOffset end, double rmssd = 54)
+    /// <summary>
+    /// Adds a Polar night, with its heart rate, RMSSD and breathing rate every five minutes; its identifier. Without
+    /// <paramref name="rmssd"/>, no RMSSD series, as Open Wearables 0.11.0 holds for Polar (#955); without
+    /// <paramref name="heartRate"/>, no heart rate either.
+    /// </summary>
+    public Guid PolarNight(Guid user, DateTimeOffset start, DateTimeOffset end, double? rmssd = 54, bool heartRate = true)
     {
         var id = Guid.NewGuid();
         var nights = PolarNights.GetOrAdd(user, _ => []);
@@ -154,10 +158,57 @@ public sealed class StubOpenWearables : HttpMessageHandler
         {
             for (var at = start; at < end; at = at.AddMinutes(5))
             {
-                samples.Add(new(at, "+01:00", "heart_rate", 52));
-                samples.Add(new(at, "+01:00", "heart_rate_variability_rmssd", rmssd));
+                if (heartRate)
+                {
+                    samples.Add(new(at, "+01:00", "heart_rate", 52));
+                }
+
+                if (rmssd is { } value)
+                {
+                    samples.Add(new(at, "+01:00", "heart_rate_variability_rmssd", value));
+                }
+
                 samples.Add(new(at, "+01:00", "respiratory_rate", 14.2));
             }
+        }
+
+        return id;
+    }
+
+    /// <summary>Polar's recovery scores of each user (#955), as Open Wearables 0.11.0 lists them under <c>/health-scores</c>.</summary>
+    public ConcurrentDictionary<Guid, List<Dictionary<string, object?>>> PolarRecoveries { get; } = new();
+
+    /// <summary>
+    /// Adds Polar's Nightly Recharge of the night the athlete woke up from on <paramref name="day"/>: as Open Wearables
+    /// 0.11.0 keeps it, at midnight UTC of that day without an offset, with its components; its identifier.
+    /// </summary>
+    public Guid PolarRecharge(Guid user, DateOnly day, double rmssd, double heartRate = 50)
+    {
+        var id = Guid.NewGuid();
+        var scores = PolarRecoveries.GetOrAdd(user, _ => []);
+        lock (scores)
+        {
+            scores.Add(new()
+            {
+                ["id"] = id,
+                ["category"] = "recovery",
+                ["value"] = null,
+                ["qualifier"] = null,
+                ["recorded_at"] = day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + "T00:00:00Z",
+                ["zone_offset"] = null,
+                ["provider"] = "polar",
+                ["data_source_id"] = Guid.NewGuid(),
+                ["event_record_id"] = null,
+                ["components"] = new Dictionary<string, object>
+                {
+                    ["ans_charge"] = new { value = 3.2, qualifier = (string?)null },
+                    ["ans_charge_status"] = new { value = 1, qualifier = (string?)null },
+                    ["heart_rate_avg"] = new { value = heartRate, qualifier = (string?)null },
+                    ["beat_to_beat_avg"] = new { value = 1100, qualifier = (string?)null },
+                    ["breathing_rate_avg"] = new { value = 14.1, qualifier = (string?)null },
+                    ["heart_rate_variability_avg"] = new { value = rmssd, qualifier = (string?)null },
+                },
+            });
         }
 
         return id;
@@ -355,6 +406,32 @@ public sealed class StubOpenWearables : HttpMessageHandler
             {
                 data = page,
                 pagination = new { next_cursor = more ? Convert.ToBase64String(Encoding.UTF8.GetBytes((from + page.Count).ToString(CultureInfo.InvariantCulture))) : null, previous_cursor = (string?)null, has_more = more, total_count = all.Count },
+                metadata = new { sample_count = page.Count },
+            });
+        }
+
+        if (parts is ["api", "v1", "users", var scored, "health-scores"] && request.Method == HttpMethod.Get)
+        {
+            // As Open Wearables 0.11.0: recorded between the two dates, of the category and provider asked, newest first,
+            // a page at a time by limit and offset; no cursor.
+            var (start, end) = (DateTimeOffset.Parse(query["start_date"]!, CultureInfo.InvariantCulture), DateTimeOffset.Parse(query["end_date"]!, CultureInfo.InvariantCulture));
+            var scores = query["provider"] == "polar" && query["category"] == "recovery" ? PolarRecoveries.GetValueOrDefault(Guid.Parse(scored)) ?? [] : [];
+            List<Dictionary<string, object?>> all;
+            lock (scores)
+            {
+                all = [.. scores
+                    .Select(s => (Score: s, At: DateTimeOffset.Parse((string)s["recorded_at"]!, CultureInfo.InvariantCulture)))
+                    .Where(s => s.At >= start && s.At <= end)
+                    .OrderByDescending(s => s.At)
+                    .Select(s => s.Score)];
+            }
+
+            var from = int.Parse(query["offset"] ?? "0", CultureInfo.InvariantCulture);
+            var page = all.Skip(from).Take(Math.Min(PageSize, int.Parse(query["limit"] ?? "50", CultureInfo.InvariantCulture))).ToList();
+            return Json(HttpStatusCode.OK, new
+            {
+                data = page,
+                pagination = new { next_cursor = (string?)null, previous_cursor = (string?)null, has_more = from + page.Count < all.Count, total_count = all.Count },
                 metadata = new { sample_count = page.Count },
             });
         }

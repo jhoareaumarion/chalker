@@ -4,6 +4,8 @@ The conventions behind the card « Avant ta séance » (#909, [ADR 0061](../expl
 
 ## The bands (`NightBands`)
 
+The nocturnal RMSSD of a night is the mean of the RMSSD series of its sleep when the provider gives one; for Polar, whose series Open Wearables 0.11.0 does not hold, it is the `heart_rate_variability_avg` of its Nightly Recharge, the RMSSD of about the first four hours of sleep (#955). The nocturnal heart rate is the mean of the heart rate series, else the score's `heart_rate_avg` ([`nights`](data-model.md#nights)).
+
 | Value | Constant | What it is |
 | --- | --- | --- |
 | 7 nights | `RecentNights` | The recent nights: the last 7 dates of waking, today's included |

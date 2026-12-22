@@ -17,7 +17,7 @@ namespace Chalker.Web.Operations;
 /// <list type="bullet">
 /// <item>the workouts Polar lists: each one not archived yet is read once with its samples and zones, never its route;</item>
 /// <item>the nights of the last 30 days: each new one, and those of the last 3 days again, since their values arrive
-/// late, with the heart rate, RMSSD and breathing rate of the night.</item>
+/// late, with the heart rate, RMSSD and breathing rate of the night, and the recovery score of its day (#955).</item>
 /// </list>
 /// The first pass runs a minute after the start, then one every hour: deploys restart the pod often, and an hour of
 /// waiting would never come, so the nights would not be read. It catches up the 30 days Polar still gives. No value is ever logged: only counts.
@@ -126,7 +126,7 @@ internal sealed class PolarArchive(
             await using var db = new ChalkerDbContext(options, CurrentAthlete.For(athlete.Id));
             var zone = Clock.ZoneOf(athlete.TimeZone, settings.TimeZone);
             var workouts = athlete.Connected ? await Workouts(db, wearables, athlete.User, zone, cancellation) : 0;
-            var (read, replaced) = athlete.Connected && nights ? await Nights(db, wearables, athlete.User, cancellation) : (0, []);
+            var (read, replaced) = athlete.Connected && nights ? await Nights(db, wearables, athlete.User, zone, cancellation) : (0, []);
             var drawn = await Draw(db, cancellation);
             // The nights wait for the hourly pass, as they are read only then (#903).
             var nightsDrawn = nights ? await DrawNights(db, zone, replaced, cancellation) : 0;
@@ -208,8 +208,13 @@ internal sealed class PolarArchive(
         return added;
     }
 
-    /// <summary>Archives the new nights and reads the recent ones again; the number added or replaced, and the sources of those replaced.</summary>
-    private async Task<(int Done, HashSet<string> Replaced)> Nights(ChalkerDbContext db, OpenWearables wearables, Guid user, CancellationToken cancellation)
+    /// <summary>
+    /// Archives the new nights and reads the recent ones again; the number added or replaced, and the sources of those
+    /// replaced. Each night keeps, under <c>recovery</c>, the recovery score of its day of waking up (#955): Polar's
+    /// Nightly Recharge, where Open Wearables puts the night's RMSSD, as it holds no RMSSD series for Polar. An older
+    /// night whose score arrived or changed takes it, without its series being read again.
+    /// </summary>
+    private async Task<(int Done, HashSet<string> Replaced)> Nights(ChalkerDbContext db, OpenWearables wearables, Guid user, TimeZoneInfo zone, CancellationToken cancellation)
     {
         var now = time.GetUtcNow();
         var replaced = new HashSet<string>(StringComparer.Ordinal);
@@ -218,6 +223,10 @@ internal sealed class PolarArchive(
             return (0, replaced);
         }
 
+        // Without an answer, each night keeps the score it has.
+        var scores = await wearables.RecoveryScores(user, WearableRecord.Polar, now.AddDays(-Days - 2), now.AddDays(1), cancellation) is { } read
+            ? ByDay(read)
+            : null;
         var known = (await db.WearableRecords
                 .Where(r => r.Provider == WearableRecord.Polar && r.Kind == WearableRecord.Night)
                 .ToListAsync(cancellation))
@@ -233,32 +242,52 @@ internal sealed class PolarArchive(
             }
 
             known.TryGetValue(id, out var kept);
+            var keptData = kept is null ? null : JsonNode.Parse(kept.Data) as JsonObject;
+            var recovery = scores is null
+                ? keptData?["recovery"]
+                : scores.GetValueOrDefault(DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(end, zone).DateTime));
+            JsonObject night;
             if (kept is not null && start < recent)
             {
-                continue;
+                if (keptData is null || JsonNode.DeepEquals(keptData["recovery"], recovery))
+                {
+                    continue;
+                }
+
+                night = keptData;
+            }
+            else
+            {
+                if (await wearables.Series(user, WearableRecord.Polar, start - NightMargin, end + NightMargin, NightSeries, cancellation) is not { } series)
+                {
+                    continue;
+                }
+
+                night = new JsonObject
+                {
+                    ["sleep"] = sleep.DeepClone(),
+                    ["series"] = new JsonArray([.. series.Select(s => s.DeepClone())]),
+                };
             }
 
-            if (await wearables.Series(user, WearableRecord.Polar, start - NightMargin, end + NightMargin, NightSeries, cancellation) is not { } series)
+            night.Remove("recovery");
+            if (recovery is not null)
             {
-                continue;
+                night["recovery"] = recovery.DeepClone();
             }
 
-            var night = new JsonObject
-            {
-                ["sleep"] = sleep.DeepClone(),
-                ["series"] = new JsonArray([.. series.Select(s => s.DeepClone())]),
-            }.ToJsonString();
+            var data = night.ToJsonString();
             if (kept is null)
             {
-                if (await Add(db, WearableRecord.Receive(WearableRecord.Polar, WearableRecord.Night, id, start, night, now), cancellation))
+                if (await Add(db, WearableRecord.Receive(WearableRecord.Polar, WearableRecord.Night, id, start, data, now), cancellation))
                 {
                     done++;
                 }
             }
             // jsonb keeps its own order of keys: compared as JSON, not as text.
-            else if (!JsonNode.DeepEquals(JsonNode.Parse(kept.Data), JsonNode.Parse(night)))
+            else if (!JsonNode.DeepEquals(JsonNode.Parse(kept.Data), JsonNode.Parse(data)))
             {
-                kept.Replace(start, night, now);
+                kept.Replace(start, data, now);
                 await db.SaveChangesAsync(cancellation);
                 replaced.Add(id);
                 done++;
@@ -266,6 +295,26 @@ internal sealed class PolarArchive(
         }
 
         return (done, replaced);
+    }
+
+    /// <summary>
+    /// The recovery scores by the day they are for: the date of <c>recorded_at</c> at its <c>zone_offset</c>. Polar gives
+    /// its Nightly Recharge a date, the day of waking up, that Open Wearables keeps as midnight UTC without an offset.
+    /// The last one of a day wins.
+    /// </summary>
+    private static Dictionary<DateOnly, JsonObject> ByDay(IEnumerable<JsonObject> scores)
+    {
+        var days = new Dictionary<DateOnly, JsonObject>();
+        foreach (var score in scores.OrderBy(s => Instant(s, "recorded_at")))
+        {
+            if (Instant(score, "recorded_at") is { } at)
+            {
+                var offset = Text(score, "zone_offset") is { } text && TimeSpan.TryParse(text.TrimStart('+'), CultureInfo.InvariantCulture, out var o) && o.Duration() <= TimeSpan.FromHours(14) ? o : TimeSpan.Zero;
+                days[DateOnly.FromDateTime(at.ToOffset(offset).DateTime)] = score;
+            }
+        }
+
+        return days;
     }
 
     /// <summary>
