@@ -31,7 +31,7 @@
     <value>Pas de publicité, pas de mesure d'audience, pas de vente de tes données.</value>
   </data>
   <data name="Brief.Apps" xml:space="preserve">
-    <value>Withings et Polar n'envoient rien à Chalker tant que tu ne les connectes pas.</value>
+    <value>Withings, Polar et Garmin n'envoient rien à Chalker tant que tu ne les connectes pas.</value>
   </data>
   <data name="Brief.Outside" xml:space="preserve">
     <value>Certaines actions font sortir des données du serveur de Chalker : photo du tableau, signalement de bug (lu aussi par une IA), notifications.</value>
@@ -110,6 +110,27 @@
   </data>
   <data name="Apps.Polar.NoRoute" xml:space="preserve">
     <value>Chalker ne garde pas le tracé GPS de tes entraînements.</value>
+  </data>
+  <data name="Apps.Garmin.Title" xml:space="preserve">
+    <value>Garmin</value>
+  </data>
+  <data name="Apps.Garmin.Workouts" xml:space="preserve">
+    <value>tes entraînements : sport, date, durée, distance, fréquence cardiaque moyenne et maximale, temps par zone, modèle de ta montre</value>
+  </data>
+  <data name="Apps.Garmin.Nights" xml:space="preserve">
+    <value>tes nuits : horaires et durée du sommeil, fréquence cardiaque, variabilité cardiaque</value>
+  </data>
+  <data name="Apps.Garmin.Since" xml:space="preserve">
+    <value>à partir de la connexion seulement, rien d'avant</value>
+  </data>
+  <data name="Apps.Garmin.Others" xml:space="preserve">
+    <value>Open Wearables reçoit et garde aussi le reste de ces relevés, que Chalker n'utilise pas : calories, pas, étages, stress, fréquence cardiaque en continu, phases et score de sommeil</value>
+  </data>
+  <data name="Apps.Garmin.Refusal" xml:space="preserve">
+    <value>Sur le site de Garmin, tu peux refuser l'envoi de tes entraînements ou de tes données de santé.</value>
+  </data>
+  <data name="Apps.Garmin.Route" xml:space="preserve">
+    <value>Le fichier d'une séance peut contenir son tracé GPS : Open Wearables le lit pour le temps par zone. Ni lui ni Chalker ne gardent le tracé.</value>
   </data>
   <data name="Apps.HealthData" xml:space="preserve">
     <value>Poids, composition corporelle, fréquence cardiaque et sommeil sont des {0}. Tu choisis de les donner : en connectant une appli, ou en saisissant ton poids, ce qui est facultatif.</value>
@@ -220,19 +241,22 @@
     <value>Un élément</value>
   </data>
   <data name="Delete.One.Body" xml:space="preserve">
-    <value>Tu peux supprimer une séance, un record ou une pesée. D'une pesée reçue de Withings, il reste une ligne sans valeur (date et heure) pour qu'elle ne revienne pas. Une pesée supprimée chez Withings reste dans Chalker tant que tu ne la supprimes pas ici. Les entraînements et les nuits reçus de Polar ne se suppriment pas un par un.</value>
+    <value>Tu peux supprimer une séance, un record ou une pesée. D'une pesée reçue de Withings, il reste une ligne sans valeur (date et heure) pour qu'elle ne revienne pas. Une pesée supprimée chez Withings reste dans Chalker tant que tu ne la supprimes pas ici. Les entraînements et les nuits reçus de Polar ou de Garmin ne se suppriment pas un par un.</value>
   </data>
   <data name="Delete.Disconnect.Title" xml:space="preserve">
     <value>Déconnecter une appli</value>
   </data>
   <data name="Delete.Disconnect.Received" xml:space="preserve">
-    <value>Ce que Chalker a déjà reçu reste : les pesées de Withings, les entraînements et les nuits de Polar.</value>
+    <value>Ce que Chalker a déjà reçu reste : les pesées de Withings, les entraînements et les nuits de Polar et de Garmin.</value>
   </data>
   <data name="Delete.Disconnect.Erased" xml:space="preserve">
     <value>Les données et les clés de cette appli sont effacées d'Open Wearables.</value>
   </data>
   <data name="Delete.Disconnect.Polar" xml:space="preserve">
     <value>Polar : Chalker demande aussi le retrait de son accès ; vérifie dans ton compte Polar Flow.</value>
+  </data>
+  <data name="Delete.Disconnect.Garmin" xml:space="preserve">
+    <value>Garmin : Chalker demande aussi le retrait de son accès ; vérifie dans ton compte Garmin Connect.</value>
   </data>
   <data name="Delete.Disconnect.Withings" xml:space="preserve">
     <value>Withings : retire toi-même l'accès dans ton compte Withings.</value>
@@ -259,7 +283,7 @@
     <value>les sauvegardes et les journaux, 14 jours au plus</value>
   </data>
   <data name="Delete.Reset.Services" xml:space="preserve">
-    <value>ce que Withings, Polar et les autres services ci-dessus ont de leur côté</value>
+    <value>ce que Withings, Polar, Garmin et les autres services ci-dessus ont de leur côté</value>
   </data>
   <data name="Delete.Reset.Copies" xml:space="preserve">
     <value>d'éventuelles copies sur un autre téléphone, jusqu'à ta prochaine connexion sur celui-ci</value>
