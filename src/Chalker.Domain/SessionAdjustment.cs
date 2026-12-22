@@ -129,15 +129,11 @@ public static class SessionAdjustment
     }
 
     /// <summary>
-    /// A dumbbell or a kettlebell: the standard closest to the load lightened by 25 % (the heavier one on a tie), among
-    /// those lighter than the load; a load at or under the lightest standard stays.
+    /// A dumbbell or a kettlebell: the next standard down, the largest one strictly lighter than the load (owner,
+    /// 2026-12-22); a load at or under the lightest standard stays.
     /// </summary>
-    public static decimal Standard(decimal load, IReadOnlyList<decimal> standards)
-    {
-        var target = load * (1 - Share);
-        return standards.Where(s => s < load).OrderBy(s => Math.Abs(s - target)).ThenByDescending(s => s)
-            .DefaultIfEmpty(load).First();
-    }
+    public static decimal Standard(decimal load, IReadOnlyList<decimal> standards) =>
+        standards.Where(s => s < load).DefaultIfEmpty(load).Max();
 
     /// <summary>Reps, rounds or intervals: −25 %, down to the whole number, never under 1.</summary>
     public static int Fewer(int count) => count <= 1 ? count : Math.Max(1, (int)decimal.Floor(count * (1 - Share)));
