@@ -240,3 +240,6 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 /* « PR à tenter » (#1003): the gain of each rep count in a column of its own, at the right. */
 .try-gain-grid[data-pr-try="counts"] { grid-template-columns: max-content minmax(0, 1fr) max-content; }
 .try-gain-grid .prog-gain { text-align: right; }
+
+/* The muscles to strengthen first, as the small priority map of the former home tile (0039), front and back. */
+.prog-map { max-width: 6.5rem; margin: var(--s1) auto 0; }
