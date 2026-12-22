@@ -155,36 +155,3 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .prep-actions { display: grid; gap: var(--s2); }
 
 
-/* #956 (mockup only, until the story ports it): a colour of its own for each night measure, violet for sleep and
-   plum for HRV, two hues no other measure uses (accent yellow, RPE and effort greens to reds, muscles orange, volume
-   teal, priority and info blue, heart-rate zones grey/blue/green/amber/red). */
-:root { --sleep: #5b45b0; --sleep-soft: #d9d2f2; --hrv: #9a2f6b; --hrv-soft: #f1d6e5; }
-@media (prefers-color-scheme: dark) { :root { --sleep: #a898f2; --sleep-soft: #3b3366; --hrv: #ec8fc0; --hrv-soft: #5a2c46; } }
-.prep-c-hrv { --c: var(--hrv); }
-.prep-c-sleep { --c: var(--sleep); }
-.prep-dot-c { width: 0.6em; height: 0.6em; border-radius: 50%; background: var(--c); }
-.prep-title { font-size: var(--text-lg, 1.15rem); font-weight: 700; margin: 0; }
-.prep-why { display: flex; gap: 0.4em; align-items: flex-start; margin: 0; }
-.prep-why .icon, .prep-fold summary .icon, .prep-few .icon { width: 1.1em; height: 1.1em; flex: none; }
-.prep-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2, 0.6rem); }
-.prep-row { display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "dot name val" ". mini status"; column-gap: 0.5em; row-gap: 2px; align-items: center; }
-.prep-row .prep-dot-c { grid-area: dot; }
-.prep-row-name { grid-area: name; }
-.prep-row-val { grid-area: val; font-weight: 700; font-variant-numeric: tabular-nums; }
-.prep-mini { grid-area: mini; width: 100%; height: 14px; }
-.prep-row-status { grid-area: status; color: var(--ink-2); font-size: var(--text-xs, 0.8rem); }
-.prep-row .prep-band { fill: var(--c); fill-opacity: 0.22; stroke: var(--c); stroke-width: 1; }
-.prep-row .prep-fill { fill: var(--sleep-soft); }
-.prep-row .lc-pt { fill: var(--c); stroke: var(--surface); stroke-width: 1.5; }
-.prep-fold summary { display: flex; align-items: center; gap: 0.5em; cursor: pointer; list-style: none; font-weight: 600; min-height: 44px; }
-.prep-fold summary::-webkit-details-marker { display: none; }
-.prep-fold summary > span { flex: 1; }
-.prep-fold summary > .icon:first-child { color: var(--ok); }
-.prep-fold[open] summary > .icon:last-child { transform: rotate(90deg); }
-.prep-few { display: flex; align-items: center; gap: 0.5em; color: var(--ink-2); margin: 0; }
-
-/* M41 (#949): the watch’s name, as text under or beside the title of what shows its data (ADR 0062 section 6).
-   Proposed, not in the design system yet: « .muted.small » gives the look, this only keeps it apart from a bold or
-   uppercase title around it. */
-.data-source { display: block; margin: 0; font-family: var(--font-body); font-weight: 400; text-transform: none; letter-spacing: 0; }
-.data-source[hidden] { display: none; }

@@ -3591,53 +3591,101 @@
   <data name="Prep.Title" xml:space="preserve">
     <value>Avant ta séance</value>
   </data>
-  <data name="Prep.Rmssd.Name" xml:space="preserve">
-    <value>VFC de nuit · moyenne 7 nuits</value>
-  </data>
-  <data name="Prep.Rmssd.Label" xml:space="preserve">
-    <value>{0} ms · {1}</value>
-  </data>
-  <data name="Prep.Rmssd.Aria" xml:space="preserve">
-    <value>VFC de nuit, moyenne des 7 nuits : {0} ms, {1}, {2}, de {3} à {4} ms.</value>
-  </data>
-  <data name="Prep.Rmssd.Below" xml:space="preserve">
-    <value>sous tes valeurs habituelles</value>
-  </data>
-  <data name="Prep.Rmssd.Within" xml:space="preserve">
-    <value>dans tes valeurs habituelles</value>
-  </data>
-  <data name="Prep.Rmssd.Above" xml:space="preserve">
-    <value>au-dessus de tes valeurs habituelles</value>
-  </data>
-  <data name="Prep.Unit.Ms" xml:space="preserve">
-    <value>ms</value>
-  </data>
-  <data name="Prep.Unit.Hours" xml:space="preserve">
-    <value>h</value>
-  </data>
   <data name="Prep.Hours" xml:space="preserve">
     <value>{0} h {1}</value>
   </data>
   <data name="Prep.Sleep.Name" xml:space="preserve">
     <value>Dernière nuit</value>
   </data>
-  <data name="Prep.Sleep.Usual" xml:space="preserve">
-    <value>{0} d’habitude</value>
+  <data name="Prep.Rmssd.Name" xml:space="preserve">
+    <value>VFC de nuit · 7 nuits</value>
+  </data>
+  <data name="Prep.Rmssd.Val" xml:space="preserve">
+    <value>{0} ms · {1}</value>
+  </data>
+  <data name="Prep.Rmssd.Aria" xml:space="preserve">
+    <value>VFC de nuit, moyenne des 7 nuits : {0} ms, {1} ; tes valeurs habituelles, de {2} à {3} ms.</value>
   </data>
   <data name="Prep.Sleep.Aria" xml:space="preserve">
-    <value>Dernière nuit : {0}, pour {1} d’habitude.</value>
+    <value>Dernière nuit : {0}, {1} ; {2} d’habitude.</value>
   </data>
-  <data name="Prep.Suggest.Lighten" xml:space="preserve">
-    <value>Suggestion : allège la séance d’environ {0} %.</value>
+  <data name="Prep.Status.Within" xml:space="preserve">
+    <value>habituelle</value>
   </data>
-  <data name="Prep.Suggest.Recover" xml:space="preserve">
-    <value>Suggestion : une récup active, une vingtaine de minutes faciles.</value>
+  <data name="Prep.Status.Above" xml:space="preserve">
+    <value>haute</value>
   </data>
-  <data name="Prep.Suggest.LightenWod" xml:space="preserve">
-    <value>Suggestion : garde la force, allège le volume du WOD.</value>
+  <data name="Prep.Status.Below" xml:space="preserve">
+    <value>basse</value>
+  </data>
+  <data name="Prep.Status.Far" xml:space="preserve">
+    <value>bien basse</value>
+  </data>
+  <data name="Prep.Status.Short" xml:space="preserve">
+    <value>courte</value>
+  </data>
+  <data name="Prep.Head.None" xml:space="preserve">
+    <value>Séance normale</value>
+  </data>
+  <data name="Prep.Head.Lighten" xml:space="preserve">
+    <value>Allège ta séance</value>
+  </data>
+  <data name="Prep.Head.Recover" xml:space="preserve">
+    <value>Passe en récup active</value>
+  </data>
+  <data name="Prep.Head.LightenWod" xml:space="preserve">
+    <value>Allège le WOD</value>
+  </data>
+  <data name="Prep.Headed.Lighten" xml:space="preserve">
+    <value>Séance allégée</value>
+  </data>
+  <data name="Prep.Headed.Recover" xml:space="preserve">
+    <value>Récup active</value>
+  </data>
+  <data name="Prep.Headed.LightenWod" xml:space="preserve">
+    <value>WOD allégé</value>
+  </data>
+  <data name="Prep.Why.Lighten" xml:space="preserve">
+    <value>VFC sous tes valeurs sur 7 nuits. Charges et volume du WOD −{0} %.</value>
+  </data>
+  <data name="Prep.Why.LightenShort" xml:space="preserve">
+    <value>VFC sous tes valeurs et nuit courte. Charges et volume du WOD −{0} %.</value>
+  </data>
+  <data name="Prep.Why.Recover" xml:space="preserve">
+    <value>VFC bien sous tes valeurs sur 7 nuits. Une vingtaine de minutes faciles à la place.</value>
+  </data>
+  <data name="Prep.Why.LightenWod" xml:space="preserve">
+    <value>Nuit courte. Force gardée, volume du WOD −{0} %.</value>
+  </data>
+  <data name="Prep.Why.None.Within" xml:space="preserve">
+    <value>VFC et sommeil dans tes valeurs.</value>
+  </data>
+  <data name="Prep.Why.None.WithinNoSleep" xml:space="preserve">
+    <value>VFC dans tes valeurs.</value>
+  </data>
+  <data name="Prep.Why.None.Above" xml:space="preserve">
+    <value>VFC au-dessus de tes valeurs, sommeil habituel.</value>
+  </data>
+  <data name="Prep.Why.None.AboveNoSleep" xml:space="preserve">
+    <value>VFC au-dessus de tes valeurs.</value>
+  </data>
+  <data name="Prep.Why.Done.Lighten" xml:space="preserve">
+    <value>Charges et volume du WOD −{0} %, détail ci-dessous.</value>
+  </data>
+  <data name="Prep.Why.Done.Recover" xml:space="preserve">
+    <value>La séance est remplacée par {1} minutes faciles.</value>
+  </data>
+  <data name="Prep.Why.Done.LightenWod" xml:space="preserve">
+    <value>Force gardée, volume du WOD −{0} %.</value>
   </data>
   <data name="Prep.Note" xml:space="preserve">
-    <value>Comparé à tes 4 semaines d’avant. Une aide pour décider : c’est toi qui choisis.</value>
+    <value>Comparé à tes 4 semaines d’avant. C’est toi qui choisis.</value>
+  </data>
+  <data name="Prep.Few.One" xml:space="preserve">
+    <value>Encore 1 nuit avant tes valeurs habituelles.</value>
+  </data>
+  <data name="Prep.Few.Other" xml:space="preserve">
+    <value>Encore {0} nuits avant tes valeurs habituelles.</value>
   </data>
   <data name="Prep.Do.Lighten" xml:space="preserve">
     <value>Alléger la séance</value>
@@ -3650,15 +3698,6 @@
   </data>
   <data name="Prep.Begin.Anyway" xml:space="preserve">
     <value>Commencer quand même</value>
-  </data>
-  <data name="Prep.Done.Lighten" xml:space="preserve">
-    <value>Séance allégée d’environ {0} %.</value>
-  </data>
-  <data name="Prep.Done.Recover" xml:space="preserve">
-    <value>Séance remplacée par une récup active.</value>
-  </data>
-  <data name="Prep.Done.LightenWod" xml:space="preserve">
-    <value>WOD allégé, force gardée.</value>
   </data>
   <data name="Prep.Cancel" xml:space="preserve">
     <value>Annuler l’ajustement</value>

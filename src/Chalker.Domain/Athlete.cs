@@ -231,6 +231,28 @@ public sealed class Athlete
     /// </summary>
     public string? PolarSensor { get; private set; }
 
+    /// <summary>When Garmin was connected, or first seen connected (#948, ADR 0062): the same rule as <see cref="WithingsConnectedAt"/>.</summary>
+    public DateTimeOffset? GarminConnectedAt { get; private set; }
+
+    public void GarminConnected(DateTimeOffset now) => GarminConnectedAt = now;
+
+    public void GarminDisconnected() => GarminConnectedAt = null;
+
+    /// <summary>The same as <see cref="PolarSensor"/>, for Garmin workouts (ADR 0062 section 3); null is an unknown source, as nothing tells it.</summary>
+    public string? GarminSensor { get; private set; }
+
+    /// <summary>The same as <see cref="ChoosePolarSensor"/>, for Garmin.</summary>
+    public bool ChooseGarminSensor(string? sensor)
+    {
+        if (sensor is not (null or Workout.Chest or Workout.Wrist))
+        {
+            return false;
+        }
+
+        GarminSensor = sensor;
+        return true;
+    }
+
     /// <summary>False, and nothing changes, for anything but <see cref="Workout.Chest"/>, <see cref="Workout.Wrist"/> or null.</summary>
     public bool ChoosePolarSensor(string? sensor)
     {

@@ -201,3 +201,14 @@ Then close the way to the API and forget the key: `unset key user`.
 - Deleting the data (`DELETE /api/v1/users/<user>/connections/polar/data`) does the same and removes the workouts, sleep and other data of Polar. Deleting the Open Wearables user (`DELETE /api/v1/users/<user>`) deregisters every provider the same way, then deletes everything.
 - The deregistration is best-effort: if AccessLink does not answer, Open Wearables logs the failure and still revokes the connection on its side, and the access stays granted at Polar.
 - From the Polar side, the athlete can also withdraw their consents from the Settings page of Polar Flow, or at <https://account.polar.com>. Polar's documentation does not name a « connected applications » page, so the exact wording is not verified: read it on the screen, and write it here.
+
+## Garmin
+
+Garmin is connected from Profil like Polar (#948, [ADR 0062](../explanation/adr/0062-garmin-through-open-wearables.md)), but it pushes its data to a public webhook, so it stays off until everything is ready. Turn `Chalker__Wearables__GarminEnabled` on for every athlete at once, in this order:
+
+1. Open Wearables runs a release that checks the secret token of Garmin's webhook address, and the webhook and the redirect of `GET /api/v1/oauth/garmin/callback` to `/profile/garmin/return` are open (#947).
+2. Chalker uses the workouts and nights Garmin sends (#950).
+3. « Confidentialité » (`/privacy`) says what Garmin sends.
+4. Set the variable to `true` in the Deployment of Chalker, connect a Garmin account from Profil in a real browser, and check that Garmin's consent page opens: a blocked redirect shows as a `form-action` error in the console, and names the origin to add to `WearableApp.Garmin`.
+
+To turn it off again, disconnect the athletes from Profil first: off, « Déconnecter » is hidden too.

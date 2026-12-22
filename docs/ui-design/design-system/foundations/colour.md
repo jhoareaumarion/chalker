@@ -28,6 +28,8 @@ The palette is quiet on purpose: a warm off-white page and near-white cards in l
 | `--on-danger` | `#fffdf8` | `#1d2326` | Text on the solid danger button. |
 | `--warn` / `--warn-bg` | `#6b4a00` / `#fff3bf` | `#ffd866` / `#3d3400` | Warning alert: border and icon / fill. |
 | `--info` / `--info-bg` | `#1d4f91` / `#e6ecf2` | `#9cc4f0` / `#22303b` | Information alert: border and icon / fill. |
+| `--sleep` / `--sleep-soft` | `#5b45b0` / `#d9d2f2` | `#a898f2` / `#3b3366` | The night measure sleep, in « Avant ta séance » (#961): the dot and the marker / the filled part of its mini scale. Violet, a hue no other measure uses. |
+| `--hrv` / `--hrv-soft` | `#9a2f6b` / `#f1d6e5` | `#ec8fc0` / `#5a2c46` | The night measure HRV (RMSSD) of the same card: the dot, the band and the marker / a soft fill. Plum. |
 | `--skip` / `--skip-bg` | `#8a3b00` / `#ffe6d1` | `#ffb27a` / `#43260f` | The button that skips a set of a run: edge and icon / fill. |
 | `--focus` | `#0b57d0` | `#8fc7ff` | The focus ring, and nothing else. |
 | `--body-fill` / `--body-stroke` | `#f1f5f9` / `#94a3b8` | `#cbd2da` / `#7d8a9b` | Muscle map only: the silhouette and its outline. |
@@ -116,6 +118,8 @@ These are the only pairings the system uses. Ratios are computed by [`../review/
 | `--warn` on `--warn-bg` | 7.23 | 9.04 | 3 | icon and border of the warning alert |
 | `--info` on `--info-bg` | 6.84 | 7.44 | 3 | icon and border of the information alert |
 | `--ok`, `--warn`, `--info` on `--bg` | 5.73, 7.03, 7.09 | 11.27, 13.11, 9.94 | 3 | alert borders against the page |
+| `--sleep` on `--surface` | 7.07 | 6.39 | 3 | dot and marker of the sleep row of a card; the filled part (`--sleep-soft`, 1.43 / 1.40) is decoration, the marker and the figure carry the value |
+| `--hrv` on `--surface` | 6.90 | 7.01 | 3 | dot, band and marker of the HRV row of a card |
 | `--line` on `--bg` | 3.64 | 4.77 | 3 | control outlines on the page |
 | `--line` on `--surface` | 4.11 | 4.20 | 3 | control outlines on a card |
 | `--ink-2` on `--bg` / `--surface` | 8.63 / 9.74 | 11.65 / 10.27 | 3 | dashed outline of an unavailable control |

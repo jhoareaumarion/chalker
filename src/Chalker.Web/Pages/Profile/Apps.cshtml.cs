@@ -21,7 +21,7 @@ internal sealed class AppsModel(ChalkerDbContext db, ChalkerSettings settings, W
         Connected,
     }
 
-    /// <summary>An app of the catalogue. <c>ConnectPath</c> is where its connection starts; null while it is not available.</summary>
+    /// <summary>An app of the catalogue. <c>ConnectPath</c> is where its connection starts; null when Chalker cannot connect it.</summary>
     internal sealed record Entry(string Key, string? ConnectPath = null, string? Icon = null);
 
     public sealed record Tile(Entry Entry, string Name, string Brings, AppStatus Status);
@@ -34,7 +34,8 @@ internal sealed class AppsModel(ChalkerDbContext db, ChalkerSettings settings, W
         new("Withings", WearableApp.Withings.ConnectPath, WearableApp.Withings.Icon),
         new("Polar", WearableApp.Polar.ConnectPath, WearableApp.Polar.Icon),
         new("Strava", Icon: "assets/strava.png"),
-        new("Garmin", Icon: "assets/garmin.png"),
+        // « Bientôt » until its setting is on (#948, ADR 0062 section 7).
+        new("Garmin", WearableApp.Garmin.ConnectPath, WearableApp.Garmin.Icon),
         new("Google Fit", Icon: "assets/google-fit.png"),
         new("Samsung Health", Icon: "assets/samsung-health.png"),
     ];
@@ -61,9 +62,10 @@ internal sealed class AppsModel(ChalkerDbContext db, ChalkerSettings settings, W
         }
 
         var connected = (await account.States(athlete, HttpContext.RequestAborted)).Where(s => s.Listed).Select(s => s.App.Name).ToHashSet();
+        var offered = settings.Wearables.Apps.Select(a => a.Name).ToHashSet();
         var key = Filter is null ? "" : MovementChoices.SearchKey(Filter);
         Tiles = [.. Entries
-            .Select(e => new Tile(e, t[e.Key + ".Name"].Value, t[e.Key + ".Brings"].Value, connected.Contains(e.Key) ? AppStatus.Connected : e.ConnectPath is null ? AppStatus.Soon : AppStatus.Connectable))
+            .Select(e => new Tile(e, t[e.Key + ".Name"].Value, t[e.Key + ".Brings"].Value, connected.Contains(e.Key) ? AppStatus.Connected : offered.Contains(e.Key) ? AppStatus.Connectable : AppStatus.Soon))
             .Where(tile => MovementChoices.SearchKey(tile.Name).Contains(key, StringComparison.Ordinal))
             .OrderBy(tile => tile.Status)
             .ThenBy(tile => MovementChoices.SearchKey(tile.Name), StringComparer.Ordinal)];

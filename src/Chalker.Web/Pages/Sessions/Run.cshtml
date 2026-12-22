@@ -301,7 +301,7 @@ else if (block.Part.Description is { } description && block.Steps[0].Kind != Run
      data-l-reserve="@T["Run.Search.Reserve"]" data-l-search-warmup="@T["Run.Search.Warmup"]" data-l-search-first="@T["Run.Search.First"]" data-l-search-added="@T["Run.Search.Added"]" data-l-found="@T["Run.Search.Found"]" data-l-found-none="@T["Run.Search.FoundNone"]" data-l-found-text="@T["Run.Search.FoundText"]" data-l-reserve-aria="@T["Run.Search.Aria"]" data-l-reserve-aria-many="@T["Run.Search.AriaMany"]" data-l-reserve-aria-max="@T["Run.Search.AriaMax"]"
      data-l-resume="@T["Run.Resume"]" data-l-pause="@T["Run.Pause"]"
      data-l-end="@T["Run.PartEnd"]" data-l-then="@T["Run.Then"]" data-l-equipment="@T["Run.Equipment"]" data-l-then-recap="@T["Run.ThenRecap"]"
-     data-l-done-one="@T["Run.DoneOne"]" data-l-begin="@(Model.Nights is null ? T["Run.Begin"] : T["Prep.Begin.Anyway"])" data-l-again="@T["Run.Again"]" data-l-one-less="@T["Run.Less"]" data-l-one-more="@T["Run.Plus"]" data-l-easier="@T["Run.Scale.Easier"]" data-l-harder="@T["Run.Scale.Harder"]" data-l-position="@T["Run.Scale.Position"]" data-l-back-to="@T["Run.Scale.Back"]" data-l-instead="@T["Run.Scale.Instead"]" data-l-problem="@(Model.Problem is { } key ? string.Join(" ", Model.ScoreProblems.Prepend(T["Run.Problem." + key].Value)) : null)"
+     data-l-done-one="@T["Run.DoneOne"]" data-l-begin="@(Model.Suggests ? T["Prep.Begin.Anyway"] : T["Run.Begin"])" data-l-again="@T["Run.Again"]" data-l-one-less="@T["Run.Less"]" data-l-one-more="@T["Run.Plus"]" data-l-easier="@T["Run.Scale.Easier"]" data-l-harder="@T["Run.Scale.Harder"]" data-l-position="@T["Run.Scale.Position"]" data-l-back-to="@T["Run.Scale.Back"]" data-l-instead="@T["Run.Scale.Instead"]" data-l-problem="@(Model.Problem is { } key ? string.Join(" ", Model.ScoreProblems.Prepend(T["Run.Problem." + key].Value)) : null)"
      data-figures="@System.Text.Json.JsonSerializer.Serialize(figureNames.ToDictionary(n => n, Chalker.Web.FigurePictograms.FigurePictogram.SymbolOf))" data-l-previous="@T["Tiles.Previous"]" data-l-next-tile="@T["Tiles.Next"]"
      data-l-adjusted="@T["Run.Recap.Adjusted"]" data-l-skipped-one="@T["Run.Recap.Skipped.One"]" data-l-skipped-other="@T["Run.Recap.Skipped.Other", "{0}"]" data-l-missing-sets-one="@T["Run.Recap.Missing.One"]" data-l-missing-sets-other="@T["Run.Recap.Missing.Other", "{0}"]" data-l-warmup-tag="@T["Sets.Warmup"]" data-l-range="@T["Run.Recap.Range", "{0}", "{1}"]" data-l-min="@T["Run.Wod.Min", "{0}"]" data-l-sec="@T["Run.Wod.Sec", "{0}"]" data-l-min-sec="@T["Run.Wod.MinSec", "{0}", "{1}"]"
      data-l-wod-done="@T["Run.WodDone"]" data-l-score="@T["Run.Score.Title"]" data-l-missing-one="@T["Run.Score.Missing.One"]" data-l-missing-other="@T["Run.Score.Missing.Other", "{0}"]"
@@ -326,8 +326,8 @@ else if (block.Part.Description is { } description && block.Steps[0].Kind != Run
 </ol>
 }
 <ol class="run-list stack-sm" id="run-overview"></ol>
-<div class="actionbar actionbar-run">@if (Model.Nights is { } nights)
-{<a class="btn btn-primary btn-block" data-prep href="/sessions/@Model.Session.Id/run?adjust=@RunModel.Code(nights.Suggestion)">@T["Prep.Do." + nights.Suggestion]</a>}<button type="button" class="btn @(Model.Nights is null ? "btn-primary" : null) btn-block" id="run-begin" data-do="begin">@(Model.Nights is null ? T["Run.Begin"] : T["Prep.Begin.Anyway"])</button></div>
+<div class="actionbar actionbar-run">@if (Model.Suggests)
+{<a class="btn btn-primary btn-block" data-prep href="/sessions/@Model.Session.Id/run?adjust=@RunModel.Code(Model.Nights!.Suggestion)">@T["Prep.Do." + Model.Nights.Suggestion]</a>}<button type="button" class="btn @(Model.Suggests ? null : "btn-primary") btn-block" id="run-begin" data-do="begin">@(Model.Suggests ? T["Prep.Begin.Anyway"] : T["Run.Begin"])</button></div>
 </section>
 <section id="run-step" class="stack-sm" hidden>
 <nav aria-label="@T["Run.Parts"]"><ol id="run-parts" class="run-parts"></ol></nav>

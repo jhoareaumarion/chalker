@@ -634,7 +634,7 @@
     <value>Tes applis connectées et ce qu'elles ont collecté</value>
   </data>
   <data name="Reset.WearablesFailed" xml:space="preserve">
-    <value>Ton compte n'a pas été réinitialisé, et rien n'a été effacé. Tes données Withings n'ont pas pu être supprimées. Réessaie dans quelques minutes.</value>
+    <value>Ton compte n'a pas été réinitialisé, et rien n'a été effacé. Les données de tes applis connectées n'ont pas pu être supprimées. Réessaie dans quelques minutes.</value>
   </data>
   <data name="Withings.Connect.Private" xml:space="preserve">
     <value>Aucun autre athlète ne voit ces mesures.</value>
@@ -653,54 +653,6 @@
   </data>
   <data name="Polar.Disconnected" xml:space="preserve">
     <value>Polar est déconnecté. Tes entraînements et tes nuits déjà reçus restent dans Chalker. Chalker a aussi retiré son accès chez Polar : tu peux le vérifier dans les paramètres de ton compte Polar Flow.</value>
-  </data>
-  <data name="Polar.Title" xml:space="preserve">
-    <value>Polar</value>
-  </data>
-  <data name="Polar.Waiting" xml:space="preserve">
-    <value>Connecté · première synchro en attente</value>
-  </data>
-  <data name="Polar.Synced" xml:space="preserve">
-    <value>Connecté · dernière synchro le {0} à {1}</value>
-  </data>
-  <data name="Polar.Sensor.Label" xml:space="preserve">
-    <value>Capteur cardio de tes séances</value>
-  </data>
-  <data name="Polar.Sensor.Auto" xml:space="preserve">
-    <value>Déduire automatiquement</value>
-  </data>
-  <data name="Polar.Sensor.Auto.Hint" xml:space="preserve">
-    <value>Ceinture si la séance a des intervalles RR, poignet sinon.</value>
-  </data>
-  <data name="Polar.Sensor.Unsaid" xml:space="preserve">
-    <value>Ne pas préciser</value>
-  </data>
-  <data name="Polar.Sensor.Unsaid.Hint" xml:space="preserve">
-    <value>Chalker ne nomme le capteur que s’il est sûr : une ceinture, quand la séance a des intervalles RR.</value>
-  </data>
-  <data name="Polar.Sensor.Chest" xml:space="preserve">
-    <value>Ceinture cardio</value>
-  </data>
-  <data name="Polar.Sensor.Chest.Hint" xml:space="preserve">
-    <value>H10, H9 ou une autre ceinture, à chaque séance.</value>
-  </data>
-  <data name="Polar.Sensor.Wrist" xml:space="preserve">
-    <value>Poignet</value>
-  </data>
-  <data name="Polar.Sensor.Wrist.Hint" xml:space="preserve">
-    <value>Le capteur de la montre, sans ceinture.</value>
-  </data>
-  <data name="Polar.Sensor.Hint" xml:space="preserve">
-    <value>La fréquence au poignet est peu fiable en force et en WOD : Chalker le signale sur tes séances.</value>
-  </data>
-  <data name="Polar.Sensor.Saved" xml:space="preserve">
-    <value>Capteur cardio enregistré.</value>
-  </data>
-  <data name="Polar.Connection" xml:space="preserve">
-    <value>Connexion</value>
-  </data>
-  <data name="Polar.Connection.Kept" xml:space="preserve">
-    <value>Tes séances Polar déjà reçues restent dans Chalker si tu déconnectes Polar.</value>
   </data>
   <data name="Polar.Connect.Title" xml:space="preserve">
     <value>Connecter Polar</value>
@@ -755,5 +707,122 @@
   </data>
   <data name="WeightWithPrs.Hint" xml:space="preserve">
     <value>Le ratio de chaque record à ton poids, sur la page d'un lift, après un PR et en séance PR. Ton poids reste ici dans tous les cas.</value>
+  </data>
+  <data name="Row.Partial" xml:space="preserve">
+    <value>Accès partiel</value>
+  </data>
+  <data name="Watch.Synced" xml:space="preserve">
+    <value>Connecté · dernière synchro le {0} à {1}</value>
+  </data>
+  <data name="Watch.Sensor.Label" xml:space="preserve">
+    <value>Capteur cardio de tes séances</value>
+  </data>
+  <data name="Watch.Sensor.Auto" xml:space="preserve">
+    <value>Automatique</value>
+  </data>
+  <data name="Watch.Sensor.Auto.Hint" xml:space="preserve">
+    <value>Si ta montre l'indique. Sinon, aucun capteur n'est affiché.</value>
+  </data>
+  <data name="Watch.Sensor.Chest" xml:space="preserve">
+    <value>Ceinture cardio</value>
+  </data>
+  <data name="Watch.Sensor.Chest.Hint" xml:space="preserve">
+    <value>Une ceinture, à chaque séance.</value>
+  </data>
+  <data name="Watch.Sensor.Wrist" xml:space="preserve">
+    <value>Poignet</value>
+  </data>
+  <data name="Watch.Sensor.Wrist.Hint" xml:space="preserve">
+    <value>Le capteur de la montre, sans ceinture.</value>
+  </data>
+  <data name="Watch.Sensor.Hint" xml:space="preserve">
+    <value>La fréquence au poignet est peu fiable en force et en WOD : Chalker le signale sur tes séances.</value>
+  </data>
+  <data name="Watch.Sensor.Saved" xml:space="preserve">
+    <value>Capteur cardio enregistré.</value>
+  </data>
+  <data name="Watch.Connection" xml:space="preserve">
+    <value>Connexion</value>
+  </data>
+  <data name="Watch.Connection.Kept" xml:space="preserve">
+    <value>Tes séances {0} déjà reçues restent dans Chalker si tu déconnectes {0}.</value>
+  </data>
+  <data name="Watch.Missing.Activities.Title" xml:space="preserve">
+    <value>Tes entraînements n'arrivent pas</value>
+  </data>
+  <data name="Watch.Missing.Activities" xml:space="preserve">
+    <value>{0} n'a pas l'autorisation d'envoyer tes activités à Chalker. Tes nuits arrivent. Pour recevoir aussi tes entraînements, reconnecte {0} et autorise les activités.</value>
+  </data>
+  <data name="Watch.Missing.Health.Title" xml:space="preserve">
+    <value>Tes nuits n'arrivent pas</value>
+  </data>
+  <data name="Watch.Missing.Health" xml:space="preserve">
+    <value>{0} n'a pas l'autorisation d'envoyer tes données de santé à Chalker. Tes entraînements arrivent. Pour recevoir aussi tes nuits, reconnecte {0} et autorise les données de santé.</value>
+  </data>
+  <data name="Watch.Missing.Both.Title" xml:space="preserve">
+    <value>Rien n'arrive de {0}</value>
+  </data>
+  <data name="Watch.Missing.Both" xml:space="preserve">
+    <value>Ni tes activités ni tes données de santé ne sont autorisées. Reconnecte {0} et autorise les deux.</value>
+  </data>
+  <data name="Garmin.Name" xml:space="preserve">
+    <value>Garmin Connect</value>
+  </data>
+  <data name="Garmin.Connected" xml:space="preserve">
+    <value>Garmin est connecté. Tes entraînements et tes nuits arrivent à partir de maintenant, après chaque synchro de ta montre avec Garmin Connect.</value>
+  </data>
+  <data name="Garmin.Partial" xml:space="preserve">
+    <value>Garmin est connecté, mais il n'a pas l'autorisation de tout envoyer. Ouvre Garmin Connect ci-dessous pour voir ce qui manque.</value>
+  </data>
+  <data name="Garmin.Refused" xml:space="preserve">
+    <value>Garmin n'est pas connecté. Rien n'a changé dans Chalker.</value>
+  </data>
+  <data name="Garmin.Failed" xml:space="preserve">
+    <value>Garmin n'a pas pu être connecté. Rien n'a changé dans Chalker. Réessaie.</value>
+  </data>
+  <data name="Garmin.Disconnected" xml:space="preserve">
+    <value>Garmin est déconnecté. Tes entraînements et tes nuits déjà reçus restent dans Chalker. Chalker a aussi retiré son accès chez Garmin : tu peux le vérifier dans les paramètres de ton compte Garmin Connect.</value>
+  </data>
+  <data name="Garmin.Connect.Title" xml:space="preserve">
+    <value>Connecter Garmin</value>
+  </data>
+  <data name="Garmin.Connect.Receives" xml:space="preserve">
+    <value>Chalker collectera de Garmin :</value>
+  </data>
+  <data name="Garmin.Connect.Workouts" xml:space="preserve">
+    <value>tes entraînements, avec leur durée, leur distance, leur fréquence cardiaque et ton temps par zone</value>
+  </data>
+  <data name="Garmin.Connect.Health" xml:space="preserve">
+    <value>tes nuits, avec leur durée, ta VFC et ta fréquence cardiaque</value>
+  </data>
+  <data name="Garmin.Connect.When" xml:space="preserve">
+    <value>Tes entraînements arrivent à partir de maintenant, automatiquement : Garmin ne transmet pas ceux d'avant. Tes nuits non plus : rien d'avant la connexion n'arrive.</value>
+  </data>
+  <data name="Garmin.Connect.Consent" xml:space="preserve">
+    <value>Tu donnes ton accord sur le site de Garmin. Tu peux y refuser tes activités ou tes données de santé : Chalker ne recevra que le reste. Chalker ne voit pas ton mot de passe et n'envoie rien à Garmin.</value>
+  </data>
+  <data name="Garmin.Connect.Continue" xml:space="preserve">
+    <value>Continuer vers Garmin</value>
+  </data>
+  <data name="Garmin.Connect.Private" xml:space="preserve">
+    <value>Aucun autre athlète ne voit ces données.</value>
+  </data>
+  <data name="Garmin.Reconnect" xml:space="preserve">
+    <value>Reconnecter Garmin</value>
+  </data>
+  <data name="Garmin.Disconnect" xml:space="preserve">
+    <value>Déconnecter Garmin</value>
+  </data>
+  <data name="Garmin.Disconnect.Title" xml:space="preserve">
+    <value>Déconnecter Garmin ?</value>
+  </data>
+  <data name="Garmin.Disconnect.Stops" xml:space="preserve">
+    <value>Tes entraînements et tes nuits n'arriveront plus dans Chalker. Ceux déjà reçus y restent.</value>
+  </data>
+  <data name="Garmin.Disconnect.Access" xml:space="preserve">
+    <value>Chalker retire aussi son accès chez Garmin. Si Chalker y apparaît encore, retire-le dans les paramètres de ton compte Garmin Connect.</value>
+  </data>
+  <data name="Garmin.Disconnect.Error" xml:space="preserve">
+    <value>Garmin n'a pas été déconnecté. Réessaie dans quelques minutes.</value>
   </data>
 </root>

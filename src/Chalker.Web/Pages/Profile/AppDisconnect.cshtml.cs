@@ -5,8 +5,8 @@ using Microsoft.AspNetCore.Mvc;
 namespace Chalker.Web.Pages.Profile;
 
 /// <summary>
-/// « Déconnecter Withings » or « Déconnecter Polar » (#832, #862, ADR 0058): after the question, deletes the athlete's
-/// data and tokens of that app in Open Wearables and forgets the connection. The user stays, with the other app, and
+/// « Déconnecter Withings », Polar or Garmin (#832, #862, #948, ADR 0058): after the question, deletes the athlete's
+/// data and tokens of that app in Open Wearables and forgets the connection. The user stays, with the other apps, and
 /// so does everything Chalker received. If Open Wearables does not answer, nothing changes and the question comes back
 /// with an error.
 /// </summary>
@@ -22,7 +22,7 @@ internal sealed class AppDisconnectModel(ChalkerDbContext db, ChalkerSettings se
 
     public IActionResult OnGet()
     {
-        if (settings.Wearables is null || WearableApp.Find(AppKey) is not { } app)
+        if (settings.Wearables?.Find(AppKey) is not { } app)
         {
             return NotFound();
         }
@@ -33,7 +33,7 @@ internal sealed class AppDisconnectModel(ChalkerDbContext db, ChalkerSettings se
 
     public async Task<IActionResult> OnPostAsync()
     {
-        if (settings.Wearables is null || WearableApp.Find(AppKey) is not { } app || await Load(tracked: true) is not { } athlete)
+        if (settings.Wearables?.Find(AppKey) is not { } app || await Load(tracked: true) is not { } athlete)
         {
             return NotFound();
         }

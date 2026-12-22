@@ -10,7 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Chalker.Web.Tests;
 
 // #904, ADR 0061 section 3: Polar's settings in Profil. The athlete's heart rate sensor applies to every Polar workout, past
-// ones included, and wins over the inference; the option of the inference is hidden until #861 confirms it.
+// ones included, and wins over the inference. The page is the same for every watch (#948): GarminConnectionTests covers Garmin's.
 public class PolarSettingsTests(PostgresServer postgres) : IAsyncLifetime
 {
     private readonly StubOpenWearables _wearables = new();
@@ -40,8 +40,8 @@ public class PolarSettingsTests(PostgresServer postgres) : IAsyncLifetime
 
         Assert.Equal("Polar", page.QuerySelector("h1")!.TextContent);
         Assert.Contains("Connecté · dernière synchro le 21 déc. 2026 à 18:59", page.QuerySelector(".card .muted")!.TextContent.Trim(), StringComparison.Ordinal);
-        // The inference is not offered until #861 confirms it.
-        Assert.Equal(["Ne pas préciser", "Ceinture cardio", "Poignet"], page.QuerySelectorAll("fieldset .check > span").Select(l => l.FirstChild!.TextContent));
+        // The same choices for every watch (ADR 0062 section 6).
+        Assert.Equal(["Automatique", "Ceinture cardio", "Poignet"], page.QuerySelectorAll("fieldset .check > span").Select(l => l.FirstChild!.TextContent));
         Assert.Equal(["auto"], page.QuerySelectorAll("input[name=Sensor]:checked").Select(i => i.GetAttribute("value")));
         Assert.Equal("/profile/polar/disconnect", page.QuerySelector("section a.btn-danger")!.GetAttribute("href"));
         Assert.Null(page.QuerySelector(".alert-success"));

@@ -99,6 +99,33 @@ public class NightBandsTests
         Assert.Null(NightBands.Read(Nights(40, recent, baseline), Today));
     }
 
+    // #961: the card says how many nights are still needed, the recent ones short of 4 plus the baseline short of 14.
+    [Theory]
+    [InlineData(3, 28, 1)]
+    [InlineData(7, 13, 1)]
+    [InlineData(7, 3, 11)]
+    [InlineData(2, 0, 16)]
+    public void Before_3_weeks_of_nights_the_ones_still_needed_are_counted(int recent, int baseline, int needed)
+    {
+        var wait = NightBands.Wait(Nights(40, recent, baseline), Today)!;
+
+        Assert.Equal(new NightWait(needed, "polar"), wait);
+    }
+
+    [Fact]
+    public void With_no_night_with_an_rmssd_or_once_the_bands_are_active_there_is_nothing_to_wait_for()
+    {
+        Assert.Null(NightBands.Wait([], Today));
+        Assert.Null(NightBands.Wait(Enumerable.Range(0, 10).Select(i => Night(i, null)), Today));
+        Assert.Null(NightBands.Wait(Nights(40), Today));
+    }
+
+    [Fact]
+    public void The_reading_names_the_provider_of_its_nights()
+    {
+        Assert.Equal("polar", NightBands.Read(Nights(60), Today)!.Provider);
+    }
+
     [Fact]
     public void Four_recent_nights_and_14_of_baseline_are_enough()
     {
