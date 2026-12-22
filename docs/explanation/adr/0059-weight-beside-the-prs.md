@@ -1,6 +1,6 @@
 # 0059. The weight beside the PRs: a 7-day mean, as a ratio, on the lift page, after a PR, in the PR session and on « Progrès »
 
-- Status: accepted by the owner on 2026-12-21, with both proposals of « Decided by the owner »; the text was brought into line at acceptance (older weigh-ins, the setting, the areas); amended the same day by the owner (#888): « Meilleur ratio » in place of « Meilleur rapport »
+- Status: accepted by the owner on 2026-12-21, with both proposals of « Decided by the owner »; the text was brought into line at acceptance (older weigh-ins, the setting, the areas); amended by the owner (#888): « Meilleur ratio » in place of « Meilleur rapport » (2026-12-21), the setting on the page « Poids » (2026-12-22)
 - Date: 2026-12-21
 - Issues: #867 (epic #868)
 - Amends: [0057](0057-body-measurements.md) (« using the weight elsewhere is a later decision »: this is it), [0058](0058-withings-through-open-wearables.md) (the first connection brought the last 90 days only)
@@ -56,7 +56,7 @@ The PR board does not change: a ratio beside each PR would crowd it on a phone.
 
 ### The athlete's choice and the tone
 
-- A setting in Profil, under « Taille et poids », hides the weight outside Profil: no ratio, no curve, no PR session line, no « Progrès ». It is on (shown) by default (owner, 2026-12-21), one boolean column on `athletes`. An athlete who typed or received no weight sees none of it anyway, and no prompt to add one.
+- A setting on the page « Poids » of Profil (owner, 2026-12-22) hides the weight outside Profil: no ratio, no curve, no PR session line, no « Progrès ». It is on (shown) by default (owner, 2026-12-21), one boolean column on `athletes`. An athlete who typed or received no weight sees none of it anyway, and no prompt to add one.
 - No text presents a weight change as good or bad, and no colour marks one: a lighter weight is a fact, not a success. No level, no target, no advice (0058).
 
 ### Older weigh-ins
