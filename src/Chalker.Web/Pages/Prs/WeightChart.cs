@@ -9,15 +9,19 @@ namespace Chalker.Web.Pages.Prs;
 
 /// <summary>
 /// The athlete's weight over time, the 7-day mean of <see cref="WeightOfDay"/>, drawn as SVG by the server under the
-/// records of a lift (#890, ADR 0059; no script: ADR 0002), in the style of <see cref="PrChart"/>: one neutral line, broken
-/// where days have no weight, and a hollow dot on the day of each record. No colour, no target, no judgement.
+/// records of a lift (#890, ADR 0059; no script: ADR 0002) and under the cards of « Progrès » (#893), in the style of <see cref="PrChart"/>: one neutral line, broken
+/// where days have no weight, and a hollow dot for each point given. No colour, no target, no judgement.
 /// </summary>
 internal static class WeightChart
 {
     private const double Left = 26, Right = 272, Top = 12, Bottom = 116;
 
-    /// <param name="points">The records with a weight: their day, weight and load, for their dot and its title.</param>
-    public static IHtmlContent Render(IReadOnlyList<(DateOnly Day, decimal Kg)> curve, IReadOnlyList<(DateOnly Day, decimal WeightKg, decimal LoadKg)> points, IStringLocalizer<Resources.Prs> t, string dateFormat)
+    /// <param name="points">The dots: their day, weight and title.</param>
+    /// <param name="descriptionKey">
+    /// The text of the chart for screen readers. It is given the first and last days, the lowest and highest weights,
+    /// then the first and last weights.
+    /// </param>
+    public static IHtmlContent Render(IReadOnlyList<(DateOnly Day, decimal Kg)> curve, IReadOnlyList<(DateOnly Day, decimal WeightKg, string Title)> points, IStringLocalizer<Resources.Prs> t, string dateFormat, string descriptionKey = "Weight.Chart.Description")
     {
         var culture = CultureInfo.CurrentCulture;
         var (from, to) = (curve[0].Day, curve[^1].Day);
@@ -30,7 +34,7 @@ internal static class WeightChart
         double X(DateOnly day) => Left + (day.DayNumber - from.DayNumber) / (double)span * (Right - Left);
         double Y(double kg) => Bottom - (kg - low) / (high - low) * (Bottom - Top);
 
-        var label = t["Weight.Chart.Description", from.ToString(dateFormat, culture), to.ToString(dateFormat, culture), Kg(min), Kg(max)].Value;
+        var label = t[descriptionKey, from.ToString(dateFormat, culture), to.ToString(dateFormat, culture), Kg(min), Kg(max), Kg(kgs[0]), Kg(kgs[^1])].Value;
         var svg = new StringBuilder();
         svg.Append(CultureInfo.InvariantCulture, $"""<svg class="load-chart" viewBox="0 0 280 136" role="img" aria-label="{Attr(label)}">""");
         for (var kg = low; kg <= high; kg += 2)
@@ -59,9 +63,9 @@ internal static class WeightChart
         }
 
         Line(svg, run);
-        foreach (var (day, weight, load) in points)
+        foreach (var (day, weight, title) in points)
         {
-            svg.Append(CultureInfo.InvariantCulture, $"""<circle class="lc-pt-warmup" cx="{N(X(day))}" cy="{N(Y((double)weight))}" r="3.5"><title>{Attr(t["Weight.Chart.Point", load.ToString("0.##", culture), day.ToString(dateFormat, culture)].Value)}</title></circle>""");
+            svg.Append(CultureInfo.InvariantCulture, $"""<circle class="lc-pt-warmup" cx="{N(X(day))}" cy="{N(Y((double)weight))}" r="3.5"><title>{Attr(title)}</title></circle>""");
         }
 
         svg.Append("</svg>");

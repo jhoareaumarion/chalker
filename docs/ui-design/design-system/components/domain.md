@@ -67,6 +67,10 @@ One `section.card.lift-group` per family of lifts that has a record (Squat, Dead
 - Before a session (#909, ADR 0061 section 5): the card « Avant ta séance » on « Ta séance », one `.prep-fig` per gauge (`p.prep-fig-name`, then `svg.load-chart.prep-gauge`, drawn by the server, `role="img"` with its `aria-label`). A `.prep-track`; the usual values as a `.prep-band` in the info blue with their limits in `.prep-edge`, or a night filled to its value (`.prep-fill`) with the usual duration dashed (`.prep-usual`); one `.prep-marker` with its `.lc-pt` and `.lc-label`. The suggestion in `p.prep-line`. Never an alarm colour: the position and the figures carry it. An adjustment shows `.adj` (`del` the old value, `strong` the new one, « devient » for screen readers) and `.prep-off` strikes a replaced part.
 - A row has three cells and is not a table with four columns, so that three loads with their full dates fit a narrow phone and a long lift name wraps above them.
 
+## Ratios on « Progrès »
+
+One `section.card` per lift with at least two records that have a ratio ([ADR 0059](../../../explanation/adr/0059-weight-beside-the-prs.md)): the lift picture and name in `h2.item-title.item-title-split.item-title-picto`, then per rep count an `h3.eyebrow` and a `ul.ratio-series`, oldest first. A line has the date and load, then the ratio and the weight used; the second part wraps under the first on a narrow screen. Under the cards, one weight curve (`svg.load-chart`) with a dot per record day.
+
 ## Record history
 
 On a lift page, under the 1RM / 3RM / 5RM tabs: `ul.list` of `li.record`, heaviest first.

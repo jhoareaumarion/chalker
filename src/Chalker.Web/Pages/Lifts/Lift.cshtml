@@ -103,7 +103,7 @@ else
 {
     var missing = Model.History.Where(h => h.Ratio is null).Select(h => Day(h.Record.PerformedOn)).ToList();
 <section class="card stack-sm" aria-labelledby="h-weight"><h2 class="item-title" id="h-weight">@T["Weight.Chart.Title"]</h2>
-@Chalker.Web.Pages.Prs.WeightChart.Render(Model.Curve, [.. Model.History.Where(h => h.WeightKg is not null).Select(h => (h.Record.PerformedOn, h.WeightKg!.Value, h.Record.LoadKg))], T, Common["Date.Short"])
+@Chalker.Web.Pages.Prs.WeightChart.Render(Model.Curve, [.. Model.History.Where(h => h.WeightKg is not null).Select(h => (h.Record.PerformedOn, h.WeightKg!.Value, T["Weight.Chart.Point", h.Record.LoadKg.ToString("0.##", culture), Day(h.Record.PerformedOn)].Value))], T, Common["Date.Short"])
 <p class="small muted">@T["Weight.Chart.Note"]@if (missing.Count == 1) {<text> @T["Weight.Chart.Missing.One", missing[0]]</text>} else if (missing.Count > 1) {<text> @T["Weight.Chart.Missing.Many", string.Join(", ", missing[..^1]) + T["Weight.Chart.And"] + missing[^1]]</text>}</p></section>
 }
 }
