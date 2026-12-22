@@ -66,7 +66,7 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
                 t.HasCheckConstraint("ck_athletes_height", $"height_cm between {Athlete.MinHeightCm} and {Athlete.MaxHeightCm}");
                 t.HasCheckConstraint("ck_athletes_default_box", "default_box_cm in (50, 60, 75)");
                 t.HasCheckConstraint("ck_athletes_default_dumbbell", "default_dumbbell_kg in (10, 12.5, 15, 17.5, 20, 22.5)");
-                t.HasCheckConstraint("ck_athletes_default_kettlebell", "default_kettlebell_kg in (4, 8, 12, 16, 24, 32)");
+                t.HasCheckConstraint("ck_athletes_default_kettlebell", "default_kettlebell_kg in (4, 8, 12, 16, 20, 24, 32)");
             });
             athlete.Property(a => a.TimeZone).HasMaxLength(Athlete.TimeZoneMaxLength);
             athlete.Property(a => a.DefaultBoxCm).HasPrecision(5, 2).HasDefaultValue(Standards.DefaultBoxCm);

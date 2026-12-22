@@ -396,7 +396,7 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
     [InlineData("db box step-up", "cm", "50 60 75", "60")]
     [InlineData("devil press", "kg", "10 12,5 15 17,5 20 22,5", "12,5")]
     [InlineData("db box step-up", "kg", "10 12,5 15 17,5 20 22,5", "12,5")]
-    [InlineData("american kettlebell swing", "kg", "4 8 12 16 24 32", "12")]
+    [InlineData("american kettlebell swing", "kg", "4 8 12 16 20 24 32", "12")]
     public async Task A_standard_quantity_offers_one_tap_values_with_the_default_chosen(string movement, string unit, string values, string chosen)
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());

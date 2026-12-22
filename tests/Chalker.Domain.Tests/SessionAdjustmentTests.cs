@@ -36,8 +36,8 @@ public class SessionAdjustmentTests
 
         var parts = plan.Parts.OrderBy(p => p.Position).ToList();
         Assert.Equal([45m, 75m, 75m], ((StrengthPart)parts[0]).Sets.OrderBy(s => s.Position).Select(s => s.LoadKg));
-        // A kettlebell goes to the standard just below 18 kg; a dumbbell to the one just below 15 kg.
-        Assert.Equal([16m, 15m], parts[1].Lines().Select(line => line[0].Quantities.Single(q => q.Unit == QuantityUnit.Kg).Value));
+        // A kettlebell goes to the standard closest to 18 kg (a tie goes up); a dumbbell to the one closest to 15 kg.
+        Assert.Equal([20m, 15m], parts[1].Lines().Select(line => line[0].Quantities.Single(q => q.Unit == QuantityUnit.Kg).Value));
         Assert.Equal(3, parts[1].Times);
         var forTime = (ForTimePart)parts[2];
         Assert.Equal((3, 660), (forTime.Blocks()[0].Rounds, forTime.TimeCapSeconds!.Value));
@@ -144,7 +144,7 @@ public class SessionAdjustmentTests
     }
 
     [Theory]
-    [InlineData(24, 16)]
+    [InlineData(24, 20)]
     [InlineData(32, 24)]
     [InlineData(8, 4)]
     [InlineData(4, 4)]
@@ -156,7 +156,7 @@ public class SessionAdjustmentTests
     [Theory]
     [InlineData(12.5, 10)]
     [InlineData(10, 10)]
-    [InlineData(22.5, 15)]
+    [InlineData(22.5, 17.5)]
     public void Dumbbells_go_to_the_standard_just_below(decimal load, decimal lightened)
     {
         Assert.Equal(lightened, SessionAdjustment.Standard(load, Standards.DumbbellKg));

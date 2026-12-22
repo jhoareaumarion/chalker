@@ -48,4 +48,4 @@ With the RMSSD below the band, its suggestion wins over a short night.
 - **The volume of a WOD:** an AMRAP's duration; an EMOM's intervals; a For Time's rounds (those of each block), or, done once, the reps of each line; and its cap. The loads of a WOD are kept. A benchmark lightened is no longer an attempt of it.
 - **Lighten the WOD** (a short night alone): the same, on the WODs only.
 - **Active recovery:** the parts are replaced by one Free-form part of about 20 easy minutes.
-- **Rounding:** a dumbbell or a kettlebell goes to the standard of [`Standards`](../../src/Chalker.Domain/Standards.cs) just below the lightened load, else to the lightest one under the load (the list has no 20 kg kettlebell: 24 kg becomes 16 kg); reps, rounds and intervals go down to the whole number, never under 1.
+- **Rounding:** a dumbbell or a kettlebell goes to the standard of [`Standards`](../../src/Chalker.Domain/Standards.cs) closest to the lightened load (the heavier one on a tie), among those lighter than the load, else the load stays (24 kg becomes 20 kg, 22.5 kg dumbbell becomes 17.5 kg); reps, rounds and intervals go down to the whole number, never under 1.
