@@ -20,6 +20,7 @@ public class PolarArchiveTests(PostgresServer postgres) : IAsyncLifetime
     {
         _app.Settings["Chalker:Wearables:BaseUrl"] = StubOpenWearables.BaseUrl;
         _app.Settings["Chalker:Wearables:ApiKey"] = StubOpenWearables.Key;
+        _app.Settings["Chalker:Wearables:FirstPassDelay"] = "00:00:01";
         _app.Wearables = _wearables;
         return _app.InitializeAsync();
     }
@@ -28,6 +29,22 @@ public class PolarArchiveTests(PostgresServer postgres) : IAsyncLifetime
     {
         await _app.DisposeAsync();
         _wearables.Dispose();
+    }
+
+    [Fact]
+    public async Task The_service_runs_its_first_pass_soon_after_the_start_without_waiting_for_the_hour()
+    {
+        await _app.SignedInBrowser(StubUser.Member());
+        var user = await Connected("athlete-a");
+        _wearables.PolarExercise(user, "Xk3aP0", Ago(2, 18, 5));
+        _wearables.Clear();
+
+        for (var i = 0; i < 100 && (await Records()).Count == 0; i++)
+        {
+            await Task.Delay(100, TestContext.Current.CancellationToken);
+        }
+
+        Assert.Equal(["Xk3aP0"], (await Records()).Select(r => r.SourceId));
     }
 
     [Fact]
