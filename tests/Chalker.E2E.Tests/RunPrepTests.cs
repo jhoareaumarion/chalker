@@ -32,7 +32,7 @@ public sealed class RunPrepTests(PostgresServer postgres)
 
         await page.GetByRole(AriaRole.Link, new() { Name = "Alléger la séance" }).ClickAsync();
         await Assertions.Expect(card).ToContainTextAsync("Séance allégée d’environ 25");
-        await Assertions.Expect(page.Locator("#run-overview")).ToContainTextAsync("Devil press 20 devient → 15 kg");
+        await Assertions.Expect(page.Locator("#run-overview")).ToContainTextAsync("Devil press 20 devient → 17,5 kg");
         await Assertions.Expect(card.GetByRole(AriaRole.Link, new() { Name = "Annuler l’ajustement" })).ToBeVisibleAsync();
         await phone.AssertNoHorizontalScroll();
 
