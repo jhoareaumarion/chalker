@@ -12,3 +12,9 @@ document.querySelectorAll('[data-share]').forEach(function (b) {
     }, refuse);
   });
 });
+// State E (#1023): the score band asks for the RPE instead of showing it.
+document.querySelectorAll('[data-state]').forEach(function (b) {
+  b.addEventListener('click', function () {
+    document.querySelectorAll('[data-rpe]').forEach(function (c) { c.hidden = (c.dataset.rpe === 'ask') !== (b.dataset.state === 'sans-rpe'); });
+  });
+});
