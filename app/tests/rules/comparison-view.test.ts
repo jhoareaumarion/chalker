@@ -1,12 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { benchmarkAttemptOf, type ComparisonViewWords, comparisonViewsOf } from "../../src/rules/comparison-view";
+import { benchmarkAttemptOf, comparisonViewsOf } from "../../src/rules/comparison-view";
 import type { ForTimePart } from "../../src/rules/session";
-import { benchmarkCatalogue, forTime, line, movements, quantity, session } from "../comparison/made-up";
-import { quantityText } from "./part-text-written";
+import { forTime, line, movements, quantity, session } from "../comparison/made-up";
+import { keyedPartText } from "./part-text-written";
 
 // The pages that read the database: `BenchmarkAttempt.Of` and `Detail.Compare`, which the comparison cannot call.
-
-const words: ComparisonViewWords = { line: () => "", quantity: quantityText };
 
 const fran = (timeSeconds: number, more: Partial<ForTimePart> = {}) =>
   forTime(720, [line("Thruster", [21, 15, 9], [quantity("kg", 43)]), line("Pull-up", [21, 15, 9])], {
@@ -36,7 +34,7 @@ describe("benchmarkAttemptOf", () => {
 
 describe("comparisonViewsOf", () => {
   const cardsOf = (of: ReturnType<typeof session>, all = [of]) =>
-    comparisonViewsOf(of, all, benchmarkCatalogue, "men", movements, words);
+    comparisonViewsOf(of, all, "men", movements, keyedPartText);
 
   it("gives a card for each attempt of the session, in the order of the parts", () => {
     const before = session("2026-12-01", [fran(300)]);

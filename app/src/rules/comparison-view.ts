@@ -1,12 +1,4 @@
-import {
-  type Benchmark,
-  type BenchmarkCatalogue,
-  type BenchmarkLevel,
-  type BenchmarkVersion,
-  benchmarkCatalogueFind,
-  benchmarkFits,
-  benchmarkVersion,
-} from "./benchmark-catalogue";
+import { type Benchmark, type BenchmarkLevel, type BenchmarkVersion, benchmarkVersion } from "./benchmark-catalogue";
 import {
   BENCHMARK_COMPARISON_NORMAL_VARIATION_PERCENT,
   type BenchmarkComparisonAttempt,
@@ -23,20 +15,13 @@ import type { Day } from "./days";
 import type { Decimal } from "./decimal";
 import { frenchDay, frenchNumber } from "./french";
 import type { Movements } from "./movement";
-import { type PartTextMarkedLine, partTextMarkedLine, type QuantityText } from "./part-text-differences";
-import { type PartLine, type Session, type SessionPart, sessionPartLines } from "./session";
+import { type PartText, partTextBenchmarkOf, partTextLine, partTextScore } from "./part-text";
+import { type PartTextMarkedLine, partTextMarkedLine } from "./part-text-differences";
+import { type Session, type SessionPart, sessionPartLines } from "./session";
 import type { Sex } from "./sex";
 
 // Pages/Sessions/ComparisonView.cs: what the « Comparaison » card of an attempt's page says. The French texts are the
 // screen's, by these keys, which are those of the resources of the site (`Cmp.*`).
-
-/** The functions of `PartText` that the card needs. */
-export interface ComparisonViewWords {
-  /** `PartText.Line`. */
-  readonly line: (part: SessionPart, sets: PartLine) => string;
-  /** `PartText.QuantityText`. */
-  readonly quantity: QuantityText;
-}
 
 /** The difference chip of a row: green and upward when better, else neutral and downward. */
 export interface ComparisonViewChip {
@@ -57,8 +42,8 @@ export type ComparisonViewValue =
       readonly count: number;
       readonly counted: "repMissing" | "repsMissing" | "repDone" | "repsDone";
     }
-  /** The score of the part (`PartText.Score`). */
-  | { readonly kind: "score" };
+  /** The score of the part, as `partTextScore` writes it; "" without one. */
+  | { readonly kind: "score"; readonly score: string };
 
 export type ComparisonViewExtra =
   | { readonly kind: "totalReps"; readonly count: number }
@@ -120,7 +105,7 @@ export function comparisonViewOf(
   benchmark: Benchmark,
   loads: Sex | null,
   movements: Movements,
-  words: ComparisonViewWords,
+  text: PartText,
 ): ComparisonView {
   const { attempt, previous, best, vsPrevious, vsBest, isNewBest } = result;
   const part = attempt.part;
@@ -140,11 +125,11 @@ export function comparisonViewOf(
     return {
       label,
       part: of.part,
-      value: valueShown(of.part),
+      value: valueShown(of.part, movements, text),
       date: dateOf(of.on, attempt.on),
       extra: extraOf(of.part, capped),
       modified: differences.length > 0,
-      ...changesOf(of.part, movements, against === null ? [] : differences, version, words),
+      ...changesOf(of.part, movements, against === null ? [] : differences, version, text),
       chip: chipOf(difference),
       gap: gapOf(difference, against),
     };
@@ -207,8 +192,10 @@ export function comparisonViewOf(
 
 const dateOf = (on: Day, of: Day) => frenchDay(on, on.slice(0, 4) === of.slice(0, 4) ? "d MMM" : "d MMM yyyy");
 
-function valueShown(part: SessionPart): ComparisonViewValue {
-  if (part.type !== "for_time" || part.timeSeconds !== null || part.timeCapSeconds === null) return { kind: "score" };
+function valueShown(part: SessionPart, movements: Movements, text: PartText): ComparisonViewValue {
+  if (part.type !== "for_time" || part.timeSeconds !== null || part.timeCapSeconds === null) {
+    return { kind: "score", score: partTextScore(text, part, movements) ?? "" };
+  }
   const capSeconds = part.timeCapSeconds;
   const { repsMissing } = part;
   if (repsMissing !== null) {
@@ -264,7 +251,7 @@ function changesOf(
   movements: Movements,
   differences: readonly PrescriptionDifference[],
   version: BenchmarkVersion,
-  words: ComparisonViewWords,
+  text: PartText,
 ): Pick<ComparisonViewRow, "changes" | "removed"> {
   const lines = sessionPartLines(part).filter((sets) => movements.has(sets[0].movementId));
   const changed = differences.filter((d) => d.line >= 0 && d.change !== "lineRemoved").map((d) => d.line);
@@ -275,7 +262,8 @@ function changesOf(
       if (!sets) return [];
       const own = differences.filter((d) => d.line === at);
       const prescribed = version.lines[at] ?? null;
-      return [partTextMarkedLine(words.line(part, sets), sets, movements, own, prescribed, words.quantity)];
+      const line = partTextLine(text, part, movements, sets);
+      return [partTextMarkedLine(line, sets, movements, own, prescribed)];
     });
   const removed = differences.filter((d) => d.change === "lineRemoved").map((d) => d.movement ?? "");
   return { changes, removed };
@@ -301,20 +289,19 @@ export const benchmarkAttemptOf = (sessions: readonly Session[]): readonly Bench
 export function comparisonViewsOf(
   session: Session,
   sessions: readonly Session[],
-  catalogue: BenchmarkCatalogue,
   loads: Sex | null,
   movements: Movements,
-  words: ComparisonViewWords,
+  text: PartText,
 ): readonly ComparisonView[] {
   const attempts = benchmarkAttemptOf(sessions);
   return session.parts
     .toSorted((a, b) => a.position - b.position)
     .flatMap((part) => {
-      const benchmark = benchmarkCatalogueFind(catalogue, part.benchmarkKey);
-      if (benchmark === null || part.benchmarkVersion === null || !benchmarkFits(benchmark, part)) return [];
+      const of = partTextBenchmarkOf(text, part);
+      if (of === null) return [];
       const attempt = attempts.find((a) => a.part.id === part.id);
       if (!attempt) return [];
       const result = benchmarkComparisonOf(attempt, attempts);
-      return [comparisonViewOf(result, attempts, benchmark, loads, movements, words)];
+      return [comparisonViewOf(result, attempts, of.benchmark, loads, movements, text)];
     });
 }

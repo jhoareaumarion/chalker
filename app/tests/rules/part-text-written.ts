@@ -1,11 +1,8 @@
-import { frenchNumber } from "../../src/rules/french";
-import type { PartTextMarkedLine, QuantityText } from "../../src/rules/part-text-differences";
-import { quantityCode } from "../../src/rules/quantity";
+import type { PartText } from "../../src/rules/part-text";
+import type { PartTextMarkedLine } from "../../src/rules/part-text-differences";
+import { benchmarkCatalogue, movementCatalogue, skillCatalogue } from "../comparison/made-up";
 
-// What the tests of the pages' rules give and write in the place of `PartText`.
-
-/** `PartText.QuantityText`, ported with the rest of `PartText`. */
-export const quantityText: QuantityText = (value, unit) => `${frenchNumber(value, "#,0.##")} ${quantityCode(unit)}`;
+// How the subjects write the texts of the site: a key, followed by its values.
 
 /** A marked line as the site writes it, each text by its key. */
 export function markedHtml({ pieces, was }: PartTextMarkedLine): string {
@@ -16,3 +13,15 @@ export function markedHtml({ pieces, was }: PartTextMarkedLine): string {
   });
   return [...line, ...said].join("");
 }
+
+const keyed = (key: string, ...slots: string[]) => (slots.length === 0 ? key : `${key}(${slots.join("|")})`);
+
+/** The `PartText` of those subjects. */
+export const keyedPartText: PartText = {
+  text: keyed,
+  skillsetName: (skillset) => skillset,
+  warmupEnabled: true,
+  skills: skillCatalogue,
+  benchmarks: benchmarkCatalogue,
+  movements: movementCatalogue,
+};

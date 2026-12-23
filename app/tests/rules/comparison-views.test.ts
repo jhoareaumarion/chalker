@@ -13,7 +13,7 @@ import {
 import type { Sex } from "../../src/rules/sex";
 import { compare } from "../comparison/compare";
 import { benchmarkCatalogue, movements } from "../comparison/made-up";
-import { markedHtml, quantityText } from "./part-text-written";
+import { keyedPartText, markedHtml } from "./part-text-written";
 
 // The rule returns what the card says; here it is written as the subject writes the site's card, each text by its key.
 
@@ -21,29 +21,16 @@ interface Input {
   attempts: readonly BenchmarkComparisonAttempt[];
   of: number;
   loads: Sex | null;
-  lines: readonly (readonly string[])[];
-  scores: readonly (string | null)[];
   vsPrevious: BenchmarkComparisonDifference | null;
 }
 
-compare("comparison-views", ({ attempts, of, loads, lines, scores, vsPrevious }: Input) => {
+compare("comparison-views", ({ attempts, of, loads, vsPrevious }: Input) => {
   const attempt = attempts[of] as BenchmarkComparisonAttempt;
   const result = benchmarkComparisonOf(attempt, attempts);
   const benchmark = benchmarkCatalogueFind(benchmarkCatalogue, attempt.part.benchmarkKey);
   if (!benchmark) throw new Error("No benchmark");
-  const index = (partId: string) => attempts.findIndex((a) => a.part.id === partId);
-  const view = comparisonViewOf(
-    vsPrevious ? { ...result, vsPrevious } : result,
-    attempts,
-    benchmark,
-    loads,
-    movements,
-    {
-      line: (part, sets) => lines[index(part.id)]?.[sets[0].position] ?? "",
-      quantity: quantityText,
-    },
-  );
-  return written(view, (row) => scores[index(row.part.id)] ?? "");
+  const card = vsPrevious ? { ...result, vsPrevious } : result;
+  return written(comparisonViewOf(card, attempts, benchmark, loads, movements, keyedPartText));
 });
 
 const nameOf = (view: ComparisonView) => `Benchmark.Name(${view.benchmarkName}|Benchmark.Level.${view.level})`;
@@ -67,14 +54,14 @@ const COUNTED = {
   repsDone: "Cmp.Done.Other",
 } as const;
 
-function written(view: ComparisonView, score: (row: ComparisonViewRow) => string) {
+function written(view: ComparisonView) {
   const name = nameOf(view);
   return {
     verdict: verdict(view, name),
     isNewBest: view.isNewBest,
     rows: view.rows.map((row) => ({
       label: `Cmp.${LABELS[row.label]}`,
-      value: value(row, score),
+      value: value(row),
       date: row.date,
       extra:
         row.extra === null
@@ -112,8 +99,8 @@ function noteText(note: ComparisonViewNote, benchmark: string): string {
   }
 }
 
-function value(row: ComparisonViewRow, score: (row: ComparisonViewRow) => string): string {
-  if (row.value.kind === "score") return score(row);
+function value(row: ComparisonViewRow): string {
+  if (row.value.kind === "score") return row.value.score;
   const { capSeconds, count, counted } = row.value;
   const cap = `${Math.floor(capSeconds / 60)}:${String(capSeconds % 60).padStart(2, "0")}`;
   return `Cmp.Capped(${cap}|${COUNTED[counted]}(${count}))`;

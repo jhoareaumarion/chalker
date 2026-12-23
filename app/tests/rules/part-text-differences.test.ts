@@ -5,7 +5,7 @@ import { partTextMarkedLine, partTextWords } from "../../src/rules/part-text-dif
 import type { PartLine } from "../../src/rules/session";
 import { compare } from "../comparison/compare";
 import { line, movement, movements } from "../comparison/made-up";
-import { markedHtml, quantityText } from "./part-text-written";
+import { markedHtml } from "./part-text-written";
 
 type Input =
   | { difference: PrescriptionDifference }
@@ -37,7 +37,7 @@ compare("part-text-differences", (input: Input) => {
     return movement === null ? `Diff.${WORDS[key]}` : `Diff.${WORDS[key]}(${movement})`;
   }
   const { line, sets, differences, prescribed } = input;
-  return markedHtml(partTextMarkedLine(line, sets, movements, differences, prescribed, quantityText));
+  return markedHtml(partTextMarkedLine(line, sets, movements, differences, prescribed));
 });
 
 describe("partTextMarkedLine", () => {
@@ -52,7 +52,7 @@ describe("partTextMarkedLine", () => {
       unit: null,
     };
 
-    const { pieces } = partTextMarkedLine("21 Press (a+b)", sets, named, [replaced], null, quantityText);
+    const { pieces } = partTextMarkedLine("21 Press (a+b)", sets, named, [replaced], null);
 
     expect(pieces).toStrictEqual([
       { text: "21 ", changed: false },

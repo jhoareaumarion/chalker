@@ -91,9 +91,7 @@ internal sealed class ComparisonViews : Subject
     private static Case Of(string name, BenchmarkComparison.Attempt[] attempts, int? index = null, Sex? loads = Sex.Men, BenchmarkComparison.Difference? vsPrevious = null)
     {
         var of = index ?? attempts.Length - 1;
-        var lines = attempts.Select(a => a.Part.Lines().Select(sets => Written.Line(a.Part, sets))).ToList();
-        var scores = attempts.Select(a => Written.Score(a.Part)).ToList();
-        return new(name, new { attempts, of, loads, lines, scores, vsPrevious }, () =>
+        return new(name, new { attempts, of, loads, vsPrevious }, () =>
         {
             var culture = CultureInfo.CurrentCulture;
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("fr-FR");

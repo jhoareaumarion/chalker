@@ -2,7 +2,7 @@ import type { BenchmarkLine } from "./benchmark-catalogue";
 import type { PrescriptionDifference } from "./benchmark-prescription";
 import { Decimal } from "./decimal";
 import type { Movements } from "./movement";
-import type { QuantityUnit } from "./quantity";
+import { partTextQuantityText } from "./part-text";
 import type { PartLine } from "./session";
 
 // Pages/Sessions/PartText.cs, `Words` and `MarkedLine`: how the site says what a modified part changes. The French texts
@@ -57,9 +57,6 @@ export interface PartTextMarkedLine {
   readonly was: readonly PartTextWas[];
 }
 
-/** `PartText.QuantityText`: "43 kg". */
-export type QuantityText = (value: Decimal, unit: QuantityUnit) => string;
-
 /**
  * The line of a part, as written by `PartText.Line`, with what it changes marked: the values that differ, or the whole
  * line when one is not found in it, is added, or has other sets or reps.
@@ -70,7 +67,6 @@ export function partTextMarkedLine(
   movements: Movements,
   differences: readonly PrescriptionDifference[],
   prescribed: BenchmarkLine | null,
-  quantityText: QuantityText,
 ): PartTextMarkedLine {
   let whole = false;
   const marks: string[] = [];
@@ -95,11 +91,11 @@ export function partTextMarkedLine(
         break;
       case "quantity": {
         const own = sets[0].quantities.find((q) => q.unit === difference.unit);
-        if (own) marks.push(quantityText(own.value, own.unit));
+        if (own) marks.push(partTextQuantityText(own.value, own.unit));
         else whole = true;
         was.push({
           key: "value",
-          value: quantityText(difference.prescribed ?? Decimal.of(0), difference.unit ?? "kg"),
+          value: partTextQuantityText(difference.prescribed ?? Decimal.of(0), difference.unit ?? "kg"),
         });
         break;
       }
