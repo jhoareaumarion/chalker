@@ -18,6 +18,7 @@ def problems(needs):
         "checks": "success",
         "site-tests": "skipped" if outputs.get("site") == "false" else "success",
         "app-tests": "skipped" if outputs.get("app") == "false" else "success",
+        "app-android": "skipped" if outputs.get("app") == "false" else "success",
     }
     return [f"{job}: {needs[job]['result']}, expected {result}"
             for job, result in expected.items() if needs[job]["result"] != result]
