@@ -23,6 +23,16 @@ tests/Chalker.E2E.Tests/   browser tests: Playwright and Chromium (downloaded on
 docs/                      Diataxis: tutorials/, how-to/, reference/, explanation/ (ADRs)
 ```
 
+The local-first Android app (ADR 0066) is in `app/`: TypeScript, React, Capacitor and SQLite, built with Vite. Exact versions in `package.json` and `package-lock.json`.
+
+```
+app/src/                   the screens (React)
+app/src/texts/             the French texts, one JSON file per area (ADR 0009)
+app/src/design.ts          the design system, read from docs/ui-design/design-system/: never copied into app/
+app/tests/                 unit tests (Vitest), in the folders of src/
+app/capacitor.config.json  the application id, eu.hoareaumarion.chalker (owner, 2026-12-23): never changed once published
+```
+
 ## Commands
 
 ```sh
@@ -30,6 +40,20 @@ dotnet format --verify-no-changes   # lint
 dotnet build
 dotnet test                          # needs Docker, or CHALKER_TEST_POSTGRES="Host=...;Username=...;Password=..."
 dotnet ef migrations add <Name> --project src/Chalker.Web --output-dir Data/Migrations
+```
+
+The app, from `app/`, with the Node of `app/.node-version` (its npm comes with it; an older Node is refused):
+
+```sh
+v=$(cat .node-version); mkdir -p ~/.local/share/node-$v   # once per version
+curl -fsS https://nodejs.org/dist/v$v/node-v$v-linux-x64.tar.xz | tar xJ --strip-components=1 -C ~/.local/share/node-$v
+export PATH=~/.local/share/node-$v/bin:$PATH
+
+npm ci               # no script of a package runs (.npmrc)
+npm run lint         # npm run format fixes what it can
+npm run typecheck
+npm test
+npm run build        # into dist/; npm run preview opens it in a browser, npm run dev while working
 ```
 
 ## Conventions

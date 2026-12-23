@@ -90,6 +90,8 @@ The mockups of the screens are next door, in [`../mockups/`](../mockups/README.m
 7. The Content-Security-Policy of ADR 0002 needs no change: everything is same-origin, and no page needs a `style` attribute.
 8. The layout's viewport is `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">`: the bars add the safe-area insets themselves. Never `user-scalable=no` or `maximum-scale`.
 
+The Android app (`app/`, ADR 0066) copies nothing: `app/src/design.ts` reads the stylesheets, the font and the icons from this folder when it is built, so a change here changes the app.
+
 The copies in the application are never edited there. A change of look is made here first (stylesheet, documentation, specimen, check), reviewed, then copied again. If the application needs something the stylesheet cannot do, that is a gap to report to the designer, not a local override.
 
 **Markup.** The component pages and the specimens show the markup each class expects. The mockups illustrate screens and are not templates to copy verbatim.

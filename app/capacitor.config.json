@@ -1,0 +1,9 @@
+{
+  "appId": "eu.hoareaumarion.chalker",
+  "appName": "Chalker",
+  "webDir": "dist",
+  "loggingBehavior": "none",
+  "plugins": {
+    "CapacitorSQLite": { "androidIsEncryption": false }
+  }
+}
