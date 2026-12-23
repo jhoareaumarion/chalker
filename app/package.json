@@ -9,7 +9,7 @@
     "dev": "vite",
     "format": "biome check --write",
     "lint": "biome ci",
-    "typecheck": "tsc",
+    "typecheck": "tsc && tsc --project src/rules",
     "test": "vitest run",
     "test:browser": "playwright test",
     "build": "vite build",
