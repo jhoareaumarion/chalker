@@ -35,6 +35,7 @@ app/src/design.ts          the design system, read from docs/ui-design/design-sy
 app/tests/                 unit tests (Vitest), in the folders of src/
 app/e2e/                   browser tests (Playwright): Chromium, the engine of the Android app, on the built app
 comparison/                the cases the C# rules write (Chalker.Comparison) and the app must give the same results for
+app/android/               the Android project (Capacitor); a new permission is a decision, listed in app_package.py too
 app/capacitor.config.json  the application id, eu.hoareaumarion.chalker (owner, 2026-12-23): never changed once published
 ```
 
@@ -60,6 +61,8 @@ npm run typecheck    # and that the rules use nothing but the language
 npm test
 npm run test:browser # needs npx playwright install --only-shell chromium, once per version
 npm run build        # into dist/; npm run preview opens it in a browser, npm run dev while working
+npm run build:android  # the web part, copied into android/; then, with a JDK 21 and the Android SDK 37:
+(cd android && ./gradlew assembleDebug)   # « Chalker test », beside the real app; CI attaches it to each pull request
 ```
 
 ## Conventions
@@ -68,6 +71,7 @@ npm run build        # into dist/; npm run preview opens it in a browser, npm ru
 - Conventional Commits (`feat:`, `fix:`, `chore:`, `docs:`, `test:`, `refactor:`). Pull requests are merged with a merge commit. Every merge to `main` is a patch version, deployed at once; a `!` or `BREAKING CHANGE` commit makes a major (`GitVersion.yml`); a completed milestone makes the next minor, tagged and deployed by CI (ADR 0050). Commit types no longer set the minor.
 - The C# is the reference of every rule of the app (ADR 0066). A rule is ported with its comparison cases: [how](docs/how-to/port-a-rule-to-the-app.md). After a change to a rule or to a case, `dotnet run --project comparison/Chalker.Comparison` writes the files again; CI fails when one is out of date.
 - CI tests the side a change needs (`.github/scripts/changes.py`): `app/` the app alone, `src/` and `tests/` the site alone, `seed/`, the assets of the design system and `.github/` both. A change to the app alone makes no version of the site. Never `!` or `BREAKING CHANGE` in a commit of the app: GitVersion reads every commit, and the next merge of the site would become a major.
+- The app has its own versions, tagged `app-vX.Y.Z` (`.github/scripts/app_release.py`): each merge that changes what it ships is the next patch, signed and published by CI; raise `version` in `app/package.json` for a minor or a major; a line `App-Update: important` in a commit message marks a version that the app offers. [How](docs/how-to/publish-the-android-app.md).
 - A pull request that changes something an athlete can see says so in its description, one line per change: `Changelog: Séances | Correction du saut de mois du calendrier` (ADR 0033). Pages: Accueil, Séances, Haltéro, Skills, Profil, at most two, or Application. French, a few words naming the function, without "tu". No line for a change nobody sees.
 - A pull request that adds a browser test (`tests/Chalker.E2E.Tests/`) answers in its description (ADR 0010): does an existing test already go through that journey, or can one be extended; does it need a browser, or would a Web or Domain test do; how long does it take in CI, and in which half (`e2e-1` or `e2e-2` in `ci.yml`). The tests of one class run one after the other: split a class that grows long. Wait for the offline copies (`WaitForTheCopies`) only when the test reads them.
 - Decisions are in `docs/explanation/adr/`; configuration in `docs/reference/configuration.md`; tables in `docs/reference/data-model.md`. Keep the reference pages in step with the code.
