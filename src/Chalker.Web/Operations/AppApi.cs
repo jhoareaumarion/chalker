@@ -1,0 +1,86 @@
+using System.Security.Claims;
+using Chalker.Web.Auth;
+using Chalker.Web.Data;
+using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.EntityFrameworkCore;
+
+namespace Chalker.Web.Operations;
+
+/// <summary>
+/// The addresses the Android app calls (#1149, ADR 0066). They have a pipeline of their own, so that nothing of the site
+/// applies to them: no cookie, no redirect to Keycloak, no HTML error page, and no antiforgery token, which protects a
+/// cookie that a browser sends by itself. Without <c>Chalker__Api__Audience</c> they all answer 404.
+/// </summary>
+internal static class AppApi
+{
+    /// <summary>
+    /// The oldest version of the app this server answers. An older one tells the athlete to update. Raise it in the change
+    /// that stops answering a version already installed on a phone.
+    /// </summary>
+    public const string OldestAppVersion = "0.0.0";
+
+    public static void UseAppApi(this WebApplication app, ChalkerSettings settings) =>
+        app.MapWhen(c => c.Request.Path.StartsWithSegments("/api"), api =>
+        {
+            api.Use((context, next) =>
+            {
+                context.Response.Headers.CacheControl = "no-store";
+                return next(context);
+            });
+            api.UseExceptionHandler(e => e.Run(AnswerFailure));
+            api.UseStatusCodePages(c => WriteError(c.HttpContext));
+            if (settings.Api is null)
+            {
+                api.Run(c =>
+                {
+                    c.Response.StatusCode = StatusCodes.Status404NotFound;
+                    return Task.CompletedTask;
+                });
+                return;
+            }
+
+            api.UseRouting();
+            api.UseAuthorization();
+            api.UseEndpoints(e =>
+            {
+                var routes = e.MapGroup("/api").RequireAuthorization(AppTokens.Policy);
+                routes.MapGet("/v1/me", Me);
+                // Any other address or method: the token first, then 404. Without it they would meet the policy of the site.
+                routes.Map("/{**path}", () => Results.StatusCode(StatusCodes.Status404NotFound));
+            });
+        });
+
+    private static async Task<IResult> Me(ClaimsPrincipal user, ChalkerDbContext db, CancellationToken cancellation)
+    {
+        var id = user.AthleteId();
+        var name = await db.Athletes.Where(a => a.Id == id).Select(a => a.DisplayName).SingleAsync(cancellation);
+        return Results.Ok(new { athlete = new { id, displayName = name }, oldestAppVersion = OldestAppVersion });
+    }
+
+    /// <summary>Keycloak or the database out of reach is 503: the app tries again later.</summary>
+    private static Task AnswerFailure(HttpContext context)
+    {
+        if (Authentication.IsIdentityProviderUnreachable(context.Features.Get<IExceptionHandlerFeature>()?.Error))
+        {
+            context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+        }
+
+        return WriteError(context);
+    }
+
+    /// <summary>An error is a status and a code for the app, which has its own texts.</summary>
+    private static Task WriteError(HttpContext context)
+    {
+        var auth = context.RequestServices.GetRequiredService<ChalkerSettings>().Auth;
+        var error = context.Response.StatusCode switch
+        {
+            StatusCodes.Status401Unauthorized => "invalid_token",
+            StatusCodes.Status403Forbidden => Authentication.IsMember(context.User, auth) ? "unknown_athlete" : "not_a_member",
+            StatusCodes.Status404NotFound => "not_found",
+            StatusCodes.Status503ServiceUnavailable => "unavailable",
+            >= 500 => "server_error",
+            _ => "bad_request",
+        };
+        return context.Response.WriteAsJsonAsync(new { error });
+    }
+}

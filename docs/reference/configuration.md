@@ -67,6 +67,7 @@ A missing or malformed required setting stops the process at startup with a mess
 | `Chalker__Wearables__ApiKey` | no, secret | empty | An API key of Open Wearables, sent in the header `X-Open-Wearables-API-Key`. It opens the data of every user of Open Wearables: only the server uses it, it is never logged nor sent to the browser ([how-to](../how-to/connect-open-wearables.md)). |
 | `Chalker__Wearables__GarminEnabled` | no | `false` | Offers Garmin to every athlete (ADR [0062](../explanation/adr/0062-garmin-through-open-wearables.md) section 7). Off, its tile says « Bientôt », its addresses answer 404 and the Content-Security-Policy does not name Garmin. Leave it off until Open Wearables checks the secret token of Garmin's webhook (#947), Chalker uses what Garmin sends (#950) and « Confidentialité » describes Garmin: see [Connect Chalker to Open Wearables](../how-to/connect-open-wearables.md#garmin). Turning it off again hides the connection, « Déconnecter » included, stops the reading and deletes nothing; the workouts already received are still proposed: disconnect the athletes first. |
 | `Chalker__Wearables__FirstPassDelay` | no | `00:01:00` | Wait, as a time span, between the start and the first Polar archive pass; one pass every hour follows. Short, so that frequent deploys do not keep the pass from ever running. Tests lower it. |
+| `Chalker__Api__Audience` | no | empty | The audience (`aud`) that the access tokens of the Android app must carry, for example `chalker-api` ([how-to](../how-to/let-the-app-sign-in.md)). Empty: every address under `/api` answers 404. It must differ from `Chalker__Auth__ClientId`, or an ID token of the site would be accepted: the process then stops at startup. The realm, the claim and the organization are those of `Chalker__Auth__*`. |
 | `Logging__LogLevel__Default` | no | `Information` | Standard ASP.NET Core logging setting. |
 
 Nothing is read from files in the image. There is no `appsettings.Production.json` with environment-specific values.
@@ -101,12 +102,34 @@ The interface language is not a setting. The culture is fixed to `fr-FR` for tex
 
 Every other registered route answers a request without a session with a redirect to Keycloak, or with 401 when the request comes from htmx (header `HX-Request`).
 
+### Application port (8080), for the Android app
+
+Everything under `/api` takes an access token of Keycloak in the header `Authorization: Bearer` (ADR [0066](../explanation/adr/0066-local-first-app.md)), and only with `Chalker__Api__Audience`: without it, every address there answers 404. The session cookie does not open these addresses, and a token opens no page. Chalker checks the signature, the issuer, the expiry and the audience, then the organization, at each request; the athlete is found by issuer and `sub`. A token never creates an athlete: the site does, at the first sign-in.
+
+| Path | Answer |
+| --- | --- |
+| `GET /api/v1/me` | `{"athlete":{"id":"<uuid>","displayName":"<name>"},"oldestAppVersion":"0.0.0"}`: who is signed in, and the oldest version of the app this server answers |
+
+An error is JSON, never a redirect or a page: `{"error":"<code>"}`.
+
+| Status | Code | Meaning |
+| --- | --- | --- |
+| 401 | `invalid_token` | no token, or one that is not valid |
+| 403 | `not_a_member` | the account is outside the organization |
+| 403 | `unknown_athlete` | a member who has no athlete: they sign in on the site once |
+| 404 | `not_found` | unknown address or method |
+| 503 | `unavailable` | Keycloak or the database cannot be reached |
+| 500 | `server_error` | anything else |
+
+The rate limit is the one of the site; its 429 has no body. There is no antiforgery token here: it protects a cookie, which a browser sends by itself, and a token is not sent that way.
+
 ## What the cluster must provide
 
 | Need | Detail |
 | --- | --- |
 | PostgreSQL 18 | Reachable with the settings above. The user must be able to create tables in the database. Its volume is on the homelab's NFS storage (owner's decision; risk and mitigations in ADR 0003). |
 | Keycloak client | Confidential; standard flow; PKCE S256; redirect URI `<PublicUrl>/signin-oidc`; post-logout redirect URI `<PublicUrl>/signout-callback-oidc`; the client scope `organization` as a default scope, which adds the claim to the ID token ([how-to](../how-to/set-up-keycloak-client.md)). |
+| Keycloak client of the Android app | Only with `Chalker__Api__Audience`: public, PKCE S256, an audience mapper and the scope `organization` in the access token ([how-to](../how-to/let-the-app-sign-in.md)). |
 | Outbound HTTPS to `api.github.com` | Only for bug reports and data requests (a movement an athlete added), when a token is set. |
 | Outbound HTTP to the photo-reading service | Only when `Chalker__PhotoReading__*` is set: the LiteLLM address, from the Chalker namespace. |
 | Outbound HTTP to Open Wearables | Only when `Chalker__Wearables__*` is set: its API, `api.open-wearables.svc.cluster.local:8000`, from the Chalker namespace. Calls: create a user, ask for the consent address of Withings, Polar or Garmin, hand over the code the app returned (`/api/v1/oauth/{withings|polar|garmin}/callback`, redirects not followed), read the connections of every app in one call (3-second limit: Profil opens without them), delete the data of one app (`/connections/{withings|polar|garmin}/data`) or the user (up to 2 minutes: Open Wearables calls the provider first), and, every 15 minutes from each pod, read the weigh-ins of the last 100 days of each connected athlete (`/api/v1/users/{id}/timeseries`, 30 seconds a page; #833). and, a minute after the start, then every hour, from each pod, for each athlete with Polar connected, list their Polar workouts and read each new one with its samples and zones, never its route (`/api/v1/providers/polar/users/{id}/workouts`, a pass-through to Polar's 30 days), and read their nights of the last 30 days with their heart rate, RMSSD and breathing rate (`/api/v1/users/{id}/events/sleep` and `/timeseries`; 30 seconds a call; #877) and Polar's recovery scores of those days (`/api/v1/users/{id}/health-scores?category=recovery&provider=polar`, by `limit` and `offset`; #955); in the same pass, for each athlete with Garmin connected while it is offered, their Garmin workouts of the last 30 days with their zones (`/api/v1/users/{id}/events/workouts?provider=garmin&include=zones`) and their nights with heart rate and RMSSD (#982); and, for one athlete at once (#903), the same list of their Polar workouts and each new one, and their Garmin workouts as in the hourly pass (#983), when they search their workout at the end of a run (at most once every 15 seconds) or open a done session with nothing linked (at most once every 5 minutes, per pod), the page waiting 5 seconds at most. Chalker never calls Withings, Polar or Garmin itself. |

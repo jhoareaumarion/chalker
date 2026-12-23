@@ -61,6 +61,12 @@ internal sealed record WearablesSettings(Uri BaseUrl, string ApiKey, bool Garmin
     public WearableApp? Find(string? key) => Apps.FirstOrDefault(a => a.Key == key);
 }
 
+/// <summary>
+/// What the app calls under <c>/api</c> (#1149): the audience its access tokens must carry. Without it every address there
+/// answers 404.
+/// </summary>
+internal sealed record ApiSettings(string Audience);
+
 /// <summary>Every setting the web server needs, read once at startup. See docs/reference/configuration.md.</summary>
 internal sealed record ChalkerSettings(
     Uri PublicUrl,
@@ -73,7 +79,8 @@ internal sealed record ChalkerSettings(
     BugReportSettings? BugReport = null,
     PushSettings? Push = null,
     PhotoReadingSettings? PhotoReading = null,
-    WearablesSettings? Wearables = null)
+    WearablesSettings? Wearables = null,
+    ApiSettings? Api = null)
 {
     public static ChalkerSettings Load(IConfiguration config)
     {
@@ -98,6 +105,7 @@ internal sealed record ChalkerSettings(
         var push = reader.KeyPair("Chalker:Push:PublicKey", "Chalker:Push:PrivateKey");
         var photoReading = reader.PhotoReading();
         var wearables = reader.Wearables();
+        var api = reader.Api(auth.ClientId);
 
         DatabaseSettings? database = null;
         try
@@ -110,7 +118,7 @@ internal sealed record ChalkerSettings(
         }
 
         reader.ThrowIfInvalid();
-        return new ChalkerSettings(publicUrl!, auth, database!, timeZone!, proxies, requestsPerSecond, warmup, bugReport, push, photoReading, wearables);
+        return new ChalkerSettings(publicUrl!, auth, database!, timeZone!, proxies, requestsPerSecond, warmup, bugReport, push, photoReading, wearables, api);
     }
 }
 
@@ -208,6 +216,23 @@ internal sealed class SettingsReader(IConfiguration config)
         }
 
         return new WearablesSettings(baseUrl, key, Bool("Chalker:Wearables:GarminEnabled", false));
+    }
+
+    /// <summary>The audience of the app's tokens. Never the site's client: its ID tokens carry that one and would be accepted.</summary>
+    public ApiSettings? Api(string siteClientId)
+    {
+        var audience = Optional("Chalker:Api:Audience", "");
+        if (audience.Length == 0)
+        {
+            return null;
+        }
+
+        if (audience == siteClientId)
+        {
+            Add("Chalker__Api__Audience must differ from Chalker__Auth__ClientId.");
+        }
+
+        return new ApiSettings(audience);
     }
 
     public Uri? AbsoluteUrl(string key)

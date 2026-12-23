@@ -119,6 +119,7 @@ builder.Services.AddSingleton<WatchArchive>();
 builder.Services.AddHostedService(services => services.GetRequiredService<WatchArchive>());
 builder.Services.AddSingleton<WatchCheck>();
 builder.Services.AddChalkerAuthentication(settings);
+builder.Services.AddAppTokens(settings);
 builder.Services.AddChalkerRateLimiting(settings);
 builder.Services.AddAuthorization(o =>
 {
@@ -167,6 +168,7 @@ app.UseTrustedForwardedFor(settings);
 app.UseRequestLog();
 app.UseRateLimiter();
 app.UseSecurityHeaders(settings);
+app.UseAppApi(settings);
 
 app.UseExceptionHandler("/error/500");
 app.UseStatusCodePagesWithReExecute("/error/{0}");

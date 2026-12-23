@@ -123,8 +123,7 @@ internal static class Authentication
         // the 403 page can offer a working sign-out, but no athlete row is created for them.
         var services = context.HttpContext.RequestServices;
         var auth = services.GetRequiredService<ChalkerSettings>().Auth;
-        var isMember = token.FindAll(auth.GroupClaim).Any(c => string.Equals(c.Value, auth.RequiredGroup, StringComparison.Ordinal));
-        if (isMember)
+        if (IsMember(token, auth))
         {
             var (athlete, created) = await AthleteProvisioning.SignIn(
                 services.GetRequiredService<ChalkerDbContext>(), issuer, subject, displayName, services.GetRequiredService<TimeProvider>().GetUtcNow());
@@ -148,6 +147,10 @@ internal static class Authentication
         context.Properties!.IsPersistent = true;
         context.Properties.StoreTokens([new AuthenticationToken { Name = "id_token", Value = context.TokenEndpointResponse!.IdToken }]);
     }
+
+    /// <summary>The condition of access (ADR 0051): the claim holds the configured value, compared exactly.</summary>
+    public static bool IsMember(ClaimsPrincipal token, AuthSettings auth) =>
+        token.FindAll(auth.GroupClaim).Any(c => string.Equals(c.Value, auth.RequiredGroup, StringComparison.Ordinal));
 
     /// <summary>A failed callback (bad state, invalid token, Keycloak down) shows an error page; no session is created.</summary>
     private static Task OnRemoteFailure(RemoteFailureContext context)

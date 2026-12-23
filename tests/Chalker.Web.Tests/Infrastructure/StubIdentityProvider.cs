@@ -112,9 +112,25 @@ public sealed class StubIdentityProvider : HttpMessageHandler
         });
     }
 
+    /// <summary>The access token Keycloak gives the app (#1149): the audience of a mapper, and the organization.</summary>
+    public string AccessToken(StubUser user, string audience, TokenFaults? faults = null, params (string Name, object Value)[] more)
+    {
+        var claims = new Dictionary<string, object> { ["sub"] = user.Subject, ["azp"] = "chalker-app", ["typ"] = "Bearer" };
+        if (user.Groups.Length > 0)
+        {
+            claims[GroupClaim] = user.Groups;
+        }
+
+        foreach (var (name, value) in more)
+        {
+            claims[name] = value;
+        }
+
+        return Sign(claims, audience, faults ?? new TokenFaults());
+    }
+
     private string IdToken(StubUser user, string nonce, TokenFaults faults)
     {
-        var now = DateTime.UtcNow;
         var claims = new Dictionary<string, object> { ["sub"] = user.Subject, ["nonce"] = nonce };
         if (user.Name is not null)
         {
@@ -146,11 +162,17 @@ public sealed class StubIdentityProvider : HttpMessageHandler
             claims[GroupClaim] = user.Groups;
         }
 
+        return Sign(claims, ClientId, faults);
+    }
+
+    private string Sign(Dictionary<string, object> claims, string audience, TokenFaults faults)
+    {
+        var now = DateTime.UtcNow;
         var issuedAt = faults.Expired ? now.AddHours(-2) : now;
         return new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
         {
             Issuer = faults.Issuer ?? Issuer,
-            Audience = faults.Audience ?? ClientId,
+            Audience = faults.Audience ?? audience,
             Claims = claims,
             IssuedAt = issuedAt,
             NotBefore = issuedAt,
