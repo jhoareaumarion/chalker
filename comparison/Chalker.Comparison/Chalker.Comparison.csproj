@@ -7,6 +7,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Chalker.Domain\Chalker.Domain.csproj" />
+    <!-- For the rules that live in its pages. Nothing of it is started: no server, no database. -->
+    <ProjectReference Include="..\..\src\Chalker.Web\Chalker.Web.csproj" />
   </ItemGroup>
 
 </Project>
