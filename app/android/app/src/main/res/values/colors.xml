@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The colours of the site's icon (favicon.svg). -->
+    <color name="icon_background">#15181A</color>
+    <color name="icon_chalk">#F2EFE6</color>
+    <color name="icon_dust">#CCD1CD</color>
+    <!-- The background of a page, shown while the app starts (theme-color of index.html). -->
+    <color name="page">#F3EFE6</color>
+</resources>
