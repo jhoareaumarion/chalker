@@ -45,6 +45,10 @@ Edit the `<value>` in the resource file. No page changes.
 - **Counts need two texts**, because `.resx` has no plural forms: `Sessions.Count.One` = `1 séance`, `Sessions.Count.Other` = `{0} séances`, and the page chooses.
 - **Terms kept in English** (AMRAP, EMOM, For Time, PR, 1RM) and lift and skill names are not resources.
 
+## In the app
+
+The app (`app/`, [ADR 0066](../explanation/adr/0066-local-first-app.md)) follows the same rules, with one JSON file per area: `app/src/texts/<area>.fr.json`. `texts.ts` gives a function per area: `common("App.Name")`, and `area("Key", value)` for a text with slots, the value already formatted. A missing key fails `npm run typecheck`, a text written in a screen fails `npm run lint`, and an empty one fails `npm test`.
+
 ## What catches a mistake
 
 - In development and in the tests, asking for a key that does not exist throws, so any test that renders the page fails. In production the key name is shown and a warning is logged.

@@ -8,6 +8,8 @@ A private training log for the owner and a few friends. An athlete logs sessions
 
 The design is sized for that: one container, one database, one maintainer, no on-call. It is built on .NET 11 (ASP.NET Core and EF Core 11) and PostgreSQL 18.
 
+This page describes the site. The local-first Android app, being built in `app/`, is described in [0066](adr/0066-local-first-app.md).
+
 ## The system in one picture
 
 ```mermaid

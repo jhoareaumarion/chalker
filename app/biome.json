@@ -1,0 +1,15 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "files": { "includes": ["**", "!package-lock.json"] },
+  "formatter": { "indentStyle": "space", "lineWidth": 120 },
+  "html": { "formatter": { "enabled": false }, "linter": { "enabled": false } },
+  "linter": {
+    "domains": { "react": "recommended", "project": "recommended" },
+    "rules": {
+      "style": { "noJsxLiterals": "error", "noNonNullAssertion": "error", "useConst": "error" },
+      "suspicious": { "noExplicitAny": "error" },
+      "nursery": { "noFloatingPromises": "error" }
+    }
+  }
+}
