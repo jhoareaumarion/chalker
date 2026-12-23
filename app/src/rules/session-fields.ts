@@ -1,4 +1,3 @@
-import type { BenchmarkLevel } from "./benchmark-catalogue";
 import type { Decimal } from "./decimal";
 import type { ForTimeOutcome, PartType } from "./session";
 import { PART_MOVEMENT_MAX_REST_SECONDS, PART_MOVEMENT_MIN_REST_SECONDS } from "./session-rules";
@@ -6,9 +5,6 @@ import { trim } from "./strings";
 
 // SessionInput.cs: a session as typed, before it is checked, and the numbers read in it. Apart from session-input.ts, as
 // older-formats.ts reads them too.
-
-/** BenchmarkCatalogue.LevelFromCode: the level that a stored code names, null when it names none. */
-export type LevelFromCode = (code: string | null) => BenchmarkLevel | null;
 
 /**
  * A movement line as typed. `reps` and `quantities` are those of its first set, `moreSets` the others. On a rest line the

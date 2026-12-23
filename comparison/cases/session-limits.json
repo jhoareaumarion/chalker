@@ -1,0 +1,7 @@
+[
+{"name":"Session","input":{"of":"session"},"expected":{"notesMaxLength":2000,"minRpe":1,"maxRpe":10,"maxDurationSeconds":86400}},
+{"name":"Session input","input":{"of":"input"},"expected":{"maxDurationSeconds":7200,"maxParts":10,"maxTimeSeconds":35999,"maxCount":99999}},
+{"name":"Lines and sets","input":{"of":"lines"},"expected":{"minIntervalSeconds":10,"maxIntervalSeconds":600,"minRestSeconds":5,"maxRestSeconds":1800,"noteMaxLength":300,"minPercent":1,"maxPercent":150}},
+{"name":"The duration of a session","input":{"of":"duration"},"expected":{"least":1,"most":240,"usual":[30,45,60,75,90]}},
+{"name":"Reminders","input":{"of":"reminders"},"expected":{"delay":3600000,"expiry":43200000}}
+]

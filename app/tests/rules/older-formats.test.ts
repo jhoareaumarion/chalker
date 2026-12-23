@@ -17,8 +17,7 @@ const NOW = "2026-12-05T18:30";
 
 const words = newPartFields("free_form", { description: "Mobilité" });
 
-const validated = (...parts: PartFields[]) =>
-  sessionInputValidate(NOW, null, parts, NOW, false, false, null, () => null, newId);
+const validated = (...parts: PartFields[]) => sessionInputValidate(NOW, null, parts, NOW, false, false, null, newId);
 
 function saved(...parts: PartFields[]): readonly SessionPart[] {
   const { value, errors } = validated(...parts);

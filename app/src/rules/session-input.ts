@@ -1,4 +1,5 @@
 import { type BenchmarkCatalogue, benchmarkCatalogueFind, benchmarkFits } from "./benchmark-catalogue";
+import { benchmarkCatalogueLevelFromCode } from "./benchmark-catalogue-rules";
 import type { Day } from "./days";
 import type { Decimal } from "./decimal";
 import { type KilogramsProblem, kilogramsParse } from "./kilograms";
@@ -27,7 +28,6 @@ import {
 } from "./session";
 import {
   isBlank,
-  type LevelFromCode,
   type LineFields,
   type LineSetFields,
   lineDuration,
@@ -199,7 +199,7 @@ interface Checked {
 /**
  * Checks a session as typed. `performed` and `now` are times of the athlete, with no zone: "2026-12-05T18:30", with
  * seconds or not. A plan is dated today or later, and has no score; a session done is not after `now`. With `canPlan`, a
- * time to come makes a plan. `levelFromCode` is `BenchmarkCatalogue.LevelFromCode`.
+ * time to come makes a plan.
  */
 export function sessionInputValidate(
   performed: string | null,
@@ -209,7 +209,6 @@ export function sessionInputValidate(
   planned: boolean,
   canPlan: boolean,
   benchmarks: BenchmarkCatalogue | null,
-  levelFromCode: LevelFromCode,
   newId: NewId,
 ): Validated {
   const errors: FormError[] = [];
@@ -225,8 +224,8 @@ export function sessionInputValidate(
   if (parts.length > 0 && parts.every((p) => p.type === "rest")) errors.push(formError("onlyRests"));
 
   const valid: SessionPart[] = [];
-  for (const [i, fields] of olderFormatsConverted(parts, benchmarks, levelFromCode).entries()) {
-    const checked = checkPart(fields, plan, benchmarks, levelFromCode, newId);
+  for (const [i, fields] of olderFormatsConverted(parts, benchmarks).entries()) {
+    const checked = checkPart(fields, plan, benchmarks, newId);
     errors.push(...checked.errors.map((e) => ({ ...e, part: i })));
     if (checked.part) valid.push(checked.part);
   }
@@ -246,13 +245,7 @@ export function sessionInputValidate(
 /** Two times then compare as texts. */
 const withSeconds = (time: string) => (time.length === 16 ? `${time}:00` : time);
 
-function checkPart(
-  fields: PartFields,
-  plan: boolean,
-  benchmarks: BenchmarkCatalogue | null,
-  levelFromCode: LevelFromCode,
-  newId: NewId,
-): Checked {
+function checkPart(fields: PartFields, plan: boolean, benchmarks: BenchmarkCatalogue | null, newId: NewId): Checked {
   const { type } = fields;
   if (type === null) return { part: null, errors: [formError("typeRequired")] };
 
@@ -302,7 +295,7 @@ function checkPart(
     } else if (part) part = { ...part, times };
   }
 
-  return { part: part && withMarks(part, fields, counted, benchmarks, levelFromCode), errors };
+  return { part: part && withMarks(part, fields, counted, benchmarks), errors };
 }
 
 /** The lines in the order they are saved in: those of the buy-in first, or block by block. */
@@ -335,7 +328,6 @@ function withMarks(
   fields: PartFields,
   counted: boolean,
   benchmarks: BenchmarkCatalogue | null,
-  levelFromCode: LevelFromCode,
 ): SessionPart {
   const read = sourceText(fields.sourceText);
   const marked: SessionPart = {
@@ -345,7 +337,7 @@ function withMarks(
     sourceText: read,
   };
   const benchmark = benchmarks && benchmarkCatalogueFind(benchmarks, fields.benchmarkKey);
-  const level = levelFromCode(fields.benchmarkVersion);
+  const level = benchmarkCatalogueLevelFromCode(fields.benchmarkVersion);
   return benchmark && level && benchmarkFits(benchmark, marked)
     ? sessionPartMarkAttempt(marked, benchmark, level)
     : marked;
