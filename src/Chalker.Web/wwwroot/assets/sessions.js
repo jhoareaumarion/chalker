@@ -449,7 +449,7 @@ const wireChoiceSave = () => {
 };
 wireChoiceSave();
 
-// The anchor bar of a done session's page (#899): the link of the section in view is the current one. Without this,
+// The anchor bar of « Tendances » (#899, #911): the link of the section in view is the current one. Without this,
 // the bar is plain links to the sections. The bar sticks at the top, so a section is "in view" once it crosses the
 // line just under it.
 const wireAnchorBar = () => {
@@ -472,6 +472,37 @@ const wireAnchorBar = () => {
   choose();
 };
 wireAnchorBar();
+
+// The tabs of a done session's page (#1027): one part at a time, from the top of the page. All are already there, so a
+// tap fetches nothing, offline included; it adds no step to the history, and the address keeps the tab. Without this,
+// the bar is plain links to the three parts.
+const wireSessionTabs = () => {
+  const bar = document.querySelector('[data-session-tabs]');
+  if (!bar) return;
+  const links = [...bar.querySelectorAll('a[href^="#"]')];
+  const show = (current) => {
+    for (const link of links) {
+      document.getElementById(link.hash.slice(1)).hidden = link !== current;
+      if (link === current) link.setAttribute('aria-current', 'true');
+      else link.removeAttribute('aria-current');
+    }
+  };
+  for (const link of links) {
+    link.addEventListener('click', (event) => {
+      // A click that asks for a new tab or window keeps the link.
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      show(link);
+      history.replaceState(history.state, '', link.hash);
+      window.scrollTo(0, 0);
+    });
+  }
+  const named = links.find((link) => link.hash === location.hash);
+  show(named ?? links[0]);
+  // The browser jumps to the part named by the address, at the latest when the page has loaded.
+  if (named) window.addEventListener('load', () => setTimeout(() => window.scrollTo(0, 0)));
+};
+wireSessionTabs();
 
 // « Copier » on a done session's page (#1000): copies the text the server wrote in the page, so it works offline too.
 // Without the script there is no button.

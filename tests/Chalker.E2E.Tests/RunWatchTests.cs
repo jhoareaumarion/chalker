@@ -56,6 +56,30 @@ public sealed class RunWatchTests(PostgresServer postgres)
 
         await page.GetByRole(AriaRole.Button, new() { Name = "Valider", Exact = true }).ClickAsync();
         await Assertions.Expect(page.Locator("#effort .effort-watch h3").First).ToHaveTextAsync("Montre");
+
+        // #1027: the page of the session shows one part at a time, without a step in the history.
+        var content = page.Locator("#seance-contenu");
+        var effort = page.Locator("#effort");
+        var tabs = page.GetByRole(AriaRole.Navigation, new() { Name = "Sections de la séance" });
+        await Assertions.Expect(content).ToBeVisibleAsync();
+        await Assertions.Expect(effort).ToBeHiddenAsync();
+        var steps = await page.EvaluateAsync<int>("history.length");
+        await tabs.GetByRole(AriaRole.Link, new() { Name = "Effort" }).ClickAsync();
+        await Assertions.Expect(effort).ToBeVisibleAsync();
+        await Assertions.Expect(content).ToBeHiddenAsync();
+        await Assertions.Expect(page.Locator("#corps")).ToBeHiddenAsync();
+        await Assertions.Expect(tabs.Locator("[aria-current=true]")).ToHaveTextAsync("Effort");
+        await Assertions.Expect(page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex("#effort$"));
+        Assert.Equal(steps, await page.EvaluateAsync<int>("history.length"));
+        await phone.AssertNoHorizontalScroll();
+
+        // « Dissocier » comes back on the tab its address names, from the top of the page.
+        await effort.GetByRole(AriaRole.Button, new() { Name = "Dissocier" }).ClickAsync();
+        await Assertions.Expect(effort.GetByRole(AriaRole.Status)).ToHaveTextAsync("Séance Polar dissociée.");
+        await Assertions.Expect(content).ToBeHiddenAsync();
+        await page.WaitForLoadStateAsync();
+        // Not WaitForFunctionAsync: the Content-Security-Policy refuses it. The script scrolls up just after the load.
+        Assert.True(await page.EvaluateAsync<bool>("async () => { for (let i = 0; i < 40 && scrollY !== 0; i++) await new Promise((done) => setTimeout(done, 50)); return scrollY === 0; }"));
         wearables.Dispose();
     }
 

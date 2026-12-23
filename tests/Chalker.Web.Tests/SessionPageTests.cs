@@ -107,7 +107,8 @@ public class SessionPageTests(PostgresServer postgres) : IAsyncLifetime
         return entry.GetProperty("version").GetString();
     }
 
-    // #899: the sections of a done session, the rating and the load in « Effort ».
+    // #899, #1027: the sections of a done session, the rating and the load in « Effort ». The server hides none: without
+    // script the page shows the three, and the tabs are links to them.
     [Fact]
     public async Task A_done_session_has_its_sections_and_an_anchor_bar_that_works_without_script()
     {
@@ -125,6 +126,12 @@ public class SessionPageTests(PostgresServer postgres) : IAsyncLifetime
             Assert.NotNull(page.QuerySelector($"main .anchor-target#{id}"));
         }
 
+        Assert.Empty(page.QuerySelectorAll("#seance-contenu[hidden], #effort[hidden], #corps[hidden]"));
+        // Above every tab: the title, the tabs, the date and its icons; the rest of the session is in « Contenu ».
+        Assert.Null(page.QuerySelector("#seance-contenu .session-head, #seance-contenu nav, #seance-contenu .bm-defs"));
+        Assert.NotNull(page.QuerySelector("#seance-contenu .score-band"));
+        Assert.NotNull(page.QuerySelector("#seance-contenu .btn-row"));
+        Assert.Null(page.QuerySelector("#effort .bm-defs, #corps .bm-defs"));
         Assert.Equal(1, page.QuerySelectorAll("#contenu").Length);
     }
 

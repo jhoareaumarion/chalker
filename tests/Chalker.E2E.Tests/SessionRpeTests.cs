@@ -24,6 +24,8 @@ public sealed class SessionRpeTests(PostgresServer postgres)
         await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer" }).ClickAsync();
 
         await Assertions.Expect(page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex("/sessions/[0-9a-f-]{36}$"));
+        await page.GetByRole(AriaRole.Link, new() { Name = "Effort", Exact = true }).ClickAsync();
+        await Assertions.Expect(page.Locator("main #effort .effort-rpe")).ToBeVisibleAsync();
         await Assertions.Expect(page.Locator("main #effort .effort-rpe")).ToHaveTextAsync("RPE 8 Difficile");
 
         await phone.WaitForTheWorker();
@@ -36,6 +38,10 @@ public sealed class SessionRpeTests(PostgresServer postgres)
         // Back on the page of the session, which shows the rating as not sent.
         await Assertions.Expect(page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex("/sessions/[0-9a-f-]{36}$"));
         await Assertions.Expect(page.Locator("[data-outbox-pending=session] li")).ToContainTextAsync("3/10");
+        // #1027: the tabs work on the kept copy too, and back to « Contenu ».
+        await page.GetByRole(AriaRole.Link, new() { Name = "Effort", Exact = true }).ClickAsync();
+        await Assertions.Expect(page.Locator("[data-outbox-pending=session] li")).ToBeHiddenAsync();
+        await page.GetByRole(AriaRole.Link, new() { Name = "Contenu", Exact = true }).ClickAsync();
 
         // The waiting rating opens on its own page, kept on the phone, as it was given.
         await page.Locator("[data-outbox-pending=session] li").GetByRole(AriaRole.Link).ClickAsync();
