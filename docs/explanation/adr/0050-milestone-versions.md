@@ -4,6 +4,7 @@
 - Date: 2026-12-17
 - Issues: #655, for #656, #657 and #658 (epic #654)
 - Amended: 2026-12-18 by the owner, a major may also be their choice (section 7, #727)
+- Amended: 2026-12-23, a milestone with a line `Releases: app` in its description closes as the others but never makes a version of the site (#1058)
 - Amends: [0033](0033-changelog-from-pull-requests.md) (the changelog is grouped by minor version) and the versioning convention of `CLAUDE.md`
 
 ## Context

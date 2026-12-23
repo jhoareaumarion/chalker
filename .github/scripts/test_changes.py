@@ -100,6 +100,13 @@ class OnMain(GitRepository):
         self.commit("docs/notes.md")
         self.assertFalse(needs_app(changed(base_of(""), "HEAD")))
 
+    def test_a_tag_of_the_app_is_not_the_base(self):
+        self.commit("src/App.cs")
+        self.git("tag", "v0.128.1")
+        self.commit("src/Other.cs")
+        self.git("tag", "app-v9.0.0")
+        self.assertEqual("v0.128.1", base_of(""))
+
     def test_a_pull_request_compares_with_its_base(self):
         self.assertEqual("abc", base_of("abc"))
 

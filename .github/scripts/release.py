@@ -5,7 +5,7 @@ Every merge to main is a patch, computed by GitVersion; a completed milestone is
   release.py close --repo <owner/repo> --milestone <number>
       Run by milestones.yml when an issue closes or leaves a milestone, or a milestone closes. Closes the milestone
       when it is open, has no open issue and at least one closed issue; then, if the milestone is closed, dispatches
-      CI on main, which releases it.
+      CI on main, which releases it, unless the milestone is the app's.
 
   release.py version --repo <owner/repo> --gitversion <X.Y.Z> --app <true|false>
       Run by ci.yml on main, pushed or dispatched. Prints for $GITHUB_OUTPUT the version to release (empty for
@@ -13,6 +13,8 @@ Every merge to main is a patch, computed by GitVersion; a completed milestone is
 
 A milestone is released once its number is in the message of a version tag: "Milestones: #<number> | <title>",
 one line per milestone. The title is the "Changelog: <title>" line of the milestone description.
+
+A milestone of the app, with a line "Releases: app" in its description, never makes a version of the site.
 """
 import argparse
 import json
@@ -32,12 +34,17 @@ def run(*command):
     return subprocess.check_output(command, text=True, encoding="utf-8")
 
 
+def releases_app(milestone):
+    """Whether the milestone is the app's: a "Releases: app" line in its description."""
+    return re.search(r"^Releases:[ \t]*app[ \t\r]*$", milestone.get("description") or "", flags=re.MULTILINE) is not None
+
+
 def plan(milestone):
     """(close it, dispatch CI) for the milestone of an event; None when the event has no milestone."""
     if milestone is None:
         return False, False
     completes = milestone["state"] == "open" and milestone["open_issues"] == 0 and milestone["closed_issues"] > 0
-    return completes, completes or milestone["state"] == "closed"
+    return completes, not releases_app(milestone) and (completes or milestone["state"] == "closed")
 
 
 def released(messages):
@@ -46,10 +53,11 @@ def released(messages):
 
 
 def to_release(milestones, released_numbers):
-    """The closed milestones not released yet, with a closed issue, closed after the cutoff, in closing order."""
+    """The closed milestones of the site not released yet, with a closed issue, closed after the cutoff, in closing
+    order."""
     pending = [m for m in milestones
                if m["state"] == "closed" and m["closed_issues"] > 0 and m["closed_at"] > CUTOFF
-               and m["number"] not in released_numbers]
+               and m["number"] not in released_numbers and not releases_app(m)]
     return sorted(pending, key=lambda m: m["closed_at"])
 
 
@@ -136,7 +144,9 @@ def close(repo, number):
     if closes:
         run("gh", "api", "--method", "PATCH", f"repos/{repo}/milestones/{number}", "-f", "state=closed", "--silent")
         print(f"Closed milestone #{number} {milestone['title']}: no open issue left.", file=sys.stderr)
-    if dispatches:
+    if releases_app(milestone):
+        print(f"Milestone #{number} releases the app: no version of the site.", file=sys.stderr)
+    elif dispatches:
         run("gh", "workflow", "run", "ci.yml", "--repo", repo, "--ref", "main")
         print(f"Milestone #{number} is closed: CI dispatched on main to release it.", file=sys.stderr)
     else:
