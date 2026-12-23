@@ -72,11 +72,12 @@ The run of a session (#298) colours its buttons by what they do, in addition to 
 
 ## Text link
 
-`.text-link`: a link with an 18 px icon, weight 600, 48 px tall; its target reaches 4 px past the text on each side. Three uses:
+`.text-link`: a link with an 18 px icon, weight 600, 48 px tall; its target reaches 4 px past the text on each side. Four uses:
 
 - **Back to the parent list**, first element of a detail page: chevron-left icon, then the name of the list ("Séances", "Haltéro", "Skills"), not the word "Retour".
 - **Forward to a related page**, in the page head: the label, then a chevron-right icon ("Tous les lifts").
 - **A quiet action on a row**: "Modifier" on each record. Its accessible name says which row ("Modifier le record du 14 nov. 2026, 105 kg").
+- **A video on another site** (#1029): the play icon, then the label, which names the site it opens ("Voir la démo CrossFit (YouTube)"). It opens in a new tab.
 
 
 Pressed: the pressed fill behind the text. A link inside a sentence needs no class: it is underlined, in the colour of the text, and the underline thickens on hover.

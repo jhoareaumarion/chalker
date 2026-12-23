@@ -418,6 +418,7 @@ ADR 0049, mockup #644: their cards, their validation and their run.
 | `skill-locked.html`, `skill-locked-confirm.html`, `skill-marked-locked.html` | Locked skill, confirmation, result | #29, #37 |
 | `skill-marked.html` | After marking: achieved and what it unlocked | #37 |
 | `skill-achieved.html`, `skill-edit.html`, `skill-remove-confirm.html` | Achieved skill, change date or note, remove | #37 |
+| `skill-video.html`, `skill-video-verrouille.html`, `skill-video-acquis.html`, `skill-video-sans.html` | The page of a skill as it is today, with « Voir la démo CrossFit (YouTube) » under the set to reach: available, locked, achieved; and a skill without a video, which shows nothing. The link opens YouTube in a new tab, so a level not saved yet is kept; here it stays on the page, since a mockup holds no external address | #1029, #1030 |
 | `skills-tree.html`, `skills-tree-pushing.html`, `-inversion`, `-core`, `-legs`, `-rope` | Tree view, one skillset per page, Tirage first | #41 |
 | `skills-tree-map.html` | The whole tree, 34 skills and 30 links, for wide screens | #41 |
 
