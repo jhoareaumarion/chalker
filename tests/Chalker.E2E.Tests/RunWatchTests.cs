@@ -77,7 +77,9 @@ public sealed class RunWatchTests(PostgresServer postgres)
         await effort.GetByRole(AriaRole.Button, new() { Name = "Dissocier" }).ClickAsync();
         await Assertions.Expect(effort.GetByRole(AriaRole.Status)).ToHaveTextAsync("Séance Polar dissociée.");
         await Assertions.Expect(content).ToBeHiddenAsync();
-        await page.WaitForFunctionAsync("scrollY === 0");
+        await page.WaitForLoadStateAsync();
+        // Not WaitForFunctionAsync: the Content-Security-Policy refuses it. The script scrolls up just after the load.
+        Assert.True(await page.EvaluateAsync<bool>("async () => { for (let i = 0; i < 40 && scrollY !== 0; i++) await new Promise((done) => setTimeout(done, 50)); return scrollY === 0; }"));
         wearables.Dispose();
     }
 
