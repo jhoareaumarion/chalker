@@ -14,14 +14,15 @@ export interface SegmentsProps<Value extends string> {
   onChange: (value: Value) => void;
   /** The group's name, when no FieldGroup around it says it. */
   name?: string;
-  /** "values": loads or durations, as many on a line as fit. "tiles": five on a line. "tiles-4": four. */
-  look?: "values" | "tiles" | "tiles-4";
+  /** "values": loads or durations, as many on a line as fit. "tiles": five on a line. "tiles-4": four. "round": smaller. */
+  look?: "values" | "tiles" | "tiles-4" | "round";
 }
 
 const looks = {
   values: "seg-values",
   tiles: "seg-values duration-tiles",
   "tiles-4": "seg-values duration-tiles duration-tiles-4",
+  round: "seg-round",
 };
 
 /** A few choices side by side, one at a time. With a label, SegmentedChoice. */
@@ -36,6 +37,7 @@ export function Segments<Value extends string>({ options, value, onChange, name,
             type="radio"
             id={`${id}-${option.value}`}
             name={id}
+            value={option.value}
             checked={option.value === value}
             onChange={() => onChange(option.value)}
             disabled={option.disabled}

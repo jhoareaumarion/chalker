@@ -321,3 +321,112 @@ test("the section on screen is marked as the page scrolls", async ({ page }) => 
   await page.evaluate(() => scrollTo(0, 0));
   await expect(current).toHaveText("Contenu");
 });
+
+const inRow = (page: Page, selector: string) =>
+  page.locator(selector).evaluate((row) => {
+    const box = row.getBoundingClientRect();
+    return [...row.children]
+      .filter((item) => {
+        const { left, right } = item.getBoundingClientRect();
+        return left >= box.left - 1 && right <= box.right + 1;
+      })
+      .map((item) => item.querySelector("h3, .tile-name, .picker-name")?.textContent);
+  });
+
+test("the movements of a session move one at a time, and a tap on them opens it", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await scene(page, "tiles");
+  const next = button(page, "Mouvement suivant");
+  // The row that fits has no arrows.
+  await expect(next).toHaveCount(1);
+  await expect(button(page, "Mouvement précédent")).toHaveAttribute("aria-disabled", "true");
+  const tiles = ".session-fold:first-child .tiles";
+  expect(await inRow(page, tiles)).toEqual(["Pull-up", "Box jump"]);
+  await next.press("Enter");
+  await expect.poll(() => inRow(page, tiles)).toEqual(["Box jump", "Back squat"]);
+  // At the end the arrow is dimmed and keeps the focus.
+  for (let press = 0; press < 6; press++) await page.keyboard.press("Enter");
+  await expect(next).toHaveAttribute("aria-disabled", "true");
+  await expect(next).toBeFocused();
+  await expect(button(page, "Mouvement précédent")).toHaveAttribute("aria-disabled", "false");
+  await page.getByText("Burpee").click();
+  await expect(page).toHaveURL(/#opened$/);
+});
+
+test("the skillsets open on the current one and move by three", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await scene(page, "skillsets");
+  const shown = () => inRow(page, ".picker-row");
+  await expect(page.getByRole("navigation", { name: "Skillset" }).locator("[aria-current=page]")).toContainText(
+    "Jambes",
+  );
+  await expect.poll(shown).toEqual(["Gainage", "Jambes", "Corde"]);
+  await button(page, "Skillsets précédents").press("Enter");
+  await expect.poll(shown).toEqual(["Tirage", "Poussée et anneaux", "Inversion"]);
+  await expect(button(page, "Skillsets précédents")).toHaveAttribute("aria-disabled", "true");
+  await expect(page.getByRole("link", { name: "Tirage 1/4 acquis" })).toBeVisible();
+  await button(page, "Skillsets suivants").press("Enter");
+  await button(page, "Skillsets suivants").press("Enter");
+  await expect.poll(shown).toEqual(["Jambes", "Corde", "Cardio"]);
+  await expect(button(page, "Skillsets suivants")).toHaveAttribute("aria-disabled", "true");
+  await page.setViewportSize({ width: 900, height: 740 });
+  await expect(button(page, "Skillsets suivants")).toHaveCount(0);
+});
+
+test("the cards to do say which one is on screen", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await scene(page, "todo");
+  await expect(page.getByText("1 / 3")).toBeVisible();
+  await button(page, "Carte suivante").press("Enter");
+  await expect(page.getByText("2 / 3")).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("3 / 3")).toBeVisible();
+  await expect(button(page, "Carte suivante")).toHaveAttribute("aria-disabled", "true");
+  await button(page, "Carte précédente").press("Enter");
+  await expect(page.getByText("2 / 3")).toBeVisible();
+});
+
+test("an effort is chosen with the arrows, said in words and taken back", async ({ page }) => {
+  await scene(page, "effort");
+  const question = page.getByRole("group", { name: "Comment était ta séance, dans son ensemble ? (RPE)" });
+  await expect(question.getByText("Touche un chiffre pour voir ce qu’il veut dire.")).toBeVisible();
+  await question.getByRole("radio", { name: "6", exact: true }).press("Space");
+  await page.keyboard.press("ArrowRight");
+  await expect(result(page)).toHaveText("7");
+  await expect(question.locator(".rpe-say:visible")).toHaveText(/^7 · Assez difficile/);
+  await question.getByRole("radio", { name: "Effacer la note" }).press("Space");
+  await expect(result(page)).toHaveText("null");
+});
+
+test("tiles are chosen as boxes, or one among several", async ({ page }) => {
+  await scene(page, "choices");
+  await page.getByRole("checkbox", { name: "Tirage 5 sur 12 acquis" }).press("Space");
+  await page.getByRole("checkbox", { name: /^Gainage/ }).press("Space");
+  await page.getByRole("radio", { name: "base" }).press("ArrowRight");
+  await expect(result(page)).toHaveText("Tirage, Gainage, force");
+  await page.getByRole("checkbox", { name: /^Tirage/ }).press("Space");
+  await expect(result(page)).toHaveText("Gainage, force");
+});
+
+test("a complete last round has nothing more to type", async ({ page }) => {
+  await scene(page, "amrap");
+  const reps = page.getByRole("textbox", { name: "Pull-up" });
+  await expect(reps).toHaveAccessibleDescription("/ 10");
+  await expect(page.getByRole("textbox", { name: "Tours complets" })).toHaveValue("5");
+  await reps.fill("9");
+  await expect(page.getByRole("status", { name: "Reps en plus" })).toHaveText("9");
+  await page.getByRole("radio", { name: "Tour incomplet" }).press("ArrowRight");
+  await expect(reps).toBeHidden();
+  await expect(page.getByRole("status", { name: "Reps en plus" })).toHaveText("0");
+});
+
+test("what is folded opens with the keyboard", async ({ page }) => {
+  await scene(page, "folds");
+  const change = button(page, "Changer de barre");
+  await expect(change).toHaveAttribute("aria-expanded", "false");
+  await change.press("Enter");
+  await expect(change).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByRole("group", { name: "Quelle barre utilises-tu ?" })).toBeVisible();
+  await page.getByText("Autre date ou une note").press("Enter");
+  await expect(page.getByText("Date", { exact: true })).toBeVisible();
+});

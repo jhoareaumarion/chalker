@@ -1,15 +1,52 @@
 import { EditingBand } from "../src/components/EditingBand";
+import { List } from "../src/components/List";
+import { MovementRow } from "../src/components/MovementRow";
+import { PartCard } from "../src/components/PartCard";
 import { type EditedSet, SetList } from "../src/components/SetList";
 import type { Examples } from "./example";
 import { Held } from "./Held";
 
-const next = "the blocks of a session come in the next pull request";
+const nothing = () => {};
 
 export default {
   specimen: "editing",
-  leftOut: { "s-card": next, "s-row": next },
   examples: [
     { section: "s-band", render: () => <EditingBand href="#s-band" /> },
+    {
+      section: "s-card",
+      render: () => (
+        <PartCard
+          title="AMRAP 12′"
+          level="h3"
+          edit={{ href: "#s-card", name: "Modifier AMRAP 12′" }}
+          menu={{
+            name: "Actions de AMRAP 12′",
+            actions: [
+              { icon: "i-up", text: "Monter", onSelect: nothing },
+              { icon: "i-down", text: "Descendre", onSelect: nothing },
+              { icon: "i-trash", text: "Retirer", look: "danger", onSelect: nothing },
+            ],
+          }}
+        >
+          <p>15 Wall ball – 9 kg</p>
+        </PartCard>
+      ),
+    },
+    {
+      section: "s-row",
+      render: () => (
+        <List ordered>
+          <MovementRow
+            href="#s-row"
+            movement="Wall ball"
+            summary="15 reps · 9 kg"
+            onDown={nothing}
+            onRemove={nothing}
+          />
+          <MovementRow href="#s-row" movement="Pull-up" summary="10 reps" onUp={nothing} onRemove={nothing} fresh />
+        </List>
+      ),
+    },
     {
       section: "s-set",
       render: () => (

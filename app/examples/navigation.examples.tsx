@@ -1,10 +1,40 @@
+import { Calendar, type CalendarDay } from "../src/components/Calendar";
+import { CalendarKey } from "../src/components/CalendarKey";
+import { IconLink } from "../src/components/IconLink";
+import { List } from "../src/components/List";
 import { PartTabs } from "../src/components/PartTabs";
+import { Row } from "../src/components/Row";
 import { SectionLinks } from "../src/components/SectionLinks";
 import type { Examples } from "./example";
 import { Held } from "./Held";
 
-const next = "the blocks of a session come in the next pull request";
 const navigation = "the navigation of the app is its own issue, #1072";
+
+/** The days of December 2026 that have sessions. */
+const sessions: Record<number, Partial<CalendarDay>> = {
+  1: { sessions: ["done"] },
+  3: { sessions: ["done"] },
+  5: { sessions: ["done"] },
+  7: { sessions: ["done"], type: "WOD" },
+  9: { sessions: ["done"], type: "FORCE" },
+  10: { sessions: ["done", "done"] },
+  12: { sessions: ["done"], type: "WOD", shown: true },
+  13: { sessions: ["planned"], type: "RENFO", today: true },
+  16: { sessions: ["planned"], type: "RENFO" },
+};
+const week = (first: number): CalendarDay[] =>
+  [0, 1, 2, 3, 4, 5, 6].map((after) => {
+    const day = new Date(Date.UTC(2026, 11, first + after));
+    const outside = day.getUTCMonth() !== 11;
+    return {
+      date: day.toISOString().slice(0, 10),
+      number: day.getUTCDate(),
+      name: day.toLocaleDateString("fr-FR", { dateStyle: "full", timeZone: "UTC" }),
+      href: "#s-cal",
+      outside,
+      ...(!outside && sessions[first + after]),
+    };
+  });
 
 export default {
   specimen: "navigation",
@@ -14,10 +44,48 @@ export default {
     "s-public": "the pages of the site without an account",
     "s-jump": "the site has no such links any more",
     "s-stack": "classes of the stylesheet, used as they are: .stack-sm, .stack, .stack-lg",
-    "s-split": next,
-    "s-cal": next,
   },
   examples: [
+    {
+      section: "s-split",
+      render: () => (
+        <List>
+          <Row
+            href="#s-split"
+            start={
+              <span className="app-initial" aria-hidden="true">
+                P
+              </span>
+            }
+            title="Polar"
+            note="Synchro à 18:59"
+            action={<IconLink look="danger" icon="i-x" href="#s-split" name="Déconnecter Polar" title="Déconnecter" />}
+          />
+        </List>
+      ),
+    },
+    {
+      section: "s-cal",
+      only: ".cal, .cal-key",
+      without: {
+        ".cal ~ ul": "SessionCard, in the examples of app-components",
+        ".title-row": "TitleRow, in the examples of the containers",
+      },
+      render: () => (
+        <>
+          <Calendar view="week" period="7 – 13 déc." weeks={[week(7)]} previous="#s-cal" next="#s-cal" other="#s-cal" />
+          <Calendar
+            view="month"
+            period="Déc. 2026"
+            weeks={[week(0), week(7), week(14), week(21), week(28)]}
+            previous="#s-cal"
+            next="#s-cal"
+            other="#s-cal"
+          />
+          <CalendarKey />
+        </>
+      ),
+    },
     {
       section: "s-anchor",
       render: () => (
