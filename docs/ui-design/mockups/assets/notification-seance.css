@@ -1,0 +1,69 @@
+/* Mockup of the notification of a run (#1037). Mockup only: Android draws the notification, so nothing here goes into
+   the design system or the app. The colours stand for a phone's own; the pieces are hooked by data-an attributes. */
+:root, [data-theme="light"] {
+  --an-shade: #e4e2e8; --an-card: #fdfbff; --an-ink: #1b1b1f; --an-ink-2: #46464f; --an-tint: #7a6400; --an-on-tint: #ffffff;
+  --an-track: #d6d3dc; --an-pill: #e6e3ec; --an-wall: linear-gradient(160deg, #c9d6df, #e8ddd0);
+}
+[data-theme="dark"] {
+  --an-shade: #141318; --an-card: #2b2a30; --an-ink: #e6e3ea; --an-ink-2: #c9c6d1; --an-tint: #ffd400; --an-on-tint: #15181a;
+  --an-track: #55535d; --an-pill: #45434d; --an-wall: linear-gradient(160deg, #1c2830, #2d2620);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --an-shade: #141318; --an-card: #2b2a30; --an-ink: #e6e3ea; --an-ink-2: #c9c6d1; --an-tint: #ffd400; --an-on-tint: #15181a;
+    --an-track: #55535d; --an-pill: #45434d; --an-wall: linear-gradient(160deg, #1c2830, #2d2620);
+  }
+}
+
+/* The page: one column on a phone, the states side by side on a wide screen. */
+[data-an="page"] { max-width: 76rem; margin: 0 auto; padding: var(--s4) var(--s3) var(--s7); }
+[data-an="page"] > section { margin-top: var(--s6); }
+[data-an="page"] p, [data-an="page"] li { max-width: 44rem; }
+[data-an="points"] { margin: 0; padding: 0; list-style: none; }
+[data-an="points"] li + li { margin-top: var(--s2); }
+[data-an="grid"] { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr)); gap: var(--s5) var(--s4); }
+[data-an="grid"] > * { min-width: 0; max-width: 22.5rem; }
+[data-an="page"] h1, [data-an="page"] h2, [data-an="page"] section > p { margin-bottom: var(--s3); }
+[data-an="page"] section > h3 { margin: var(--s5) 0 var(--s2); }
+[data-an="grid"] h3, [data-an="grid"] h4 { margin: 0 0 var(--s1); font-size: var(--text-lg); }
+[data-an="grid"] h3 + p, [data-an="grid"] h4 + p { margin: 0 0 var(--s2); }
+
+/* The notification. */
+[data-an="shade"] { padding: var(--s2); border-radius: 1.75rem; background: var(--an-shade); font-family: Roboto, system-ui, sans-serif; }
+[data-an="card"] { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr); column-gap: var(--s3); padding: 0.875rem var(--s4);
+  border-radius: 1.5rem; background: var(--an-card); color: var(--an-ink); font-size: 0.875rem; line-height: 1.4; text-align: left; }
+[data-an="card"] + [data-an="card"] { margin-top: var(--s1); }
+[data-an="card"] > div { min-width: 0; }
+[data-an="card"] p { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-an="icon"] { display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--an-tint); color: var(--an-on-tint); }
+[data-an="icon"] svg { width: 1rem; height: 1rem; fill: currentColor; }
+[data-an="card"] [data-an="head"] { display: flex; align-items: center; min-height: 1.5rem; color: var(--an-ink-2); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+[data-an="head"] svg { width: 1rem; height: 1rem; margin-left: auto; fill: none; stroke: currentColor; stroke-width: 2; }
+[data-an="card"] [data-an="title"] { font-size: 1rem; font-weight: 500; }
+[data-an="head"] [data-an="title"] { overflow: hidden; color: var(--an-ink); text-overflow: ellipsis; }
+[data-an="head"] [data-an="title"] + span { flex: none; white-space: pre; }
+[data-an="card"] [data-an="text"] { color: var(--an-ink-2); }
+[data-an="bar"] { display: block; width: 100%; height: 0.5rem; margin-top: var(--s3); border-radius: 0.25rem; }
+[data-an="bar"] rect { fill: var(--an-track); }
+[data-an="bar"] rect[data-on] { fill: var(--an-tint); }
+[data-an="old"] [data-an="bar"] { height: 0.25rem; }
+[data-an="actions"] { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s3); }
+[data-an="actions"] span { padding: 0.5rem 0.75rem; border-radius: 1.25rem; background: var(--an-pill); color: var(--an-ink); font-weight: 500; line-height: 1.25rem; white-space: nowrap; }
+[data-an="old"] [data-an="actions"] { gap: var(--s5); }
+[data-an="old"] [data-an="actions"] span { padding: 0.5rem 0; background: none; color: var(--an-tint); }
+
+/* The status bar and the locked phone. */
+[data-an="status"] { display: flex; align-items: center; gap: var(--s2); min-height: 2.25rem; padding: 0 var(--s4); color: var(--an-ink);
+  font: 500 0.8125rem/1 Roboto, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+[data-an="status"] > svg { width: 1rem; height: 1rem; fill: currentColor; }
+[data-an="status"] > :last-child { margin-left: auto; }
+[data-an="chip"] { display: inline-flex; align-items: center; gap: 0.3rem; max-width: 96px; padding: 0.3rem 0.55rem; border-radius: 1rem; background: var(--an-tint); color: var(--an-on-tint); white-space: nowrap; }
+[data-an="chip"] svg { width: 0.9rem; height: 0.9rem; fill: currentColor; }
+[data-an="strips"] { margin: 0; padding: 0; list-style: none; }
+[data-an="strips"] li + li { margin-top: var(--s3); }
+[data-an="strips"] [data-an="status"] { margin-top: var(--s1); border-radius: 1.25rem; background: var(--an-shade); }
+[data-an="phone"] { display: flex; flex-direction: column; min-height: 27rem; padding-bottom: var(--s4); border: 0.125rem solid var(--an-ink-2); border-radius: 2rem;
+  background: var(--an-wall); color: var(--an-ink); font-family: Roboto, system-ui, sans-serif; text-align: center; }
+[data-an="phone"] [data-an="clock"] { margin: var(--s5) 0 0; font-size: 4rem; font-weight: 300; line-height: 1; }
+[data-an="phone"] [data-an="date"] { margin: var(--s2) 0 var(--s5); }
+[data-an="phone"] [data-an="card"] { margin: 0 var(--s1); padding-inline: var(--s3); }
