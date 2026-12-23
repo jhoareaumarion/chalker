@@ -5,10 +5,9 @@ import { List } from "../src/components/List";
 import { PartTabs } from "../src/components/PartTabs";
 import { Row } from "../src/components/Row";
 import { SectionLinks } from "../src/components/SectionLinks";
+import { TopBar } from "../src/components/TopBar";
 import type { Examples } from "./example";
 import { Held } from "./Held";
-
-const navigation = "the navigation of the app is its own issue, #1072";
 
 /** The days of December 2026 that have sessions. */
 const sessions: Record<number, Partial<CalendarDay>> = {
@@ -39,13 +38,32 @@ const week = (first: number): CalendarDay[] =>
 export default {
   specimen: "navigation",
   leftOut: {
-    "s-browse": navigation,
     "s-focus": "ActionBar, in the examples of the actions",
     "s-public": "the pages of the site without an account",
     "s-jump": "the site has no such links any more",
     "s-stack": "classes of the stylesheet, used as they are: .stack-sm, .stack, .stack-lg",
   },
   examples: [
+    {
+      section: "s-browse",
+      frame: "browse",
+      without: {
+        ".skip-link": "in the frame of the app, App.tsx",
+        ".topbar-who": "the app has no account to show there",
+        ".page": "its components have their own examples",
+      },
+      render: () => (
+        <TopBar
+          tabs={[
+            { href: "#home", icon: "i-home", text: "Accueil" },
+            { href: "#sessions", icon: "i-sessions", text: "Séances" },
+            { href: "#prs", icon: "i-prs", text: "Haltéro", current: true },
+            { href: "#skills", icon: "i-skills", text: "Skills" },
+            { href: "#profile", icon: "i-profile", text: "Profil" },
+          ]}
+        />
+      ),
+    },
     {
       section: "s-split",
       render: () => (

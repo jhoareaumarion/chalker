@@ -1,0 +1,17 @@
+{
+  "Offered": "Mise à jour importante",
+  "Offered.Note": "Une nouvelle version de Chalker est disponible. Ton carnet reste sur ce téléphone : rien n’est effacé.",
+  "Later": "Plus tard",
+  "Update": "Mettre à jour",
+  "Downloading": "Téléchargement en cours",
+  "Downloading.Count": "{0} / {1} Mo",
+  "Downloading.Name": "{0} Mo téléchargés sur {1}",
+  "Downloading.Note": "Tu peux continuer à utiliser Chalker.",
+  "Ready": "Mise à jour téléchargée",
+  "Ready.Note": "Chalker doit redémarrer pour l’installer. Ton carnet reste sur ce téléphone : rien n’est effacé.",
+  "Restart": "Redémarrer",
+  "Failed": "La mise à jour n’a pas été téléchargée",
+  "Failed.Network": "Vérifie ton réseau, puis réessaie. Chalker marche comme avant et ton carnet ne change pas.",
+  "Failed.Other": "Réessaie plus tard, ou mets Chalker à jour dans Google Play. Chalker marche comme avant et ton carnet ne change pas.",
+  "Again": "Réessayer"
+}

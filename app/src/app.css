@@ -1,0 +1,11 @@
+/* What only the app needs; everything else is the design system. */
+
+/* The stylesheet expects the bar and the page right under <body>. */
+#app {
+  display: contents;
+}
+
+/* The title takes the focus for a screen reader when a page opens; there is nothing to do on it. */
+h1[tabindex="-1"]:focus {
+  outline: none;
+}
