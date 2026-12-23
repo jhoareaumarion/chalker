@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import type { BenchmarkLevel } from "../../src/rules/benchmark-catalogue";
 import {
   newLineFields,
   newLineSetFields,
@@ -28,22 +27,9 @@ interface Input {
   benchmarks: boolean;
 }
 
-const LEVELS: readonly BenchmarkLevel[] = ["rx", "scaled", "beginner"];
-const levelFromCode = (code: string | null) => LEVELS.find((level) => level === code) ?? null;
-
 compare("session-inputs", ({ performed, notes, parts, now, planned, canPlan, benchmarks }: Input) => {
   const catalogue = benchmarks ? benchmarkCatalogue : null;
-  const { value, errors } = sessionInputValidate(
-    performed,
-    notes,
-    parts,
-    now,
-    planned,
-    canPlan,
-    catalogue,
-    levelFromCode,
-    newId,
-  );
+  const { value, errors } = sessionInputValidate(performed, notes, parts, now, planned, canPlan, catalogue, newId);
   // In the C# a part has no id before it is in a session.
   return { value: value && { ...value, parts: value.parts.map((part) => ({ ...part, id: null })) }, errors };
 });
@@ -53,7 +39,7 @@ compare("session-inputs", ({ performed, notes, parts, now, planned, canPlan, ben
 const NOW = "2026-12-05T18:30";
 
 const checked = (part: PartFields, performed = NOW) =>
-  sessionInputValidate(performed, null, [part], NOW, false, true, null, levelFromCode, newId);
+  sessionInputValidate(performed, null, [part], NOW, false, true, null, newId);
 
 const burpees = (reps: string, lastRound: string | null = null) => newLineFields("burpee", { reps, lastRound });
 

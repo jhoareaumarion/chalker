@@ -1,8 +1,8 @@
 import { type BenchmarkCatalogue, benchmarkCatalogueFind } from "./benchmark-catalogue";
+import { benchmarkCatalogueLevelFromCode } from "./benchmark-catalogue-rules";
 import { PART_MOVEMENT_MAX_SETS, SESSION_PART_MAX_TIMES } from "./session";
 import {
   isBlank,
-  type LevelFromCode,
   type LineFields,
   newLineSetFields,
   newPartFields,
@@ -18,12 +18,11 @@ import {
 export function olderFormatsConverted(
   parts: readonly PartFields[],
   benchmarks: BenchmarkCatalogue | null,
-  levelFromCode: LevelFromCode,
 ): readonly PartFields[] {
   // A session is not made of rests: one that would be is left as it is.
   const trains = parts.some((p) => p.type !== "rest" && onlyRest(p) === null);
   return parts.map((part) => {
-    if (part.type === "for_time") return inRounds(part, benchmarks, levelFromCode);
+    if (part.type === "for_time") return inRounds(part, benchmarks);
     if (part.type !== "accessory") return part;
     const rest = trains ? onlyRest(part) : null;
     return rest ? newPartFields("rest", { sourceText: part.sourceText, rest: rest.reps }) : restsPerSet(part);
@@ -31,12 +30,12 @@ export function olderFormatsConverted(
 }
 
 /** A For Time done N times is one block of N rounds; an attempt of a benchmark keeps its count. */
-function inRounds(part: PartFields, benchmarks: BenchmarkCatalogue | null, levelFromCode: LevelFromCode): PartFields {
+function inRounds(part: PartFields, benchmarks: BenchmarkCatalogue | null): PartFields {
   const times = count(part);
   const attempt =
     benchmarks !== null &&
     benchmarkCatalogueFind(benchmarks, part.benchmarkKey)?.type === "for_time" &&
-    levelFromCode(part.benchmarkVersion) !== null;
+    benchmarkCatalogueLevelFromCode(part.benchmarkVersion) !== null;
   if (part.blockRounds?.length || times === null || times <= 1 || attempt) return part;
   const movements = (part.movements ?? []).map((line) => ({ ...line, block: 0 }));
   return { ...part, times: null, blockRounds: [String(times)], movements };
