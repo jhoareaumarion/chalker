@@ -36,6 +36,7 @@ The rules of `Chalker.Domain`, and those that live in the pages (`SessionForm`, 
 - **Same tables as today**, without `athlete_id`, sign-ins, push subscriptions and replayed operations.
 - **The catalogues of `seed/` ship with the app** and complete the local database at each update. A movement an athlete adds stays on their phone.
 - **Migrations run on each phone**: a copy of the database is made first, and CI tests them from every published version.
+- **Ready for several devices**: each row keeps the time it was last changed, and a deletion leaves a mark. Nothing uses them before section 8, but adding them later would be hard.
 - **The file is not encrypted by Chalker**: the phone's isolation and storage encryption protect it. Android's own cloud backup is turned off.
 
 ### 3. What stays on the homelab
@@ -52,7 +53,7 @@ The files of the web app matter for trust: the homelab no longer sees an iPhone 
 ### 4. Backups
 
 - **Encrypted on the phone** before being sent, every day when something changed, and after each session saved on iPhone. Proposed: 7 daily and 4 weekly ones kept.
-- **A recovery key is given to the athlete alone.** Without the phone and without the key, the data is lost for good: nobody can reset it.
+- **A recovery key is given to the athlete alone.** Without the phone and without the key, the data is lost for good: nobody can reset it. Accepted by the owner on 2026-12-23.
 - The app warns after 7 days without a backup, and can export one to a file.
 - Access tokens are not in a backup: apps are connected again after a restore.
 - **Backup and restore work before any real entry is made in the app.**
@@ -67,11 +68,11 @@ The files of the web app matter for trust: the homelab no longer sees an iPhone 
 4. The athlete confirms; their account on the site becomes read-only.
 5. After 30 days and a successful backup, their rows are deleted from the homelab. They leave the daily dumps 14 days later.
 
-Proposed: the raw archive of the watches moves too, since Polar only keeps about 30 days.
+The raw archive of the watches moves too (owner, 2026-12-23), since Polar only keeps about 30 days.
 
 ### 6. Watches and scale
 
-- **The phone reads Polar and Withings itself**, with the athlete's own tokens, kept on the phone. Getting and renewing a token needs the application's secret: the relay adds it and keeps nothing.
+- **The phone reads Polar and Withings itself**, with the athlete's own tokens, kept on the phone. Getting and renewing a token needs the application's secret: the relay adds it and keeps nothing. The secret is never in the app, where anyone could read it.
 - **One reader per brand fills the common model** that exists today (`workouts`, `nights`), and the raw answer is kept on the phone. The baseline stays separate per watch, and its brand is named (0062).
 - **Garmin comes later**: it pushes its data to a server and cannot be asked. Open Wearables stops once every athlete has switched.
 
@@ -80,6 +81,10 @@ Proposed: the raw archive of the watches moves too, since Polar only keeps about
 Everything stays in this repository: `app/` for the new app, with `app/android/`, and `src/` for the site, later the relay. They share the catalogues, the design system and the comparison cases. CI builds only what changed. The app has its own tags, `app-vX.Y.Z`. The repository is public: the signing key and the Play account are available to runs on `main` only.
 
 The relay must keep answering older versions of the app, since a phone updates when it likes.
+
+### 8. Several devices, after the switch
+
+One device per athlete until every athlete has switched. Then a later milestone synchronises an athlete's devices (owner, 2026-12-23), on the principle of the backups: each device holds the whole database and works without a network, changes are encrypted before they leave it, and the homelab passes on what it cannot read. A new device receives the key from the first one, by a QR code. When the same thing was changed on two devices, the latest change wins. Its own ADR settles the details.
 
 ## To confirm by the prototypes
 
@@ -109,12 +114,6 @@ The relay must keep answering older versions of the app, since a phone updates w
 - A fix reaches iPhones in minutes, but Android only when the store updates the app. A bad migration cannot be corrected centrally.
 - An athlete who opens the app less than once a month can lose Polar data.
 - On iPhone, the data is easier to lose: backups are what protects it.
-- No more use from a computer with the same data: one phone per athlete.
+- No more use from a computer with the same data until section 8 is built.
 - The Content-Security-Policy must allow WebAssembly for SQLite in the browser.
 - The privacy page changes before the first athlete switches.
-
-## To settle by the owner
-
-1. **The recovery key**: is it accepted that a key lost with the phone makes the backup unreadable? Proposed: yes.
-2. **The raw archive of the watches**: moved to the phone? Proposed: yes.
-3. **One phone per athlete**: enough? Proposed: yes.
