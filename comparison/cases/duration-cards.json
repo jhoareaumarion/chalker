@@ -1,0 +1,13 @@
+[
+{"name":"No duration","input":{"sessionSeconds":null,"source":null,"watchSeconds":null},"expected":{"minutes":null,"offeredMinutes":null,"namesWatch":false}},
+{"name":"The watch gives it","input":{"sessionSeconds":null,"source":null,"watchSeconds":3120},"expected":{"minutes":52,"offeredMinutes":null,"namesWatch":true}},
+{"name":"Typed, without a watch","input":{"sessionSeconds":3600,"source":"typed","watchSeconds":null},"expected":{"minutes":60,"offeredMinutes":null,"namesWatch":false}},
+{"name":"Typed, and the watch differs","input":{"sessionSeconds":3600,"source":"typed","watchSeconds":3120},"expected":{"minutes":60,"offeredMinutes":52,"namesWatch":true}},
+{"name":"Typed, and the watch gives the same minutes","input":{"sessionSeconds":3600,"source":"typed","watchSeconds":3629},"expected":{"minutes":60,"offeredMinutes":null,"namesWatch":false}},
+{"name":"Typed, and the watch gives half a minute more","input":{"sessionSeconds":3600,"source":"typed","watchSeconds":3630},"expected":{"minutes":60,"offeredMinutes":61,"namesWatch":true}},
+{"name":"Typed, and the watch gives nothing","input":{"sessionSeconds":3600,"source":"typed","watchSeconds":0},"expected":{"minutes":60,"offeredMinutes":null,"namesWatch":false}},
+{"name":"Typed, and the watch gives less than half a minute","input":{"sessionSeconds":3600,"source":"typed","watchSeconds":29},"expected":{"minutes":60,"offeredMinutes":null,"namesWatch":false}},
+{"name":"Of the run, and the watch counts","input":{"sessionSeconds":3600,"source":"run","watchSeconds":3120},"expected":{"minutes":52,"offeredMinutes":null,"namesWatch":true}},
+{"name":"Of the run, without a watch","input":{"sessionSeconds":3600,"source":"run","watchSeconds":null},"expected":{"minutes":60,"offeredMinutes":null,"namesWatch":false}},
+{"name":"Of the run, and the watch gives nothing","input":{"sessionSeconds":3600,"source":"run","watchSeconds":0},"expected":{"minutes":60,"offeredMinutes":null,"namesWatch":false}}
+]
