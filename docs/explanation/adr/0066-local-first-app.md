@@ -68,7 +68,7 @@ The raw archive of the watches moves too (owner, 2026-12-23), since Polar only k
 
 ### 6. Watches and scale
 
-- **The phone reads Polar and Withings itself**, with the athlete's own tokens, kept on the phone. Getting and renewing a token needs the application's secret: the relay adds it and keeps nothing. The secret is never in the app, where anyone could read it.
+- **The phone reads Polar and Withings itself**, with the athlete's own access tokens. Polar and Withings each give one when the athlete agrees on their page: it lets Chalker read that athlete's data and nobody else's, without knowing their password, and they can withdraw it. The tokens are kept on the phone. Getting and renewing a token needs the application's secret: the relay adds it and keeps nothing. The secret is never in the app, where anyone could read it.
 - **One reader per brand fills the common model** that exists today (`workouts`, `nights`), and the raw answer is kept on the phone. The baseline stays separate per watch, and its brand is named (0062).
 - **Garmin comes later**: it pushes its data to a server and cannot be asked. Open Wearables stays for the athletes who use the site.
 
