@@ -358,6 +358,7 @@ ADR 0049, mockup #644: their cards, their validation and their run.
 | `planifier-run-recap.html` | Run: the summary: The usual summary with the score; « Valider la séance ». | #650 |
 | `renfo-maintien-charge.html` | Planned Renfo: the load and the time of a hold (4 states): The line gives « 50 kg · 30 à 45 s »; an estimated load; a load to choose; a Farmer carry, for each hand. | #713, #714 |
 | `run-recap-tuiles.html` | Run: the recap as movement tiles (5 states): The tiles of a session with what was done: adjusted, skipped, failed, replaced and missing sets, a first-PR search, a WOD. | #716, #717 |
+| `android-seance.html` | The run in the Android app, only what differs from the web run: from the site to the native run and back, signing in, two accounts, the permission to notify, a session waiting for a network or refused, an app too old. | #1038, #1045, #1047 |
 
 ### Sessions
 
