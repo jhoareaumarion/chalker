@@ -17,6 +17,7 @@ import {
   strengthPartLiftIds,
   strengthPartSetsOf,
 } from "./session";
+import { PART_MOVEMENT_MAX_REST_SECONDS, PART_MOVEMENT_MIN_REST_SECONDS } from "./session-rules";
 import { type StepsLoad, type StepsMovement, stepsFormModelCountOf, stepsFormModelLoadOf } from "./steps-form-model";
 
 // Pages/Sessions/SessionSteps.cs: a saved session as the steps hold it, to correct it. Every number is a text, as typed,
@@ -462,9 +463,6 @@ function blankOf(part: SessionPart, movement: StepsMovement, source: StepsSource
 
 const isAmount = ({ unit }: LineQuantity) => unit === "cal" || unit === "m" || unit === "second";
 
-/** The seconds a movement can last in the steps: `PartMovement.MinRestSeconds` and `MaxRestSeconds`. */
-const SECONDS = { least: 5, most: 1800 };
-
 /** One movement as the steps count and load it; null when they have no field for what was saved: its sets are then typed. */
 function lineOf(part: SessionPart, blank: StepsLine, saved: PartMovement, alone: boolean): StepsLine | null {
   const { load } = blank;
@@ -486,7 +484,8 @@ function lineOf(part: SessionPart, blank: StepsLine, saved: PartMovement, alone:
     if (unit !== "second") return weight ? null : { ...blank, count: unit, n: count };
     // Only a movement of a Renfo has both a time and a load.
     if (weight && (!renfo || weight.unit !== "kg")) return null;
-    if (value.lessThan(SECONDS.least) || value.greaterThan(SECONDS.most)) return null;
+    if (value.lessThan(PART_MOVEMENT_MIN_REST_SECONDS) || value.greaterThan(PART_MOVEMENT_MAX_REST_SECONDS))
+      return null;
     const kg = weight ? typed(weight.value) : "";
     return { ...blank, count: "s", seconds: count, kg, kgPair: weight?.pair === true };
   }
