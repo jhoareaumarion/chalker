@@ -60,6 +60,8 @@ What has no class in the C# is in `strings.ts` (orders, `trim`, lower case), `da
    - `MadeUp` gives the catalogues of the seed, movements, records, sessions and plans. `MadeUp.Sessions()` has a session of every form, by name: start from it. `MadeUp.Session` and `MadeUp.Plan` make another one from `Renfo`, `Force`, `Amrap`...; they check its parts as the form of the site does, so the form need not be ported first.
    - `MadeUp` is shared by every subject, and no port changes it: what only your subject needs stays in your file.
    - Cover each branch: every type of part, no history at all, each limit and the value on each side of it, results that fall exactly on a half before a rounding, equal values that need the next criterion of a sort, the days before and after midnight.
+   - A rule of a page of the site is called too, `internal` included: `PartForm.From(part)`, from `Chalker.Web.Pages.Sessions`. The command starts no server and no database.
+   - One that needs a `DbContext` or an `HttpContext` is not called from here: give it unit tests in the app, say so in the pull request, and make no false context.
    - Made-up data only, no real athlete's.
 3. **Write the files**: `dotnet run --project comparison/Chalker.Comparison`. Read the result: it is what the site does today. Only your file must change.
 4. **Port the rule** in `app/src/rules/`. A module there imports only the others: no React, database, browser or network. The lint and `npm run typecheck` refuse the rest.

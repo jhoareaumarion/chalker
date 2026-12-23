@@ -1,0 +1,12 @@
+{
+  "Achieved": "acquis",
+  "Started": "{0} en cours",
+  "Skillsets": "Skillset",
+  "Skillsets.Previous": "Skillsets précédents",
+  "Skillsets.Next": "Skillsets suivants",
+  "Tree": "Place dans l'arbre",
+  "Requires": "Prérequis",
+  "Requires.None": "Aucun prérequis : point de départ.",
+  "LeadsTo": "Mène à",
+  "LeadsTo.None": "Fin de branche."
+}

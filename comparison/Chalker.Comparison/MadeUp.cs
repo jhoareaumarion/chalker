@@ -195,7 +195,7 @@ internal static class MadeUp
             ("A plan done", completed),
             ("In any order", shuffled),
         ];
-        return [.. sessions.Select(s => (s.Item1, WithId(s.Item2, s.Item1)))];
+        return [.. sessions.Select(s => (s.Item1, WithId(Loaded(s.Item2), s.Item1)))];
     }
 
     private static PartFields Mixed() => new(PartType.Strength, null, CapMinutes: "20", Lifts: [Lift("Back squat").Id, Lift("Clean").Id], Note: "Tempo", Times: "2", Sets:
@@ -233,13 +233,25 @@ internal static class MadeUp
             throw new InvalidOperationException("The made-up session is refused: " + string.Join(", ", errors));
         }
 
-        foreach (var part in valid.Parts)
-        {
-            part.Movements.ForEach(line => Assign(line, nameof(PartMovement.Movement), Known.GetValueOrDefault(line.MovementId)));
-            (part as StrengthPart)?.Sets.ForEach(set => Assign(set, nameof(StrengthSet.Lift), Known.GetValueOrDefault(set.MovementId)));
-        }
-
+        // Loaded first: planning a session reads its movements.
+        Load(valid.Parts);
         return Domain.Session.Create(valid, new DateTimeOffset(at, TimeSpan.Zero));
+    }
+
+    /// <summary>With the movements of the lines that a run added, as when the site reads the session again.</summary>
+    private static Session Loaded(Session session)
+    {
+        Load(session.Parts);
+        return session;
+    }
+
+    private static void Load(IEnumerable<SessionPart> parts)
+    {
+        foreach (var part in parts)
+        {
+            part.Movements.ForEach(line => Assign(line, nameof(PartMovement.Movement), Known[line.MovementId]));
+            (part as StrengthPart)?.Sets.ForEach(set => Assign(set, nameof(StrengthSet.Lift), Known[set.MovementId]));
+        }
     }
 
     private static Movement OfSeed(string name)
@@ -258,7 +270,12 @@ internal static class MadeUp
         return Keep(added);
     }
 
-    private static Movement Keep(Movement movement) => Known[movement.Id] = WithId(movement, movement.Name);
+    private static Movement Keep(Movement movement)
+    {
+        // The id first: C# reads the index of an assignment before its right-hand side.
+        WithId(movement, movement.Name);
+        return Known[movement.Id] = movement;
+    }
 
     private static Guid IdOf(string name) => new(SHA256.HashData(Encoding.UTF8.GetBytes(Domain.Movement.KeyOf(name))).AsSpan(0, 16));
 

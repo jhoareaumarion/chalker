@@ -12,7 +12,7 @@ export interface IconButtonProps {
   disabled?: boolean;
   /** Has nothing to do for now, but keeps the focus: the arrows at the end of a row. */
   inactive?: boolean;
-  onClick?: () => void;
+  onClick?: (() => void) | undefined;
   ref?: Ref<HTMLButtonElement>;
 }
 
