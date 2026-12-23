@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 export interface Example {
   /** The id of the title of its section in the specimen page. */
   section: string;
-  /** Which .spec-demo of that section, from 0. */
+  /** Which .spec-demo of that section, from 0; the whole section when it has none. */
   demo?: number;
   /** The children of the demo it draws, as a selector, when it does not draw them all. */
   only?: string;

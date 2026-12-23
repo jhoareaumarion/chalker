@@ -176,7 +176,7 @@ For a long catalogue the athlete picks several items from, sorted into groups: t
 
 - Browsing: every group is closed, so the whole catalogue fits on one screen.
 - Searching: a filter (above) sits over the groups. The server returns only the groups with a match, opened, each showing only the matches and the count of matches.
-- An item that is already chosen stays in its group, checked and unavailable, with the visually hidden suffix "déjà dans la partie".
+- An item that is already in the part stays in its group and can be ticked again, which adds it on one more line; its name is followed by "· déjà dans la partie" (`.muted .small`).
 - Inside a larger form, the filter is not a form of its own (forms cannot nest): it is a `div.filter role="search"` whose button submits the enclosing form with `formaction`, like every structural button of the session form.
 
 ## Error summary

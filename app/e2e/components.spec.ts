@@ -24,6 +24,25 @@ async function open(page: Page, theme: "light" | "dark") {
   return problems;
 }
 
+/** What the athlete does before some examples look like their specimen. */
+const steps: Record<string, (page: Page) => Promise<void>> = {
+  "forms/s-choice-1/app": async (page) => {
+    await page.getByRole("searchbox").fill("pull");
+    await page.getByRole("checkbox", { name: "Pull-up" }).check();
+    await page.getByRole("searchbox").fill("lunge");
+    await page.getByRole("checkbox", { name: "Walking lunge" }).check();
+    await expect(page.getByText("3 mouvements sur 6")).toBeVisible();
+  },
+  "forms/s-choice-2/app": async (page) => {
+    await page.getByRole("searchbox").fill("zercher");
+    await expect(page.getByText("Aucun mouvement")).toBeVisible();
+  },
+  "forms/s-choice-3/app": async (page) => {
+    await page.getByRole("searchbox").fill("up");
+    await expect(page.getByText("2 mouvements sur 6")).toBeVisible();
+  },
+};
+
 /** The picture of one side of an example. */
 async function picture(page: Page, address: string, target = "body") {
   await page.evaluate((hash) => {
@@ -33,6 +52,9 @@ async function picture(page: Page, address: string, target = "body") {
     const drawn = [...document.querySelectorAll<SVGUseElement>("#examples use")];
     return document.documentElement.dataset.shown === shown && drawn.every((use) => use.getBBox().width > 0);
   }, address);
+  await steps[address]?.(page);
+  // Nothing is under the pointer after a step.
+  await page.mouse.move(0, 0);
   await page.evaluate(async () => {
     // A sentence is one text, not the pieces React makes: each piece starts on a fraction of a pixel.
     document.getElementById("examples")?.normalize();
@@ -40,6 +62,12 @@ async function picture(page: Page, address: string, target = "body") {
     await document.fonts.ready;
     await Promise.all([...document.images].map((image) => image.decode()));
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    // A specimen is a drawing: its wheels are not turned to their value.
+    for (const value of document.querySelectorAll<HTMLElement>(".wheel-col .is-on")) {
+      const column = value.closest(".wheel-col");
+      const at = [...(value.parentElement?.children ?? [])].indexOf(value);
+      if (column) column.scrollTop = at * value.offsetHeight;
+    }
     await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
   });
   return page.locator(target).screenshot({ animations: "disabled" });
