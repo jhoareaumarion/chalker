@@ -118,6 +118,7 @@ builder.Services.AddHostedService(services => services.GetRequiredService<Within
 builder.Services.AddSingleton<WatchArchive>();
 builder.Services.AddHostedService(services => services.GetRequiredService<WatchArchive>());
 builder.Services.AddSingleton<WatchCheck>();
+builder.Services.AddSingleton<BackupStore>();
 builder.Services.AddChalkerAuthentication(settings);
 builder.Services.AddAppTokens(settings);
 builder.Services.AddChalkerRateLimiting(settings);

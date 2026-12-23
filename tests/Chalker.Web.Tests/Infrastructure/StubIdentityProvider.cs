@@ -22,8 +22,10 @@ public sealed record StubUser(string Subject, string? Name = "Enzo Muzart", stri
     public static StubUser Member(string subject = "athlete-a", string? name = "Enzo Muzart") => new(subject, name, "enzo", "chalker");
 }
 
-/// <summary>Faults the stub can put into the ID token it issues.</summary>
-public sealed record TokenFaults(string? Issuer = null, string? Audience = null, bool Expired = false, bool SignedByAnotherKey = false);
+/// <summary>Faults the stub can put into the tokens it issues.</summary>
+/// <param name="NotSigned">The algorithm "none".</param>
+/// <param name="SignedWithThePublicKey">HS256, the public key of the stub, which anyone can read, taken as the secret.</param>
+public sealed record TokenFaults(string? Issuer = null, string? Audience = null, bool Expired = false, bool SignedByAnotherKey = false, bool NotSigned = false, bool SignedWithThePublicKey = false);
 
 /// <summary>
 /// An OpenID provider inside the test process (ADR 0010): discovery, keys, token and end-session
@@ -177,7 +179,9 @@ public sealed class StubIdentityProvider : HttpMessageHandler
             IssuedAt = issuedAt,
             NotBefore = issuedAt,
             Expires = issuedAt.AddMinutes(5),
-            SigningCredentials = new SigningCredentials(faults.SignedByAnotherKey ? _otherKey : _key, SecurityAlgorithms.RsaSha256),
+            SigningCredentials = faults.NotSigned ? null
+                : faults.SignedWithThePublicKey ? new SigningCredentials(new SymmetricSecurityKey(Encoding.ASCII.GetBytes(_key.Rsa.ExportSubjectPublicKeyInfoPem())) { KeyId = _key.KeyId }, SecurityAlgorithms.HmacSha256)
+                : new SigningCredentials(faults.SignedByAnotherKey ? _otherKey : _key, SecurityAlgorithms.RsaSha256),
         });
     }
 

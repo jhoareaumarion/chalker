@@ -45,6 +45,8 @@ public class AppApiTests(PostgresServer postgres) : IAsyncLifetime
     {
         { "expired", new TokenFaults(Expired: true) },
         { "signature", new TokenFaults(SignedByAnotherKey: true) },
+        { "unsigned", new TokenFaults(NotSigned: true) },
+        { "HS256 with the public key", new TokenFaults(SignedWithThePublicKey: true) },
         { "issuer", new TokenFaults(Issuer: "https://idp.test/realms/other") },
         { "audience of the site, as its ID token", new TokenFaults(Audience: StubIdentityProvider.ClientId) },
         { "audience of another service", new TokenFaults(Audience: "account") },
@@ -143,6 +145,49 @@ public class AppApiTests(PostgresServer postgres) : IAsyncLifetime
         await AssertError(await phone.Get("/api/v1/nothing"), HttpStatusCode.NotFound, "not_found");
         await AssertError(await phone.Get("/api"), HttpStatusCode.NotFound, "not_found");
         await AssertError(await phone.PostAsync(new Uri(Me, UriKind.Relative), null, TestContext.Current.CancellationToken), HttpStatusCode.NotFound, "not_found");
+    }
+
+    // The site answers an address that is not under /api for its own pipeline: never with what the app would get.
+    [Theory]
+    [InlineData("//api/v1/me")]
+    [InlineData("/api//v1/me")]
+    [InlineData("/api/v1//me")]
+    [InlineData("/api/v1/me/")]
+    [InlineData("///api///v1///me")]
+    [InlineData("/api%2Fv1%2Fme")]
+    [InlineData("/%2Fapi/v1/me")]
+    [InlineData("/%61pi/v1/me")]
+    [InlineData("/api/%761/me")]
+    [InlineData("/profile/%2e%2e/api/v1/me")]
+    [InlineData("/api%5Cv1%5Cme")]
+    public async Task Encoded_or_doubled_slashes_reach_no_address_of_the_app_without_a_token(string path)
+    {
+        var signedIn = await _app.SignedInBrowser(StubUser.Member("a", "Enzo Muzart"));
+        var address = new Uri(ChalkerFactory.PublicUrl.GetLeftPart(UriPartial.Authority) + path);
+
+        foreach (var client in new[] { _app.CreateBrowser(), signedIn })
+        {
+            var response = await client.GetAsync(address, TestContext.Current.CancellationToken);
+
+            Assert.Contains(response.StatusCode, new[] { HttpStatusCode.Unauthorized, HttpStatusCode.Redirect, HttpStatusCode.NotFound });
+            Assert.DoesNotContain("oldestAppVersion", await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), StringComparison.Ordinal);
+        }
+    }
+
+    // #554: the token outlives the account, and must not bring it back.
+    [Fact]
+    public async Task A_token_used_after_the_account_was_reset_gets_403()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member("a"));
+        var phone = Phone(Token(StubUser.Member("a")));
+        Assert.Equal(HttpStatusCode.OK, (await phone.Get(Me)).StatusCode);
+
+        var reset = await browser.Post("/profile/reset", await browser.AntiforgeryToken("/profile"), ("Word", "EFFACER"));
+        Assert.StartsWith(StubIdentityProvider.EndSessionEndpoint.ToString(), reset.Headers.Location!.ToString(), StringComparison.Ordinal);
+
+        await AssertError(await phone.Get(Me), HttpStatusCode.Forbidden, "unknown_athlete");
+        await using var scope = _app.Services.CreateAsyncScope();
+        Assert.False(await scope.ServiceProvider.GetRequiredService<ChalkerDbContext>().Athletes.AnyAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]

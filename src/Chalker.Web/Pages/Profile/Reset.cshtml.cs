@@ -29,7 +29,7 @@ internal sealed record ResetQuestion(ResetCounts Counts, bool Refused, bool Wear
 /// posts here; without the script this page asks the same question. The athlete is the one of the session, never one
 /// named by the request, and the server checks the typed word.
 /// </summary>
-internal sealed class ResetModel(ChalkerDbContext db, SkillCatalogue skills, ChalkerSettings settings, OpenWearables wearables, ILogger<ResetModel> logger) : PageModel
+internal sealed class ResetModel(ChalkerDbContext db, SkillCatalogue skills, ChalkerSettings settings, OpenWearables wearables, BackupStore backups, ILogger<ResetModel> logger) : PageModel
 {
     /// <summary>The word to type, any case, surrounding spaces ignored.</summary>
     public const string ConfirmationWord = "EFFACER";
@@ -69,9 +69,21 @@ internal sealed class ResetModel(ChalkerDbContext db, SkillCatalogue skills, Cha
             return Page();
         }
 
+        // The backups of the app (#1092): if they could not go, nothing is reset. They go once the rest is committed.
+        try
+        {
+            await backups.MarkForReset(db, athleteId, HttpContext.RequestAborted);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            logger.LogError("Account not reset, its backups cannot be reached ({Reason})", e.GetType().Name);
+            return StatusCode(StatusCodes.Status500InternalServerError);
+        }
+
         // The user in Open Wearables goes first, with its health data: if it stays, nothing is reset (ADR 0058).
         if (wearablesUser is { } user && !await wearables.DeleteUser(user, HttpContext.RequestAborted))
         {
+            backups.UnmarkForReset(athleteId);
             Question = new(await ResetCounts.Of(db, skills), Refused: false, Wearables: true, WearablesFailed: true);
             return Page();
         }
@@ -98,6 +110,8 @@ internal sealed class ResetModel(ChalkerDbContext db, SkillCatalogue skills, Cha
             await db.Athletes.Where(a => a.Id == athleteId).ExecuteDeleteAsync();
             await transaction.CommitAsync();
         }
+
+        backups.DeleteAll(athleteId);
 
         logger.LogInformation("Athlete {AthleteId} reset their account", athleteId);
 
