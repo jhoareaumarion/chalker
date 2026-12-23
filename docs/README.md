@@ -52,6 +52,7 @@ A section's directory is created with its first real page. There are no placehol
 - [Let the Android app sign in](how-to/let-the-app-sign-in.md): the public client, its audience, and the setting that turns `/api` on.
 - [Invite an athlete](how-to/invite-an-athlete.md): send an invitation, add an existing account, remove someone.
 - [Add or change interface text](how-to/change-interface-text.md): resource files, keys, plural forms.
+- [Publish the Android app](how-to/publish-the-android-app.md): the signing key, Google Play, versions, a lost key.
 - [Port a rule to the app](how-to/port-a-rule-to-the-app.md): the module, its comparison cases with the C#, decimals and rounding.
 - [Add a page with an identifier](how-to/add-a-page-with-an-identifier.md): ownership, 404, the isolation case, the public list.
 - [Write a migration](how-to/write-a-migration.md): add one, keep the previous release working, expand then contract.
