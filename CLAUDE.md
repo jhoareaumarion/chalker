@@ -30,6 +30,7 @@ app/src/                   the screens (React)
 app/src/texts/             the French texts, one JSON file per area (ADR 0009)
 app/src/design.ts          the design system, read from docs/ui-design/design-system/: never copied into app/
 app/tests/                 unit tests (Vitest), in the folders of src/
+app/e2e/                   browser tests (Playwright): Chromium, the engine of the Android app, on the built app
 app/capacitor.config.json  the application id, eu.hoareaumarion.chalker (owner, 2026-12-23): never changed once published
 ```
 
@@ -53,6 +54,7 @@ npm ci               # no script of a package runs (.npmrc)
 npm run lint         # npm run format fixes what it can
 npm run typecheck
 npm test
+npm run test:browser # needs npx playwright install --only-shell chromium, once per version
 npm run build        # into dist/; npm run preview opens it in a browser, npm run dev while working
 ```
 
@@ -60,6 +62,7 @@ npm run build        # into dist/; npm run preview opens it in a browser, npm ru
 
 - Work on a branch (`feat/<issue>-<slug>`, `fix/<issue>-<slug>`, `chore/<issue>-<slug>`) and open a pull request; never push to `main`. After opening a pull request that targets `main`, enable auto-merge (`gh pr merge <number> --auto --merge`): GitHub merges it once the required checks pass. Never merge any other way. Never stack a pull request on another branch. Leave auto-merge off on a mockup pull request: the owner merges it.
 - Conventional Commits (`feat:`, `fix:`, `chore:`, `docs:`, `test:`, `refactor:`). Pull requests are merged with a merge commit. Every merge to `main` is a patch version, deployed at once; a `!` or `BREAKING CHANGE` commit makes a major (`GitVersion.yml`); a completed milestone makes the next minor, tagged and deployed by CI (ADR 0050). Commit types no longer set the minor.
+- CI tests the side a change needs (`.github/scripts/changes.py`): `app/` the app alone, `src/` and `tests/` the site alone, `seed/`, the assets of the design system and `.github/` both. A change to the app alone makes no version of the site. Never `!` or `BREAKING CHANGE` in a commit of the app: GitVersion reads every commit, and the next merge of the site would become a major.
 - A pull request that changes something an athlete can see says so in its description, one line per change: `Changelog: Séances | Correction du saut de mois du calendrier` (ADR 0033). Pages: Accueil, Séances, Haltéro, Skills, Profil, at most two, or Application. French, a few words naming the function, without "tu". No line for a change nobody sees.
 - A pull request that adds a browser test (`tests/Chalker.E2E.Tests/`) answers in its description (ADR 0010): does an existing test already go through that journey, or can one be extended; does it need a browser, or would a Web or Domain test do; how long does it take in CI, and in which half (`e2e-1` or `e2e-2` in `ci.yml`). The tests of one class run one after the other: split a class that grows long. Wait for the offline copies (`WaitForTheCopies`) only when the test reads them.
 - Decisions are in `docs/explanation/adr/`; configuration in `docs/reference/configuration.md`; tables in `docs/reference/data-model.md`. Keep the reference pages in step with the code.
