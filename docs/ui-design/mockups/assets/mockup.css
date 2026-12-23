@@ -249,3 +249,38 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .arr-key { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s2); margin: 0; font-family: var(--font-mono); font-size: var(--text-xl); font-weight: 700; text-align: center; }
 .arr-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--tap-gap); }
 .and-phone .arr-maxes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+/* The Android app: navigation and updates (appli-android.html, clickable; appli-android-ecrans.html, every screen), on the phones of .and-*.
+   .app-nav is the phone look of .mainnav, which is fixed to the window and moves to the top bar on a wide one. */
+.app-phone { color: var(--ink); }
+.app-status { display: flex; justify-content: space-between; align-items: center; min-height: 1.75rem; padding: var(--s1) var(--s4) 0; font-size: var(--text-xs); font-weight: 700; }
+.app-status svg { width: 2.75rem; height: 1rem; fill: currentColor; }
+.app-nav { background: var(--surface); border-top: var(--border) solid var(--line-soft); }
+.app-nav ul { display: flex; margin: 0; padding: 0; list-style: none; }
+.app-nav li { flex: 1 1 0; min-width: 0; }
+.app-nav button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 100%; min-height: var(--tabbar-h); padding: var(--s1) 0; font: inherit; font-size: var(--text-xs); font-weight: 600; color: var(--ink-2); background: none; border: 0; border-top: var(--edge) solid transparent; cursor: pointer; }
+.app-nav button[aria-current="page"] { color: var(--ink); font-weight: 700; border-top-color: var(--ink); }
+.app-nav button:active { background: var(--pressed); }
+.app-nav button:focus-visible { outline-offset: -4px; }
+.app-keys { position: relative; z-index: calc(var(--z-nav) + 2); display: flex; justify-content: space-evenly; align-items: center; min-height: var(--tap); }
+.app-nav + .app-keys, .actionbar + .app-keys { background: var(--surface); }
+.app-keys > * { display: grid; place-items: center; width: 4rem; min-height: var(--tap); padding: 0; color: inherit; background: none; border: 0; }
+.app-keys > button { cursor: pointer; }
+.app-keys svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.app-gesture { min-height: 1.5rem; }
+.app-gesture > span { width: 7rem; min-height: 0.25rem; border-radius: var(--radius-sm); background: currentColor; }
+.and-shade[hidden], .app-phone [hidden] { display: none; }
+.app-phone:has(.and-shade:not([hidden])) .app-keys { background: none; color: var(--rpe-ink-light); }
+.app-phone:has(.app-bottom:not([hidden])) .app-keys { color: inherit; }
+.app-phone .and-shade { z-index: calc(var(--z-nav) + 1); padding-bottom: calc(var(--tap) + var(--s4)); }
+.app-phone .app-bottom { justify-content: flex-end; padding: 0; }
+.app-phone .dialog { max-width: none; margin: 0; }
+.app-phone .dialog-sheet { position: static; width: 100%; padding-bottom: calc(var(--tap) + var(--s4)); border-width: var(--border) 0 0; border-radius: var(--radius) var(--radius) 0 0; }
+.app-phone .app-full { z-index: calc(var(--z-nav) + 3); padding: 0; background: var(--bg); }
+.app-full > .and-sys-tab { width: auto; align-self: stretch; }
+.app-phone .and-screen > .actionbar { margin-bottom: 0; }
+.arr-live .app-live { height: calc(100vh - 6.5rem); height: calc(100svh - 6.5rem); min-height: 34rem; max-height: 56rem; overflow: hidden; }
+.app-view { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; }
+.app-view > .and-screen { flex: 1 0 auto; }
+.app-tools { padding: var(--s4) var(--s3); }
+@media (forced-colors: active) { .app-nav button[aria-current="page"] { border-top-color: Highlight; } }
