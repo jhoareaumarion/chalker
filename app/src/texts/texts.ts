@@ -1,5 +1,6 @@
 import commonFr from "./common.fr.json";
 import componentsFr from "./components.fr.json";
+import movementPickerFr from "./movementPicker.fr.json";
 
 // Every text of the interface is French and comes from a resource file, one per area (ADR 0009). A key that does not
 // exist is a type error.
@@ -18,3 +19,4 @@ export const common = reader(commonFr);
 
 /** The texts the components fix themselves, the same on every screen. */
 export const componentTexts = reader(componentsFr);
+export const movementPickerTexts = reader(movementPickerFr);

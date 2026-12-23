@@ -214,4 +214,4 @@ Specimen: [`../specimens/app-components.html`](../specimens/app-components.html#
 
 ### Stepper
 
-`.stepper`: a count between a minus and a plus icon button, with a field that can still be typed in. A button that would leave the allowed range is unavailable.
+`.stepper`: a count between a minus and a plus icon button, with a field that can still be typed in. A button never leaves the allowed range. The field has its label above, and its unit and a hint when it needs them.

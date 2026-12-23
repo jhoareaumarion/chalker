@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import { classes } from "./classes";
 import { Icon } from "./Icon";
 
@@ -14,10 +14,11 @@ export interface RowProps {
   end?: ReactNode;
   /** Dims the title: a skill that is locked. */
   locked?: boolean;
+  linkRef?: Ref<HTMLAnchorElement> | undefined;
 }
 
 /** One item of a List. */
-export function Row({ title, note, href, start, end = href && <Icon name="i-chevron" />, locked }: RowProps) {
+export function Row({ title, note, href, start, end = href && <Icon name="i-chevron" />, locked, linkRef }: RowProps) {
   const className = classes("row", locked && "is-locked");
   const content = (
     <>
@@ -37,7 +38,7 @@ export function Row({ title, note, href, start, end = href && <Icon name="i-chev
   return (
     <li>
       {href ? (
-        <a className={className} href={href}>
+        <a ref={linkRef} className={className} href={href}>
           {content}
         </a>
       ) : (

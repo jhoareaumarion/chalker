@@ -3,10 +3,12 @@ import { createRoot } from "react-dom/client";
 import "../src/design";
 import "../../docs/ui-design/design-system/specimens/specimen.css";
 import { type Example, type Examples, marker, nameOf } from "./example";
+import { scenes } from "./scenes";
 import { parts, specimen, sprite } from "./specimens";
 
 // Every component in its states, beside the design system's own drawing. Development only: `npm run dev`, then
-// /examples/. An address #page/example/side shows one side alone, for the comparison (e2e/components.spec.ts).
+// /examples/. An address #page/example/side shows one side alone, for the comparison (e2e/components.spec.ts), and
+// #scene/name a control at work, for the tests of the keyboard and the focus (e2e/controls.spec.ts).
 
 const pages = Object.values(import.meta.glob<Examples>("./*.examples.tsx", { import: "default", eager: true }));
 
@@ -35,6 +37,14 @@ function One({ address }: { address: string }) {
   useEffect(() => {
     document.documentElement.dataset.shown = address;
   }, [address]);
+  const Scene = pageName === "scene" && exampleName ? scenes[exampleName] : undefined;
+  if (Scene) {
+    return (
+      <main className="page stack">
+        <Scene />
+      </main>
+    );
+  }
   if (!page || !example) return address;
   return <Shown key={address} page={page.specimen} example={example} side={side === "app" ? "app" : "design"} />;
 }
@@ -42,6 +52,14 @@ function One({ address }: { address: string }) {
 function All() {
   return (
     <main className="page">
+      <h1>{"Scenes"}</h1>
+      <ul>
+        {Object.keys(scenes).map((name) => (
+          <li key={name}>
+            <a href={`#scene/${name}`}>{name}</a>
+          </li>
+        ))}
+      </ul>
       {pages.map((page) => (
         <section key={page.specimen} className="stack">
           <h1>{page.specimen}</h1>
@@ -73,21 +91,22 @@ function App() {
   return address.includes("/") ? <One address={address} /> : <All />;
 }
 
-/** What draws each part of a page of specimens: an example, a reason, or nothing. */
-function coverage() {
+/** The parts of the specimens that nothing draws, and that have no reason to be left out. */
+function forgotten() {
   return pages.flatMap((page) =>
     parts(page.specimen)
-      .filter(({ section, demo, element }) => {
-        if (page.leftOut?.[section] ?? page.leftOut?.[`${section} ${demo}`]) return false;
+      .filter(({ sections, demo, element }) => {
+        if (sections.some((id) => page.leftOut?.[id] ?? page.leftOut?.[`${id} ${demo}`])) return false;
         return !page.examples.some(
           (one) =>
-            one.section === section &&
+            sections.includes(one.section) &&
             (one.demo ?? 0) === demo &&
             (!one.only || element.matches(one.only) || Object.keys(one.without ?? {}).some((x) => element.matches(x))),
         );
       })
       .map(
-        ({ section, demo, element }) => `${page.specimen}.html#${section} ${demo}: ${element.outerHTML.slice(0, 80)}`,
+        ({ sections, demo, element }) =>
+          `${page.specimen}.html#${sections[0]} ${demo}: ${element.outerHTML.slice(0, 80)}`,
       ),
   );
 }
@@ -102,7 +121,7 @@ window.examples = {
   names: Object.fromEntries(
     pages.map((page) => [page.specimen, page.examples.map((one) => ({ name: nameOf(one), target: one.target }))]),
   ),
-  missing: coverage(),
+  missing: forgotten(),
 };
 
 const root = document.getElementById("examples");

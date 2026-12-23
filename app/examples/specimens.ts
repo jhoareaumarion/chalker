@@ -41,7 +41,8 @@ export function specimen(pageName: string, example: Example): Specimen {
     body.querySelector(".spec-backdrop")?.remove();
     return cut(body, "", example);
   }
-  const demo = demosOf(page(pageName), example.section)[example.demo ?? 0];
+  const section = sectionsOf(page(pageName)).find(({ ids }) => ids.includes(example.section));
+  const demo = section?.demos[example.demo ?? 0];
   if (!demo) throw new Error(`No demo ${example.demo ?? 0} in ${pageName}.html#${example.section}`);
   return cut(demo, demo.className.replace("spec-demo", "").trim(), example);
 }
@@ -60,17 +61,31 @@ function cut(root: Element, className: string, { only, without }: Example): Spec
   return { className, html: root.innerHTML };
 }
 
-function demosOf(document: Document, section: string): Element[] {
-  return [...document.querySelectorAll(`section[aria-labelledby="${section}"] .spec-demo`)];
+/** The sections of a page: the ids of their titles, and what they draw. */
+function sectionsOf(document: Document): { ids: string[]; demos: Element[] }[] {
+  return [...document.querySelectorAll("main > section")].map((section) => {
+    const titles = [...section.querySelectorAll("h2[id^='s-']")];
+    const ids = titles.map(({ id }) => id);
+    const demos = [...section.querySelectorAll(".spec-demo")].map((demo): Element => {
+      if (demo.matches("div")) return demo;
+      // The frame is on the block itself.
+      demo.classList.remove("spec-demo");
+      const box = document.createElement("div");
+      box.append(demo);
+      return box;
+    });
+    if (demos.length === 0) {
+      for (const title of titles) title.remove();
+      section.classList.remove("spec");
+      demos.push(section);
+    }
+    return { ids, demos };
+  });
 }
 
-/** What a page of specimens draws, for the check that nothing is forgotten: "section demo child". */
-export function parts(pageName: string): { section: string; demo: number; element: Element }[] {
-  const document = page(pageName);
-  return [...document.querySelectorAll("section.spec")].flatMap((section) => {
-    const id = section.getAttribute("aria-labelledby") ?? "";
-    return demosOf(document, id).flatMap((demo, index) =>
-      [...demo.children].map((element) => ({ section: id, demo: index, element })),
-    );
-  });
+/** What a page of specimens draws, for the check that nothing is forgotten. */
+export function parts(pageName: string): { sections: string[]; demo: number; element: Element }[] {
+  return sectionsOf(page(pageName)).flatMap(({ ids, demos }) =>
+    demos.flatMap((demo, index) => [...demo.children].map((element) => ({ sections: ids, demo: index, element }))),
+  );
 }
