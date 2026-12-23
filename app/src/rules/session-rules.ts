@@ -1,6 +1,7 @@
 import { type Benchmark, type BenchmarkLevel, benchmarkFits } from "./benchmark-catalogue";
 import type { Day } from "./days";
 import type { Decimal } from "./decimal";
+import { FIRST_PR_SEARCH_MAX_RESERVE } from "./first-pr-search";
 import type { Movements } from "./movement";
 import type { QuantityUnit } from "./quantity";
 import type {
@@ -347,9 +348,6 @@ export interface NewStrengthSet {
   readonly prescribedPercent?: number | null;
 }
 
-/** `FirstPrSearch.MaxReserve`, which comes with #1076. */
-const MAX_RESERVE = 5;
-
 /** A Force part: its sets in order, a cap and an optional note. */
 export const newStrengthPart = (
   sets: readonly NewStrengthSet[],
@@ -373,7 +371,7 @@ export const newStrengthPart = (
       loadKg: set.loadKg,
       prDeclined: false,
       failed: set.failed === true,
-      repsInReserve: within(set.repsInReserve, 0, MAX_RESERVE),
+      repsInReserve: within(set.repsInReserve, 0, FIRST_PR_SEARCH_MAX_RESERVE),
       prescribedPercent: within(set.prescribedPercent, STRENGTH_SET_MIN_PERCENT, STRENGTH_SET_MAX_PERCENT),
     }),
   ),
