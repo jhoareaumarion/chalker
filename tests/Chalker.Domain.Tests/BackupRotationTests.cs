@@ -77,6 +77,17 @@ public class BackupRotationTests
         Assert.Equal(backups, Kept(backups, Paris));
     }
 
+    // Received by a clock ahead, then by one set right: the identifiers say which came last.
+    [Fact]
+    public void The_last_received_is_kept_even_when_the_clock_went_back()
+    {
+        var start = DateTimeOffset.Parse("2027-06-07T10:00Z", CultureInfo.InvariantCulture);
+        var backups = Enumerable.Range(0, 8).Select(i => (Id: Guid.CreateVersion7(start.AddMinutes(i)), At: start.AddDays(70 + (7 * i)))).ToList();
+        backups.Add((Guid.CreateVersion7(start.AddMinutes(8)), start));
+
+        Assert.Equal(backups[^7..].Select(b => b.Id).ToHashSet(), BackupRotation.Kept(backups, Paris));
+    }
+
     [Fact]
     public void Nothing_to_keep_of_nothing() => Assert.Empty(BackupRotation.Kept([], Paris));
 
@@ -85,7 +96,8 @@ public class BackupRotationTests
     /// <summary>What stays, the newest first.</summary>
     private static List<string> Kept(IEnumerable<string> instants, TimeZoneInfo zone)
     {
-        var backups = instants.Select(i => (Id: Guid.NewGuid(), Text: i, At: DateTimeOffset.Parse(i, CultureInfo.InvariantCulture))).ToList();
+        var backups = instants.Select(i => (Text: i, At: DateTimeOffset.Parse(i, CultureInfo.InvariantCulture)))
+            .Select(b => (Id: Guid.CreateVersion7(b.At), b.Text, b.At)).ToList();
         var kept = BackupRotation.Kept(backups.Select(b => (b.Id, b.At)), zone);
         return [.. backups.Where(b => kept.Contains(b.Id)).OrderByDescending(b => b.At).Select(b => b.Text)];
     }

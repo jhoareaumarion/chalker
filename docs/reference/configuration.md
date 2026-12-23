@@ -113,7 +113,7 @@ Everything under `/api` takes an access token of Keycloak in the header `Authori
 | --- | --- |
 | `GET /api/v1/me` | `{"athlete":{"id":"<uuid>","displayName":"<name>"},"oldestAppVersion":"0.0.0"}`: who is signed in, and the oldest version of the app this server answers |
 | `POST /api/v1/backups` | 201 and the backup stored, as in the list. The body is the encrypted file as it is, with two headers: `Chalker-Backup-Format`, its format version, a whole number from 1, and `Chalker-Backup-Sha256`, the SHA-256 of the body in hexadecimal |
-| `GET /api/v1/backups` | `{"backups":[{"id":"<uuid>","receivedAt":"<UTC time>","size":<bytes>,"format":1,"sha256":"<hex>"}]}`, the newest first |
+| `GET /api/v1/backups` | `{"backups":[{"id":"<uuid>","receivedAt":"<UTC time>","size":<bytes>,"format":1,"sha256":"<hex>"}]}`, the last received first |
 | `GET /api/v1/backups/{id}` | the bytes sent, with the same two headers, so that the app checks what it received |
 | `DELETE /api/v1/backups/{id}` | 204 |
 
@@ -143,7 +143,7 @@ The rate limit is the one of the site; its 429 has no body. There is no antiforg
 - the last 7 daily ones: the newest of each of the last 7 days that have a backup;
 - the last 4 weekly ones: the newest of each of the last 4 weeks that have a backup, this week included.
 
-A day is a calendar day, from midnight to midnight, and a week goes from Monday to Sunday, both in the time zone of the athlete's profile, else `Chalker__TimeZone`, when the rotation runs. The day the clock changes is one day, of 23 or 25 hours. The time is when the server finished receiving, and always after that of the backups already there, so that the newest is the last received even when the clock of the server went back. A backup is often both a daily and a weekly one, so there are ten at most: with one a day, the last 7 days and the last backup of the 2 or 3 weeks before. A day without a backup makes nothing go.
+A day is a calendar day, from midnight to midnight, and a week goes from Monday to Sunday, both in the time zone of the athlete's profile, else `Chalker__TimeZone`, when the rotation runs. The day the clock changes is one day, of 23 or 25 hours. The time is when the server finished receiving, by its clock. « Newest » means received last, whatever that time says: when the clock was ahead for a while, the backups received since are kept as usual, and the one dated in the future takes one place among them. A backup is often both a daily and a weekly one, so there are ten at most: with one a day, the last 7 days and the last backup of the 2 or 3 weeks before. A day without a backup makes nothing go.
 
 **When a backup is stored.** Its bytes go to a file with a temporary name. Only when they are all there, match the checksum and are on the disk does the file get its final name, and only then do older ones go. An upload that stops or is refused changes nothing.
 
@@ -164,7 +164,7 @@ A day is a calendar day, from midnight to midnight, and a week goes from Monday 
 | Probes | Liveness on `8081/healthz`, readiness on `8081/readyz`. |
 | Init container | The same image with the argument `migrate` and the same `Chalker__Database__*` variables. |
 | Rollout | Rolling update with `maxUnavailable: 0`; `terminationGracePeriodSeconds: 30`. |
-| Volume for the backups of the app | Only with `Chalker__Backups__Path`: a volume of its own, mounted there in the web container alone, writable by the user of the image, and by two pods at once during a rollout. It holds `<athlete id>/<backup id>.backup`, each file being the format version (4 bytes, big-endian), the SHA-256 (32 bytes), then the bytes received; at its root, `<id>.partial` is an upload under way, and `<athlete id>.reset` marks an account being reset, whose folder is to go. What a stopped pod left of either is dealt with a day later, at the next backup of any athlete: the folder goes if the athlete does not exist any more. A folder without a mark is never removed. The daily dump does not contain it: it needs a backup of its own (below). |
+| Volume for the backups of the app | Only with `Chalker__Backups__Path`: a volume of its own, mounted there in the web container alone, writable by the user of the image, and by two pods at once during a rollout. It holds `<athlete id>/<backup id>.backup`, each file being the format version (4 bytes, big-endian), the time it was received (8 bytes, big-endian, in milliseconds since 1970, UTC), the SHA-256 (32 bytes), then the bytes received; at its root, `<id>.partial` is an upload under way, and `<athlete id>.reset` marks an account being reset, whose folder is to go. What a stopped pod left of either is dealt with a day later, at the next backup of any athlete: the folder goes if the athlete does not exist any more. A folder without a mark is never removed. The daily dump does not contain it: it needs a backup of its own (below). |
 | Security context | `runAsNonRoot: true`, `readOnlyRootFilesystem: true`, no added capabilities. |
 
 ## Backup job

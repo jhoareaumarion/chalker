@@ -321,7 +321,29 @@ public class AppBackupsTests(PostgresServer postgres) : IAsyncLifetime
         await Send(phone, Bytes(2));
         Assert.Equal(2, (await List(phone))[0].Size);
         await Send(phone, Bytes(3));
-        Assert.Equal(3, (await List(phone))[0].Size);
+        Assert.Equal([3, 1], (await List(phone)).Select(b => b.Size));
+        // Each says when it was really received, by the clock of the time.
+        Assert.Equal(_app.Time.GetUtcNow(), (await List(phone))[0].ReceivedAt, TimeSpan.FromMilliseconds(1));
+    }
+
+    [Fact]
+    public async Task One_upload_with_the_clock_ahead_does_not_cost_the_days_after_it()
+    {
+        await using var ahead = OtherPod();
+        ahead.Time.SetUtcNow(new DateTimeOffset(2027, 7, 1, 10, 0, 0, TimeSpan.Zero));
+        var phone = await Phone("a");
+        // Monday 7 to Friday 11 June, one 20 days ahead, then Saturday 12 to Monday 21.
+        for (var day = 7; day <= 21; day++)
+        {
+            await SendAt(phone, $"2027-06-{day:00}T10:00Z", 600 + day);
+            if (day == 11)
+            {
+                Assert.Equal(HttpStatusCode.Created, (await Send(Phone(ahead, "a"), Bytes(701))).StatusCode);
+            }
+        }
+
+        // The last 7 days, then the last of the week before and the one of 1 July, in the order they came.
+        Assert.Equal([621, 620, 619, 618, 617, 616, 615, 613, 701], (await List(phone)).Select(b => b.Size));
     }
 
     [Fact]
@@ -451,6 +473,58 @@ public class AppBackupsTests(PostgresServer postgres) : IAsyncLifetime
         await Send(phone, Bytes(20));
         Assert.Equal([20, 10], (await List(phone)).Select(b => b.Size));
         AssertFiles(2);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_reset_that_Open_Wearables_refuses_leaves_no_mark(bool volumeClosed)
+    {
+        Assert.SkipWhen(volumeClosed && (OperatingSystem.IsWindows() || Environment.IsPrivilegedProcess), "Permissions do not stop root.");
+        _app.Settings["Chalker:Wearables:BaseUrl"] = StubOpenWearables.BaseUrl;
+        _app.Settings["Chalker:Wearables:ApiKey"] = StubOpenWearables.Key;
+        var marks = 0;
+        _app.Wearables = new Refusal(() =>
+        {
+            marks = Directory.GetFiles(_volume, "*.reset").Length;
+            if (volumeClosed)
+            {
+                SetMode(_volume, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+            }
+        });
+        var browser = await _app.SignedInBrowser(StubUser.Member("a"));
+        var phone = Phone(_app, "a");
+        await Send(phone, Bytes(10));
+        await using (var connection = new NpgsqlConnection(await ConnectionString()))
+        {
+            await connection.OpenAsync(Cancel);
+            await Execute(connection, "update athletes set wearables_user_id = gen_random_uuid()");
+        }
+
+        var reset = await browser.Post("/profile/reset", await browser.AntiforgeryToken("/profile"), ("Word", "EFFACER"));
+
+        Assert.Equal(HttpStatusCode.OK, reset.StatusCode);
+        Assert.Equal(1, marks);
+        // One that cannot be removed changes nothing for the athlete: an upload drops it a day later.
+        Assert.Equal(volumeClosed ? 1 : 0, Directory.GetFiles(_volume, "*.reset").Length);
+        Assert.Single(await List(phone));
+    }
+
+    // A mark alone deletes nothing: the reset it announced did not happen.
+    [Fact]
+    public async Task An_old_mark_of_an_athlete_who_is_still_there_goes_and_their_backups_stay()
+    {
+        var (phone, other) = (await Phone("a"), await Phone("b"));
+        await Send(phone, Bytes(10));
+        var before = await List(phone);
+        var mark = Assert.Single(Directory.GetDirectories(_volume)) + ".reset";
+        await File.WriteAllBytesAsync(mark, [], Cancel);
+
+        _app.Time.Advance(TimeSpan.FromDays(2));
+        await Send(other, Bytes(20));
+
+        Assert.False(File.Exists(mark));
+        Assert.Equal(before, await List(phone));
     }
 
     // The server stopped after the commit of a reset, before it removed the files.
@@ -688,6 +762,20 @@ public class AppBackupsTests(PostgresServer postgres) : IAsyncLifetime
         }
 
         AssertFiles(expected);
+    }
+
+    /// <summary>An Open Wearables that refuses to delete a user.</summary>
+    private sealed class Refusal(Action onDelete) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            if (request.Method == HttpMethod.Delete)
+            {
+                onDelete();
+            }
+
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.InternalServerError));
+        }
     }
 
     private sealed record Listed(Guid Id, DateTimeOffset ReceivedAt, long Size, int Format, string Sha256);

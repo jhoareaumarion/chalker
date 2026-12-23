@@ -72,7 +72,7 @@ internal sealed class ResetModel(ChalkerDbContext db, SkillCatalogue skills, Cha
         // The backups of the app (#1092): if they could not go, nothing is reset. They go once the rest is committed.
         try
         {
-            backups.MarkForReset(athleteId);
+            await backups.MarkForReset(db, athleteId, HttpContext.RequestAborted);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
@@ -83,6 +83,7 @@ internal sealed class ResetModel(ChalkerDbContext db, SkillCatalogue skills, Cha
         // The user in Open Wearables goes first, with its health data: if it stays, nothing is reset (ADR 0058).
         if (wearablesUser is { } user && !await wearables.DeleteUser(user, HttpContext.RequestAborted))
         {
+            backups.UnmarkForReset(athleteId);
             Question = new(await ResetCounts.Of(db, skills), Refused: false, Wearables: true, WearablesFailed: true);
             return Page();
         }
