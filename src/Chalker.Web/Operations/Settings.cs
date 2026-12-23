@@ -67,6 +67,12 @@ internal sealed record WearablesSettings(Uri BaseUrl, string ApiKey, bool Garmin
 /// </summary>
 internal sealed record ApiSettings(string Audience);
 
+/// <summary>
+/// Where the encrypted backups of the app are kept (#1092), and the most one backup and one athlete's backups may take.
+/// Without the path their addresses answer 404.
+/// </summary>
+internal sealed record BackupSettings(string Path, int MaxBytes, int MaxAthleteBytes);
+
 /// <summary>Every setting the web server needs, read once at startup. See docs/reference/configuration.md.</summary>
 internal sealed record ChalkerSettings(
     Uri PublicUrl,
@@ -80,7 +86,8 @@ internal sealed record ChalkerSettings(
     PushSettings? Push = null,
     PhotoReadingSettings? PhotoReading = null,
     WearablesSettings? Wearables = null,
-    ApiSettings? Api = null)
+    ApiSettings? Api = null,
+    BackupSettings? Backups = null)
 {
     public static ChalkerSettings Load(IConfiguration config)
     {
@@ -106,6 +113,7 @@ internal sealed record ChalkerSettings(
         var photoReading = reader.PhotoReading();
         var wearables = reader.Wearables();
         var api = reader.Api(auth.ClientId);
+        var backups = reader.Backups();
 
         DatabaseSettings? database = null;
         try
@@ -118,7 +126,7 @@ internal sealed record ChalkerSettings(
         }
 
         reader.ThrowIfInvalid();
-        return new ChalkerSettings(publicUrl!, auth, database!, timeZone!, proxies, requestsPerSecond, warmup, bugReport, push, photoReading, wearables, api);
+        return new ChalkerSettings(publicUrl!, auth, database!, timeZone!, proxies, requestsPerSecond, warmup, bugReport, push, photoReading, wearables, api, backups);
     }
 }
 
@@ -233,6 +241,25 @@ internal sealed class SettingsReader(IConfiguration config)
         }
 
         return new ApiSettings(audience);
+    }
+
+    /// <summary>The defaults let the ten backups that the rotation keeps at most all be of the largest size.</summary>
+    public BackupSettings? Backups()
+    {
+        var path = Optional("Chalker:Backups:Path", "");
+        var maxBytes = Int("Chalker:Backups:MaxBytes", 20 * 1024 * 1024);
+        var maxAthleteBytes = Int("Chalker:Backups:MaxAthleteBytes", 200 * 1024 * 1024);
+        if (path.Length == 0)
+        {
+            return null;
+        }
+
+        if (!Path.IsPathFullyQualified(path))
+        {
+            Add("Chalker__Backups__Path must be an absolute path.");
+        }
+
+        return new BackupSettings(path, maxBytes, maxAthleteBytes);
     }
 
     public Uri? AbsoluteUrl(string key)

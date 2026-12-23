@@ -1,0 +1,20 @@
+import { expect, it } from "vitest";
+import partText from "../../src/texts/partText.fr.json";
+import skillsets from "../../src/texts/skillsets.fr.json";
+import { compare, inputs } from "../comparison/compare";
+
+interface Input {
+  file: string;
+  keys: string[];
+}
+
+const files: Record<string, Record<string, string>> = { partText, skillsets };
+
+compare("site-texts", ({ file, keys }: Input) => keys.map((key) => files[file]?.[key]));
+
+it("every text of the app that comes from the site is compared", () => {
+  const compared = [...(inputs("site-texts") as ReadonlyMap<string, Input>).values()];
+  expect(compared.map(({ file, keys }) => [file, keys])).toEqual(
+    Object.entries(files).map(([file, texts]) => [file, Object.keys(texts)]),
+  );
+});

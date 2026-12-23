@@ -1,0 +1,9 @@
+[
+{"name":"No zones","input":{"zoneSeconds":null},"expected":{"minutes":null,"dose":null}},
+{"name":"Four zones","input":{"zoneSeconds":[60,60,60,60]},"expected":{"minutes":null,"dose":null}},
+{"name":"Six zones","input":{"zoneSeconds":[60,60,60,60,60,60]},"expected":{"minutes":null,"dose":null}},
+{"name":"A negative time","input":{"zoneSeconds":[60,60,-1,60,60]},"expected":{"minutes":null,"dose":null}},
+{"name":"No time at all","input":{"zoneSeconds":[0,0,0,0,0]},"expected":{"minutes":[0,0,0,0,0],"dose":0}},
+{"name":"Halves of a minute go up","input":{"zoneSeconds":[29,30,89,90,150]},"expected":{"minutes":[0,1,1,2,3],"dose":28}},
+{"name":"A workout","input":{"zoneSeconds":[480,600,900,650,492]},"expected":{"minutes":[8,10,15,11,8],"dose":157}}
+]

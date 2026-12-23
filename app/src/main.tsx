@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { followBack } from "./android";
+import "./catalogues";
 import { followLinks } from "./navigation";
 import { followUpdates } from "./update/update";
 

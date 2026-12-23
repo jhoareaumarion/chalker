@@ -34,10 +34,12 @@ public class SecurityTests(PostgresServer postgres) : IAsyncLifetime
     private static readonly HashSet<string> ApiRoutes =
     [
         "/api/v1/me",
+        "/api/v1/backups",
+        "/api/v1/backups/{id:guid}",
         "/api/{**path}",
     ];
 
-    private readonly ChalkerFactory _app = new ThrowingChalkerFactory(postgres) { Settings = { ["Chalker:Api:Audience"] = "chalker-api" } };
+    private readonly ChalkerFactory _app = new ThrowingChalkerFactory(postgres) { Settings = { ["Chalker:Api:Audience"] = "chalker-api", ["Chalker:Backups:Path"] = "/no-such-volume" } };
 
     public ValueTask InitializeAsync() => _app.InitializeAsync();
 
@@ -73,7 +75,7 @@ public class SecurityTests(PostgresServer postgres) : IAsyncLifetime
         {
             foreach (var (pattern, path) in routes)
             {
-                foreach (var method in new[] { HttpMethod.Get, HttpMethod.Post })
+                foreach (var method in new[] { HttpMethod.Get, HttpMethod.Post, HttpMethod.Delete })
                 {
                     var response = await Send(browser, method, path);
                     Assert.True(response.StatusCode == HttpStatusCode.Unauthorized, $"{method} {pattern} answered {(int)response.StatusCode} without a token");

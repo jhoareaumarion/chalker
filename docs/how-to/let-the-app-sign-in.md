@@ -20,7 +20,7 @@ This is done once by the operator, in the realm the site uses, after [Set up the
 | Valid redirect URIs | `eu.hoareaumarion.chalker:/signin` |
 | Valid post logout redirect URIs | `eu.hoareaumarion.chalker:/signout` |
 
-The return addresses start with the application id of the app. `eu.hoareaumarion.chalker` is the id proposed in #1034: if another one is chosen, use it here. Enter each address in full, without `*`: it is what keeps the sign-in from being sent to another app.
+The return addresses start with the application id of the app. `eu.hoareaumarion.chalker` is final (#1034): the app keeps it for good. Enter each address in full, without `*`: it is what keeps the sign-in from being sent to another app.
 
 Do not add these addresses to the client of the site, `chalker`, and do not reuse that client.
 
