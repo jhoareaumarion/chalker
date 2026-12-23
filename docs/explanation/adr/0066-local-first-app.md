@@ -90,10 +90,10 @@ One device per athlete until every athlete has switched. Then a later milestone 
 
 | Question | Known today | Issue |
 | --- | --- | --- |
-| Timer with the phone locked | On an emulator, a foreground service ends a rest on time (#1035); not tried on a phone, nor inside Capacitor | #1059 |
-| Backup restored after a reinstall | Not tried | #1059 |
+| Timer with the phone locked | Works inside Capacitor, on an emulator (at most 4 ms late) and on a real phone (2026-12-23) | #1059 |
+| Backup restored after a reinstall | Works, on an emulator and on a real phone (2026-12-23) | #1059 |
 | Lifetime of a Polar token | Unknown; Withings documents 3 hours, renewed with a token valid 1 year | #1060 |
-| Calls to Polar and Withings from a browser (CORS) | Unknown. If refused, iPhone data passes through the relay, not stored | #1060 |
+| Calls to Polar and Withings from a browser (CORS) | Polar refuses them (2026-12-23): on iPhone its data passes through the relay, not stored. Withings accepts any origin, to try in Safari with a real token | #1060 |
 | Database kept on iPhone | SQLite documents support from Safari 16.4; WebKit may grant persistent storage to a home-screen app. Removing the app or clearing the site's data is expected to delete it | #1061 |
 | Installing and updating from Google Play | Internal testing publishes in minutes; when a phone updates by itself is not guaranteed | #1062 |
 | Interface framework and SQLite library of the app | Not chosen. Decided by the owner before this ADR is accepted, from what the prototype shows | #1063 |
