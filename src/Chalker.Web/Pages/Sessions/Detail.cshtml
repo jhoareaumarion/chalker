@@ -29,7 +29,14 @@
 @Chalker.Web.BodyMap.BodyMapMarkup.Defs
 @Chalker.Web.FigurePictograms.FigurePictogram.Defs(MovementTiles.Names(row.Parts))
 <div class="stack-sm">
-<div class="session-head"><p>@SessionDate.Heading(row.PerformedOn, S["List.Date"])@if (row.Planned) {<text> <span class="tag">@S["List.Planned"]</span></text>}</p><a class="btn btn-sm session-head-chev" href="/sessions/@row.Id/edit@(due ? EditModel.PartsAnchor : null)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-edit"/></svg> @S["Detail.Edit"]</a></div>
+<div class="session-head"><p>@SessionDate.Heading(row.PerformedOn, S["List.Date"])@if (row.Planned) {<text> <span class="tag">@S["List.Planned"]</span></text>}</p><a class="btn btn-icon session-head-chev" href="/sessions/@row.Id/edit@(due ? EditModel.PartsAnchor : null)" aria-label="@S["Detail.Edit"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-edit"/></svg></a>@if (!row.Planned) {<button type="button" class="btn btn-icon" aria-label="@S["Share.Button"]" data-share hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-copy"/></svg></button>}<a class="btn btn-icon btn-danger" href="/sessions/@row.Id/delete" aria-label="@S["Detail.Delete"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-trash"/></svg></a></div>
+@if (!row.Planned)
+{
+@* #1000, mockup partager-seance: the server writes the text, so that a kept page copies it offline; sessions.js shows the button. *@
+<p class="visually-hidden" role="status" data-share-status data-text="@S["Share.Done"] @S["Share.Done.Hint"]"></p>
+<template data-share-done><div class="alert alert-success" aria-hidden="true"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg><div class="alert-body"><p class="alert-title">@S["Share.Done"]</p><p>@S["Share.Done.Hint"]</p></div></div></template>
+<div class="field" data-share-fallback hidden><label for="texte-seance">@S["Share.Field"]</label><textarea class="textarea" id="texte-seance" rows="12" readonly aria-describedby="texte-seance-hint">@Text.Shared($"{SessionDate.Heading(row.PerformedOn, S["List.Date"])} · {heading}", Model.Session, row.DifferencesOf)</textarea><p class="hint" id="texte-seance-hint">@S["Share.Refused"]</p></div>
+}
 @if (Places.FindArea(row.AreaKey) is { } area)
 {
 <p class="muted">@S["Detail.Area", Places.All.First(p => p.Areas.Contains(area)) is { Areas.Count: > 1 } place ? $"{place.Name} · {area.Name}" : area.Name]</p>
@@ -138,6 +145,5 @@ else if (Model.Watch is { } watch)
 <a class="btn" href="/sessions/@row.Id/edit"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> @S["Detail.Validate"]</a>
 }
 <a class="btn" href="@FilledModel.Again(row.Id)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @S["Menu.Copy"]</a>
-<a class="btn btn-danger" href="/sessions/@row.Id/delete"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-trash"/></svg> @S["Detail.Delete"]</a>
 </div>
 </div>

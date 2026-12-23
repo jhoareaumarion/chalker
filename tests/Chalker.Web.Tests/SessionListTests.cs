@@ -203,10 +203,10 @@ public class SessionListTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Empty(list.QuerySelectorAll($"#session-{id} .line-menu, #session-{id} .btn"));
         var page = await (await browser.Get(detail)).ReadHtml();
         var buttons = page.QuerySelectorAll("main .btn-row a").ToList();
-        Assert.Equal(["Refaire un autre jour", "Supprimer"], buttons.Select(b => b.TextContent.Trim()));
+        Assert.Equal(["Refaire un autre jour"], buttons.Select(b => b.TextContent.Trim()));
         Assert.Equal($"/sessions/{id}/edit", page.QuerySelector("main .session-head a.btn")!.GetAttribute("href"));
         Assert.Equal($"/sessions/new/filled?from={id}", buttons[0].GetAttribute("href"));
-        Assert.Equal($"/sessions/{id}/delete", buttons[1].GetAttribute("href"));
+        Assert.Equal($"/sessions/{id}/delete", page.QuerySelector("main .session-head a.btn-danger")!.GetAttribute("href"));
 
         var editing = await (await browser.Get($"/sessions/{id}/edit?form=full")).ReadHtml();
         Assert.Equal($"/sessions/{id}", editing.QuerySelector("main a.text-link")!.GetAttribute("href"));

@@ -472,3 +472,43 @@ const wireAnchorBar = () => {
   choose();
 };
 wireAnchorBar();
+
+// « Copier » on a done session's page (#1000): copies the text the server wrote in the page, so it works offline too.
+// Without the script there is no button.
+const wireShare = () => {
+  const button = document.querySelector('[data-share]');
+  if (!button) return;
+  const fallback = document.querySelector('[data-share-fallback]');
+  const field = fallback.querySelector('textarea');
+  const template = document.querySelector('[data-share-done]');
+  const status = document.querySelector('[data-share-status]');
+  const icon = button.querySelector('use');
+  const [copy, check] = [icon.getAttribute('href'), icon.getAttribute('href').replace('#i-copy', '#i-check')];
+  let done;
+  let timer;
+  const show = (copied) => {
+    done?.remove();
+    done = copied ? template.content.firstElementChild.cloneNode(true) : null;
+    if (done) template.after(done);
+    status.textContent = copied ? status.dataset.text : '';
+    icon.setAttribute('href', copied ? check : copy);
+  };
+  button.addEventListener('click', async () => {
+    clearTimeout(timer);
+    show(false);
+    try {
+      await navigator.clipboard.writeText(field.value);
+    } catch {
+      // Refused, or no clipboard at all: the text is shown selected, to copy by hand.
+      fallback.hidden = false;
+      field.focus();
+      field.select();
+      return;
+    }
+    fallback.hidden = true;
+    show(true);
+    timer = setTimeout(() => show(false), 4000);
+  });
+  button.hidden = false;
+};
+wireShare();

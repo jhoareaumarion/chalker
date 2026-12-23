@@ -130,6 +130,44 @@ internal sealed class PartText(
         changed ? new HtmlContentBuilder().AppendHtml("<span class=\"changed\">").Append(value).AppendHtml("</span>") : new HtmlString(System.Net.WebUtility.HtmlEncode(value));
 
     /// <summary>
+    /// A done session as text to paste in a message (#1000): what <see cref="SessionText"/> keeps, written as its page
+    /// writes it, under <paramref name="title"/>.
+    /// </summary>
+    public string Shared(string title, Session session, Func<SessionPart, IReadOnlyList<PrescriptionDifference>?> differences) =>
+        SessionText.Write(title, session, differences, new SessionTextWords(
+            Head: Head,
+            Score: Score,
+            ScoreLine: score => text["Share.Score", score],
+            Intervals: part => Intervals(part) is { } cut ? text["Fact.Intervals.Value", cut.Count, cut.Seconds].Value : null,
+            Headings: Headings,
+            Rounds: rounds => Block(0, rounds),
+            Heading: heading => text["Share.Heading", heading],
+            // A pair of bells is spaced, as the tiles write it: "2 × 22,5 kg".
+            Line: (part, sets) => Line(part, sets).Replace("2×", "2 × ", StringComparison.Ordinal),
+            LiftName: LiftName,
+            Sets: (strength, lift) => Groups(strength, lift).Select(g => text["Set.Group", g.Count, g.Reps, Kilograms(g.LoadKg)].Value
+                + (g.Warmup ? $" {text["Set.Warmup"].Value}" : "") + (g.Failed ? $" · {text["Set.Failed"].Value}" : "")),
+            InPlaceOf: movement => text["Share.InPlaceOf", movement],
+            Modified: text["Modified.Tag"]));
+
+    /// <summary>
+    /// The title of a part with its type, or the name of its benchmark, in capitals: "FORCE 15′", "FRAN · Rx". A Renfo
+    /// done several times leaves them to the line of its rounds.
+    /// </summary>
+    private string Head(SessionPart part)
+    {
+        var french = CultureInfo.CurrentCulture;
+        if (BenchmarkOf(part) is { } attempt)
+        {
+            return Times(part) + BenchmarkName(attempt.Benchmark, attempt.Version).Replace(attempt.Benchmark.Name, attempt.Benchmark.Name.ToUpper(french), StringComparison.Ordinal);
+        }
+
+        var type = TypeName(part);
+        var title = part is AccessoryPart { BlockRounds: null, Times: > 1 } ? Title(part)[Times(part).Length..] : Title(part);
+        return title.Replace(type, type.ToUpper(french), StringComparison.Ordinal);
+    }
+
+    /// <summary>
     /// "Renfo Tirage", the name of a Renfo planned for these skills (#306), its skillsets in tree order; "Renfo Back
     /// squat, Deadlift" for one planned for these lifts (ADR 0046), by their names in the order chosen; null when there
     /// is neither.

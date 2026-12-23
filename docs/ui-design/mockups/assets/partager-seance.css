@@ -1,5 +1,0 @@
-/* Mockup of sharing a session as text (#999). Everything else is chalker.css; to move there with #1000:
-   the share button follows the edit button at the end of the session head, in the same colour;
-   the delete button comes last, in the danger colour. */
-.session-head-chev + .btn { flex: none; color: var(--ink-2); }
-.session-head > .btn-danger { flex: none; color: var(--danger); }

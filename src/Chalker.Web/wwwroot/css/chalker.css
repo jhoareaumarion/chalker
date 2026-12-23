@@ -1904,6 +1904,9 @@ a.mt-node:active { box-shadow: inset 0 0 0 2px var(--family); }
 .session-head { display: flex; align-items: center; gap: var(--s3); min-height: var(--tap); }
 .session-head > .item-title { min-width: 0; }
 .session-head-chev { flex: none; margin-left: auto; color: var(--ink-2); }
+/* The head of a session's page (#1000): share follows edit, in its colour; delete comes last, in the danger colour. */
+.session-head-chev + .btn { flex: none; color: var(--ink-2); }
+.session-head > .btn-danger { flex: none; color: var(--danger); }
 .card-link .picker-arrow { position: relative; z-index: 1; }
 /* The row of tiles lies above the link too, as the link would take the touch of a swipe (#679); a tap on a tile
    opens the session through the script (skills.js). */
