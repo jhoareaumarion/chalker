@@ -188,13 +188,13 @@ public sealed class RunSessionTests(PostgresServer postgres)
         await page.GetByRole(AriaRole.Link, new() { Name = "Faire la séance" }).ClickAsync();
         var equipment = page.Locator("#run-start [data-equipment]");
         await Assertions.Expect(equipment.Locator(".gear-bar .gear-name:visible")).ToHaveTextAsync("1 × Barre 20 kg");
-        await Assertions.Expect(equipment.Locator(".gears .gear:visible")).ToHaveTextAsync(["2 × 25 kg 1 par côté"]);
+        await Assertions.Expect(equipment.Locator(".gears .gear:visible")).ToHaveTextAsync(["2 × 20 kg 1 par côté", "2 × 5 kg 1 par côté"]);
         await phone.AssertNoHorizontalScroll();
         await page.GetByRole(AriaRole.Button, new() { Name = "Commencer" }).ClickAsync();
         // #570: the loaded bar is drawn, and its words are its name.
-        await Assertions.Expect(page.GetByRole(AriaRole.Img, new() { Name = "25 par côté" })).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Img, new() { Name = "20 + 5 par côté" })).ToBeVisibleAsync();
         await page.Locator("[data-do=heavier]").ClickAsync();
-        await Assertions.Expect(page.GetByRole(AriaRole.Img, new() { Name = "25 + 1,25 par côté" })).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Img, new() { Name = "20 + 5 + 1,25 par côté" })).ToBeVisibleAsync();
         await phone.AssertNoHorizontalScroll();
     }
 
@@ -268,14 +268,14 @@ public sealed class RunSessionTests(PostgresServer postgres)
         await Assertions.Expect(change).ToHaveAttributeAsync("aria-expanded", "false");
         await Assertions.Expect(equipment.Locator(".gear-bar .gear-name:visible")).ToHaveTextAsync("1 × Barre 15 kg");
         await Assertions.Expect(equipment.GetByText("Disques pour la barre de 15 kg")).ToBeVisibleAsync();
-        await Assertions.Expect(equipment.Locator(".gears .gear:visible")).ToHaveTextAsync(["2 × 25 kg 1 par côté", "2 × 2,5 kg 1 par côté"]);
+        await Assertions.Expect(equipment.Locator(".gears .gear:visible")).ToHaveTextAsync(["2 × 20 kg 1 par côté", "2 × 5 kg 1 par côté", "2 × 2,5 kg 1 par côté"]);
         await phone.AssertNoHorizontalScroll();
 
         // It holds for the run, a reload included.
         await page.ReloadAsync();
         await Assertions.Expect(equipment.Locator(".gear-bar .gear-name:visible")).ToHaveTextAsync("1 × Barre 15 kg");
         await page.GetByRole(AriaRole.Button, new() { Name = "Commencer" }).ClickAsync();
-        await Assertions.Expect(page.GetByRole(AriaRole.Img, new() { Name = "25 + 2,5 par côté" })).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Img, new() { Name = "20 + 5 + 2,5 par côté" })).ToBeVisibleAsync();
 
         // The profile keeps the usual bar.
         await page.GotoAsync("/profile/run");
@@ -314,7 +314,7 @@ public sealed class RunSessionTests(PostgresServer postgres)
         await Assertions.Expect(rest.GetByRole(AriaRole.Heading, new() { Name = "Puis" })).ToContainTextAsync("Renfo B");
         await Assertions.Expect(rest.Locator(".gear-bar .gear-name:visible")).ToHaveTextAsync("1 × Barre 20 kg");
         await Assertions.Expect(rest.GetByText("Disques pour la barre de 20 kg")).ToBeVisibleAsync();
-        await Assertions.Expect(rest.Locator(".gears .gear:visible")).ToHaveTextAsync(["2 × 25 kg 1 par côté"]);
+        await Assertions.Expect(rest.Locator(".gears .gear:visible")).ToHaveTextAsync(["2 × 20 kg 1 par côté", "2 × 5 kg 1 par côté"]);
         await Assertions.Expect(rest.GetByRole(AriaRole.Button, new() { Name = "Changer de barre" })).ToHaveCountAsync(0);
         await Assertions.Expect(rest.Locator("[id]")).ToHaveCountAsync(0);
         await Assertions.Expect(page.Locator("#run-more")).ToBeVisibleAsync();

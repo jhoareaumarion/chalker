@@ -8,8 +8,8 @@ namespace Chalker.Domain;
 /// </summary>
 public static class BarbellPlates
 {
-    /// <summary>The plates there are, in kg.</summary>
-    public static readonly IReadOnlyList<decimal> Sizes = [25m, 20m, 15m, 10m, 5m, 2.5m, 1.25m];
+    /// <summary>The plates there are, in kg. No 25 kg plate: the athletes do not use it (#1021).</summary>
+    public static readonly IReadOnlyList<decimal> Sizes = [20m, 15m, 10m, 5m, 2.5m, 1.25m];
 
     // A side is counted in smallest plates.
     private static readonly int[] Units = [.. Sizes.Select(s => (int)(s / Sizes[^1]))];

@@ -623,16 +623,17 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, scores: {}, part
 
   // The loaded bar (#570), drawn: the same plates on each side, the heaviest against the collar. A bumper plate (10 kg
   // and more) is filled and carries its weight inside; a change plate is outlined, its weight underneath. The sleeves
-  // hold the longest stack, one plate of each size, and the grip between the collars is the widest part, as on a real
-  // bar. Each plate is [height, width]. The words are the drawing's accessible name, and are shown when nothing can be
-  // drawn: the bar alone, less than the bar, a load no plates make.
-  const PLATE = { 25: [88, 20], 20: [82, 18], 15: [74, 16], 10: [64, 14], 5: [46, 11], 2.5: [36, 9], 1.25: [28, 8] };
-  const STACK = Object.values(PLATE).reduce((sum, [, width]) => sum + width + 2, 0);
+  // hold a stack of 110, five 20 kg plates, and lengthen for a longer one; the grip between the collars is the widest
+  // part, as on a real bar. Each plate is [height, width]. The words are the drawing's accessible name, and are shown
+  // when nothing can be drawn: the bar alone, less than the bar, a load no plates make.
+  const PLATE = { 20: [82, 18], 15: [74, 16], 10: [64, 14], 5: [46, 11], 2.5: [36, 9], 1.25: [28, 8] };
+  const STACK = 110;
   function barbell(load) {
     const words = plates(load);
     const side = [...(PLATES[bar()]?.[load]?.p ?? [])].filter((size) => PLATE[size]).sort((a, b) => b - a);
     if (side.length === 0) return element('p', { className: 'run-plates', textContent: words });
-    const width = 380, sleeve = STACK + 4, inner = 4 + sleeve, outer = width - 4 - sleeve;
+    const sleeve = Math.max(STACK, side.reduce((sum, size) => sum + PLATE[size][1] + 2, 0)) + 4;
+    const width = 152 + 2 * sleeve, inner = 4 + sleeve, outer = width - 4 - sleeve;
     const parts = [];
     const add = (tag, attributes, text) => {
       const node = shape(tag, attributes);
