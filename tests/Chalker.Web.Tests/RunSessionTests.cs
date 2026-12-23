@@ -139,21 +139,21 @@ public sealed class RunSessionTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("true", page.QuerySelector("[data-step]")!.GetAttribute("data-barbell"));
         // #340: the bar has its own tile, apart from its plates; without the script, those of the profile's bar alone.
         Assert.Equal(["1 × Barre 20 kg"], Lines(page, "#run-plan [data-equipment] .gear-bar .gear-name"));
-        Assert.Equal(["2 × 25 kg 1 par côté"], Lines(page, "#run-plan [data-equipment] .gears .gear"));
+        Assert.Equal(["2 × 20 kg 1 par côté", "2 × 5 kg 1 par côté"], Lines(page, "#run-plan [data-equipment] .gears .gear"));
         Assert.Null(page.QuerySelector("#run-plan [data-equipment] [data-do=bar]"));
         // With it, one of each bar, that of the profile shown, and the way to change it.
         Assert.Equal(["10", "15", "20"], page.QuerySelectorAll("#run-bars input").Select(i => i.GetAttribute("value")));
         Assert.Equal("20", page.QuerySelector("#run-bars input[checked]")!.GetAttribute("value"));
         Assert.Equal(["1 × Barre 20 kg"], Lines(page, "#run-start .gear-bar .gear-name:not([hidden])"));
-        Assert.Equal(["2 × 25 kg 1 par côté"], Lines(page, "#run-start [data-plates-of]:not([hidden]) .gear"));
-        Assert.Equal(["2 × 25 kg 1 par côté", "2 × 2,5 kg 1 par côté"], Lines(page, "#run-start [data-plates-of='15'][hidden] .gear"));
-        Assert.Equal(["2 × 25 kg 1 par côté", "2 × 5 kg 1 par côté"], Lines(page, "#run-start [data-plates-of='10'][hidden] .gear"));
+        Assert.Equal(["2 × 20 kg 1 par côté", "2 × 5 kg 1 par côté"], Lines(page, "#run-start [data-plates-of]:not([hidden]) .gear"));
+        Assert.Equal(["2 × 20 kg 1 par côté", "2 × 5 kg 1 par côté", "2 × 2,5 kg 1 par côté"], Lines(page, "#run-start [data-plates-of='15'][hidden] .gear"));
+        Assert.Equal(["2 × 20 kg 1 par côté", "2 × 10 kg 1 par côté"], Lines(page, "#run-start [data-plates-of='10'][hidden] .gear"));
         // #715: the tiles of the part, for the rest before it, one of each bar.
         Assert.Equal(["1 × Barre 15 kg"], Lines(page, "[data-part-tiles] .gear-bar .gear-name[data-bar='15']"));
-        Assert.Equal(["2 × 25 kg 1 par côté", "2 × 2,5 kg 1 par côté"], Lines(page, "[data-part-tiles] [data-plates-of='15'] .gear"));
+        Assert.Equal(["2 × 20 kg 1 par côté", "2 × 5 kg 1 par côté", "2 × 2,5 kg 1 par côté"], Lines(page, "[data-part-tiles] [data-plates-of='15'] .gear"));
         Assert.Empty(page.QuerySelectorAll("[data-part-tiles] [data-do=bar], [data-part-tiles] input, [data-part-tiles] [id]"));
         Assert.Equal("20", page.QuerySelector("#run")!.GetAttribute("data-bar-kg"));
-        Assert.Equal(("25 par côté", "Barre seule", "25 + 5 par côté"), (Loading(page, "70"), Loading(page, "20"), Loading(page, "70", "10")));
+        Assert.Equal(("20 + 5 par côté", "Barre seule", "20 + 10 par côté"), (Loading(page, "70"), Loading(page, "20"), Loading(page, "70", "10")));
 
         var token = await browser.AntiforgeryToken("/profile");
         Assert.Equal(HttpStatusCode.BadRequest, (await browser.Post("/profile/run", token, ("Countdown", "3"), ("PartRest", "120"), ("Bar", "12"))).StatusCode);
@@ -165,8 +165,8 @@ public sealed class RunSessionTests(PostgresServer postgres) : IAsyncLifetime
         page = await (await browser.Get(run)).ReadHtml();
         // 27,5 kg a side on a 15 kg bar.
         Assert.Equal(["1 × Barre 15 kg"], Lines(page, "#run-start .gear-bar .gear-name:not([hidden])"));
-        Assert.Equal(["2 × 25 kg 1 par côté", "2 × 2,5 kg 1 par côté"], Lines(page, "#run-start [data-plates-of]:not([hidden]) .gear"));
-        Assert.Equal("25 + 2,5 par côté", Loading(page, "70", "15"));
+        Assert.Equal(["2 × 20 kg 1 par côté", "2 × 5 kg 1 par côté", "2 × 2,5 kg 1 par côté"], Lines(page, "#run-start [data-plates-of]:not([hidden]) .gear"));
+        Assert.Equal("20 + 5 + 2,5 par côté", Loading(page, "70", "15"));
 
         static IEnumerable<string> Lines(IParentNode page, string selector) => page.QuerySelectorAll(selector).Select(e => e.TextContent);
         static string? Loading(IParentNode page, string load, string bar = "20") =>
