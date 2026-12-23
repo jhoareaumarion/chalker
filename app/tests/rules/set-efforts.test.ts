@@ -1,27 +1,27 @@
-import type { Decimal } from "../../src/rules/decimal";
-import { effortFactor, effortZone, oneRepMax, percentOfMax, repsInReserve } from "../../src/rules/one-rep-maxes";
-import type { RepMaxRecord } from "../../src/rules/pr-rules";
+import {
+  oneRepMaxesOf,
+  setEffortFactor,
+  setEffortPercentOfMax,
+  setEffortRepsInReserve,
+  setEffortZone,
+} from "../../src/rules/one-rep-maxes";
+import type { RepMaxRecord } from "../../src/rules/rep-max-record";
+import type { Session } from "../../src/rules/session";
 import { compare } from "../comparison/compare";
-
-/** What this test reads of a session; the types of the app come with the port of the sessions. */
-interface Session {
-  performedOn: string;
-  parts: { type: string; sets?: { movementId: string; reps: number; loadKg: Decimal }[] }[];
-}
 
 compare("set-efforts", ({ records, sessions }: { records: RepMaxRecord[]; sessions: Session[] }) =>
   sessions.map((session) =>
     session.parts
-      .flatMap((part) => part.sets ?? [])
+      .flatMap((part) => (part.type === "strength" ? part.sets : []))
       .map(({ movementId, reps, loadKg }) => {
-        const max = oneRepMax(movementId, records, {}, session.performedOn);
+        const max = oneRepMaxesOf(movementId, records, {}, session.performedOn);
         if (!max) return null;
-        const reserve = repsInReserve(reps, loadKg, max.loadKg);
+        const reserve = setEffortRepsInReserve(reps, loadKg, max.loadKg);
         return {
-          percent: percentOfMax(loadKg, max.loadKg),
+          percent: setEffortPercentOfMax(loadKg, max.loadKg),
           repsInReserve: reserve,
-          zone: effortZone(reps, loadKg, max.loadKg),
-          factor: effortFactor(reserve),
+          zone: setEffortZone(reps, loadKg, max.loadKg),
+          factor: setEffortFactor(reserve),
         };
       }),
   ),

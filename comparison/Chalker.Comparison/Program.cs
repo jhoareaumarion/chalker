@@ -15,7 +15,7 @@ if (args is not ([] or ["check"]))
     return 2;
 }
 
-var folder = Path.Combine(Root(), "comparison", "cases");
+var folder = Path.Combine(Repository.Root, "comparison", "cases");
 var expected = typeof(Subject).Assembly.GetTypes()
     .Where(t => t.IsSubclassOf(typeof(Subject)) && !t.IsAbstract)
     .Select(t => (Subject)Activator.CreateInstance(t)!)
@@ -56,14 +56,3 @@ foreach (var (file, text) in expected)
 
 Console.WriteLine($"Wrote {expected.Count} files.");
 return 0;
-
-static string Root()
-{
-    var folder = new DirectoryInfo(AppContext.BaseDirectory);
-    while (folder is not null && !File.Exists(Path.Combine(folder.FullName, "Chalker.slnx")))
-    {
-        folder = folder.Parent;
-    }
-
-    return folder?.FullName ?? throw new InvalidOperationException("Chalker.slnx is in no parent folder.");
-}

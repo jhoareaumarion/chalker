@@ -1,0 +1,389 @@
+import type { BenchmarkLevel } from "./benchmark-catalogue";
+import type { Day } from "./days";
+import { Decimal } from "./decimal";
+import { QUANTITY_UNITS, type QuantityUnit } from "./quantity";
+
+// Session.cs: the data of a session, and what a part says of itself. Nothing here is ever changed in place: a rule that
+// changes a session gives a new one.
+
+/** One training session on a date, made of one or more parts. */
+export interface Session {
+  readonly id: string;
+  readonly performedOn: Day;
+  /** The time of day as entered, "18:30:00", with no zone. */
+  readonly performedAt: string;
+  readonly notes: string | null;
+  /** How hard the whole session was, 1 to 10; null when not rated, and always for a plan. */
+  readonly rpe: number | null;
+  /** How long the whole session lasted; null when unknown, and always for a plan. */
+  readonly durationSeconds: number | null;
+  readonly durationSource: DurationSource | null;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+  /** Planned and not done yet: it has no result and counts nowhere. */
+  readonly isPlanned: boolean;
+  /** The keys of the skills the plan was proposed for. */
+  readonly plannedSkills: readonly string[];
+  /** The key of the training area the session was proposed for. */
+  readonly areaKey: string | null;
+  /** The ids of the lifts a proposed Renfo was made for. */
+  readonly plannedLifts: readonly string[];
+  readonly remindedBeforeAt: string | null;
+  readonly remindedAfterAt: string | null;
+  /** The sets as planned, kept when a plan becomes a done session. */
+  readonly plannedSets: readonly PlannedSet[];
+  /** In no particular order: sort by `position`. */
+  readonly parts: readonly SessionPart[];
+}
+
+/** Where the duration of a session comes from. */
+export type DurationSource = "run" | "typed";
+
+/** One set of a plan as it was when the session was done. */
+export interface PlannedSet {
+  readonly id: string;
+  /** The order in which the plan had the sets, from 0. */
+  readonly position: number;
+  readonly movementId: string;
+  readonly reps: number | null;
+  /** For a pair, the load of one bell. */
+  readonly loadKg: Decimal | null;
+  readonly pair: boolean;
+  readonly seconds: number | null;
+  /** The seconds a loaded hold was really held in the run. */
+  readonly heldSeconds: number | null;
+  readonly isWarmup: boolean;
+}
+
+/** The type of a part, as the database stores it: `PartType` of the C#, and the class of a part. */
+export type PartType = SessionPart["type"];
+
+/** Where a part came from: typed, or read from a whiteboard photo. */
+export type PartSource = "manual" | "image";
+
+/** One block of a session: `part.type` tells which. */
+export type SessionPart = FreeFormPart | AmrapPart | ForTimePart | EmomPart | StrengthPart | AccessoryPart | RestPart;
+
+interface AnyPart {
+  readonly id: string;
+  /** 0 to 9, unique within the session. */
+  readonly position: number;
+  /** The workout text as typed; null for a Strength part, for a rest, and for a part described by its lines only. */
+  readonly description: string | null;
+  readonly sourceKind: PartSource;
+  /** How many times the part was done. */
+  readonly times: number;
+  /** The rounds of each block; null for a part without blocks. Read `sessionPartBlocks` rather than this. */
+  readonly blockRounds: readonly number[] | null;
+  /** Means something only when `sessionPartCanBeWarmup`. */
+  readonly isWarmup: boolean;
+  /** The text the part was read from; null for a manual part. */
+  readonly sourceText: string | null;
+  /** The benchmark this part is an attempt of, with its version; both null for a part that is not one. */
+  readonly benchmarkKey: string | null;
+  readonly benchmarkVersion: BenchmarkLevel | null;
+  /** One entry per set of a line, in no particular order: read `sessionPartLines`. */
+  readonly movements: readonly PartMovement[];
+}
+
+/** A part with a description only. */
+export interface FreeFormPart extends AnyPart {
+  readonly type: "free_form";
+}
+
+/** Renfo: a text or movement lines, and no score. */
+export interface AccessoryPart extends AnyPart {
+  readonly type: "accessory";
+}
+
+/** A rest between two parts. */
+export interface RestPart extends AnyPart {
+  readonly type: "rest";
+  readonly restSeconds: number;
+}
+
+/** As many rounds as possible in a duration. A part of a plan has no score: `rounds` and `extraReps` are null. */
+export interface AmrapPart extends AnyPart {
+  readonly type: "amrap";
+  readonly durationSeconds: number;
+  readonly rounds: number | null;
+  /** The reps of the last round: the sum of `lastRoundReps` when there is one. */
+  readonly extraReps: number | null;
+  /** What was done of each line in the last round, in the order of the lines. */
+  readonly lastRoundReps: readonly number[] | null;
+}
+
+export type ForTimeOutcome = "finished" | "capped";
+
+/** A workout done for time, with an optional cap. A part of a plan has no outcome. */
+export interface ForTimePart extends AnyPart {
+  readonly type: "for_time";
+  readonly timeCapSeconds: number | null;
+  readonly outcome: ForTimeOutcome | null;
+  /** Only when finished. */
+  readonly timeSeconds: number | null;
+  /** The reps left to do at the cap; when capped, unless `repsAtCap` is given. */
+  readonly repsMissing: number | null;
+  /** The reps done at the cap: a capped score from before ADR 0053. */
+  readonly repsAtCap: number | null;
+}
+
+/** Every minute on the minute: intervals of a fixed length, and one number of reps. */
+export interface EmomPart extends AnyPart {
+  readonly type: "emom";
+  readonly intervalSeconds: number;
+  readonly intervalCount: number;
+  /** Null for a part of a plan. */
+  readonly totalReps: number | null;
+}
+
+/** Strength work: the sets of one lift or more. */
+export interface StrengthPart extends AnyPart {
+  readonly type: "strength";
+  /** The search for a first max of a lift. */
+  readonly firstPrSearch: boolean;
+  readonly capSeconds: number | null;
+  readonly note: string | null;
+  /** In no particular order: sort by `position`. */
+  readonly sets: readonly StrengthSet[];
+}
+
+/** One set of a Strength part. */
+export interface StrengthSet {
+  readonly id: string;
+  readonly isWarmup: boolean;
+  /** 0 to 19, unique within the part. */
+  readonly position: number;
+  /** The lift of the set. */
+  readonly movementId: string;
+  readonly reps: number;
+  readonly loadKg: Decimal;
+  /** The athlete chose not to add this set as a record. */
+  readonly prDeclined: boolean;
+  /** The athlete could not lift it. */
+  readonly failed: boolean;
+  /** 0 to 5, 5 meaning 5 or more, after a set of the search of a first max; null for any other. */
+  readonly repsInReserve: number | null;
+  /** The % of 1RM the set was prescribed at; null for a set entered by its load. */
+  readonly prescribedPercent: number | null;
+}
+
+/** One set of a movement line of a part. The sets of a line share its `position` and its movement. */
+export interface PartMovement {
+  readonly id: string;
+  /** The line, from 0. */
+  readonly position: number;
+  /** The set within the line, from 0. */
+  readonly setPosition: number;
+  readonly movementId: string;
+  readonly isWarmup: boolean;
+  /** The line is done once, before the rounds of an AMRAP. */
+  readonly isBuyIn: boolean;
+  /** How long the movement lasts in an EMOM whose movements are done in turn; null in any other part. */
+  readonly intervalSeconds: number | null;
+  /** The block of the line, from 0; 0 in a part without blocks. */
+  readonly block: number;
+  readonly reps: number | null;
+  /** The athlete chose not to add this set as a record. */
+  readonly prDeclined: boolean;
+  /** The length of this set of a rest line; null on any other line. */
+  readonly restSeconds: number | null;
+  /** At most one per unit, in no particular order: read `partMovementOrderedQuantities`. */
+  readonly quantities: readonly LineQuantity[];
+}
+
+/** A unit and a value on a movement line: 25 kg, 500 m. */
+export interface LineQuantity {
+  readonly id: string;
+  readonly unit: QuantityUnit;
+  /** For a pair, the load of one bell. */
+  readonly value: Decimal;
+  /** One bell in each hand; only on a load. */
+  readonly pair: boolean;
+}
+
+/** A block of a part: its lines, each as its sets in order, done for a number of rounds. */
+export interface PartBlock {
+  readonly rounds: number;
+  readonly lines: readonly PartLine[];
+}
+
+/** A movement line: its sets in order, one at least. */
+export type PartLine = readonly [PartMovement, ...PartMovement[]];
+
+export const SESSION_PART_DESCRIPTION_MAX_LENGTH = 2000;
+
+/** The most times a part can be repeated. */
+export const SESSION_PART_MAX_TIMES = 10;
+
+export const SESSION_PART_MAX_BLOCK_ROUNDS = 99;
+
+/** The most lines of a part. */
+export const PART_MOVEMENT_MAX_PER_PART = 15;
+
+/** The most sets of a line. */
+export const PART_MOVEMENT_MAX_SETS = 20;
+
+export const PART_MOVEMENT_MAX_REPS = 999;
+
+export const STRENGTH_PART_MAX_SETS = 20;
+
+export const STRENGTH_SET_MAX_REPS = 100;
+
+/** The movement lines in order, each as its sets in order. */
+export function sessionPartLines(part: SessionPart): readonly PartLine[] {
+  const lines = new Map<number, [PartMovement, ...PartMovement[]]>();
+  for (const set of part.movements.toSorted((a, b) => a.position - b.position || a.setPosition - b.setPosition)) {
+    const line = lines.get(set.position);
+    if (line) line.push(set);
+    else lines.set(set.position, [set]);
+  }
+  return [...lines.values()];
+}
+
+/** The lines by block. A part without blocks is one block: done `times` times for a Renfo, once for any other. */
+export function sessionPartBlocks(part: SessionPart): readonly PartBlock[] {
+  const lines = sessionPartLines(part);
+  return (
+    part.blockRounds?.map((rounds, block) => ({ rounds, lines: lines.filter(([set]) => set.block === block) })) ?? [
+      { rounds: part.type === "accessory" ? part.times : 1, lines },
+    ]
+  );
+}
+
+/** How many times a line is done in a Renfo: the rounds of its block, or `times` without blocks. */
+export const sessionPartRoundsOf = (part: SessionPart, line: PartMovement) =>
+  part.blockRounds?.[line.block] ?? part.times;
+
+/** Only a Strength or a Renfo part, and their sets, can be a warm-up. */
+export const sessionPartCanBeWarmup = (part: SessionPart) => part.type === "strength" || part.type === "accessory";
+
+/** Whether an AMRAP, a For Time or an EMOM has its score. */
+export function sessionPartHasScore(part: SessionPart): boolean {
+  switch (part.type) {
+    case "amrap":
+      return part.rounds !== null;
+    case "for_time":
+      return part.outcome !== null;
+    case "emom":
+      return part.totalReps !== null;
+    default:
+      return false;
+  }
+}
+
+/** The rounds come after a buy-in. */
+export const amrapPartHasBuyIn = (part: AmrapPart) => part.movements.some((m) => m.isBuyIn);
+
+/** The rounds are a single movement in max reps, told by its line alone: the score is a number of reps. */
+export function amrapPartIsMaxReps(part: AmrapPart): boolean {
+  const [only, ...others] = part.movements.filter((m) => !m.isBuyIn);
+  return (
+    part.description === null &&
+    (part.rounds === null || part.rounds === 0) &&
+    only !== undefined &&
+    others.length === 0 &&
+    only.restSeconds === null &&
+    partMovementCount(only.reps, only.quantities) === 0
+  );
+}
+
+export const emomPartTotalSeconds = (part: EmomPart) => part.intervalSeconds * part.intervalCount;
+
+/** The movements follow one another, each for its duration, and start again until the total is reached. */
+export const emomPartInTurn = (part: EmomPart) => part.movements.some((m) => m.intervalSeconds !== null);
+
+/** The durations are said only when one of them is not a minute. */
+export const emomPartShowsIntervals = (part: EmomPart) =>
+  part.movements.some((m) => m.intervalSeconds !== null && m.intervalSeconds !== 60);
+
+/** The lifts of the part, in the order of their first set. */
+export const strengthPartLiftIds = (part: StrengthPart): readonly string[] => [
+  ...new Set(part.sets.toSorted((a, b) => a.position - b.position).map((s) => s.movementId)),
+];
+
+/** The sets of one lift, in order. */
+export const strengthPartSetsOf = (part: StrengthPart, liftId: string): readonly StrengthSet[] =>
+  part.sets.filter((s) => s.movementId === liftId).toSorted((a, b) => a.position - b.position);
+
+/** The score: the heaviest load of each lift, in the order of the lifts; 0 when every set failed. */
+export const strengthPartHeaviest = (
+  part: StrengthPart,
+): readonly { readonly liftId: string; readonly loadKg: Decimal }[] =>
+  strengthPartLiftIds(part).map((liftId) => ({
+    liftId,
+    loadKg: strengthPartSetsOf(part, liftId)
+      .filter((s) => !s.failed)
+      .reduce((most, s) => (s.loadKg.greaterThan(most) ? s.loadKg : most), Decimal.of(0)),
+  }));
+
+/** Sets alike that follow one another. */
+export interface SetGroup {
+  readonly count: number;
+  readonly reps: number;
+  readonly loadKg: Decimal;
+  readonly warmup: boolean;
+  readonly failed: boolean;
+  readonly percent: number | null;
+}
+
+/** The sets of a lift, those alike that follow one another grouped. Without `withWarmups` the warm-up mark is not read. */
+export function strengthPartGroupedSets(part: StrengthPart, liftId: string, withWarmups = true): readonly SetGroup[] {
+  const groups: SetGroup[] = [];
+  for (const set of strengthPartSetsOf(part, liftId)) {
+    const warmup = withWarmups && set.isWarmup;
+    const last = groups.at(-1);
+    const alike =
+      last !== undefined &&
+      last.reps === set.reps &&
+      last.loadKg.equals(set.loadKg) &&
+      last.warmup === warmup &&
+      last.failed === set.failed &&
+      last.percent === set.prescribedPercent;
+    if (alike) groups[groups.length - 1] = { ...last, count: last.count + 1 };
+    else {
+      const { reps, loadKg, failed, prescribedPercent: percent } = set;
+      groups.push({ count: 1, reps, loadKg, warmup, failed, percent });
+    }
+  }
+  return groups;
+}
+
+const UNIT_ORDER = QUANTITY_UNITS.map((u) => u.unit);
+
+/** The quantities of a set in the order of `QUANTITY_UNITS`. */
+export const partMovementOrderedQuantities = (set: PartMovement): readonly LineQuantity[] =>
+  set.quantities.toSorted((a, b) => UNIT_ORDER.indexOf(a.unit) - UNIT_ORDER.indexOf(b.unit));
+
+/** A unit and its value, where the C# has a tuple: a quantity of a benchmark or of a step of a run. */
+export interface UnitValue {
+  readonly unit: QuantityUnit;
+  readonly value: Decimal;
+}
+
+/**
+ * What one set counts in a score: its calories, metres or seconds when it is in one of those units, rounded down; else
+ * its reps; else 0, as a rest line.
+ */
+export function partMovementCount(reps: number | null, quantities: readonly UnitValue[]): number {
+  const quantity = counted(quantities);
+  if (!quantity) return reps ?? 0;
+  return (quantity.unit === "minute" ? quantity.value.times(60) : quantity.value).toInteger();
+}
+
+/** The unit a set is counted in, seconds for minutes; null when it counts its reps. */
+export function partMovementCountedUnit(quantities: readonly UnitValue[]): QuantityUnit | null {
+  const unit = counted(quantities)?.unit ?? null;
+  return unit === "minute" ? "second" : unit;
+}
+
+/** The units a set counts instead of its reps, in the order one is picked. */
+const COUNTED_UNITS = ["cal", "m", "second", "minute"] as const;
+
+function counted(quantities: readonly UnitValue[]): UnitValue | null {
+  for (const unit of COUNTED_UNITS) {
+    const quantity = quantities.find((q) => q.unit === unit);
+    if (quantity?.value.greaterThan(0)) return quantity;
+  }
+  return null;
+}
