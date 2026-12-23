@@ -306,8 +306,10 @@ jobs:
 
   publish:
     # Pushes the image that was checked, rebuilt from the build cache, once the tests have passed too.
+    # The results are named, here and in tag and deploy: without a status function in `if`, GitHub also skips a job when
+    # a job further up was skipped, as the app's tests are for a change to the site alone.
     needs: [changes, test, image]
-    if: needs.changes.outputs.version != ''
+    if: ${{ !cancelled() && needs.changes.outputs.version != '' && needs.test.result == 'success' && needs.image.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -355,7 +357,7 @@ jobs:
     # Records the version of the image just pushed, so the next run counts from it. A minor's tag is annotated with
     # its milestones, which marks them released (ADR 0050); a patch's is lightweight.
     needs: [changes, publish]
-    if: needs.changes.outputs.version != ''
+    if: ${{ !cancelled() && needs.publish.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -379,7 +381,7 @@ jobs:
   deploy:
     # Asks homelab-kubernetes-apps to deploy the version just published (its bump-chalker.yml).
     needs: [changes, tag]
-    if: needs.changes.outputs.version != ''
+    if: ${{ !cancelled() && needs.tag.result == 'success' }}
     runs-on: ubuntu-latest
     permissions: {}
     steps:
