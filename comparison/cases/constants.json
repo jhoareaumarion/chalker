@@ -1,0 +1,13 @@
+[
+{"name":"Kilograms","input":{"type":"Kilograms"},"expected":{"Max":{"decimal":"500"}}},
+{"name":"PartMovement","input":{"type":"PartMovement"},"expected":{"MaxPerPart":15,"MaxSets":20,"MaxReps":999}},
+{"name":"Prescription","input":{"type":"Prescription"},"expected":{"Base":{"sets":4,"reps":12,"minReps":12,"maxReps":15,"loadShare":{"decimal":"0.65"},"restSeconds":90,"setSeconds":45,"superset":true},"Strength":{"sets":5,"reps":5,"minReps":3,"maxReps":6,"loadShare":{"decimal":"0.85"},"restSeconds":150,"setSeconds":30,"superset":true},"Power":{"sets":5,"reps":3,"minReps":3,"maxReps":3,"loadShare":{"decimal":"0.65"},"restSeconds":120,"setSeconds":30,"superset":false},"Lift":{"sets":4,"reps":3,"minReps":3,"maxReps":5,"loadShare":{"decimal":"0.85"},"restSeconds":180,"setSeconds":30,"superset":false},"DropLift":{"sets":5,"reps":2,"minReps":2,"maxReps":4,"loadShare":{"decimal":"0.8"},"restSeconds":120,"setSeconds":30,"superset":false}}},
+{"name":"RenfoPlanner","input":{"type":"RenfoPlanner"},"expected":{"LiftWarmupRestSeconds":90,"WarmupSeconds":600,"HoldSeconds":30,"MaxHoldSeconds":45,"SetSeconds":45,"SetupSeconds":120,"LoadedHolds":["Farmer carry","Front rack hold","Overhead hold"]}},
+{"name":"RepMaxRecord","input":{"type":"RepMaxRecord"},"expected":{"RepChoices":[1,3,5]}},
+{"name":"SessionPart","input":{"type":"SessionPart"},"expected":{"DescriptionMaxLength":2000,"MaxTimes":10,"MaxBlockRounds":99}},
+{"name":"Standards","input":{"type":"Standards"},"expected":{"BoxCm":[{"decimal":"50"},{"decimal":"60"},{"decimal":"75"}],"DumbbellKg":[{"decimal":"10"},{"decimal":"12.5"},{"decimal":"15"},{"decimal":"17.5"},{"decimal":"20"},{"decimal":"22.5"}],"KettlebellKg":[{"decimal":"4"},{"decimal":"8"},{"decimal":"12"},{"decimal":"16"},{"decimal":"20"},{"decimal":"24"},{"decimal":"32"}],"DefaultBoxCm":{"decimal":"60"},"DefaultDumbbellKg":{"decimal":"12.5"},"DefaultKettlebellKg":{"decimal":"12"}}},
+{"name":"StrengthPart","input":{"type":"StrengthPart"},"expected":{"MaxSets":20}},
+{"name":"StrengthSet","input":{"type":"StrengthSet"},"expected":{"MaxReps":100}},
+{"name":"WearableRecord","input":{"type":"WearableRecord"},"expected":{"Polar":"polar","Garmin":"garmin","Workout":"workout","Night":"night"}},
+{"name":"Quantity","input":{"type":"Quantity"},"expected":{"units":[{"unit":"kg","code":"kg"},{"unit":"cal","code":"cal"},{"unit":"calPerHour","code":"cal/h"},{"unit":"m","code":"m"},{"unit":"cm","code":"cm"},{"unit":"second","code":"s"},{"unit":"minute","code":"min"}]}}
+]

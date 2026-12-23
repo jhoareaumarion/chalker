@@ -1,6 +1,6 @@
 import type { Decimal } from "../../src/rules/decimal";
-import { oneRepMax } from "../../src/rules/one-rep-maxes";
-import type { RepMaxRecord } from "../../src/rules/pr-rules";
+import { oneRepMaxesOf } from "../../src/rules/one-rep-maxes";
+import type { RepMaxRecord } from "../../src/rules/rep-max-record";
 import { compare } from "../comparison/compare";
 
 interface Input {
@@ -10,4 +10,4 @@ interface Input {
   asOf: string;
 }
 
-compare("one-rep-maxes", ({ liftId, records, ratios, asOf }: Input) => oneRepMax(liftId, records, ratios, asOf));
+compare("one-rep-maxes", ({ liftId, records, ratios, asOf }: Input) => oneRepMaxesOf(liftId, records, ratios, asOf));

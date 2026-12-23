@@ -15,10 +15,13 @@ namespace Chalker.Comparison;
 /// <item>a decimal is {"decimal":"102.5"}, because a JSON number would become a double;</item>
 /// <item>a part of a session has a "type", as in the database;</item>
 /// <item>an id is a text. The random ones are numbered by order of appearance in the case ("id-1"), and one that
-/// the rule made is {"newId":true}: the app makes its own. One that only the database sets, as PartId, is null.</item>
+/// the rule made is {"newId":true}: the app makes its own. Those of <see cref="MadeUp.Id"/> are written as they are;</item>
+/// <item>a unit and its value, a tuple in C#, are {"unit":"cal","value":...}. Any other tuple is refused.</item>
 /// </list>
-/// Left out: AthleteId, which the app does not have, and what a class of the domain works out from the rest: a rule that
-/// is such a property (Gain, HasScore) is compared by giving its value by name.
+/// Left out: AthleteId, which the app does not have; the id that a part, a line, a set or a quantity has of what holds
+/// it, and the movement loaded beside its id, which a rule of the app looks up (<see cref="Implied"/>); and what a class
+/// of the domain works out from the rest: a rule that is such a property (Gain, HasScore) is compared by giving its value
+/// by name.
 /// </summary>
 internal sealed class Ids
 {
@@ -33,7 +36,7 @@ internal sealed class Ids
             Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
             NumberHandling = JsonNumberHandling.Strict,
             TypeInfoResolver = resolver,
-            Converters = { new DecimalConverter(), new InstantConverter(), new IdConverter(this), new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
+            Converters = { new DecimalConverter(), new InstantConverter(), new IdConverter(this), new CountConverter(), new JsonStringEnumConverter<PartType>(JsonNamingPolicy.SnakeCaseLower), new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
         };
     }
 
@@ -45,7 +48,7 @@ internal sealed class Ids
     /// <summary>The text of an id; null for one that the rule made.</summary>
     private string? Text(Guid id)
     {
-        if (MadeUp.IsMovement(id))
+        if (MadeUp.IsNamed(id))
         {
             return id.ToString();
         }
@@ -60,14 +63,15 @@ internal sealed class Ids
 
     private static void Shape(JsonTypeInfo info)
     {
-        if (typeof(ITuple).IsAssignableFrom(info.Type))
-        {
-            throw new NotSupportedException($"A case holds {info.Type}: its names would be lost. Give an anonymous object.");
-        }
-
+        // A list, a number, or a type that has a converter.
         if (info.Kind != JsonTypeInfoKind.Object)
         {
             return;
+        }
+
+        if (typeof(ITuple).IsAssignableFrom(info.Type))
+        {
+            throw new NotSupportedException($"A case holds {info.Type}: its names would be lost. Give an anonymous object.");
         }
 
         if (info.Type == typeof(SessionPart))
@@ -85,20 +89,28 @@ internal sealed class Ids
             {
                 // A private setter is only seen from the class that declares it.
                 var member = (PropertyInfo)property.AttributeProvider!;
-                if (member.Name == nameof(Session.AthleteId) || member.DeclaringType!.GetProperty(member.Name) is { CanWrite: false })
+                if (Implied.Contains((member.DeclaringType!, member.Name)) || member.Name == nameof(Session.AthleteId)
+                    || member.DeclaringType!.GetProperty(member.Name) is { CanWrite: false })
                 {
                     info.Properties.Remove(property);
-                }
-                else if (member.PropertyType == typeof(Movement))
-                {
-                    // Loaded beside its id only when a case sets it.
-                    property.ShouldSerialize = (_, movement) => movement is not null;
                 }
             }
         }
     }
 
-    /// <summary>The names that the database has (ChalkerDbContext).</summary>
+    /// <summary>What only the database sets, or loads: the place of a part, a line or a set in its session says it.</summary>
+    private static readonly HashSet<(Type, string)> Implied =
+    [
+        (typeof(SessionPart), nameof(SessionPart.SessionId)),
+        (typeof(PlannedSet), nameof(PlannedSet.SessionId)),
+        (typeof(PartMovement), nameof(PartMovement.PartId)),
+        (typeof(PartMovement), nameof(PartMovement.Movement)),
+        (typeof(LineQuantity), nameof(LineQuantity.LineId)),
+        (typeof(StrengthSet), nameof(StrengthSet.PartId)),
+        (typeof(StrengthSet), nameof(StrengthSet.Lift)),
+    ];
+
+    /// <summary>The names that the database has (ChalkerDbContext), which are those of <see cref="PartType"/> too.</summary>
     private static readonly (Type Type, string Name)[] PartTypes =
     [
         (typeof(FreeFormPart), "free_form"),
@@ -120,6 +132,15 @@ internal sealed class Ids
             writer.WriteString("decimal", value.ToString("0.############################", CultureInfo.InvariantCulture));
             writer.WriteEndObject();
         }
+    }
+
+    /// <summary>A quantity of a line of a benchmark (<see cref="BenchmarkLine"/>) or of a step (<see cref="RunStep"/>).</summary>
+    private sealed class CountConverter : JsonConverter<(QuantityUnit Unit, decimal Value)>
+    {
+        public override (QuantityUnit Unit, decimal Value) Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) => throw new NotSupportedException();
+
+        public override void Write(Utf8JsonWriter writer, (QuantityUnit Unit, decimal Value) value, JsonSerializerOptions options) =>
+            JsonSerializer.Serialize(writer, new { unit = value.Unit, value = value.Value }, options);
     }
 
     /// <summary>In UTC as JavaScript writes it; with its offset when it has one, which a rule may read.</summary>

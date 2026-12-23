@@ -31,15 +31,24 @@ export function compare<Input>(
   { approximate = [] }: { approximate?: readonly string[] } = {},
 ) {
   describe(`${subject}, as the C#`, () => {
-    const text = files[`../../../comparison/cases/${subject}.json`];
-    if (text === undefined) throw new Error(`comparison/cases/${subject}.json does not exist`);
-    for (const { name, input, expected } of JSON.parse(text) as Case[]) {
+    for (const { name, input, expected } of cases(subject)) {
       it(name, () => {
         expect(rule(read(input) as Input)).toStrictEqual(read(expected, approximate));
       });
     }
   });
 }
+
+/** The cases of a subject, as the C# wrote them. */
+function cases(subject: string): Case[] {
+  const text = files[`../../../comparison/cases/${subject}.json`];
+  if (text === undefined) throw new Error(`comparison/cases/${subject}.json does not exist`);
+  return JSON.parse(text) as Case[];
+}
+
+/** The inputs of a subject by the names of its cases: what the C# made up is not made up twice (made-up.ts). */
+export const inputs = (subject: string): ReadonlyMap<string, unknown> =>
+  new Map(cases(subject).map(({ name, input }) => [name, read(input)]));
 
 /** Turns what JSON cannot hold back into what the rules use: see Ids.cs. */
 export function read(json: unknown, approximate: readonly string[] = [], near = false): unknown {
