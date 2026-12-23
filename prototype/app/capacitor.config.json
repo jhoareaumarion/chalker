@@ -1,0 +1,7 @@
+{
+  "appId": "eu.hoareaumarion.chalker.proto",
+  "appName": "Chalker (essai)",
+  "webDir": "dist",
+  "loggingBehavior": "none",
+  "plugins": { "CapacitorSQLite": { "androidIsEncryption": false } }
+}
