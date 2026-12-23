@@ -1,6 +1,6 @@
 # 0050. Every merge to main is a patch; a completed milestone is the next minor version, tagged, built and deployed by CI
 
-- Status: accepted by the owner on 2026-12-17, with these answers: a minor's French title is the `Changelog:` line of the milestone description; a milestone completes when its epic, last, is closed; the five complete milestones (M12, M14, M15, M19, M21) were closed before #656 ships and stay history
+- Status: accepted by the owner on 2026-12-17, with these answers: a minor's French title is the `Changelog:` line of the milestone description; a milestone completes when its epic, last, is closed; the five complete milestones (M12, M14, M15, M19, M21) were closed before #656 ships and stay history; amended for the Android app by [0066](0066-local-first-app.md) on 2026-12-23, unchanged for the site
 - Date: 2026-12-17
 - Issues: #655, for #656, #657 and #658 (epic #654)
 - Amended: 2026-12-18 by the owner, a major may also be their choice (section 7, #727)

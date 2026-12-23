@@ -1,6 +1,6 @@
 # 0024. Bug reports become GitHub issues
 
-- Status: accepted by the owner on 2026-12-15
+- Status: accepted by the owner on 2026-12-15; amended for the Android app by [0066](0066-local-first-app.md) on 2026-12-23, unchanged for the site
 - Date: 2026-12-13
 - Issues: #180, #418
 - Amends: in [0004](0004-oidc-server-side-session-and-group-gate.md), the scopes and "email is neither read nor stored": the `email` scope is asked, and `email`, `given_name` and `family_name` are kept in the server-side session

@@ -1,6 +1,6 @@
 # 0004. OIDC against Keycloak, server-side sessions, group gate and CSRF
 
-- Status: accepted by the owner on 2026-12-04; what stays on the device after sign-out is completed by [0025](0025-offline-mode.md); the 24-hour lifetime is superseded by [0042](0042-sign-in-lasts-30-days.md) (30 days as deployed); the Keycloak group as the condition of access is superseded by [0051](0051-access-by-keycloak-organization.md) (an organization); the scopes and "email is neither read nor stored" are amended by [0024](0024-bug-reports-as-github-issues.md)
+- Status: accepted by the owner on 2026-12-04; what stays on the device after sign-out is completed by [0025](0025-offline-mode.md); the 24-hour lifetime is superseded by [0042](0042-sign-in-lasts-30-days.md) (30 days as deployed); the Keycloak group as the condition of access is superseded by [0051](0051-access-by-keycloak-organization.md) (an organization); the scopes and "email is neither read nor stored" are amended by [0024](0024-bug-reports-as-github-issues.md); amended for the Android app by [0066](0066-local-first-app.md) on 2026-12-23, unchanged for the site
 - Date: 2026-12-04
 - Issues: #17, #19, #20, #22, #23
 

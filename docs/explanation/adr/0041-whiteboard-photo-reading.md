@@ -1,6 +1,6 @@
 # 0041. A photo of the whiteboard is read by a vision model and shown as a session to review
 
-- Status: accepted by the owner on 2026-12-15; amended the same day by the owner: a part read from a photo is saved with `source_kind = image` and, in `source_text`, the block's text as read, unchanged by later edits, in place of `manual`; the description stays editable (ADR 0006); amended on 2026-12-16 by the owner: the photo is read by a Mistral vision model instead of Gemini (#507); amended by [0052](0052-one-new-session-button.md) on 2026-12-18 (where the photo is chosen: « Quel WOD ? » instead of the action sheet)
+- Status: accepted by the owner on 2026-12-15; amended the same day by the owner: a part read from a photo is saved with `source_kind = image` and, in `source_text`, the block's text as read, unchanged by later edits, in place of `manual`; the description stays editable (ADR 0006); amended on 2026-12-16 by the owner: the photo is read by a Mistral vision model instead of Gemini (#507); amended by [0052](0052-one-new-session-button.md) on 2026-12-18 (where the photo is chosen: « Quel WOD ? » instead of the action sheet); amended for the Android app by [0066](0066-local-first-app.md) on 2026-12-23, unchanged for the site
 - Date: 2026-12-15
 - Issues: #49 (epic), #423, #425, #426, #427, #428, #432
 - Builds on: [0002](0002-server-rendered-razor-pages-with-htmx.md), [0006](0006-session-parts-in-one-table.md), [0008](0008-workout-text-parsing.md), [0025](0025-offline-mode.md)
