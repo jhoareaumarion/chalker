@@ -393,6 +393,8 @@ ADR 0049, mockup #644: their cards, their validation and their run.
 | `benchmark-marquer-choix.html` | Mark: choose benchmark and version. Benchmarks of the part’s type, version bar. | #602 |
 | `benchmark-marquee.html` | Marked: first attempt. Success, the part titled Jackie · Rx, « Ce n’est pas un benchmark ». | #602, #9 |
 | `benchmark-profil.html` | Profil: « Sexe ». The bar and its line, nothing selected. | #624 |
+| `arrivee.html` | First arrival in the local-first app, clickable: four tiles, where to start, a light starting level, backups as a choice (`assets/arrivee.js`, mockup only). | #1110 |
+| `arrivee-ecrans.html` | The same, every screen and state side by side, with the choices for the owner. | #1110 |
 | `depart-0-profil.html` | Onboarding, step 1 of 3: « Ton profil ». « Sexe », required, nothing preselected; height and weight, optional, behind rows that open a wheel (`assets/mesures.js`, mockup only). | #706, #707, #827, #836 |
 | `depart-0-profil-rempli.html` | Onboarding, step 1: the three answers given. | #827, #836 |
 | `depart-0-profil-erreur.html` | Onboarding, step 1: refused, no sex chosen. | #706, #707, #827, #836 |
