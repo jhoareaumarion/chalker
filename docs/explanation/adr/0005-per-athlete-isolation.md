@@ -1,6 +1,6 @@
 # 0005. Per-athlete isolation by an ownership query filter
 
-- Status: accepted by the owner on 2026-12-04; where the current athlete comes from is amended by [0031](0031-planned-session-reminders.md): a hosted service acts for one athlete at a time
+- Status: accepted by the owner on 2026-12-04; where the current athlete comes from is amended by [0031](0031-planned-session-reminders.md): a hosted service acts for one athlete at a time; superseded for the Android app by [0066](0066-local-first-app.md) on 2026-12-23, unchanged for the site
 - Date: 2026-12-04
 - Issues: #22, #26, #28, #34, #37, #40, epic #5
 

@@ -1,6 +1,6 @@
 # 0010. Three test layers; real PostgreSQL and a stub identity provider
 
-- Status: accepted by the owner on 2026-12-04
+- Status: accepted by the owner on 2026-12-04; amended for the Android app by [0066](0066-local-first-app.md) on 2026-12-23, unchanged for the site
 - Date: 2026-12-04
 - Issues: #6, #17, #22, and every data story from M1 Rep-max PRs
 

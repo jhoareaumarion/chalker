@@ -1,6 +1,6 @@
 # 0003. PostgreSQL with EF Core; migrations and seeding in an init container
 
-- Status: accepted by the owner on 2026-12-04
+- Status: accepted by the owner on 2026-12-04; superseded for the Android app by [0066](0066-local-first-app.md) on 2026-12-23, unchanged for the site
 - Date: 2026-12-04
 - Issues: #21, #18, #24, #25
 

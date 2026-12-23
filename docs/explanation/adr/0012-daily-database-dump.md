@@ -1,6 +1,6 @@
 # 0012. Daily database dump to a separate volume in the cluster
 
-- Status: accepted by the owner on 2026-12-04
+- Status: accepted by the owner on 2026-12-04; amended for the Android app by [0066](0066-local-first-app.md) on 2026-12-23, unchanged for the site
 - Date: 2026-12-04
 - Issues: #24, #21
 

@@ -1,6 +1,6 @@
 # 0040. The seed completes a movement an athlete added
 
-- Status: accepted by the owner on 2026-12-15
+- Status: accepted by the owner on 2026-12-15; amended for the Android app by [0066](0066-local-first-app.md) on 2026-12-23, unchanged for the site
 - Date: 2026-12-15
 - Issues: #429, milestone M11 (#418, #430)
 - Amends: in [0007](0007-catalogues-and-derived-state.md), "never updates"

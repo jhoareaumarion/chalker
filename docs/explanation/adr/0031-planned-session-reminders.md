@@ -1,6 +1,6 @@
 # 0031. Planned sessions are reminded by a task inside the application
 
-- Status: accepted by the owner on 2026-12-15
+- Status: accepted by the owner on 2026-12-15; amended for the Android app by [0066](0066-local-first-app.md) on 2026-12-23, unchanged for the site
 - Date: 2026-12-13
 - Issues: #249, epic #212
 - Amends: in [0027](0027-push-notifications.md), "sending happens in the request"; in [0005](0005-per-athlete-isolation.md), where the current athlete comes from

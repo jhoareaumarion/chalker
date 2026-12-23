@@ -1,6 +1,6 @@
 # 0025. Offline mode: cached server pages, a form edited in the browser, and an outbox
 
-- Status: accepted by the owner on 2026-12-13, first for reading offline (#190 to #194), then for writing offline (#195 to #201); the list of scripts is amended by [0032](0032-run-a-planned-session.md); its service worker is the `/sw.js` of [0027](0027-push-notifications.md), extended; amended by [0054](0054-correct-a-session-step-by-step.md) on 2026-12-20 (a correction of a session has a draft)
+- Status: accepted by the owner on 2026-12-13, first for reading offline (#190 to #194), then for writing offline (#195 to #201); the list of scripts is amended by [0032](0032-run-a-planned-session.md); its service worker is the `/sw.js` of [0027](0027-push-notifications.md), extended; amended by [0054](0054-correct-a-session-step-by-step.md) on 2026-12-20 (a correction of a session has a draft); superseded for the Android app by [0066](0066-local-first-app.md) on 2026-12-23, unchanged for the site
 - Date: 2026-12-13
 - Issues: #189, epic #188
 - Supersedes: in [0002](0002-server-rendered-razor-pages-with-htmx.md), "no offline mode", the server round trips that restructure the session form, the single first-party script and "no JSON API"; in [0004](0004-oidc-server-side-session-and-group-gate.md), "the back button after sign-out shows nothing" as a property of `no-store` alone

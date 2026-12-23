@@ -1,6 +1,6 @@
 # 0002. Server-rendered Razor Pages with htmx as enhancement
 
-- Status: accepted by the owner on 2026-12-04; "no offline mode", the server round trips of the session form, the single script and "no JSON API" superseded by [0025](0025-offline-mode.md); the one script is split into one file per feature (2026-12-13, at the owner's request), still classic scripts without a build; the service worker `/sw.js` of [0027](0027-push-notifications.md) and `run.js` of [0032](0032-run-a-planned-session.md) join them
+- Status: accepted by the owner on 2026-12-04; "no offline mode", the server round trips of the session form, the single script and "no JSON API" superseded by [0025](0025-offline-mode.md); the one script is split into one file per feature (2026-12-13, at the owner's request), still classic scripts without a build; the service worker `/sw.js` of [0027](0027-push-notifications.md) and `run.js` of [0032](0032-run-a-planned-session.md) join them; superseded for the Android app by [0066](0066-local-first-app.md) on 2026-12-23, unchanged for the site
 - Date: 2026-12-04
 - Issues: #2, #22, #26, #38, #41, #45
 

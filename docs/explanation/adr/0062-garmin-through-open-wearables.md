@@ -1,6 +1,6 @@
 # 0062. Garmin enters Chalker as another watch: pushed to Open Wearables, read from its common model, named wherever it shows
 
-- Status: accepted by the owner on 2026-12-22, by merging its pull request; amended the same day by the owner (#949): the screens are the same for every watch (section 6)
+- Status: accepted by the owner on 2026-12-22, by merging its pull request; amended the same day by the owner (#949): the screens are the same for every watch (section 6); amended for the Android app by [0066](0066-local-first-app.md) on 2026-12-23, unchanged for the site
 - Date: 2026-12-22
 - Issues: #946, for #947, #948, #949, #950 and #951 (epic #952)
 - Amends: [0058](0058-withings-through-open-wearables.md) (a provider that pushes its data to a public webhook); [0061](0061-polar-data-in-chalker.md) (sections 2 to 5: Garmin's zones come from the common model, two watches at once, no 6-hour limit for Garmin, the source named)

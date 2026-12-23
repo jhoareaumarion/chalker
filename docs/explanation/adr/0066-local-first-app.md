@@ -1,10 +1,10 @@
 # 0066. Chalker becomes a local-first app on Android, and the site stays for iPhones
 
-- Status: proposed on 2026-12-23; to be corrected by the prototypes (#1059, #1060, #1062), then accepted by the owner (#1063)
+- Status: accepted by the owner on 2026-12-23, React included; the timer, the storage and the backup were proven on a phone (#1059); what #1060 and #1062 show may still amend it
 - Date: 2026-12-23
 - Issues: #1056, epic #1055
-- Would supersede: [0002](0002-server-rendered-razor-pages-with-htmx.md) (server-rendered pages, no JavaScript build); [0003](0003-postgresql-ef-core-and-migrations.md) (athletes' data in PostgreSQL); [0005](0005-per-athlete-isolation.md) (the ownership filter: a phone holds one athlete); [0025](0025-offline-mode.md) (copies of pages and outbox); [0058](0058-withings-through-open-wearables.md) (Open Wearables). All of them stay in force for the site, which stays
-- Would amend: [0004](0004-oidc-server-side-session-and-group-gate.md), [0010](0010-testing-strategy.md), [0012](0012-daily-database-dump.md), [0024](0024-bug-reports-as-github-issues.md), [0027](0027-push-notifications.md), [0031](0031-planned-session-reminders.md), [0032](0032-run-a-planned-session.md), [0040](0040-seed-completes-movements-athletes-added.md), [0041](0041-whiteboard-photo-reading.md), [0050](0050-milestone-versions.md), [0061](0061-polar-data-in-chalker.md), [0062](0062-garmin-through-open-wearables.md). Their status lines change when this one is accepted
+- Supersedes, for the app: [0002](0002-server-rendered-razor-pages-with-htmx.md) (server-rendered pages, no JavaScript build); [0003](0003-postgresql-ef-core-and-migrations.md) (athletes' data in PostgreSQL); [0005](0005-per-athlete-isolation.md) (the ownership filter: a phone holds one athlete); [0025](0025-offline-mode.md) (copies of pages and outbox); [0058](0058-withings-through-open-wearables.md) (Open Wearables). All of them stay in force for the site, which stays
+- Amends, for the app: [0004](0004-oidc-server-side-session-and-group-gate.md), [0010](0010-testing-strategy.md), [0012](0012-daily-database-dump.md), [0024](0024-bug-reports-as-github-issues.md), [0027](0027-push-notifications.md), [0031](0031-planned-session-reminders.md), [0032](0032-run-a-planned-session.md), [0040](0040-seed-completes-movements-athletes-added.md), [0041](0041-whiteboard-photo-reading.md), [0050](0050-milestone-versions.md), [0061](0061-polar-data-in-chalker.md), [0062](0062-garmin-through-open-wearables.md).
 - Replaces the proposal of an Android app around the site (0065, pull request #1054, not merged)
 
 ## Context
@@ -21,7 +21,7 @@ The site and its model are frozen during the move, apart from blocking bugs, so 
 
 **Screens, rules and database schema are written as a web app that runs entirely on the phone, wrapped with Capacitor for Android.** The same code can later serve iPhones, which is why it is not written in Kotlin.
 
-- Proposed: React for the screens, the most widely used and documented choice, and `@capacitor-community/sqlite` for the database, as in the prototype. React was not tried in it.
+- React for the screens, the most widely used and documented choice, and `@capacitor-community/sqlite` for the database, as in the prototype. React was not tried in it.
 - Installed from Google Play, or from an APK until the Play account is ready. The two may be signed with different keys: moving from one to the other then means uninstalling, so a backup and a restore.
 - SQLite in the app's private storage.
 - The timer of a run in a notification, by a small Kotlin module; reminders as local notifications.
@@ -95,7 +95,7 @@ Put off by the owner on 2026-12-23 (M57). Until then their athletes use the froz
 | Lifetime of a Polar token | Unknown; Withings documents 3 hours, renewed with a token valid 1 year | #1060 |
 | Calls to Polar and Withings from a browser (CORS) | Polar refuses them (2026-12-23), which would only matter for a web app on iPhone; the Android app calls from native code, to confirm | #1060 |
 | Installing and updating from Google Play | Internal testing publishes in minutes; when a phone updates by itself is not guaranteed | #1062 |
-| Interface framework and SQLite library of the app | Proposed in section 1; decided by the owner with this ADR | #1063 |
+| Interface framework and SQLite library of the app | React and `@capacitor-community/sqlite` (section 1); React is first used in #1067 | #1063 |
 
 ## Alternatives considered
 
