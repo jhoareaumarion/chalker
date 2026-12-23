@@ -146,7 +146,7 @@ class RunActivity : Activity() {
     private fun opened(i: Intent) {
         val seconds = i.data?.getQueryParameter("seconds")?.toLongOrNull()?.coerceIn(5, 1800) ?: return
         Rest.log(this, "ouvert par une page, depuis ${referrer?.host ?: "inconnu"}")
-        Rest.start(this, seconds, false)
+        Rest.start(this, seconds, i.data?.getQueryParameter("service") == "1")
     }
 
     override fun onStart() { super.onStart(); handler.post(refresh) }
