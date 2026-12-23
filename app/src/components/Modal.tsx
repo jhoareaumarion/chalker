@@ -1,9 +1,10 @@
 import { type ReactNode, type RefObject, useEffect, useRef } from "react";
+import { useBack } from "../navigation";
 import { classes } from "./classes";
 
 export interface ModalProps {
   open: boolean;
-  /** Asked by Escape, the back button of the phone or a tap beside it: the screen sets `open` to false. */
+  /** Asked by Escape, the back button of the phone, a tap beside it or a link in it: the screen sets `open` to false. */
   onClose: () => void;
   /** The id of its title. */
   labelledBy: string;
@@ -19,6 +20,7 @@ export interface ModalProps {
  */
 export function Modal({ open, onClose, labelledBy, sheet, focus, children }: ModalProps) {
   const dialog = useRef<HTMLDialogElement>(null);
+  useBack(open, onClose);
   useEffect(() => {
     const box = dialog.current;
     if (!open || !box) return;
@@ -44,9 +46,11 @@ export function Modal({ open, onClose, labelledBy, sheet, focus, children }: Mod
       onClose={(event) => {
         if (open && !event.currentTarget.open) onClose();
       }}
-      // The dialog itself is touched only beside its content, on the backdrop.
+      // The dialog itself is touched only beside its content, on the backdrop. A link leads to a page, which would come
+      // back to an open dialog.
       onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        const { target } = event;
+        if (target === event.currentTarget || (target instanceof Element && target.closest("a[href]"))) onClose();
       }}
     >
       {children}

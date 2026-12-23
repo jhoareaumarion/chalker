@@ -68,6 +68,23 @@ test("a sheet opens on its first choice", async ({ page }) => {
   await expect(button(page, "Prévoir")).toBeFocused();
 });
 
+test("the back button of Android closes a sheet and does nothing else", async ({ page }) => {
+  await scene(page, "sheet");
+  const back = () => page.evaluate(async (file) => (await import(file)).back(), "/src/navigation.ts");
+  const sheet = page.getByRole("dialog", { name: "Prévoir une séance" });
+  for (let time = 0; time < 2; time++) {
+    await button(page, "Prévoir").press("Enter");
+    await expect(sheet).toBeVisible();
+    await back();
+    await expect(sheet).toBeHidden();
+    await expect(button(page, "Prévoir")).toBeFocused();
+  }
+  // A page opened from the sheet comes back to a closed sheet.
+  await button(page, "Prévoir").press("Enter");
+  await page.getByRole("link", { name: "Renfo" }).click();
+  await expect(sheet).toBeHidden();
+});
+
 test("a menu closes on a choice, on Escape and on a tap elsewhere", async ({ page }) => {
   await scene(page, "menu");
   const opener = page.getByLabel("Actions pour Row");

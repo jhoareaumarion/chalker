@@ -26,7 +26,8 @@ docs/                      Diataxis: tutorials/, how-to/, reference/, explanatio
 The local-first Android app (ADR 0066) is in `app/`: TypeScript, React, Capacitor and SQLite, built with Vite. Exact versions in `package.json` and `package-lock.json`.
 
 ```
-app/src/                   the screens (React)
+app/src/                   the frame of the app: tabs, back, offer of an update (React)
+app/src/screens/           the screens and pages, one file each that registers itself: docs/how-to/add-a-screen-to-the-app.md
 app/src/rules/             the rules, ported from the C#: they import only each other
 app/src/components/        the components of the design system, one file each; they show what they are given
 app/examples/              every component in its states: `npm run dev`, then /examples/; never in the built app

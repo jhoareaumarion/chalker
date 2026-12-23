@@ -123,6 +123,12 @@ The next version goes to Play. Without these two variables the job `app-play` is
   ```
 
   CI then publishes the version with the update priority 5 of Google Play, 0 otherwise. It cannot be changed once published. A phone that skips the version still gets the offer with the next one: Google Play counts every version since the installed one.
+  To see the offer without a version in the store, « Chalker test » has Google's stand-in, on a phone connected with `adb`. It accepts the update by itself. `works` can be `network` or `full`, for a download that fails:
+
+  ```sh
+  adb shell am force-stop eu.hoareaumarion.chalker.test
+  adb shell am start -n eu.hoareaumarion.chalker.test/eu.hoareaumarion.chalker.MainActivity --es update works
+  ```
 - **A failed run** can be started again as often as needed: a commit keeps its version, and what is already published is left as it is.
 
 ## When something is lost or leaked

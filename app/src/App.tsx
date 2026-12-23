@@ -1,13 +1,55 @@
-import { Icon } from "./components/Icon";
+import { Activity, useLayoutEffect, useRef } from "react";
+import { BackTitle } from "./components/BackTitle";
+import { TopBar } from "./components/TopBar";
+import "./design";
+import "./app.css";
+import { BACK, focusTitle, places, tabOf } from "./navigation";
+import { pageAt } from "./pages";
+import { NoScreen } from "./screens/NoScreen";
+import { useStore } from "./store";
+import { tabs } from "./tabs";
 import { common } from "./texts/texts";
 
+/** The frame: the tabs, and the page on screen over the ones back leads to. */
 export function App() {
+  const open = useStore(places);
+  const onScreen = open.at(-1);
+  const shown = useRef(onScreen);
+  useLayoutEffect(() => {
+    if (!onScreen || shown.current === onScreen) return;
+    shown.current = onScreen;
+    scrollTo(0, onScreen.scroll);
+    focusTitle();
+  }, [onScreen]);
+  const tab = tabOf(open);
   return (
-    <main className="page">
-      <div className="empty empty-screen">
-        <Icon name="i-dumbbell" />
-        <h1>{common("App.Name")}</h1>
-      </div>
-    </main>
+    <>
+      <a className="skip-link" href="#contenu">
+        {common("SkipLink")}
+      </a>
+      <TopBar
+        tabs={tabs.map(({ address, icon, text }) => ({ href: `#${address}`, icon, text, current: address === tab }))}
+      />
+      {/* The last one first: the stylesheet wants the page on screen right after the bar. The others have no class, so
+          that what they hold changes nothing to it. */}
+      {open.toReversed().map((place) => (
+        <Activity key={place.key} mode={place === onScreen ? "visible" : "hidden"}>
+          <main {...(place === onScreen && { id: "contenu", className: "page" })}>
+            <Content address={place.address} />
+          </main>
+        </Activity>
+      ))}
+    </>
+  );
+}
+
+function Content({ address }: { address: string }) {
+  const page = pageAt(address);
+  if (page) return <page.Content {...page.slots} />;
+  return (
+    <div className="stack">
+      <BackTitle href={BACK} title={common("App.Name")} />
+      <NoScreen icon="i-info" />
+    </div>
   );
 }

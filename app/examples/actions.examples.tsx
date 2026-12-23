@@ -31,7 +31,7 @@ export default {
       section: "s-actionbar",
       frame: "confirm",
       without: {
-        ".skip-link, .topbar": "the navigation of the app is its own issue, #1072",
+        ".skip-link, .topbar": "TopBar, in the examples of the navigation",
       },
       render: () => (
         <main className="page">
@@ -237,7 +237,7 @@ export default {
     {
       section: "s-sheet",
       frame: "sheet",
-      without: { ".skip-link, .topbar": "the navigation of the app is its own issue, #1072" },
+      without: { ".skip-link, .topbar": "TopBar, in the examples of the navigation" },
       render: () => (
         <>
           <main className="page">
@@ -284,7 +284,7 @@ export default {
     {
       section: "s-actionbar",
       frame: "task",
-      without: { ".skip-link, .topbar": "the navigation of the app is its own issue, #1072" },
+      without: { ".skip-link, .topbar": "TopBar, in the examples of the navigation" },
       render: () => (
         <main className="page">
           <form className="stack-lg">

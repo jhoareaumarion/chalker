@@ -1,7 +1,10 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
+import { followBack } from "./android";
 import "./catalogues";
+import { followLinks } from "./navigation";
+import { followUpdates } from "./update/update";
 
 const root = document.getElementById("app");
 if (!root) throw new Error("index.html has no #app");
@@ -10,3 +13,6 @@ createRoot(root).render(
     <App />
   </StrictMode>,
 );
+followLinks();
+followBack();
+followUpdates();
