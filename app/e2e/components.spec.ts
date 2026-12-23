@@ -49,8 +49,10 @@ async function picture(page: Page, address: string, target = "body") {
     location.hash = hash;
   }, address);
   await page.waitForFunction((shown) => {
-    const drawn = [...document.querySelectorAll<SVGUseElement>("#examples use")];
-    return document.documentElement.dataset.shown === shown && drawn.every((use) => use.getBBox().width > 0);
+    const icons = [...document.querySelectorAll<SVGUseElement>("#examples use")];
+    // The arrows of a row that fits are hidden.
+    const visible = icons.filter((use) => use.ownerSVGElement?.getClientRects().length);
+    return document.documentElement.dataset.shown === shown && visible.every((use) => use.getBBox().width > 0);
   }, address);
   await steps[address]?.(page);
   // Nothing is under the pointer after a step.
@@ -76,6 +78,8 @@ async function picture(page: Page, address: string, target = "body") {
 for (const name of pages) {
   for (const theme of ["light", "dark"] as const) {
     test(`${name} has the look of the design system, ${theme}`, async ({ page }, info) => {
+      // As long as its page of specimens: about 10 s for the longest, over 30 s on one busy core.
+      test.setTimeout(120_000);
       const problems = await open(page, theme);
       const examples = await page.evaluate((specimen) => window.examples.names[specimen], name);
       expect(examples?.length).toBeGreaterThan(0);

@@ -14,11 +14,14 @@ export interface RowProps {
   end?: ReactNode;
   /** Dims the title: a skill that is locked. */
   locked?: boolean;
+  /** A button beside the link, not in it: an IconButton. */
+  action?: ReactNode;
   linkRef?: Ref<HTMLAnchorElement> | undefined;
 }
 
 /** One item of a List. */
-export function Row({ title, note, href, start, end = href && <Icon name="i-chevron" />, locked, linkRef }: RowProps) {
+export function Row(props: RowProps) {
+  const { title, note, href, start, end = href && <Icon name="i-chevron" />, locked, action, linkRef } = props;
   const className = classes("row", locked && "is-locked");
   const content = (
     <>
@@ -36,7 +39,7 @@ export function Row({ title, note, href, start, end = href && <Icon name="i-chev
     </>
   );
   return (
-    <li>
+    <li className={action ? "row-split" : undefined}>
       {href ? (
         <a ref={linkRef} className={className} href={href}>
           {content}
@@ -44,6 +47,7 @@ export function Row({ title, note, href, start, end = href && <Icon name="i-chev
       ) : (
         <div className={className}>{content}</div>
       )}
+      {action}
     </li>
   );
 }

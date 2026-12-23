@@ -6,11 +6,13 @@ These blocks exist for sessions, PRs and skills only. They are compositions of t
 
 ## Session card
 
-Specimen: [`../specimens/app-components.html`](../specimens/app-components.html#s-fold).
+Specimen: [`../specimens/app-components.html`](../specimens/app-components.html#s-session-link).
 
-**Session card that leads to its page (#557, proposed; replaces the fold below once built).** `li.card.card-link.session-fold` holding `div.session-head`: the title in `h2.item-title` with a stretched link (date visually hidden), an optional `.tag` ("Planifiée", "À noter") and a chevron pointing to the side (`.session-head-chev`). Under it the score band and the `part-tiles`. No menu, no button: the actions live on the session page.
+**Session card that leads to its page (#557).** `li.card.card-link.session-fold` holding `div.session-head`: the title in `h2.item-title` with a stretched link (date visually hidden), an optional `.tag` ("Planifiée", "À noter") and a chevron pointing to the side (`.session-head-chev`). Under it the score band and the `part-tiles`. No menu, no button: the actions live on the session page.
 
-A `li.card.session-fold` in the list of sessions, holding a `details`. Its `summary` is the only one that opens the card: the types and durations of its parts in `h2.item-title` (the date follows, visually hidden) and a chevron (`.session-fold-chev`).
+**Parts on the page of a session.** Specimen: [`../specimens/app-components.html`](../specimens/app-components.html#s-parts). One `section.card` per part: its title, then the lift and its sets, or `ul.movement-lines`.
+
+**Foldable card, replaced by the one above.** No page uses it any more, but the parts below that both cards share (the tiles, the figures) still hold. A `li.card.session-fold` in the list of sessions, holding a `details`. Its `summary` is the only one that opens the card: the types and durations of its parts in `h2.item-title` (the date follows, visually hidden) and a chevron (`.session-fold-chev`).
 
 - **Closed** (#402): `div.session-fold-lines` under the card head, one `section.part-tiles` per part. Its `p.part-label` holds the title of the part (`.part-kind`) and its score on the right (`.parts-summary-score`); the lines of its workout text come next (`ul.part-written`); then `ul.tiles`, one `li.tile` per movement, scrolling sideways when they do not fit. A tile is 5.75 rem wide: the [figure](figure-pictogram.md) at 52 px, the name (`.tile-name`, one line), the sets or reps (`.tile-scheme`: "5 × 5", "12", "400 m"; in a Renfo, a movement done one side after the other has « par bras » or « par jambe » under them, then its load where the tile shows one, one line each, #995) and, for a lift with a 1RM, the [effort pill](#effort-against-the-1rm-142-adr-0021) of its heaviest set. A `li.day-sep.eyebrow` heads the cards of a day, `.is-today` on today's.
   On a row that does not fit, the script adds the arrows of the [skillset tiles](#skillset-tiles) (`.picker-arrow` in `div.tiles-nav` with `data-tile-nav="fit"`, #450), each in a 2 rem column beside the row and as high as it, at any width: one tile per press, dimmed (`aria-disabled`) when there is no tile that way. A row that fits, or a page without script, has none.
@@ -25,7 +27,7 @@ Specimen: [`../specimens/domain.html`](../specimens/domain.html#s-effort).
 
 On a Strength part, each lift with a 1RM on the session's date gets:
 
-- **`.lift-head`**: the lift name as an `h3`, and on its right `p.lift-max` in secondary text: "1RM 140 kg", or "1RM ≈ 121 kg (3RM)" for an estimate. "≈" is `aria-hidden` and a visually hidden "estimé à" stands in for it. The brackets name the source. The value is rounded to 0.5 kg. When the line is too narrow, the 1RM wraps to the right on its own line.
+- **`.lift-head`**: the [figure](figure-pictogram.md) of the lift, its name as an `h3`, and on its right `p.lift-max` in secondary text: "1RM 140 kg", or "1RM ≈ 121 kg (3RM)" for an estimate. "≈" is `aria-hidden` and a visually hidden "estimé à" stands in for it. The brackets name the source. The value is rounded to 0.5 kg. When the line is too narrow, the 1RM wraps to the right on its own line.
 - **`li.set-row`** in `ol.sets-view`: the set text, then the pill on the right. The pills line up in one column, so a ramp reads down the list.
 - **`.effort`**, the pill: 5 rem wide, rounded, `--line` outline. It holds a `.effort-label` (icon + "71 %", ink on surface) and an `.effort-label.effort-over` copy, `aria-hidden`, filled with the zone colour and clipped to `data-fill` (0 to 100, steps of 5; there is no style attribute). The zone class picks the colours: `.effort-reserve` (green, check), `.effort-near` (yellow, warning), `.effort-beyond` (red, arrow up). The pill is `role="img"` and its `aria-label` reads "71 % du 1RM, de la marge".
 
@@ -165,7 +167,7 @@ A server-rendered SVG (`svg.tree`), drawn in one of two ways. The drawing has a 
 | Element | Class | Look |
 | --- | --- | --- |
 | Skillset header | `text.fam-label`, `text.fam-count`, `line.fam-rule` | Name in the condensed face, sentence case, "3/6 acquis", a hairline as wide as the skillset's columns |
-| Node | `a.node` with `.is-achieved`, `.is-progress`, `.is-first`, `.is-available` or `.is-locked` | A rounded rectangle with a glyph and the name. 144 by 66 with the glyph on the left in the whole tree; 98 by 92 with the glyph on top and up to four lines in one skillset |
+| Node | `a.node` with `.is-achieved`, `.is-progress`, `.is-first`, `.is-available` or `.is-locked` | A rounded rectangle with a glyph and the name. 98 by 108, the glyph on top and up to four lines, in the whole tree as in one skillset |
 | Achieved | `.is-achieved` | Filled in the skillset colour; a tick on a light disc (dark in the dark theme) |
 | First rep, in progress | `.is-first`, `.is-progress` | Surface fill (tinted when in progress), outline in the skillset colour; the best set (`text.lv-glyph`) in a ring (`circle.glyph-arc`) filled by the rank of the level |
 | Available | `.is-available` | Surface fill, outline in the skillset colour; a target |

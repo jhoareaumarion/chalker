@@ -9,10 +9,12 @@ export interface LinkButtonProps extends ButtonStyle {
   icon?: IconName;
   /** Replaces the text for a screen reader. */
   name?: string;
+  /** Covers the whole card it is in, when the card has no other link. */
+  stretched?: boolean;
 }
 
 /** A link to another page that looks like a button. */
-export function LinkButton({ children, href, icon, name, ...style }: LinkButtonProps) {
+export function LinkButton({ children, href, icon, name, stretched, ...style }: LinkButtonProps) {
   const content = (
     <>
       {icon && <Icon name={icon} />}
@@ -25,7 +27,7 @@ export function LinkButton({ children, href, icon, name, ...style }: LinkButtonP
       {content}
     </a>
   ) : (
-    <a className={buttonClass(style)} href={href} aria-label={name}>
+    <a className={buttonClass(style, stretched && "stretched")} href={href} aria-label={name}>
       {content}
     </a>
   );

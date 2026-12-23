@@ -1,8 +1,10 @@
+import { AmrapResult, type LastRound } from "../src/components/AmrapResult";
 import { Check } from "../src/components/Check";
 import { ChoiceGroup } from "../src/components/ChoiceGroup";
 import { Computed } from "../src/components/Computed";
 import { DateField } from "../src/components/DateField";
 import { DurationWheel } from "../src/components/DurationWheel";
+import { EntryTile } from "../src/components/EntryTile";
 import { ErrorSummary } from "../src/components/ErrorSummary";
 import { Field } from "../src/components/Field";
 import { FieldNote } from "../src/components/FieldNote";
@@ -62,11 +64,19 @@ const longForm = "the long form of a session, which the site keeps for a photo a
 export default {
   specimen: "forms",
   leftOut: {
-    "s-last-round": "the tiles of the last round come with the pictograms, in the next pull request",
     "s-cond": "a rule of the stylesheet for a page without script: a screen shows what it needs",
     "s-type": longForm,
   },
   examples: [
+    {
+      section: "s-last-round",
+      render: () => (
+        <>
+          <LastRoundHeld start="partial" extra="407" />
+          <LastRoundHeld start="full" extra="0" />
+        </>
+      ),
+    },
     {
       section: "s-field",
       render: () => (
@@ -395,3 +405,22 @@ export default {
     },
   ],
 } satisfies Examples;
+
+function LastRoundHeld({ start, extra }: { start: LastRound; extra: string }) {
+  return (
+    <Held start={{ rounds: "5", lastRound: start, run: "400", pull: "7" }}>
+      {(form, set) => (
+        <AmrapResult
+          rounds={form.rounds}
+          onRounds={(rounds) => set({ ...form, rounds })}
+          extra={extra}
+          lastRound={form.lastRound}
+          onLastRound={(lastRound) => set({ ...form, lastRound })}
+        >
+          <EntryTile movement="Run" value={form.run} onChange={(run) => set({ ...form, run })} outOf="400 m" />
+          <EntryTile movement="Pull-up" value={form.pull} onChange={(pull) => set({ ...form, pull })} outOf="10" />
+        </AmrapResult>
+      )}
+    </Held>
+  );
+}
