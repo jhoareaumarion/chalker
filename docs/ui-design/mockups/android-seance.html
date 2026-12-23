@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>La séance dans l’appli Android · Chalker</title>
+<link rel="stylesheet" href="../design-system/css/tokens.css" />
+<link rel="stylesheet" href="../design-system/css/chalker.css" />
+<link rel="stylesheet" href="../design-system/review/theme-preview.css" />
+<link rel="stylesheet" href="assets/mockup.css" />
+<script src="../design-system/review/theme-preview.js"></script>
+</head>
+<body>
+<svg class="sprite" width="0" height="0" aria-hidden="true" focusable="false">
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+<symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+<symbol id="i-die" viewBox="0 0 24 24"><path d="M3 7h7a1.5 1.5 0 011.5 1.5v7A1.5 1.5 0 0110 17H3a1.5 1.5 0 01-1.5-1.5v-7A1.5 1.5 0 013 7zM4.5 10h.01M6.5 12h.01M8.5 14h.01M14 7.5h2c3 0 3 9 6 9M14 16.5h2c3 0 3-9 6-9M20 5.5l2 2-2 2M20 14.5l2 2-2 2"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M5 9.5V20h14V9.5M10 20v-6h4v6"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.5M4 12h.5M4 18h.5"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+<symbol id="i-logout" viewBox="0 0 24 24"><path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-profile" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></symbol>
+<symbol id="i-prs" viewBox="0 0 24 24"><path d="M2 12h20M6 7v10M4 9v6M18 7v10M20 9v6"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></symbol>
+<symbol id="i-sessions" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M8.5 10h7M8.5 14h7M8.5 18h4"/></symbol>
+<symbol id="i-skills" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M12 7.5V12M12 12l-6 4.5M12 12l6 4.5"/></symbol>
+<symbol id="i-sort" viewBox="0 0 24 24"><path d="M8 19V5M4 9l4-4 4 4M16 5v14M12 15l4 4 4-4"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L2.8 9.5l6.1-.9z"/></symbol>
+<symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 7V4h4v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
+<symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3l10 18H2L12 3zM12 10v5M12 18v.5"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="i-offline" viewBox="0 0 24 24"><path d="M3 3l18 18M2 9a15 15 0 0 1 5-3M11 5a15 15 0 0 1 11 4M5 13a10 10 0 0 1 5-3M15 10.5a10 10 0 0 1 4 2.5M8.5 16.5a5 5 0 0 1 7 0M12 20h.01"/></symbol>
+<symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+<symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 011 1v9a1 1 0 01-1 1H4a1 1 0 01-1-1V9a1 1 0 011-1z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+<symbol id="i-image" viewBox="0 0 24 24"><path d="M5 4h14a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2z"/><circle cx="8.5" cy="9" r="1.5"/><path d="M3 17l5-5 5 5 3-3 5 5"/></symbol>
+<symbol id="i-notepad" viewBox="0 0 24 24"><path d="M13 3H6a2 2 0 00-2 2v14a2 2 0 002 2h7M17 8V5a2 2 0 00-2-2h-2M8 8h5M8 12h3"/><path d="M12.5 20.5l.7-3 6.3-6.3a1.4 1.4 0 012 2L15.2 19.5l-2.7 1z"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2"/></symbol>
+<symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 01-10 0c0-2 1-3.5 2-4.5 0 1.5.8 2.5 1.8 2.5C11 8.5 11 5.5 12 3z"/></symbol>
+<symbol id="i-dumbbell" viewBox="0 0 24 24"><path d="M10 14l4-4M6 12l6 6M12 6l6 6M4 16l4 4M16 4l4 4"/></symbol>
+<symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 01-8 0V4zM8 6H5a3 3 0 003 4.5M16 6h3a3 3 0 01-3 4.5M12 13v4M8 20h8M10 17h4v3h-4z"/></symbol>
+<symbol id="i-sprout" viewBox="0 0 24 24"><path d="M12 21v-9M12 13C12 9 9 6.5 4 6.5c0 4.5 3 6.5 8 6.5zM12 10.5C12 7 14.5 4 20 4c0 4.5-3 6.5-8 6.5zM7 21h10"/></symbol>
+</svg>
+<div class="mock-bar" lang="en"><a href="index.html">&#8592; Mockup gallery</a> <span>android-seance.html</span> <span>#1038</span></div>
+<main id="contenu" class="board and-board">
+<h1>La séance dans l’appli Android</h1>
+<p lang="en">Only what differs from the web run. Every other step, word, colour and sound of the run is the one of <a href="faire-renfo.html">faire-renfo.html</a>, <a href="renfo-run-scale.html">renfo-run-scale.html</a>, <a href="seance-pr-5-run.html">seance-pr-5-run.html</a> and <a href="run-recap-tuiles.html">run-recap-tuiles.html</a>. The main buttons lead to the phone they open.</p>
+<p class="mock-note" lang="en">Not decided yet: the split shown here (the site prepares, the app runs) is the proposal of the ADR #1036, and the prototype #1035 may correct it. The notification of the run is the mockup #1037: it is not drawn here.</p>
+
+<section aria-labelledby="g-choix" lang="en">
+<h2 id="g-choix">To choose</h2>
+<ul class="and-list">
+<li><strong>When to sign in.</strong> Recommended, and drawn: at the first «&#160;Commencer&#160;», when it is needed. Other choice: at the first opening of the app. The first session would then start without this step, even without a network, but everyone would sign in before seeing anything.</li>
+<li><strong>A session waiting to be sent, when Chalker opens.</strong> Recommended, and drawn: «&#160;Séances à envoyer&#160;» shows first, because the site still says «&#160;prévue&#160;». Other choice: show it only when the athlete has something to do.</li>
+<li><strong>The plan changed during the session.</strong> Recommended, and drawn: «&#160;Garder la mienne&#160;» records what was done. The server refuses it today, so #1043 has to allow it. Other choice: only show what was done, to be typed again on the site.</li>
+</ul>
+</section>
+
+<section aria-labelledby="g-1">
+<h2 id="g-1">1. From the site to the run</h2>
+<p><span lang="en">Same place, same word: «&#160;Commencer&#160;» opens the first step at once. There is no second start screen, as the site has just shown it. The bar chosen and the adjustment of the day go with it.</span></p>
+<div class="and-row">
+<figure class="and-item" id="w-depart"><figcaption lang="en"><span class="tag">Site, in the TWA</span><strong>Start of the session</strong><span>Unchanged. A session the app cannot run yet (#1048, #1049) opens the web run from the same button, without a message.</span></figcaption>
+<div class="and-phone">
+<div class="and-screen stack">
+<div class="back-title"><button type="button" class="btn btn-ghost btn-icon" aria-label="Quitter"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-back"/></svg></button><h3 class="and-title">Ta séance</h3></div><p class="muted">Ta progression reste sur ce téléphone.</p><details class="card prep-fold"><summary><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"/></svg><span class="prep-sum"><span class="part-kind">Avant ta séance</span><span class="prep-title">Séance normale</span><span class="prep-reason">VFC et nuit dans tes valeurs</span><span class="muted small data-source">Polar</span></span><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></summary><p>Contenu inchangé.</p></details><div class="card stack-sm"><h4>Matériel</h4><div class="gear gear-bar"><svg class="lift-picto" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path class="lp-bar" d="M3 24H45"/><path class="lp-limb" d="M11 14V34M15 17V31M37 14V34M33 17V31"/></svg><span class="gear-name num">1 × Barre 20&#160;kg</span><button type="button" class="btn btn-sm">Changer de barre</button></div></div><ol class="run-list stack-sm"><li><button type="button" class="btn run-part-row"><strong>Échauffement</strong><span>À faire</span></button></li><li><button type="button" class="btn run-part-row"><strong>Force A</strong><span>À faire</span></button></li><li><button type="button" class="btn run-part-row"><strong>Renfo B</strong><span>À faire</span></button></li><li><button type="button" class="btn run-part-row"><strong>Renfo C</strong><span>À faire</span></button></li></ol><div class="actionbar"><a class="btn btn-primary btn-block" href="#n-pas">Commencer</a></div>
+</div>
+</div></figure>
+<figure class="and-item" id="n-pas"><figcaption lang="en"><span class="tag tag-pr">Native screen</span><strong>First step</strong><span>The web run, to the letter. The back gesture of Android does what the arrow does: «&#160;Quitter sans enregistrer&#8239;?&#160;», then the page of the session.</span></figcaption>
+<div class="and-phone">
+<div class="and-screen stack-sm">
+<nav aria-label="Parties"><ol class="run-parts"><li><button type="button" class="run-part current" aria-label="Échauffement, en cours, À faire" aria-current="step"><strong>Éch.</strong><span>en cours</span></button></li><li><span class="run-sep" aria-hidden="true">»</span><button type="button" class="run-part next" aria-label="Force A, ensuite, À faire"><strong>A</strong><span>ensuite</span></button></li><li><span class="run-sep" aria-hidden="true">»</span><button type="button" class="run-part" aria-label="Renfo B, À faire"><strong>B</strong><span>&#160;</span></button></li><li><span class="run-sep" aria-hidden="true">»</span><button type="button" class="run-part" aria-label="Renfo C, À faire"><strong>C</strong><span>&#160;</span></button></li></ol></nav>
+<div class="run-gauge"><progress class="progress-bar" max="1" value="0.01" aria-label="Temps écoulé sur la durée prévue"></progress><p><strong>0:04</strong><span class="tag">Fin prévue à 19:06</span></p></div>
+<div class="run-head"><div class="back-title"><button type="button" class="btn btn-ghost btn-icon" aria-label="Quitter"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-back"/></svg></button><h3 class="and-title">Échauffement</h3></div></div>
+<div class="card stack-sm run-card"><p class="eyebrow">À toi</p><p class="run-name">Row</p><p class="run-timer">5:00</p></div>
+<div class="card card-flat run-next"><p class="eyebrow">Ensuite</p><p class="run-next-name">Air squat</p><p>10 reps</p></div>
+<div class="actionbar"><button type="button" class="btn btn-timer-solid btn-block run-main">Lancer le chrono</button><div class="run-row"><button type="button" class="btn btn-icon" aria-label="Série précédente" disabled="disabled"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-back"/></svg></button><button type="button" class="btn btn-timer" aria-label="Pause"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-pause"/></svg></button><button type="button" class="btn btn-timer" disabled="disabled">+ 15 s</button><button type="button" class="btn btn-icon btn-skip" aria-label="Passer la série"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></button></div></div>
+</div>
+</div></figure>
+<figure class="and-item" id="n-seance"><figcaption lang="en"><span class="tag tag-pr">Native screen</span><strong>«&#160;Ta séance&#160;», from «&#160;Revenir aux parties&#160;»</strong><span>Differs: no nights and no equipment. They are chosen before the start, on the site. Opening Chalker during a run comes back to the run, not to the home page.</span></figcaption>
+<div class="and-phone">
+<div class="and-screen stack">
+<div class="back-title"><button type="button" class="btn btn-ghost btn-icon" aria-label="Quitter"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-back"/></svg></button><h3 class="and-title">Ta séance</h3></div><p class="muted">Ta progression reste sur ce téléphone.</p><ol class="run-list stack-sm"><li><button type="button" class="btn run-part-row"><strong>Échauffement</strong><span>Terminée</span></button></li><li><button type="button" class="btn run-part-row"><strong>Force A</strong><span>Terminée · ajustée</span></button></li><li><button type="button" class="btn run-part-row"><strong>Renfo B</strong><span>à finir</span></button></li><li><button type="button" class="btn run-part-row"><strong>Renfo C</strong><span>À faire</span></button></li></ol><div class="actionbar"><a class="btn btn-primary btn-block" href="#n-pas">Reprendre</a></div>
+</div>
+</div></figure>
+<figure class="and-item" id="n-autre"><figcaption lang="en"><span class="tag tag-pr">Native screen</span><strong>«&#160;Commencer&#160;» while another session is running</strong><span>Differs: the site keeps one run per session; the app has one notification, so one run at a time.</span></figcaption>
+<div class="and-phone">
+<div class="and-screen stack">
+<div class="back-title"><button type="button" class="btn btn-ghost btn-icon" aria-label="Quitter"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-back"/></svg></button><h3 class="and-title">Ta séance</h3></div><p class="muted">Ta progression reste sur ce téléphone.</p><ol class="run-list stack-sm"><li><button type="button" class="btn run-part-row"><strong>Échauffement</strong><span>À faire</span></button></li><li><button type="button" class="btn run-part-row"><strong>Force A</strong><span>À faire</span></button></li><li><button type="button" class="btn run-part-row"><strong>Renfo B</strong><span>À faire</span></button></li><li><button type="button" class="btn run-part-row"><strong>Renfo C</strong><span>À faire</span></button></li></ol>
+</div><div class="and-shade"><div class="dialog stack" role="dialog" aria-labelledby="d-other"><h3 id="d-other">Une autre séance est en cours</h3><p>Mer. 23 déc. 2026 · Force A + Renfo B + Renfo C, commencée à 18:12. Reprends-la pour la valider ou la quitter.</p><div class="btn-row"><button type="button" class="btn btn-ghost">Annuler</button><a class="btn btn-primary" href="#n-seance">Reprendre cette séance</a></div></div></div>
+</div></figure>
+</div>
+</section>
+
+<section aria-labelledby="g-2">
+<h2 id="g-2">2. Asked once, at the first start</h2>
+<p><span lang="en">Order after «&#160;Commencer&#160;»: account, then notifications, then the first step. Never during a session. The next starts go straight to the first step.</span></p>
+<div class="and-row">
+<figure class="and-item" id="n-connexion"><figcaption lang="en"><span class="tag tag-pr">Native screen</span><strong>Signing in</strong><span>Shown when the app has no account. Without a network, «&#160;Se connecter&#160;» answers above the buttons: «&#160;Il faut du réseau pour te connecter la première fois.&#160;» A sign-in that expired later never blocks a start: it is asked when sending (section 5).</span></figcaption>
+<div class="and-phone">
+<div class="and-screen stack">
+<div class="back-title"><button type="button" class="btn btn-ghost btn-icon" aria-label="Quitter"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-back"/></svg></button><h3 class="and-title">Connexion de l’appli</h3></div><p>Pour enregistrer la séance que tu vas faire, l’appli a besoin de ton compte. Ce n’est pas demandé à chaque séance.</p><p>Une page de connexion s’ouvre. Si ton compte y est déjà ouvert, elle se ferme toute seule, sans rien à saisir.</p><p class="hint">Sans notification, la séance s’ouvre comme sur le site&#160;: garde l’écran allumé pour entendre les bips.</p><div class="actionbar"><a class="btn btn-primary btn-block" href="#s-navigateur">Se connecter</a><a class="btn btn-ghost" href="#w-depart">Faire la séance sans notification</a></div>
+</div>
+</div></figure>
+<figure class="and-item" id="s-navigateur"><figcaption lang="en"><span class="tag tag-provisional">Drawn by the system</span><strong>The browser</strong><span>Schematic. Closes by itself when the account is already open in this browser. Closed by hand: back to the screen before.</span></figcaption>
+<div class="and-phone">
+<div class="and-sys and-sys-tab stack"><p class="eyebrow">Onglet du navigateur</p><p class="and-sys-line muted small">× &#160; Connexion · adresse du service de connexion</p><p>La page de connexion que tu connais déjà, sans changement.</p><p class="and-sys-line">Identifiant</p><p class="and-sys-line">Mot de passe</p><p class="and-sys-line"><strong>Se connecter</strong></p></div>
+</div></figure>
+<figure class="and-item" id="n-notification"><figcaption lang="en"><span class="tag tag-pr">Native screen</span><strong>Why notifications</strong><span>Before Android asks, because it takes a second «&#160;no&#160;» as final. Not shown if notifications are already allowed, nor before Android 13, which does not ask.</span></figcaption>
+<div class="and-phone">
+<div class="and-screen stack">
+<div class="back-title"><button type="button" class="btn btn-ghost btn-icon" aria-label="Quitter"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-back"/></svg></button><h3 class="and-title">Suis ta séance sans rouvrir Chalker</h3></div><p>L’étape en cours et son chrono restent dans une notification, même écran verrouillé ou dans une autre appli.</p><p>Sans elle, la séance marche pareil&#160;: les bips et la vibration restent.</p><div class="actionbar"><a class="btn btn-primary btn-block" href="#s-autorisation">Activer les notifications</a><a class="btn btn-ghost" href="#n-pas">Continuer sans notification</a></div>
+</div>
+</div></figure>
+<figure class="and-item" id="s-autorisation"><figcaption lang="en"><span class="tag tag-provisional">Drawn by the system</span><strong>The permission</strong><span>Schematic. Both answers lead to the first step.</span></figcaption>
+<div class="and-phone">
+<div class="and-screen" aria-hidden="true"></div><div class="and-shade"><div class="and-sys stack"><p class="eyebrow">Fenêtre d’Android</p><p><strong>Autoriser Chalker à vous envoyer des notifications&#8239;?</strong></p><p class="and-sys-line">Autoriser</p><p class="and-sys-line">Ne pas autoriser</p></div></div>
+</div></figure>
+<figure class="and-item" id="n-refus"><figcaption lang="en"><span class="tag tag-pr">Native screen</span><strong>After a refusal</strong><span>The steps are the same, with nothing added. Only «&#160;Ta séance&#160;» says it. The button asks again, or opens the settings of Android when it no longer lets the app ask.</span></figcaption>
+<div class="and-phone">
+<div class="and-screen stack">
+<div class="back-title"><button type="button" class="btn btn-ghost btn-icon" aria-label="Quitter"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-back"/></svg></button><h3 class="and-title">Ta séance</h3></div><p class="muted">Ta progression reste sur ce téléphone.</p><div class="alert"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-info"/></svg><div class="alert-body stack-sm"><p>Les notifications sont désactivées&#160;: l’étape et le chrono ne s’affichent pas hors de Chalker. Les bips et la vibration restent.</p><button type="button" class="btn btn-sm">Activer les notifications</button></div></div><ol class="run-list stack-sm"><li><button type="button" class="btn run-part-row"><strong>Échauffement</strong><span>Terminée</span></button></li><li><button type="button" class="btn run-part-row"><strong>Force A</strong><span>Terminée · ajustée</span></button></li><li><button type="button" class="btn run-part-row"><strong>Renfo B</strong><span>à finir</span></button></li><li><button type="button" class="btn run-part-row"><strong>Renfo C</strong><span>À faire</span></button></li></ol><div class="actionbar"><a class="btn btn-primary btn-block" href="#n-pas">Reprendre</a></div>
+</div>
+</div></figure>
+</div>
+</section>
+
+<section aria-labelledby="g-3">
+<h2 id="g-3">3. Two accounts</h2>
+<p><span lang="en">The site and the app sign in apart, so they can differ on a shared phone. Checked at «&#160;Commencer&#160;», before anything is kept.</span></p>
+<div class="and-row">
+<figure class="and-item" id="n-comptes"><figcaption lang="en"><span class="tag tag-pr">Native screen</span><strong>The site is on another account</strong><span>«&#160;Continuer&#160;» changes the account of the app, usually with nothing to type. The blue box shows only if a session waits: another account never sends it.</span></figcaption>
+<div class="and-phone">
+<div class="and-screen stack">
+<div class="back-title"><button type="button" class="btn btn-ghost btn-icon" aria-label="Quitter"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-back"/></svg></button><h3 class="and-title">Deux comptes différents</h3></div><p>Cette séance n’est pas au compte avec lequel l’appli enregistre.</p><dl class="card and-accounts"><div><dt>Cette séance</dt><dd>Léa MARTIN</dd></div><div><dt>L’appli</dt><dd>Enzo MUZART</dd></div></dl><div class="alert"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-up"/></svg><p class="alert-body">Enzo MUZART&#160;: 1 séance à envoyer. Elle reste sur ce téléphone et partira à la prochaine connexion de ce compte.</p></div><div class="actionbar"><a class="btn btn-primary btn-block" href="#s-navigateur">Continuer avec Léa MARTIN</a><a class="btn btn-ghost" href="#w-depart">Annuler</a></div>
+</div>
+</div></figure>
+</div>
+</section>
+
+<section aria-labelledby="g-4">
+<h2 id="g-4">4. End of the session</h2>
+<p><span lang="en">«&#160;Valider la séance&#160;» keeps its label and shows its ring while it sends. Then the page of the session opens; the back button does not return to the run.</span></p>
+<div class="and-row">
+<figure class="and-item" id="n-recap"><figcaption lang="en"><span class="tag tag-pr">Native screen</span><strong>Recap</strong><span>Differs: no «&#160;Chercher ma séance&#160;» for the watch. The workout is linked from the page of the session, which opens next (#1033, non-goals).</span></figcaption>
+<div class="and-phone">
+<div class="and-screen stack">
+<div class="back-title"><button type="button" class="btn btn-ghost btn-icon" aria-label="Quitter"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-back"/></svg></button><h3 class="and-title">Récapitulatif</h3></div><ol class="run-list stack">
+<li class="card stack-sm"><a class="btn run-part-row" href="#n-seance"><strong>Échauffement</strong><span>Terminée</span></a><div class="tiles-nav"><button type="button" class="picker-arrow" data-step="-1" aria-label="Mouvement précédent, Échauffement" hidden="hidden"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-back"/></svg></button><ul class="tiles"><li class="tile"><svg class="lift-picto" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path class="lp-ground" d="M2 45.5H46"/><path class="lp-prop" d="M3 38H43M6 38V45M43 45V32"/><circle class="lp-prop" cx="41" cy="30" r="5"/><path class="lp-prop" d="M17.8 30L37 30"/><path class="lp-limb" d="M15 34L23.7 33L32 36" data-part="leg"/><path class="lp-limb" d="M11.8 24L15 34" data-part="torso"/><path class="lp-limb" d="M11.8 24L11.8 22" data-part="neck"/><circle class="lp-solid" cx="11.8" cy="19.2" r="3.2" data-part="head"/><path class="lp-limb" d="M11.8 24L11.3 30.5L17.8 30" data-part="arm"/><circle class="lp-solid" cx="17.8" cy="30" r="1.4"/></svg><span class="tile-name">Row</span><span class="tile-scheme num">5&#160;min</span></li><li class="tile"><svg class="lift-picto" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path class="lp-ground" d="M2 45.5H46"/><path class="lp-limb" d="M17.5 37.5L26.1 35.8L23 44" data-part="leg"/><path class="lp-limb" d="M23 44h3.5"/><path class="lp-limb" d="M23.5 28.9L17.5 37.5" data-part="torso"/><path class="lp-limb" d="M23.5 28.9L24.7 27.3" data-part="neck"/><circle class="lp-solid" cx="26.3" cy="25" r="3.2" data-part="head"/><path class="lp-limb" d="M23.5 28.9L29.9 30.3L36.3 29.4" data-part="arm"/></svg><span class="tile-name">Air squat</span><span class="tile-scheme num">2 × 10</span></li><li class="tile"><svg class="lift-picto" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path class="lp-ground" d="M2 45.5H46"/><path class="lp-limb" d="M21.9 36.9L30.5 35.2L30 44" data-part="leg"/><path class="lp-limb" d="M30 44h3.5"/><path class="lp-limb" d="M13 42.5L21.9 36.9" data-part="torso"/><path class="lp-limb" d="M13 42.5L11 42.5" data-part="neck"/><circle class="lp-solid" cx="8.2" cy="42.5" r="3.2" data-part="head"/><path class="lp-limb" d="M13 42.5L19.2 40.6L25 43.5" data-part="arm"/></svg><span class="tile-name">Glute bridge</span><span class="tile-scheme num">2 × 10</span></li><li class="tile"><svg class="lift-picto" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path class="lp-ground" d="M2 45.5H46"/><path class="lp-limb" d="M33 31.1L23.4 35.4" data-part="torso"/><path class="lp-limb" d="M33 31.1L34.8 30.3" data-part="neck"/><circle class="lp-solid" cx="37.4" cy="29.1" r="3.2" data-part="head"/><path class="lp-limb" d="M33 31.1L32.2 37.5L33 44" data-part="arm"/><path class="lp-limb" d="M23.4 35.4L15.8 39.8L7.4 42.5" data-part="leg"/><path class="lp-arrow" d="M42 22v10M39.8 24.4L42 22L44.2 24.4M39.8 29.6L42 32L44.2 29.6"/></svg><span class="tile-name">Scap push-up</span><span class="tile-scheme num">2 × 10</span></li></ul><button type="button" class="picker-arrow" data-step="1" aria-label="Mouvement suivant, Échauffement" hidden="hidden"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></button></div></li>
+<li class="card stack-sm"><a class="btn run-part-row" href="#n-seance"><strong>Force A</strong><span>Terminée · ajustée</span></a><div class="tiles-nav"><button type="button" class="picker-arrow" data-step="-1" aria-label="Mouvement précédent, Force A" hidden="hidden"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-back"/></svg></button><ul class="tiles"><li class="tile"><svg class="lift-picto" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path class="lp-ground" d="M2 45.5H46"/><path class="lp-limb" d="M17.5 37.5L26.1 35.8L23 44" data-part="leg"/><path class="lp-limb" d="M23 44h3.5"/><path class="lp-limb" d="M24 29.2L17.5 37.5" data-part="torso"/><path class="lp-limb" d="M24 29.2L25.2 27.6" data-part="neck"/><circle class="lp-solid" cx="26.9" cy="25.4" r="3.2" data-part="head"/><path class="lp-limb" d="M24 29.2L23.5 35.2L21.4 30.2" data-part="arm"/><circle class="lp-bar" cx="21.4" cy="30.2" r="4.5"/><circle class="lp-solid" cx="21.4" cy="30.2" r="1.3"/></svg><span class="tile-name">Back squat</span><span class="tile-scheme num">5 × 50&#160;kg</span><span class="tag">Éch.</span></li><li class="tile"><svg class="lift-picto" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path class="lp-ground" d="M2 45.5H46"/><path class="lp-limb" d="M17.5 37.5L26.1 35.8L23 44" data-part="leg"/><path class="lp-limb" d="M23 44h3.5"/><path class="lp-limb" d="M24 29.2L17.5 37.5" data-part="torso"/><path class="lp-limb" d="M24 29.2L25.2 27.6" data-part="neck"/><circle class="lp-solid" cx="26.9" cy="25.4" r="3.2" data-part="head"/><path class="lp-limb" d="M24 29.2L23.5 35.2L21.4 30.2" data-part="arm"/><circle class="lp-bar" cx="21.4" cy="30.2" r="4.5"/><circle class="lp-solid" cx="21.4" cy="30.2" r="1.3"/></svg><span class="tile-name">Back squat</span><span class="tile-scheme num">3 × 70&#160;kg</span><span class="tag">Éch.</span></li><li class="tile"><svg class="lift-picto" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path class="lp-ground" d="M2 45.5H46"/><path class="lp-limb" d="M17.5 37.5L26.1 35.8L23 44" data-part="leg"/><path class="lp-limb" d="M23 44h3.5"/><path class="lp-limb" d="M24 29.2L17.5 37.5" data-part="torso"/><path class="lp-limb" d="M24 29.2L25.2 27.6" data-part="neck"/><circle class="lp-solid" cx="26.9" cy="25.4" r="3.2" data-part="head"/><path class="lp-limb" d="M24 29.2L23.5 35.2L21.4 30.2" data-part="arm"/><circle class="lp-bar" cx="21.4" cy="30.2" r="4.5"/><circle class="lp-solid" cx="21.4" cy="30.2" r="1.3"/></svg><span class="tile-name">Back squat</span><span class="tile-scheme num">3-3-3-2 · 85&#160;kg</span><span class="tag tag-modified">Ajusté</span></li></ul><button type="button" class="picker-arrow" data-step="1" aria-label="Mouvement suivant, Force A" hidden="hidden"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></button></div></li>
+<li class="card stack-sm"><a class="btn run-part-row" href="#n-seance"><strong>Renfo B</strong><span>Terminée · ajustée</span></a><div class="tiles-nav"><button type="button" class="picker-arrow" data-step="-1" aria-label="Mouvement précédent, Renfo B" hidden="hidden"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-back"/></svg></button><ul class="tiles"><li class="tile"><svg class="lift-picto" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path class="lp-ground" d="M2 45.5H46"/><path class="lp-limb" d="M15 29L19.6 36.5L15 44" data-part="leg"/><path class="lp-limb" d="M15 44h3.5"/><path class="lp-limb" d="M25.3 26.8L15 29" data-part="torso"/><path class="lp-limb" d="M25.3 26.8L27.2 26.4" data-part="neck"/><circle class="lp-solid" cx="30" cy="25.8" r="3.2" data-part="head"/><path class="lp-limb" d="M25.3 26.8L19.4 29.6L23.3 34.8" data-part="arm"/><circle class="lp-bar" cx="23.3" cy="34.8" r="4.5"/><circle class="lp-solid" cx="23.3" cy="34.8" r="1.3"/><path class="lp-arrow" d="M8 40L8 28M10.6 30.8L8 28L5.4 30.8"/></svg><span class="tile-name">Barbell row</span><span class="tile-scheme num">4 × 12 · 45&#160;kg</span></li><li class="tile"><svg class="lift-picto" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path class="lp-ground" d="M2 45.5H46"/><circle class="lp-bar" cx="26" cy="3.5" r="2.4"/><path class="lp-limb" d="M25 16.4L24.5 26.9" data-part="torso"/><path class="lp-limb" d="M25 16.4L24.3 14.6" data-part="neck"/><circle class="lp-solid" cx="23.2" cy="12" r="3.2" data-part="head"/><path class="lp-limb" d="M25 16.4L25.8 10L26 3.5" data-part="arm"/><path class="lp-limb" d="M24.5 26.9L33.2 25.6L30.5 34" data-part="leg"/><path class="lp-arrow" d="M39 38L39 27M41.6 29.8L39 27L36.4 29.8"/></svg><span class="tile-name">Hanging knee raise</span><span class="tile-scheme num">4 × 12</span><span class="small muted">au lieu de Toes-to-bar</span></li></ul><button type="button" class="picker-arrow" data-step="1" aria-label="Mouvement suivant, Renfo B" hidden="hidden"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></button></div></li>
+<li class="card stack-sm"><a class="btn run-part-row" href="#n-seance"><strong>Renfo C</strong><span>Terminée · ajustée</span></a><div class="tiles-nav"><button type="button" class="picker-arrow" data-step="-1" aria-label="Mouvement précédent, Renfo C" hidden="hidden"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-back"/></svg></button><ul class="tiles"><li class="tile"><svg class="lift-picto" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path class="lp-ground" d="M2 45.5H46"/><path class="lp-limb" d="M23 26.4L23 35.2L23 44" data-part="leg"/><path class="lp-limb" d="M23 44h3"/><path class="lp-limb" d="M23 15.9L23 26.4" data-part="torso"/><path class="lp-limb" d="M23 15.9L23 13.9" data-part="neck"/><circle class="lp-solid" cx="23" cy="11.1" r="3.2" data-part="head"/><path class="lp-limb" d="M23 15.9L29 18.1L27 16.2" data-part="arm"/><circle class="lp-bar" cx="27" cy="16.2" r="4.5"/><circle class="lp-solid" cx="27" cy="16.2" r="1.3"/></svg><span class="tile-name">Front rack hold</span><span class="tile-scheme num">3 × 45&#160;s · 40&#160;kg</span><span class="tag">1 passée</span></li></ul><button type="button" class="picker-arrow" data-step="1" aria-label="Mouvement suivant, Renfo C" hidden="hidden"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></button></div></li>
+</ol><fieldset class="rpe stack-sm">
+<legend>Comment était ta séance, dans son ensemble&#8239;? (RPE) <span class="optional">(facultatif)</span></legend>
+<div class="rpe-grid">
+<div class="rpe-item"><input type="radio" id="rpe-avant-1" name="rpe-avant" value="1" /><label for="rpe-avant-1" class="rpe-1 num">1</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-avant-2" name="rpe-avant" value="2" /><label for="rpe-avant-2" class="rpe-2 num">2</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-avant-3" name="rpe-avant" value="3" /><label for="rpe-avant-3" class="rpe-3 num">3</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-avant-4" name="rpe-avant" value="4" /><label for="rpe-avant-4" class="rpe-4 num">4</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-avant-5" name="rpe-avant" value="5" /><label for="rpe-avant-5" class="rpe-5 num">5</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-avant-6" name="rpe-avant" value="6" /><label for="rpe-avant-6" class="rpe-6 num">6</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-avant-7" checked="checked" name="rpe-avant" value="7" /><label for="rpe-avant-7" class="rpe-7 num">7</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-avant-8" name="rpe-avant" value="8" /><label for="rpe-avant-8" class="rpe-8 num">8</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-avant-9" name="rpe-avant" value="9" /><label for="rpe-avant-9" class="rpe-9 num">9</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-avant-10" name="rpe-avant" value="10" /><label for="rpe-avant-10" class="rpe-10 num">10</label></div>
+</div>
+<div aria-live="polite">
+<p class="rpe-hint hint">Touche un chiffre pour voir ce qu’il veut dire.</p>
+<p class="rpe-say rpe-say-1"><strong>1 · Extrêmement facile</strong> : tu as à peine senti la séance.</p>
+<p class="rpe-say rpe-say-2"><strong>2 · Facile</strong> : tout est passé sans forcer.</p>
+<p class="rpe-say rpe-say-3"><strong>3 · Facile</strong> : facile, avec quelques passages un peu plus exigeants.</p>
+<p class="rpe-say rpe-say-4"><strong>4 · Assez facile</strong> : il fallait s’y mettre, sans avoir à lutter.</p>
+<p class="rpe-say rpe-say-5"><strong>5 · Assez facile</strong> : un effort réel, encore confortable.</p>
+<p class="rpe-say rpe-say-6"><strong>6 · Assez difficile</strong> : il a fallu de la volonté par moments.</p>
+<p class="rpe-say rpe-say-7"><strong>7 · Assez difficile</strong> : il a fallu de la volonté pendant une bonne partie de la séance.</p>
+<p class="rpe-say rpe-say-8"><strong>8 · Difficile</strong> : tu as dû t’accrocher.</p>
+<p class="rpe-say rpe-say-9"><strong>9 · Difficile</strong> : tu étais tout près de ta limite.</p>
+<p class="rpe-say rpe-say-10"><strong>10 · Extrêmement difficile</strong> : tu n’aurais pas pu faire plus.</p>
+</div>
+</fieldset><section class="card stack-sm" aria-labelledby="du"><h4 class="label" id="du">Durée de la séance</h4><p><span class="watch-big num">58</span> min <span class="muted small">· durée de la séance lancée</span></p><p class="hint">Toute la séance compte, échauffement et retour au calme compris. Avec ton RPE, elle donne la charge de la séance.</p><div class="btn-row"><button type="button" class="btn btn-sm"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-edit"/></svg> Corriger la durée</button></div></section><div class="actionbar"><a class="btn btn-primary btn-block" href="#w-seance">Valider la séance</a><a class="btn btn-ghost" href="#n-seance">Revenir aux parties</a></div>
+</div>
+</div></figure>
+<figure class="and-item" id="w-seance"><figcaption lang="en"><span class="tag">Site, in the TWA</span><strong>Page of the session</strong><span>Unchanged, as after the web run.</span></figcaption>
+<div class="and-phone">
+<div class="and-screen stack"><div class="back-title"><button type="button" class="btn btn-ghost btn-icon" aria-label="Retour aux séances"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-back"/></svg></button><h3 class="and-title">Force + Renfo</h3></div>
+<nav class="anchor-bar" aria-label="Parties de la séance"><ul><li><a href="#w-seance" aria-current="true">Contenu</a></li><li><a href="#w-seance">Effort</a></li><li><a href="#w-seance">Corps</a></li></ul></nav>
+<p>Mer. 23 déc. 2026, 18:12</p>
+<div class="score-band"><p class="score-hero"><span class="score-hero-item"><span class="score-kind">FORCE</span> <span class="num">Back squat 85 kg</span></span></p><span class="rpe-chip rpe-7 num">RPE 7</span></div>
+<p class="and-rest" lang="en">The rest of the page of a done session, unchanged.</p></div>
+</div></figure>
+</div>
+</section>
+
+<section aria-labelledby="g-5">
+<h2 id="g-5">5. Without a network</h2>
+<p><span lang="en">One native screen, «&#160;Séances à envoyer&#160;», with the cards of the site’s «&#160;À envoyer&#160;». It shows after «&#160;Valider&#160;», when Chalker opens while a session waits, and at «&#160;Commencer&#160;» on that session. Once sent, the notification of the site: «&#160;Séance synchronisée&#160;».</span></p>
+<div class="and-row">
+<figure class="and-item" id="n-attente"><figcaption lang="en"><span class="tag tag-pr">Native screen</span><strong>Just validated, no network</strong><span>Differs: the app sends even closed; the site must be open.</span></figcaption>
+<div class="and-phone">
+<div class="netbar netbar-off"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-offline"/></svg><p class="netbar-text"><strong>Hors ligne</strong><span class="netbar-sub">La séance est gardée sur ce téléphone.</span></p></div><div class="and-screen stack">
+<h3 class="and-title">Séances à envoyer</h3><p class="muted">Rien à faire&#160;: l’envoi se fait au retour du réseau, même si Chalker est fermé.</p><ul class="stack-sm"><li class="card netcard-pending stack-sm"><h4 class="item-title">Séance faite</h4><p>Mer. 23 déc. 2026 · Force A + Renfo B + Renfo C</p><p class="muted small">Validée le 23 déc. 2026 à 19:10</p><p class="netcard-state"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="#i-up"/></svg> <strong>En attente</strong></p><p class="muted small">Tes nouveaux PR seront enregistrés à l’envoi de la séance.</p></li></ul><div class="actionbar"><button type="button" class="btn btn-block">Retour à l’accueil</button></div>
+</div>
+</div></figure>
+<figure class="and-item" id="n-expiree"><figcaption lang="en"><span class="tag tag-pr">Native screen</span><strong>Sign-in expired</strong><span>Asked here, after the session.</span></figcaption>
+<div class="and-phone">
+<div class="netbar netbar-warn"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-warn"/></svg><p class="netbar-text"><strong>Reconnecte-toi</strong><span class="netbar-sub">1 séance attend, rien n’est perdu.</span></p><a class="btn btn-sm" href="#s-navigateur">Se connecter</a></div><div class="and-screen stack">
+<h3 class="and-title">Séances à envoyer</h3><p class="muted">L’envoi reprend dès que ton compte est reconnecté.</p><ul class="stack-sm"><li class="card netcard-pending stack-sm"><h4 class="item-title">Séance faite</h4><p>Mer. 23 déc. 2026 · Force A + Renfo B + Renfo C</p><p class="muted small">Validée le 23 déc. 2026 à 19:10</p><p class="netcard-state"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="#i-up"/></svg> <strong>En attente</strong></p></li></ul><div class="actionbar"><button type="button" class="btn btn-block">Retour à l’accueil</button></div>
+</div>
+</div></figure>
+<figure class="and-item" id="n-modifiee"><figcaption lang="en"><span class="tag tag-pr">Native screen</span><strong>Refused: the plan changed</strong><span>What was done stays readable until the athlete decides. If the plan was deleted: «&#160;Supprimée entre-temps&#160;» and «&#160;Recréer&#160;», as on the site.</span></figcaption>
+<div class="and-phone">
+<div class="and-screen stack">
+<h3 class="and-title">Séances à envoyer</h3><ul class="stack-sm"><li class="card netcard-pending stack-sm"><h4 class="item-title">Séance faite</h4><p>Mer. 23 déc. 2026 · Force A + Renfo B + Renfo C</p><p class="muted small">Validée le 23 déc. 2026 à 19:10</p><p class="netcard-state"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="#i-warn"/></svg> <strong>Modifiée entre-temps</strong></p><p>Le plan a changé depuis que tu as commencé. Ce que tu as fait n’est pas encore enregistré&#160;:</p><ul class="bullets small"><li>Back squat&#160;: 3-3-3-2 · 85&#160;kg</li><li>Barbell row&#160;: 4 × 12 · 45&#160;kg</li><li>Hanging knee raise&#160;: 4 × 12</li><li>Front rack hold&#160;: 3 × 45&#160;s · 40&#160;kg</li></ul><p class="hint">Si tu gardes la tienne, elle remplace le nouveau plan.</p><div class="netcard-actions"><button type="button" class="btn btn-sm btn-primary">Garder la mienne</button><button type="button" class="btn btn-sm">Voir la séance</button><button type="button" class="btn btn-sm">Supprimer</button></div></li></ul><div class="actionbar"><button type="button" class="btn btn-block">Retour à l’accueil</button></div>
+</div>
+</div></figure>
+<figure class="and-item" id="n-deja"><figcaption lang="en"><span class="tag tag-pr">Native screen</span><strong>Refused: already done</strong><span>«&#160;Supprimer&#160;» asks first, in the words of the site: «&#160;Supprimer cette saisie&#8239;? Elle n’est pas sur le serveur.&#160;»</span></figcaption>
+<div class="and-phone">
+<div class="and-screen stack">
+<h3 class="and-title">Séances à envoyer</h3><ul class="stack-sm"><li class="card netcard-pending stack-sm"><h4 class="item-title">Séance faite</h4><p>Mer. 23 déc. 2026 · Force A + Renfo B + Renfo C</p><p class="muted small">Validée le 23 déc. 2026 à 19:10</p><p class="netcard-state"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="#i-warn"/></svg> <strong>Refusée par le serveur</strong></p><p>La séance a déjà été validée. Ce que tu as fait ici n’y a pas été ajouté&#160;:</p><ul class="bullets small"><li>Back squat&#160;: 3-3-3-2 · 85&#160;kg</li><li>Barbell row&#160;: 4 × 12 · 45&#160;kg</li><li>Hanging knee raise&#160;: 4 × 12</li><li>Front rack hold&#160;: 3 × 45&#160;s · 40&#160;kg</li></ul><div class="netcard-actions"><button type="button" class="btn btn-sm">Voir la séance</button><button type="button" class="btn btn-sm">Supprimer</button></div></li></ul><div class="actionbar"><button type="button" class="btn btn-block">Retour à l’accueil</button></div>
+</div>
+</div></figure>
+</div>
+</section>
+
+<section aria-labelledby="g-6">
+<h2 id="g-6">6. The app is too old</h2>
+<p><span lang="en">Known at «&#160;Commencer&#160;» with a network, or when sending. Never during a session. The site is always up to date, so it can still run the session.</span></p>
+<div class="and-row">
+<figure class="and-item" id="n-ancienne"><figcaption lang="en"><span class="tag tag-pr">Native screen</span><strong>At the start</strong><span>«&#160;Mettre à jour&#160;» opens the page of Chalker on the Play Store.</span></figcaption>
+<div class="and-phone">
+<div class="and-screen stack">
+<div class="back-title"><button type="button" class="btn btn-ghost btn-icon" aria-label="Quitter"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-back"/></svg></button><h3 class="and-title">Mets Chalker à jour</h3></div><p>Cette version de l’appli ne peut plus enregistrer de séance. La mise à jour se fait sur le Play Store.</p><p class="hint">Sans notification, la séance s’ouvre comme sur le site&#160;: garde l’écran allumé pour entendre les bips.</p><div class="actionbar"><button type="button" class="btn btn-primary btn-block">Mettre à jour</button><a class="btn btn-ghost" href="#w-depart">Faire la séance sans notification</a></div>
+</div>
+</div></figure>
+<figure class="and-item" id="n-ancienne-attente"><figcaption lang="en"><span class="tag tag-pr">Native screen</span><strong>With a session waiting</strong><span>It is kept through the update, then sent.</span></figcaption>
+<div class="and-phone">
+<div class="netbar netbar-warn"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-warn"/></svg><p class="netbar-text"><strong>Mets Chalker à jour</strong><span class="netbar-sub">1 séance attend, rien n’est perdu.</span></p><button type="button" class="btn btn-sm">Mettre à jour</button></div><div class="and-screen stack">
+<h3 class="and-title">Séances à envoyer</h3><p class="muted">L’envoi se fait après la mise à jour.</p><ul class="stack-sm"><li class="card netcard-pending stack-sm"><h4 class="item-title">Séance faite</h4><p>Mer. 23 déc. 2026 · Force A + Renfo B + Renfo C</p><p class="muted small">Validée le 23 déc. 2026 à 19:10</p><p class="netcard-state"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="#i-up"/></svg> <strong>En attente</strong></p></li></ul><div class="actionbar"><button type="button" class="btn btn-block">Retour à l’accueil</button></div>
+</div>
+</div></figure>
+</div>
+</section>
+
+<section aria-labelledby="g-7" lang="en">
+<h2 id="g-7">Every difference, and its reason</h2>
+<div class="and-table"><table>
+<thead><tr><th scope="col">Screen</th><th scope="col">In the app</th><th scope="col">Why</th></tr></thead>
+<tbody>
+<tr><th scope="row">Start</th><td>None: the page of the site</td><td>The site already shows the nights and the equipment: no second copy to maintain</td></tr>
+<tr><th scope="row">«&#160;Ta séance&#160;» during a run</th><td>The parts only, and the state of notifications when they are off</td><td>The preparation is over</td></tr>
+<tr><th scope="row">Steps, rests, scores, duration, «&#160;Quitter&#160;»</th><td>Same as the web run</td><td>No reason to differ</td></tr>
+<tr><th scope="row">Screen locked</th><td>Beeps, vibration and timers go on</td><td>The purpose of the app; to be confirmed by #1035</td></tr>
+<tr><th scope="row">Recap</th><td>No search of the watch</td><td>Out of scope; done from the page of the session</td></tr>
+<tr><th scope="row">Waiting to be sent</th><td>A native screen, apart from «&#160;À envoyer&#160;»</td><td>The site cannot see what the app keeps</td></tr>
+<tr><th scope="row">Signing out with a session waiting</th><td>The session stays on the phone and leaves when that account signs in again</td><td>Signing out is on the site, which cannot see what the app keeps. #1047 asks for a warning first: how the site would know is for the ADR #1036</td></tr>
+<tr><th scope="row">A score refused when sending</th><td>The same card, with the server’s message and «&#160;Corriger&#160;», which opens «&#160;Ton score&#160;»</td><td>Same rule as the site</td></tr>
+</tbody></table></div>
+</section>
+</main>
+</body>
+</html>

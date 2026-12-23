@@ -87,6 +87,52 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .board-item figcaption { display: flex; flex-direction: column; min-height: 3.5rem; font-size: var(--text-sm); }
 .board-phone { border: var(--border) solid var(--line); border-radius: var(--radius); background: var(--bg); }
 
+/* Mockup of the run in the Android app (#1038): the board of phones, and what Android or the browser draws. */
+.and-board { padding-inline: 0; }
+.and-board > :is(h1, p, ul, .mock-note), .and-board > section > :is(h2, p, ul, .mock-note, .and-table) { margin-inline: var(--s4); }
+.and-board > section > :is(p, ul) { max-width: 46rem; margin-top: var(--s2); }
+.and-board > h1 + p, .and-board > .mock-note { margin-top: var(--s3); }
+.and-list { list-style: disc; padding-left: var(--s5); }
+.and-list > li + li { margin-top: var(--s1); }
+.and-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--s6) var(--s5); margin-top: var(--s4); }
+@media (min-width: 50rem) { .and-row { padding-inline: var(--s4); } }
+.and-item { width: 360px; max-width: 100%; margin: 0; scroll-margin-top: var(--s4); }
+.and-item figcaption { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s1); padding: 0 var(--s4) var(--s3); font-size: var(--text-sm); }
+.and-item figcaption strong { font-size: var(--text-md); }
+.and-phone { position: relative; display: flex; flex-direction: column; min-height: 660px; outline: var(--border) solid var(--line); background: var(--bg); overflow: hidden; }
+.and-screen { flex: 1; display: flex; flex-direction: column; padding: var(--s4) var(--s3) 0; }
+.and-screen > .actionbar { position: static; margin: auto calc(-1 * var(--s3)) 0; padding: var(--s3); }
+/* On a wide window too, the phones keep the layout of a phone. */
+.and-phone :is(.actionbar, .btn-row) { flex-direction: column; align-items: stretch; }
+.and-phone .actionbar { justify-content: flex-start; border-width: var(--border) 0 0; border-radius: 0; }
+.and-phone .actionbar > * { width: 100%; flex: none; }
+.and-screen > .rpe { margin-top: var(--s4); }
+.and-phone h4 { margin: 0; font-size: var(--text-lg); line-height: var(--lh-tight); }
+.and-phone h4.label { font-size: inherit; }
+.and-screen > :has(+ .actionbar) { margin-bottom: var(--s4); }
+.and-title { font-size: var(--text-2xl); }
+.and-accounts { display: grid; gap: var(--s3); }
+.and-accounts dt { color: var(--ink-2); font-size: var(--text-sm); }
+.and-accounts dd { font-weight: 700; }
+/* Not ours to draw: Android's dialog and the browser's tab, as grey shapes with their words. */
+.and-sys { border: var(--border-strong) dashed var(--line); border-radius: var(--radius); padding: var(--s4); background: var(--surface); }
+.and-sys-tab { flex: 1; margin: var(--s3); }
+.and-sys-line { padding: var(--s3); border: var(--border) solid var(--line-soft); border-radius: var(--radius-sm); }
+.and-shade { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: var(--s4); background: rgb(21 24 26 / 0.7); }
+.and-shade > * { width: 100%; }
+/* The rest of a page of the site, unchanged. */
+.and-rest { border: var(--border) dashed var(--line); border-radius: var(--radius); padding: var(--s4); color: var(--ink-2); font-size: var(--text-sm); }
+.and-table { overflow-x: auto; margin-top: var(--s3); }
+.and-table table { width: 100%; max-width: 64rem; border-collapse: collapse; font-size: var(--text-sm); }
+.and-table :is(th, td) { padding: var(--s2) var(--s3) var(--s2) 0; text-align: left; vertical-align: top; border-bottom: var(--border) solid var(--line-soft); overflow-wrap: anywhere; }
+/* One block per row on a phone: three columns do not fit. */
+@media (max-width: 49.99rem) {
+  .and-table thead { display: none; }
+  .and-table :is(table, tbody, tr, th, td) { display: block; }
+  .and-table tr { padding-block: var(--s2); border-bottom: var(--border) solid var(--line-soft); }
+  .and-table :is(th, td) { padding: 0 0 var(--s1); border: 0; }
+}
+
 /* Run mode (faire-renfo.html): proposed components, not yet in the product. */
 .run-list, .run-steps { list-style: none; margin-inline: 0; padding: 0; }
 .run-steps { display: flex; flex-wrap: wrap; align-items: center; row-gap: var(--tap-gap); }
