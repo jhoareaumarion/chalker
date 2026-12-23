@@ -2,6 +2,7 @@ import contextlib
 import io
 import unittest
 
+from changes import newest_tag
 from release import CUTOFF, message, plan, position, released, tag_messages, title, to_release, version
 from test_changes import GitRepository
 
@@ -31,6 +32,11 @@ class Plan(unittest.TestCase):
     def test_a_milestone_closed_by_hand_dispatches(self):
         self.assertEqual((False, True), plan(milestone(28, open_issues=2)))
 
+    def test_a_milestone_of_the_app_closes_and_dispatches_nothing(self):
+        app = "The new app.\r\n\r\nReleases: app\r\n"
+        self.assertEqual((True, False), plan(milestone(54, state="open", description=app)))
+        self.assertEqual((False, False), plan(milestone(54, description=app)))
+
     def test_an_issue_in_no_milestone_does_nothing(self):
         self.assertEqual((False, False), plan(None))
 
@@ -40,6 +46,16 @@ class ToRelease(unittest.TestCase):
         pending = to_release([milestone(30, closed_at="2026-12-21T09:00:00Z"),
                               milestone(29, closed_at="2026-12-20T09:00:00Z")], set())
         self.assertEqual([29, 30], [m["number"] for m in pending])
+
+    def test_a_milestone_of_the_app_makes_no_version_of_the_site(self):
+        pending = to_release([milestone(54, description="Releases: app\nChangelog: Application"),
+                              milestone(48, description="Changelog: Vid\u00e9os")], set())
+        self.assertEqual([48], [m["number"] for m in pending])
+
+    def test_only_a_line_of_its_own_marks_a_milestone_of_the_app(self):
+        descriptions = ["Add the line `Releases: app`.", "Releases:\napp", "Releases: application"]
+        milestones = [milestone(n, description=d) for n, d in enumerate(descriptions)]
+        self.assertEqual(3, len(to_release(milestones, set())))
 
     def test_a_released_milestone_reopened_and_closed_again_is_not_released_again(self):
         self.assertEqual([], to_release([milestone(28, closed_at="2026-12-22T09:00:00Z")], {28}))
@@ -124,6 +140,14 @@ class InGit(GitRepository):
         self.git("checkout", "-q", "HEAD~1")
         self.assertEqual("behind", position("0.130.1"))
         self.assertEqual({28, 29}, released(tag_messages()))
+
+    def test_the_tags_of_the_app_are_ignored(self):
+        self.commit("src/A.cs")
+        self.git("tag", "v0.129.0")
+        self.git("tag", "app-v9.0.0")
+        self.git("tag", "-a", "app-v9.1.0", "-m", "Milestones: #54")
+        self.assertEqual("0.129.0", newest_tag())
+        self.assertEqual(set(), released(tag_messages()))
 
 
 if __name__ == "__main__":
