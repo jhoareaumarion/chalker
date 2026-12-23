@@ -317,7 +317,8 @@ public sealed class RunPrepTests(PostgresServer postgres) : IAsyncLifetime
         var now = _app.Time.GetUtcNow();
         await Execute(db => db.Database.ExecuteSqlAsync($"update athletes set wearables_user_id = {user}, polar_connected_at = {now} where id = {athlete}"));
         _wearables.PolarConnections[user] = ("active", now);
-        var end = new DateTimeOffset(_app.Time.GetUtcNow().UtcDateTime.Date.AddHours(5), TimeSpan.Zero);
+        // The day of Paris: just after midnight there, the UTC day is still the day before.
+        var end = new DateTimeOffset(Today.ToDateTime(new(5, 0)), TimeSpan.Zero);
         _wearables.PolarNight(user, end.AddHours(-5), end, rmssd: 60);
         await _app.Services.GetRequiredService<WatchArchive>().ReadAll(TestContext.Current.CancellationToken);
 
