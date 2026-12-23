@@ -422,6 +422,12 @@ ADR 0049, mockup #644: their cards, their validation and their run.
 | `skills-tree.html`, `skills-tree-pushing.html`, `-inversion`, `-core`, `-legs`, `-rope` | Tree view, one skillset per page, Tirage first | #41 |
 | `skills-tree-map.html` | The whole tree, 34 skills and 30 links, for wide screens | #41 |
 
+### Android app
+
+| File | Shows | Issues |
+| --- | --- | --- |
+| `notification-seance.html` | The Android notification of a run: every state, the locked phone, the status bar chip, before Android 16. Android draws it, so the page settles its content, buttons and alerts only; `assets/notification-seance.css` imitates a phone and goes nowhere else. | #1037, #1046 |
+
 ### Offline and back online (proposal)
 
 | File | Shows | Issues |

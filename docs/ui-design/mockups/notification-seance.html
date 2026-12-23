@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>La notification d’une séance · Chalker</title>
+<link rel="stylesheet" href="../design-system/css/tokens.css" />
+<link rel="stylesheet" href="../design-system/css/chalker.css" />
+<link rel="stylesheet" href="../design-system/review/theme-preview.css" />
+<link rel="stylesheet" href="assets/mockup.css" />
+<link rel="stylesheet" href="assets/notification-seance.css" />
+<script src="../design-system/review/theme-preview.js"></script>
+</head>
+<body>
+<div class="mock-bar" lang="en"><a href="index.html">&#8592; Mockup gallery</a> <span>notification-seance.html</span> <span>#1037, #1046</span></div>
+<main id="contenu" data-an="page">
+<h1>La notification d’une séance</h1>
+<p>Android dessine la notification&#160;: forme, police, couleurs et place des boutons changent d’un téléphone à l’autre. <strong>Tu valides le contenu, les boutons et les alertes, pas le dessin.</strong></p>
+<p class="muted">La séance d’exemple&#160;: Back squat 5 × 5 à 85&#160;kg, repos 2:00&#8239;; Ring row 4 × 10, repos 1:30&#8239;; Plank 3 × 45&#160;s, repos 1:00. Environ 30&#160;min. Il est 18:42, la série 3 du Back squat vient de finir.</p>
+
+<section aria-labelledby="g-etats">
+<h2 id="g-etats">1. Chaque état, sur Android 16</h2>
+<div data-an="grid">
+<div>
+<h3>Repos</h3>
+<p class="small muted">Ce qui vient ensuite, le temps restant, la barre du repos. Le décompte en haut est tenu par Android.</p>
+<div data-an="shade"><div data-an="card"><span data-an="icon"><svg viewBox="0 0 28 28" aria-hidden="true" focusable="false"><rect x="3" y="9" width="17" height="11" rx="2.5" transform="rotate(-18 11.5 14.5)"/><circle cx="23" cy="21" r="1.6"/><circle cx="25" cy="15.5" r="1.1"/><circle cx="19.5" cy="24.5" r="1.1"/></svg></span><div><p data-an="head"><span>Chalker · 1:24</span></p><p data-an="title">Repos, puis série 4 sur 5</p><p data-an="text">Back squat · 5&#160;reps · 85&#160;kg</p><svg data-an="bar" viewBox="0 0 100 6" preserveAspectRatio="none" role="img" aria-label="Repos : 36 s sur 2:00"><rect width="30" height="6" data-on=""/><rect x="31" width="69" height="6"/></svg><div data-an="actions"><span>Pause</span><span>+&#160;15&#160;s</span><span>Passer</span></div></div></div></div>
+</div>
+<div>
+<h3>Fin du repos</h3>
+<p class="small muted">Le téléphone sonne et vibre. L’alerte passe par-dessus l’écran&#8239;; la notification de la séance est déjà à la série.</p>
+<div data-an="shade"><div data-an="card"><span data-an="icon"><svg viewBox="0 0 28 28" aria-hidden="true" focusable="false"><rect x="3" y="9" width="17" height="11" rx="2.5" transform="rotate(-18 11.5 14.5)"/><circle cx="23" cy="21" r="1.6"/><circle cx="25" cy="15.5" r="1.1"/><circle cx="19.5" cy="24.5" r="1.1"/></svg></span><div><p data-an="head"><span>Chalker</span></p><p data-an="title">Repos terminé</p><p data-an="text">À toi&#160;: Back squat · 5&#160;reps · 85&#160;kg</p></div></div><div data-an="card"><span data-an="icon"><svg viewBox="0 0 28 28" aria-hidden="true" focusable="false"><rect x="3" y="9" width="17" height="11" rx="2.5" transform="rotate(-18 11.5 14.5)"/><circle cx="23" cy="21" r="1.6"/><circle cx="25" cy="15.5" r="1.1"/><circle cx="19.5" cy="24.5" r="1.1"/></svg></span><div><p data-an="head"><span>Chalker</span></p><p data-an="title">Back squat · série 4 sur 5</p><p data-an="text">5&#160;reps · 85&#160;kg · ensuite repos 2:00</p><div data-an="actions"><span>Série terminée</span></div></div></div></div>
+</div>
+<div>
+<h3>Étape sans chrono</h3>
+<p class="small muted">Ni décompte ni barre. «&#160;Série terminée&#160;» lance le repos.</p>
+<div data-an="shade"><div data-an="card"><span data-an="icon"><svg viewBox="0 0 28 28" aria-hidden="true" focusable="false"><rect x="3" y="9" width="17" height="11" rx="2.5" transform="rotate(-18 11.5 14.5)"/><circle cx="23" cy="21" r="1.6"/><circle cx="25" cy="15.5" r="1.1"/><circle cx="19.5" cy="24.5" r="1.1"/></svg></span><div><p data-an="head"><span>Chalker</span></p><p data-an="title">Back squat · série 4 sur 5</p><p data-an="text">5&#160;reps · 85&#160;kg · ensuite repos 2:00</p><div data-an="actions"><span>Série terminée</span></div></div></div></div>
+</div>
+<div>
+<h3>En pause</h3>
+<p class="small muted">Le temps restant passe dans le titre, car Android ne sait pas figer son décompte.</p>
+<div data-an="shade"><div data-an="card"><span data-an="icon"><svg viewBox="0 0 28 28" aria-hidden="true" focusable="false"><rect x="3" y="9" width="17" height="11" rx="2.5" transform="rotate(-18 11.5 14.5)"/><circle cx="23" cy="21" r="1.6"/><circle cx="25" cy="15.5" r="1.1"/><circle cx="19.5" cy="24.5" r="1.1"/></svg></span><div><p data-an="head"><span>Chalker</span></p><p data-an="title">En pause · reste 1:24</p><p data-an="text">Repos, puis série 4 sur 5</p><svg data-an="bar" viewBox="0 0 100 6" preserveAspectRatio="none" role="img" aria-label="Repos : 36 s sur 2:00"><rect width="30" height="6" data-on=""/><rect x="31" width="69" height="6"/></svg><div data-an="actions"><span>Reprendre</span><span>Passer</span></div></div></div></div>
+</div>
+<div>
+<h3>Effort chronométré, à lancer</h3>
+<p class="small muted">La première série d’une partie attend l’athlète, comme aujourd’hui.</p>
+<div data-an="shade"><div data-an="card"><span data-an="icon"><svg viewBox="0 0 28 28" aria-hidden="true" focusable="false"><rect x="3" y="9" width="17" height="11" rx="2.5" transform="rotate(-18 11.5 14.5)"/><circle cx="23" cy="21" r="1.6"/><circle cx="25" cy="15.5" r="1.1"/><circle cx="19.5" cy="24.5" r="1.1"/></svg></span><div><p data-an="head"><span>Chalker</span></p><p data-an="title">Plank · série 1 sur 3</p><p data-an="text">45&#160;s · ensuite repos 1:00</p><div data-an="actions"><span>Lancer le chrono</span></div></div></div></div>
+</div>
+<div>
+<h3>Compte à rebours</h3>
+<p class="small muted">Les 3 ou 5 secondes réglées dans le profil, ici 5.</p>
+<div data-an="shade"><div data-an="card"><span data-an="icon"><svg viewBox="0 0 28 28" aria-hidden="true" focusable="false"><rect x="3" y="9" width="17" height="11" rx="2.5" transform="rotate(-18 11.5 14.5)"/><circle cx="23" cy="21" r="1.6"/><circle cx="25" cy="15.5" r="1.1"/><circle cx="19.5" cy="24.5" r="1.1"/></svg></span><div><p data-an="head"><span>Chalker · 0:03</span></p><p data-an="title">Prêt&#8239;? Plank</p><p data-an="text">45&#160;s · série 1 sur 3</p><svg data-an="bar" viewBox="0 0 100 6" preserveAspectRatio="none" role="img" aria-label="Compte à rebours : 2 s sur 5"><rect width="40" height="6" data-on=""/><rect x="41" width="59" height="6"/></svg><div data-an="actions"><span>Pause</span><span>Partir maintenant</span></div></div></div></div>
+</div>
+<div>
+<h3>Effort en cours</h3>
+<p class="small muted">À la fin, même alerte&#160;: «&#160;Plank&#160;: temps écoulé&#160;», puis «&#160;Repos de 1:00 en cours&#160;».</p>
+<div data-an="shade"><div data-an="card"><span data-an="icon"><svg viewBox="0 0 28 28" aria-hidden="true" focusable="false"><rect x="3" y="9" width="17" height="11" rx="2.5" transform="rotate(-18 11.5 14.5)"/><circle cx="23" cy="21" r="1.6"/><circle cx="25" cy="15.5" r="1.1"/><circle cx="19.5" cy="24.5" r="1.1"/></svg></span><div><p data-an="head"><span>Chalker · 0:32</span></p><p data-an="title">Plank · série 1 sur 3</p><p data-an="text">45&#160;s · ensuite repos 1:00</p><svg data-an="bar" viewBox="0 0 100 6" preserveAspectRatio="none" role="img" aria-label="Effort : 13 s sur 45"><rect width="29" height="6" data-on=""/><rect x="30" width="70" height="6"/></svg><div data-an="actions"><span>Pause</span><span>J’ai fini</span></div></div></div></div>
+</div>
+<div>
+<h3>Séance finie, pas encore validée</h3>
+<p class="small muted">Une notification ordinaire, sans bouton&#160;: le score et l’effort se saisissent dans l’app. Elle disparaît à la validation.</p>
+<div data-an="shade"><div data-an="card"><span data-an="icon"><svg viewBox="0 0 28 28" aria-hidden="true" focusable="false"><rect x="3" y="9" width="17" height="11" rx="2.5" transform="rotate(-18 11.5 14.5)"/><circle cx="23" cy="21" r="1.6"/><circle cx="25" cy="15.5" r="1.1"/><circle cx="19.5" cy="24.5" r="1.1"/></svg></span><div><p data-an="head"><span>Chalker</span></p><p data-an="title">Séance à valider</p><p data-an="text">30&#160;min · pas encore enregistrée</p></div></div></div>
+</div>
+</div>
+</section>
+
+<section aria-labelledby="g-choix">
+<h2 id="g-choix">2. À choisir</h2>
+<h3>La barre</h3>
+<div data-an="grid">
+<div>
+<h4>A. L’étape en cours (proposé)</h4>
+<p class="small muted">Elle répond à «&#160;quand est-ce que je reprends&#8239;?&#160;». Pas de barre sur une étape sans chrono.</p>
+<div data-an="shade"><div data-an="card"><span data-an="icon"><svg viewBox="0 0 28 28" aria-hidden="true" focusable="false"><rect x="3" y="9" width="17" height="11" rx="2.5" transform="rotate(-18 11.5 14.5)"/><circle cx="23" cy="21" r="1.6"/><circle cx="25" cy="15.5" r="1.1"/><circle cx="19.5" cy="24.5" r="1.1"/></svg></span><div><p data-an="head"><span>Chalker · 1:24</span></p><p data-an="title">Repos, puis série 4 sur 5</p><p data-an="text">Back squat · 5&#160;reps · 85&#160;kg</p><svg data-an="bar" viewBox="0 0 100 6" preserveAspectRatio="none" role="img" aria-label="Repos : 36 s sur 2:00"><rect width="30" height="6" data-on=""/><rect x="31" width="69" height="6"/></svg><div data-an="actions"><span>Pause</span><span>+&#160;15&#160;s</span><span>Passer</span></div></div></div></div>
+</div>
+<div>
+<h4>B. Toute la séance</h4>
+<p class="small muted">Comme un trajet dans Maps, un segment par partie. Elle est toujours là, mais bouge à peine pendant un repos. Segments sur Android 16 seulement.</p>
+<div data-an="shade"><div data-an="card"><span data-an="icon"><svg viewBox="0 0 28 28" aria-hidden="true" focusable="false"><rect x="3" y="9" width="17" height="11" rx="2.5" transform="rotate(-18 11.5 14.5)"/><circle cx="23" cy="21" r="1.6"/><circle cx="25" cy="15.5" r="1.1"/><circle cx="19.5" cy="24.5" r="1.1"/></svg></span><div><p data-an="head"><span>Chalker · 1:24</span></p><p data-an="title">Repos, puis série 4 sur 5</p><p data-an="text">Back squat · 5&#160;reps · 85&#160;kg</p><svg data-an="bar" viewBox="0 0 100 6" preserveAspectRatio="none" role="img" aria-label="Séance : 7 min sur 30, trois parties"><rect x="0" width="39" height="6"/><rect x="0" width="22" height="6" data-on=""/><rect x="40" width="37" height="6"/><rect x="78" width="21" height="6"/></svg><div data-an="actions"><span>Pause</span><span>+&#160;15&#160;s</span><span>Passer</span></div></div></div></div>
+</div>
+</div>
+<h3>Le bouton d’une série sans chrono</h3>
+<div data-an="grid">
+<div>
+<h4>A. «&#160;Série terminée&#160;» (proposé)</h4>
+<p class="small muted">Le repos part sans déverrouiller. La série est notée comme prévue&#8239;; reps, charge et échec se corrigent dans l’app. À ajouter à #1046, qui ne prévoit que la pause.</p>
+<div data-an="shade"><div data-an="card"><span data-an="icon"><svg viewBox="0 0 28 28" aria-hidden="true" focusable="false"><rect x="3" y="9" width="17" height="11" rx="2.5" transform="rotate(-18 11.5 14.5)"/><circle cx="23" cy="21" r="1.6"/><circle cx="25" cy="15.5" r="1.1"/><circle cx="19.5" cy="24.5" r="1.1"/></svg></span><div><p data-an="head"><span>Chalker</span></p><p data-an="title">Back squat · série 4 sur 5</p><p data-an="text">5&#160;reps · 85&#160;kg · ensuite repos 2:00</p><div data-an="actions"><span>Série terminée</span></div></div></div></div>
+</div>
+<div>
+<h4>B. Aucun bouton</h4>
+<p class="small muted">Rien ne peut être validé par erreur dans la poche, mais il faut ouvrir l’app après chaque série pour lancer le repos.</p>
+<div data-an="shade"><div data-an="card"><span data-an="icon"><svg viewBox="0 0 28 28" aria-hidden="true" focusable="false"><rect x="3" y="9" width="17" height="11" rx="2.5" transform="rotate(-18 11.5 14.5)"/><circle cx="23" cy="21" r="1.6"/><circle cx="25" cy="15.5" r="1.1"/><circle cx="19.5" cy="24.5" r="1.1"/></svg></span><div><p data-an="head"><span>Chalker</span></p><p data-an="title">Back squat · série 4 sur 5</p><p data-an="text">5&#160;reps · 85&#160;kg · ensuite repos 2:00</p></div></div></div>
+</div>
+</div>
+</section>
+
+<section aria-labelledby="g-verrou">
+<h2 id="g-verrou">3. Téléphone verrouillé</h2>
+<p>Tout s’affiche sans déverrouiller, et les boutons marchent&#160;: mouvement, série, reps, charge, temps. Jamais le nom, le poids de corps, un PR ou un score. Chacun peut masquer le contenu dans les réglages d’Android.</p>
+<div data-an="grid">
+<div>
+<h3>Android 16, clair</h3>
+<div data-an="phone" data-theme="light"><div data-an="status"><span>18:42</span><span data-an="chip"><svg viewBox="0 0 28 28" aria-hidden="true" focusable="false"><rect x="3" y="9" width="17" height="11" rx="2.5" transform="rotate(-18 11.5 14.5)"/><circle cx="23" cy="21" r="1.6"/><circle cx="25" cy="15.5" r="1.1"/><circle cx="19.5" cy="24.5" r="1.1"/></svg>1:24</span><span>84&#160;%</span></div><p data-an="clock">18:42</p><p data-an="date">mercredi 23 décembre</p><div data-an="card"><span data-an="icon"><svg viewBox="0 0 28 28" aria-hidden="true" focusable="false"><rect x="3" y="9" width="17" height="11" rx="2.5" transform="rotate(-18 11.5 14.5)"/><circle cx="23" cy="21" r="1.6"/><circle cx="25" cy="15.5" r="1.1"/><circle cx="19.5" cy="24.5" r="1.1"/></svg></span><div><p data-an="head"><span>Chalker · 1:24</span></p><p data-an="title">Repos, puis série 4 sur 5</p><p data-an="text">Back squat · 5&#160;reps · 85&#160;kg</p><svg data-an="bar" viewBox="0 0 100 6" preserveAspectRatio="none" role="img" aria-label="Repos : 36 s sur 2:00"><rect width="30" height="6" data-on=""/><rect x="31" width="69" height="6"/></svg><div data-an="actions"><span>Pause</span><span>+&#160;15&#160;s</span><span>Passer</span></div></div></div></div>
+</div>
+<div>
+<h3>Android 16, sombre</h3>
+<div data-an="phone" data-theme="dark"><div data-an="status"><span>18:42</span><span data-an="chip"><svg viewBox="0 0 28 28" aria-hidden="true" focusable="false"><rect x="3" y="9" width="17" height="11" rx="2.5" transform="rotate(-18 11.5 14.5)"/><circle cx="23" cy="21" r="1.6"/><circle cx="25" cy="15.5" r="1.1"/><circle cx="19.5" cy="24.5" r="1.1"/></svg>1:24</span><span>84&#160;%</span></div><p data-an="clock">18:42</p><p data-an="date">mercredi 23 décembre</p><div data-an="card"><span data-an="icon"><svg viewBox="0 0 28 28" aria-hidden="true" focusable="false"><rect x="3" y="9" width="17" height="11" rx="2.5" transform="rotate(-18 11.5 14.5)"/><circle cx="23" cy="21" r="1.6"/><circle cx="25" cy="15.5" r="1.1"/><circle cx="19.5" cy="24.5" r="1.1"/></svg></span><div><p data-an="head"><span>Chalker · 1:24</span></p><p data-an="title">Repos, puis série 4 sur 5</p><p data-an="text">Back squat · 5&#160;reps · 85&#160;kg</p><svg data-an="bar" viewBox="0 0 100 6" preserveAspectRatio="none" role="img" aria-label="Repos : 36 s sur 2:00"><rect width="30" height="6" data-on=""/><rect x="31" width="69" height="6"/></svg><div data-an="actions"><span>Pause</span><span>+&#160;15&#160;s</span><span>Passer</span></div></div></div></div>
+</div>
+<div>
+<h3>Avant Android 16, clair</h3>
+<div data-an="phone" data-theme="light"><div data-an="status"><span>18:42</span><svg viewBox="0 0 28 28" aria-hidden="true" focusable="false"><rect x="3" y="9" width="17" height="11" rx="2.5" transform="rotate(-18 11.5 14.5)"/><circle cx="23" cy="21" r="1.6"/><circle cx="25" cy="15.5" r="1.1"/><circle cx="19.5" cy="24.5" r="1.1"/></svg><span>84&#160;%</span></div><p data-an="clock">18:42</p><p data-an="date">mercredi 23 décembre</p><div data-an="old"><div data-an="card"><span data-an="icon"><svg viewBox="0 0 28 28" aria-hidden="true" focusable="false"><rect x="3" y="9" width="17" height="11" rx="2.5" transform="rotate(-18 11.5 14.5)"/><circle cx="23" cy="21" r="1.6"/><circle cx="25" cy="15.5" r="1.1"/><circle cx="19.5" cy="24.5" r="1.1"/></svg></span><div><p data-an="head"><span data-an="title">Repos, puis série 4 sur 5</span><span> · 1:24</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg></p><p data-an="text">Back squat · 5&#160;reps · 85&#160;kg</p></div></div></div></div>
+</div>
+<div>
+<h3>Avant Android 16, sombre</h3>
+<div data-an="phone" data-theme="dark"><div data-an="status"><span>18:42</span><svg viewBox="0 0 28 28" aria-hidden="true" focusable="false"><rect x="3" y="9" width="17" height="11" rx="2.5" transform="rotate(-18 11.5 14.5)"/><circle cx="23" cy="21" r="1.6"/><circle cx="25" cy="15.5" r="1.1"/><circle cx="19.5" cy="24.5" r="1.1"/></svg><span>84&#160;%</span></div><p data-an="clock">18:42</p><p data-an="date">mercredi 23 décembre</p><div data-an="old"><div data-an="card"><span data-an="icon"><svg viewBox="0 0 28 28" aria-hidden="true" focusable="false"><rect x="3" y="9" width="17" height="11" rx="2.5" transform="rotate(-18 11.5 14.5)"/><circle cx="23" cy="21" r="1.6"/><circle cx="25" cy="15.5" r="1.1"/><circle cx="19.5" cy="24.5" r="1.1"/></svg></span><div><p data-an="head"><span data-an="title">Repos, puis série 4 sur 5</span><span> · 1:24</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg></p><p data-an="text">Back squat · 5&#160;reps · 85&#160;kg</p></div></div></div></div>
+</div>
+</div>
+</section>
+
+<section aria-labelledby="g-puce">
+<h2 id="g-puce">4. La puce de la barre d’état, Android 16</h2>
+<p>Visible depuis une autre app. Moins de 7 caractères, sinon Android peut couper le texte.</p>
+<div data-an="grid">
+<ul data-an="strips">
+<li>Repos<div data-an="status"><span>18:42</span><span data-an="chip"><svg viewBox="0 0 28 28" aria-hidden="true" focusable="false"><rect x="3" y="9" width="17" height="11" rx="2.5" transform="rotate(-18 11.5 14.5)"/><circle cx="23" cy="21" r="1.6"/><circle cx="25" cy="15.5" r="1.1"/><circle cx="19.5" cy="24.5" r="1.1"/></svg>1:24</span><span>84&#160;%</span></div></li>
+<li>Compte à rebours<div data-an="status"><span>18:42</span><span data-an="chip"><svg viewBox="0 0 28 28" aria-hidden="true" focusable="false"><rect x="3" y="9" width="17" height="11" rx="2.5" transform="rotate(-18 11.5 14.5)"/><circle cx="23" cy="21" r="1.6"/><circle cx="25" cy="15.5" r="1.1"/><circle cx="19.5" cy="24.5" r="1.1"/></svg>0:03</span><span>84&#160;%</span></div></li>
+<li>Effort en cours<div data-an="status"><span>18:42</span><span data-an="chip"><svg viewBox="0 0 28 28" aria-hidden="true" focusable="false"><rect x="3" y="9" width="17" height="11" rx="2.5" transform="rotate(-18 11.5 14.5)"/><circle cx="23" cy="21" r="1.6"/><circle cx="25" cy="15.5" r="1.1"/><circle cx="19.5" cy="24.5" r="1.1"/></svg>0:32</span><span>84&#160;%</span></div></li>
+</ul>
+<ul data-an="strips">
+<li>En pause<div data-an="status"><span>18:42</span><span data-an="chip"><svg viewBox="0 0 28 28" aria-hidden="true" focusable="false"><rect x="3" y="9" width="17" height="11" rx="2.5" transform="rotate(-18 11.5 14.5)"/><circle cx="23" cy="21" r="1.6"/><circle cx="25" cy="15.5" r="1.1"/><circle cx="19.5" cy="24.5" r="1.1"/></svg>Pause</span><span>84&#160;%</span></div></li>
+<li>Étape sans chrono, ou à lancer<div data-an="status"><span>18:42</span><span data-an="chip"><svg viewBox="0 0 28 28" aria-hidden="true" focusable="false"><rect x="3" y="9" width="17" height="11" rx="2.5" transform="rotate(-18 11.5 14.5)"/><circle cx="23" cy="21" r="1.6"/><circle cx="25" cy="15.5" r="1.1"/><circle cx="19.5" cy="24.5" r="1.1"/></svg>À toi</span><span>84&#160;%</span></div></li>
+<li>Séance à valider, et toujours avant Android 16&#160;: l’icône seule<div data-an="status"><span>18:42</span><svg viewBox="0 0 28 28" aria-hidden="true" focusable="false"><rect x="3" y="9" width="17" height="11" rx="2.5" transform="rotate(-18 11.5 14.5)"/><circle cx="23" cy="21" r="1.6"/><circle cx="25" cy="15.5" r="1.1"/><circle cx="19.5" cy="24.5" r="1.1"/></svg><span>84&#160;%</span></div></li>
+</ul>
+</div>
+</section>
+
+<section aria-labelledby="g-avant">
+<h2 id="g-avant">5. Avant Android 16</h2>
+<p>Mêmes textes, mêmes boutons, même décompte, sans puce et sans place réservée en haut. Repliée, elle perd ses boutons et parfois sa deuxième ligne&#160;: le titre doit suffire.</p>
+<div data-an="grid">
+<div>
+<h3>Repos, dépliée</h3>
+<p class="small muted">Un geste vers le bas la déplie.</p>
+<div data-an="shade"><div data-an="old"><div data-an="card"><span data-an="icon"><svg viewBox="0 0 28 28" aria-hidden="true" focusable="false"><rect x="3" y="9" width="17" height="11" rx="2.5" transform="rotate(-18 11.5 14.5)"/><circle cx="23" cy="21" r="1.6"/><circle cx="25" cy="15.5" r="1.1"/><circle cx="19.5" cy="24.5" r="1.1"/></svg></span><div><p data-an="head"><span>Chalker · 1:24</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg></p><p data-an="title">Repos, puis série 4 sur 5</p><p data-an="text">Back squat · 5&#160;reps · 85&#160;kg</p><svg data-an="bar" viewBox="0 0 100 6" preserveAspectRatio="none" role="img" aria-label="Repos : 36 s sur 2:00"><rect width="30" height="6" data-on=""/><rect x="31" width="69" height="6"/></svg><div data-an="actions"><span>Pause</span><span>+&#160;15&#160;s</span><span>Passer</span></div></div></div></div></div>
+</div>
+<div>
+<h3>Repos, repliée</h3>
+<p class="small muted">Le décompte reste visible.</p>
+<div data-an="shade"><div data-an="old"><div data-an="card"><span data-an="icon"><svg viewBox="0 0 28 28" aria-hidden="true" focusable="false"><rect x="3" y="9" width="17" height="11" rx="2.5" transform="rotate(-18 11.5 14.5)"/><circle cx="23" cy="21" r="1.6"/><circle cx="25" cy="15.5" r="1.1"/><circle cx="19.5" cy="24.5" r="1.1"/></svg></span><div><p data-an="head"><span data-an="title">Repos, puis série 4 sur 5</span><span> · 1:24</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg></p><p data-an="text">Back squat · 5&#160;reps · 85&#160;kg</p></div></div></div></div>
+</div>
+<div>
+<h3>En pause, dépliée</h3>
+<p class="small muted">Le premier bouton ne change pas de place.</p>
+<div data-an="shade"><div data-an="old"><div data-an="card"><span data-an="icon"><svg viewBox="0 0 28 28" aria-hidden="true" focusable="false"><rect x="3" y="9" width="17" height="11" rx="2.5" transform="rotate(-18 11.5 14.5)"/><circle cx="23" cy="21" r="1.6"/><circle cx="25" cy="15.5" r="1.1"/><circle cx="19.5" cy="24.5" r="1.1"/></svg></span><div><p data-an="head"><span>Chalker</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg></p><p data-an="title">En pause · reste 1:24</p><p data-an="text">Repos, puis série 4 sur 5</p><svg data-an="bar" viewBox="0 0 100 6" preserveAspectRatio="none" role="img" aria-label="Repos : 36 s sur 2:00"><rect width="30" height="6" data-on=""/><rect x="31" width="69" height="6"/></svg><div data-an="actions"><span>Reprendre</span><span>Passer</span></div></div></div></div></div>
+</div>
+<div>
+<h3>Étape sans chrono, repliée</h3>
+<p class="small muted">La série est dans le titre.</p>
+<div data-an="shade"><div data-an="old"><div data-an="card"><span data-an="icon"><svg viewBox="0 0 28 28" aria-hidden="true" focusable="false"><rect x="3" y="9" width="17" height="11" rx="2.5" transform="rotate(-18 11.5 14.5)"/><circle cx="23" cy="21" r="1.6"/><circle cx="25" cy="15.5" r="1.1"/><circle cx="19.5" cy="24.5" r="1.1"/></svg></span><div><p data-an="head"><span data-an="title">Back squat · série 4 sur 5</span><span></span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg></p><p data-an="text">5&#160;reps · 85&#160;kg · ensuite repos 2:00</p></div></div></div></div>
+</div>
+</div>
+</section>
+
+<section aria-labelledby="g-regles">
+<h2 id="g-regles">6. Les règles</h2>
+<ul data-an="points">
+<li><strong>Boutons.</strong> Trois au plus, avec les mots de la séance d’aujourd’hui&#8239;; «&#160;Passer le repos&#160;» devient «&#160;Passer&#160;», sinon les trois ne tiennent pas sur une ligne. «&#160;Pause&#160;» et «&#160;Reprendre&#160;» sont toujours en premier. «&#160;+&#160;15&#160;s&#160;» plutôt que «&#160;+ 30&#160;s&#160;», comme sur le site. «&#160;Passer&#160;» ne passe jamais une série&#160;: cela se fait dans l’app.</li>
+<li><strong>Son.</strong> Un seul bip aigu à la fin d’un chrono, et deux vibrations courtes. La musique baisse un instant, elle ne s’arrête pas. En silencieux, le téléphone vibre seulement&#8239;; «&#160;Ne pas déranger&#160;» est respecté.</li>
+<li><strong>Séance à l’écran.</strong> Pas d’alerte&#160;: elle bipe déjà.</li>
+<li><strong>Deux réglages dans Android</strong>&#160;: «&#160;Séance en cours&#160;», sans son, et «&#160;Fin d’un chrono&#160;», avec son et vibration. Couper l’un garde l’autre.</li>
+<li><strong>L’alerte s’efface seule</strong> à l’ouverture de la séance, à l’étape suivante, ou après une minute.</li>
+<li><strong>Toucher la notification</strong> ouvre la séance à l’étape en cours.</li>
+<li><strong>Notification balayée</strong>&#160;: la séance continue et les fins de chrono sonnent encore. Elle revient quand la séance est rouverte.</li>
+<li><strong>WOD, échec, recherche d’un premier 3RM</strong>&#160;: pas de bouton, la réponse se donne dans l’app.</li>
+<li><strong>Nom long</strong>&#160;: Android coupe la fin de la ligne, donc le mouvement passe avant les reps et la charge.</li>
+</ul>
+</section>
+</main>
+</body>
+</html>
