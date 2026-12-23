@@ -1,0 +1,13 @@
+[
+{"name":"BodyWeight","input":{"type":"BodyWeight"},"expected":{"Withings":"withings"}},
+{"name":"BodyWeightInput","input":{"type":"BodyWeightInput"},"expected":{"MinKg":20,"MaxKg":300}},
+{"name":"NightBands","input":{"type":"NightBands"},"expected":{"RecentNights":7,"LeastRecent":4,"BaselineNights":28,"LeastBaseline":14,"BreakNights":14,"BandSd":0.5,"RecoverSd":1,"ShortShare":0.85,"ShortSeconds":21600}},
+{"name":"ReceivedValue","input":{"type":"ReceivedValue"},"expected":{"Weight":"weight","FatMass":"body_fat_mass","MuscleMass":"skeletal_muscle_mass"}},
+{"name":"Regularity","input":{"type":"Regularity"},"expected":{"WindowWeeks":8,"MinTarget":1,"MaxTarget":7}},
+{"name":"Trends","input":{"type":"Trends"},"expected":{"Blocks":8,"MeanBlocks":4,"SleepWeeks":4,"LeastSleepNights":3}},
+{"name":"WeightOfDay","input":{"type":"WeightOfDay"},"expected":{"Days":7}},
+{"name":"WeightSincePr","input":{"type":"WeightSincePr"},"expected":{"Threshold":{"decimal":"0.02"}}},
+{"name":"Workout","input":{"type":"Workout"},"expected":{"Chest":"chest","Wrist":"wrist","Zones":5,"HeartRateStepSeconds":5,"SportMaxLength":40,"DeviceMaxLength":64,"MinHeartRate":20,"MaxHeartRate":250}},
+{"name":"WorkoutMatching","input":{"type":"WorkoutMatching"},"expected":{"DefaultDuration":7200000,"Margin":1800000}},
+{"name":"Sports","input":{"type":"Sports"},"expected":{"Units":{"running":"perKilometre","trail_running":"perKilometre","treadmill":"perKilometre","walking":"perKilometre","rowing":"per500Metres","rowing_machine":"per500Metres","cycling":"kilometresPerHour","indoor_cycling":"kilometresPerHour","mountain_biking":"kilometresPerHour","cyclocross":"kilometresPerHour","swimming":"per100Metres","pool_swimming":"per100Metres","open_water_swimming":"per100Metres"},"CardioSports":["running","trail_running","treadmill","walking","rowing","rowing_machine","cycling","indoor_cycling","mountain_biking","cyclocross","swimming","pool_swimming","open_water_swimming"]}}
+]
