@@ -26,6 +26,13 @@
     });
   });
 
+  // « Passer » stops at the last tile, on where the data is (owner, 2026-12-23).
+  one('[data-skip]').addEventListener('click', function () {
+    row.scrollTo({ left: (tiles.length - 1) * row.clientWidth, behavior: 'auto' });
+    paint(tiles.length - 1);
+    row.focus({ preventScroll: true });
+  });
+
   all('[name="l-sex"]').forEach(function (r) { r.addEventListener('change', function () { one('[data-sex-error]').hidden = true; }); });
   one('[data-kept]').addEventListener('change', function () { one('[data-kept-error]').hidden = true; });
 
