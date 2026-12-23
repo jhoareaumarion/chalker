@@ -2,6 +2,14 @@
 
 Private training log for a small group of friends (CrossFit, open gym). Phone-first web app, French UI, English code and docs. One maintainer, a handful of users: keep it simple.
 
+## The site is frozen
+
+Since 2026-12-23 (owner, #1057), while Chalker becomes a local-first app (M50 to M56, epic #1055):
+
+- The site only gets fixes for blocking bugs. No new feature, and no change to a rule or a table.
+- A milestone whose description starts with « Paused » is not worked on, even if its issues are `ready`.
+- Once a rule is ported to the app, a fix to it is made in both, with the case that shows it in the comparison between the two.
+
 ## Stack and layout
 
 .NET 11 (SDK pinned in `global.json`), ASP.NET Core Razor Pages, EF Core 11 with Npgsql, PostgreSQL 18. Package versions live in `Directory.Packages.props`.
