@@ -2,6 +2,7 @@ import { App } from "@capacitor/app";
 import { registerPlugin } from "@capacitor/core";
 import { grouped, newRecoveryKey, seal, unseal } from "./backup";
 import * as db from "./db";
+import { links } from "./links";
 
 type RestState = { total: number; left: number; running: boolean; log: string; phone: string };
 const Proto = registerPlugin<{
@@ -120,11 +121,14 @@ function backup() {
   };
 }
 
+async function connections() { polling = await links(main); }
+
 async function route() {
   clearInterval(polling);
+  main.onsubmit = main.onclick = null;
   const hash = location.hash || "#/";
   document.querySelectorAll(".mainnav a").forEach(a => a.getAttribute("href") === hash ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
-  await ({ "#/nouvelle": form, "#/minuteur": timer, "#/sauvegarde": backup }[hash] ?? list)();
+  await ({ "#/nouvelle": form, "#/minuteur": timer, "#/sauvegarde": backup, "#/connexions": connections }[hash] ?? list)();
   scrollTo(0, 0);
 }
 

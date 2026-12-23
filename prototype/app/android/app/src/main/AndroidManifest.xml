@@ -22,12 +22,25 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- The link of the page shown after a sign-in. It carries nothing. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="chalker-essai" android:host="retour" />
+            </intent-filter>
+
         </activity>
 
         <receiver android:name=".TimerReceiver" android:exported="false" />
         <service android:name=".TimerService" android:exported="false" android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Countdown of the rest between two sets of a workout, started by the athlete" />
+        </service>
+
+        <service android:name=".SignInService" android:exported="false" android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Waits on this phone for the browser to come back from a sign-in the athlete started" />
         </service>
 
         <provider
@@ -50,4 +63,12 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Android 17: the browser and this app talk over localhost during a sign-in. -->
+    <uses-permission android:name="android.permission.USE_LOOPBACK_INTERFACE" />
+
+    <queries>
+        <intent>
+            <action android:name="android.support.customtabs.action.CustomTabsService" />
+        </intent>
+    </queries>
 </manifest>

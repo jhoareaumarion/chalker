@@ -7,6 +7,7 @@ import com.getcapacitor.BridgeActivity
 class MainActivity : BridgeActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         registerPlugin(ProtoPlugin::class.java)
+        registerPlugin(LinksPlugin::class.java)
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
     }
