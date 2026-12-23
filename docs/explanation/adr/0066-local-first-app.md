@@ -91,6 +91,7 @@ The relay must keep answering older versions of the app, since a phone updates w
 | Calls to Polar and Withings from a browser (CORS) | Unknown. If refused, iPhone data passes through the relay, not stored | #1060 |
 | Database kept on iPhone | SQLite documents support from Safari 16.4; WebKit may grant persistent storage to a home-screen app. Removing the app or clearing the site's data is expected to delete it | #1061 |
 | Installing and updating from Google Play | Internal testing publishes in minutes; when a phone updates by itself is not guaranteed | #1062 |
+| Interface framework and SQLite library of the app | Not chosen. Decided by the owner before this ADR is accepted, from what the prototype shows | #1063 |
 
 ## Alternatives considered
 
