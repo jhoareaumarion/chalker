@@ -20,6 +20,9 @@ internal sealed class DetailModel(ChalkerDbContext db, Clock clock, MovementCata
 
     public DateOnly Today { get; private set; }
 
+    /// <summary>The session as loaded, which the text to share is written from (#1000).</summary>
+    public Session Session { get; private set; } = null!;
+
     /// <summary>The list at the session's card.</summary>
     public string BackUrl { get; private set; } = "/sessions";
 
@@ -55,6 +58,7 @@ internal sealed class DetailModel(ChalkerDbContext db, Clock clock, MovementCata
             return NotFound();
         }
 
+        Session = session;
         Marked = TempData["BenchmarkMarked"] as string;
         Today = await clock.Today();
         PrsRecorded = await IndexModel.LoadRecorded(db, TempData, HttpContext);

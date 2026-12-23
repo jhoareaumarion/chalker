@@ -3939,4 +3939,28 @@
   <data name="Prs.Recorded.Ratio" xml:space="preserve">
     <value>, soit {0} × ton poids</value>
   </data>
+  <data name="Share.Button" xml:space="preserve">
+    <value>Copier la séance pour la partager</value>
+  </data>
+  <data name="Share.Done" xml:space="preserve">
+    <value>Séance copiée</value>
+  </data>
+  <data name="Share.Done.Hint" xml:space="preserve">
+    <value>Colle-la dans ton message.</value>
+  </data>
+  <data name="Share.Field" xml:space="preserve">
+    <value>Texte de ta séance</value>
+  </data>
+  <data name="Share.Refused" xml:space="preserve">
+    <value>La copie n'a pas marché : le texte est sélectionné, copie-le à la main.</value>
+  </data>
+  <data name="Share.Score" xml:space="preserve">
+    <value>Score : {0}</value>
+  </data>
+  <data name="Share.Heading" xml:space="preserve">
+    <value>{0} :</value>
+  </data>
+  <data name="Share.InPlaceOf" xml:space="preserve">
+    <value>(au lieu de {0})</value>
+  </data>
 </root>

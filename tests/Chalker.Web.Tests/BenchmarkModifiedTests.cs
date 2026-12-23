@@ -167,6 +167,20 @@ public class BenchmarkModifiedTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Empty(list.QuerySelectorAll(".tag-modified, .changed"));
     }
 
+    // #1000: the text shared says the version, « modifié », the reps once and what was done in place of what.
+    [Fact]
+    public async Task The_text_of_a_modified_attempt_says_so_and_what_replaces_what()
+    {
+        var browser = await ChosenBrowser("men");
+        var detail = await Save(browser, new() { ["Parts[0].Movements[1]"] = (await IdOf("Ring row")).ToString() });
+
+        var page = await (await browser.Get(detail)).ReadHtml();
+
+        Assert.Equal(
+            "Jeu. 3 déc. 2026 · Fran · Rx\n\nFRAN · Rx · modifié\nScore : 4:31\n21-15-9 :\n- Thruster – 43 kg\n- Ring row (au lieu de Pull-up)",
+            ((IHtmlTextAreaElement)page.QuerySelector("[data-share-fallback] textarea")!).Value);
+    }
+
     private async Task<HttpClient> ChosenBrowser(string loads, string subject = "athlete-a")
     {
         var browser = await _app.SignedInBrowser(subject == "athlete-a" ? StubUser.Member() : StubUser.Member(subject, subject));
