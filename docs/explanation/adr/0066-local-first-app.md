@@ -1,17 +1,17 @@
-# 0066. Chalker becomes a local-first app: one web app whose data stays on the phone, wrapped for Android
+# 0066. Chalker becomes a local-first app on Android, and the site stays for iPhones
 
-- Status: proposed on 2026-12-23; to be corrected by the prototypes (#1059 to #1062), then accepted by the owner (#1063)
+- Status: proposed on 2026-12-23; to be corrected by the prototypes (#1059, #1060, #1062), then accepted by the owner (#1063)
 - Date: 2026-12-23
 - Issues: #1056, epic #1055
-- Would supersede: [0002](0002-server-rendered-razor-pages-with-htmx.md) (server-rendered pages, no JavaScript build); [0003](0003-postgresql-ef-core-and-migrations.md) (athletes' data in PostgreSQL); [0005](0005-per-athlete-isolation.md) (the ownership filter: a phone holds one athlete); [0025](0025-offline-mode.md) (copies of pages and outbox); [0058](0058-withings-through-open-wearables.md) (Open Wearables). All of them stay in force for the site until it stops
+- Would supersede: [0002](0002-server-rendered-razor-pages-with-htmx.md) (server-rendered pages, no JavaScript build); [0003](0003-postgresql-ef-core-and-migrations.md) (athletes' data in PostgreSQL); [0005](0005-per-athlete-isolation.md) (the ownership filter: a phone holds one athlete); [0025](0025-offline-mode.md) (copies of pages and outbox); [0058](0058-withings-through-open-wearables.md) (Open Wearables). All of them stay in force for the site, which stays
 - Would amend: [0004](0004-oidc-server-side-session-and-group-gate.md), [0010](0010-testing-strategy.md), [0012](0012-daily-database-dump.md), [0024](0024-bug-reports-as-github-issues.md), [0027](0027-push-notifications.md), [0031](0031-planned-session-reminders.md), [0032](0032-run-a-planned-session.md), [0040](0040-seed-completes-movements-athletes-added.md), [0041](0041-whiteboard-photo-reading.md), [0050](0050-milestone-versions.md), [0061](0061-polar-data-in-chalker.md), [0062](0062-garmin-through-open-wearables.md). Their status lines change when this one is accepted
 - Replaces the proposal of an Android app around the site (0065, pull request #1054, not merged)
 
 ## Context
 
-The owner, 2026-12-23: Chalker becomes a phone app, privacy first. Everything stays on the phone as far as possible, for athletes on Android and on iPhone; those on iPhone keep a web app, and their data leaves the homelab too. Every athlete has periodic backups and brings their history from the site.
+The owner, 2026-12-23: Chalker becomes a phone app, privacy first. Everything stays on the phone as far as possible, for athletes on Android. Athletes on iPhone keep the site as it is, data on the homelab included, with no new work for them for now (owner, the same day). Every athlete who switches has periodic backups and brings their history from the site.
 
-Today the server holds the data, works out every figure and renders every page. A local database therefore means that screens and rules run on the phone: the site cannot be kept as it is for iPhones. A web page also cannot show a live timer in a notification, which the owner wants on Android.
+Today the server holds the data, works out every figure and renders every page. A local database therefore means that screens and rules run on the phone. A web page also cannot show a live timer in a notification, which the owner wants on Android.
 
 The site and its model are frozen during the move, apart from blocking bugs, so that nothing is ported twice.
 
@@ -19,15 +19,12 @@ The site and its model are frozen during the move, apart from blocking bugs, so 
 
 ### 1. One app, in TypeScript
 
-**Screens, rules and database schema are written once, as a web app that runs entirely on the phone.**
+**Screens, rules and database schema are written as a web app that runs entirely on the phone, wrapped with Capacitor for Android.** The same code can later serve iPhones, which is why it is not written in Kotlin.
 
-| | Android | iPhone |
-| --- | --- | --- |
-| Installed from | Google Play, wrapped with Capacitor | the browser, on the home screen (required) |
-| Database | SQLite in the app's private storage | SQLite in the browser's private file storage |
-| Timer of a run | a notification, by a small Kotlin module | in the page only |
-| Reminders | local notifications | none at first: a server would have to know the plan |
-| Automatic backup | in the background | only while the app is open |
+- Installed from Google Play.
+- SQLite in the app's private storage.
+- The timer of a run in a notification, by a small Kotlin module; reminders as local notifications.
+- Backups in the background.
 
 The rules of `Chalker.Domain`, and those that live in the pages (`SessionForm`, `Plan`, `PartText`...), are ported. The C# is the reference: both run the same made-up cases in CI, and a difference fails it.
 
@@ -46,13 +43,11 @@ The rules of `Chalker.Domain`, and those that live in the pages (`SessionForm`, 
 | Accounts (Keycloak) | yes; needed for the import, backups and the relay, not to use the app |
 | Encrypted backups | yes, unreadable there: only the account, date and size show |
 | Relay, the current server reduced: secrets of Polar and Withings, whiteboard photo, bug reports | the secrets only; nothing that passes is stored |
-| Files of the web app | yes |
-
-The files of the web app matter for trust: the homelab no longer sees an iPhone athlete's data, but it still serves the code that reads them.
+| The site, for athletes on iPhone or on a computer | yes, frozen, with its database and Open Wearables |
 
 ### 4. Backups
 
-- **Encrypted on the phone** before being sent, every day when something changed, and after each session saved on iPhone. Proposed: 7 daily and 4 weekly ones kept.
+- **Encrypted on the phone** before being sent every day when something changed. Proposed: 7 daily and 4 weekly ones kept.
 - **A recovery key is given to the athlete alone.** Without the phone and without the key, the data is lost for good: nobody can reset it. Accepted by the owner on 2026-12-23.
 - The app warns after 7 days without a backup, and can export one to a file.
 - Access tokens are not in a backup: apps are connected again after a restore.
@@ -74,17 +69,21 @@ The raw archive of the watches moves too (owner, 2026-12-23), since Polar only k
 
 - **The phone reads Polar and Withings itself**, with the athlete's own tokens, kept on the phone. Getting and renewing a token needs the application's secret: the relay adds it and keeps nothing. The secret is never in the app, where anyone could read it.
 - **One reader per brand fills the common model** that exists today (`workouts`, `nights`), and the raw answer is kept on the phone. The baseline stays separate per watch, and its brand is named (0062).
-- **Garmin comes later**: it pushes its data to a server and cannot be asked. Open Wearables stops once every athlete has switched.
+- **Garmin comes later**: it pushes its data to a server and cannot be asked. Open Wearables stays for the athletes who use the site.
 
 ### 7. Repository and versions
 
-Everything stays in this repository: `app/` for the new app, with `app/android/`, and `src/` for the site, later the relay. They share the catalogues, the design system and the comparison cases. CI builds only what changed. The app has its own tags, `app-vX.Y.Z`. The repository is public: the signing key and the Play account are available to runs on `main` only.
+Everything stays in this repository: `app/` for the new app, with `app/android/`, and `src/` for the site, with the relay and the backups beside it. They share the catalogues, the design system and the comparison cases. CI builds only what changed. The app has its own tags, `app-vX.Y.Z`. The repository is public: the signing key and the Play account are available to runs on `main` only.
 
 The relay must keep answering older versions of the app, since a phone updates when it likes.
 
 ### 8. Several devices, after the switch
 
-One device per athlete until every athlete has switched. Then a later milestone synchronises an athlete's devices (owner, 2026-12-23), on the principle of the backups: each device holds the whole database and works without a network, changes are encrypted before they leave it, and the homelab passes on what it cannot read. A new device receives the key from the first one, by a QR code. When the same thing was changed on two devices, the latest change wins. Its own ADR settles the details.
+One device per athlete during the switch. Then a later milestone synchronises an athlete's devices (owner, 2026-12-23), on the principle of the backups: each device holds the whole database and works without a network, changes are encrypted before they leave it, and the homelab passes on what it cannot read. A new device receives the key from the first one, by a QR code. When the same thing was changed on two devices, the latest change wins. Its own ADR settles the details.
+
+### 9. iPhones, later
+
+Put off by the owner on 2026-12-23 (M57). Until then their athletes use the frozen site, which gets blocking fixes and security updates. Two ways stay open with the same code: a web app on the home screen, whose storage in Safari must be proven first (#1061), or an app from Apple's store, with a paid account. The site stops only after that choice.
 
 ## To confirm by the prototypes
 
@@ -93,8 +92,7 @@ One device per athlete until every athlete has switched. Then a later milestone 
 | Timer with the phone locked | Works inside Capacitor, on an emulator (at most 4 ms late) and on a real phone (2026-12-23) | #1059 |
 | Backup restored after a reinstall | Works, on an emulator and on a real phone (2026-12-23) | #1059 |
 | Lifetime of a Polar token | Unknown; Withings documents 3 hours, renewed with a token valid 1 year | #1060 |
-| Calls to Polar and Withings from a browser (CORS) | Polar refuses them (2026-12-23): on iPhone its data passes through the relay, not stored. Withings accepts any origin, to try in Safari with a real token | #1060 |
-| Database kept on iPhone | SQLite documents support from Safari 16.4; WebKit may grant persistent storage to a home-screen app. Removing the app or clearing the site's data is expected to delete it | #1061 |
+| Calls to Polar and Withings from a browser (CORS) | Polar refuses them (2026-12-23), which would only matter for a web app on iPhone; the Android app calls from native code, to confirm | #1060 |
 | Installing and updating from Google Play | Internal testing publishes in minutes; when a phone updates by itself is not guaranteed | #1062 |
 | Interface framework and SQLite library of the app | Not chosen. Decided by the owner before this ADR is accepted, from what the prototype shows | #1063 |
 
@@ -103,7 +101,7 @@ One device per athlete until every athlete has switched. Then a later milestone 
 - **Keep the data on the homelab**, with a native run around the site (0065). Much less work, but not private.
 - **.NET MAUI.** Reuses the C# rules, but the pages are rewritten anyway, and iPhones would need a second app or Apple's store.
 - **Two native apps, Kotlin and Swift.** Everything twice, and no Mac to build the second.
-- **Kotlin on Android beside a local web app on iPhone.** Two complete interfaces and two sets of rules.
+- **Kotlin on Android.** Closer to the system, but nothing of it would serve iPhones later; the prototype shows that the wrapped web app is good enough.
 - **Health Connect instead of Polar and Withings.** Polar's published list has no nocturnal RMSSD, and a web app cannot read it.
 - **A second repository.** The comparison with the C#, the catalogues and the design system would have to be kept in step across both.
 
@@ -111,9 +109,8 @@ One device per athlete until every athlete has switched. Then a later milestone 
 
 - About 80 pages and all the rules are rewritten; the site does not evolve meanwhile.
 - The operator can no longer look at an athlete's data to find a bug: the athlete chooses to attach an export.
-- A fix reaches iPhones in minutes, but Android only when the store updates the app. A bad migration cannot be corrected centrally.
+- A fix reaches a phone only when the store updates the app. A bad migration cannot be corrected centrally.
 - An athlete who opens the app less than once a month can lose Polar data.
-- On iPhone, the data is easier to lose: backups are what protects it.
+- Two applications live side by side as long as athletes use the site: it stays to be kept secure, and their data stays on the homelab.
 - No more use from a computer with the same data until section 8 is built.
-- The Content-Security-Policy must allow WebAssembly for SQLite in the browser.
 - The privacy page changes before the first athlete switches.
