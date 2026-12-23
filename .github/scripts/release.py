@@ -7,7 +7,7 @@ Every merge to main is a patch, computed by GitVersion; a completed milestone is
       when it is open, has no open issue and at least one closed issue; then, if the milestone is closed, dispatches
       CI on main, which releases it, unless the milestone is the app's.
 
-  release.py version --repo <owner/repo> --gitversion <X.Y.Z> --app <true|false>
+  release.py version --repo <owner/repo> --gitversion <X.Y.Z> --site <true|false>
       Run by ci.yml on main, pushed or dispatched. Prints for $GITHUB_OUTPUT the version to release (empty for
       none) and the message of its tag (empty for a patch, which gets a lightweight tag).
 
@@ -79,11 +79,11 @@ def message(milestones):
     return "\n".join(lines)
 
 
-def version(newest, gitversion, position, app, milestones):
+def version(newest, gitversion, position, site, milestones):
     """The version to release, or None.
 
     newest: the newest version tag (X.Y.Z), gitversion: GitVersion's patch or major, position: where the commit
-    stands to the newest tag (behind, at or ahead), app: whether the commits since that tag need the app built.
+    stands to the newest tag (behind, at or ahead), site: whether the commits since that tag need the site built.
     """
     if position == "behind":
         return None
@@ -92,7 +92,7 @@ def version(newest, gitversion, position, app, milestones):
             return gitversion
         major, minor, _ = key(newest)
         return f"{major}.{minor + 1}.0"
-    if position == "at" or not app:
+    if position == "at" or not site:
         return None
     return gitversion
 
@@ -123,13 +123,13 @@ def output(name, value):
     print(f"{name}<<EOF\n{value}\nEOF")
 
 
-def release(repo, gitversion, app):
+def release(repo, gitversion, site):
     newest = newest_tag()
     pending = to_release(milestones_closed(repo), released(tag_messages()))
     where = position(newest)
-    chosen = version(newest, gitversion, where, app, pending)
+    chosen = version(newest, gitversion, where, site, pending)
     names = ", ".join(f"#{m['number']} {m['title']}" for m in pending) or "none"
-    print(f"Newest tag v{newest}, commit {where}, GitVersion {gitversion}, app {app}, milestones {names}: "
+    print(f"Newest tag v{newest}, commit {where}, GitVersion {gitversion}, site {site}, milestones {names}: "
           f"{'releases ' + chosen if chosen else 'releases nothing'}", file=sys.stderr)
     output("version", chosen or "")
     output("message", message(pending) if chosen else "")
@@ -159,12 +159,12 @@ def main():
     parser.add_argument("--repo", required=True)
     parser.add_argument("--milestone")
     parser.add_argument("--gitversion")
-    parser.add_argument("--app", choices=["true", "false"])
+    parser.add_argument("--site", choices=["true", "false"])
     args = parser.parse_args()
     if args.mode == "close":
         close(args.repo, args.milestone)
     else:
-        release(args.repo, args.gitversion, args.app == "true")
+        release(args.repo, args.gitversion, args.site == "true")
     return 0
 
 

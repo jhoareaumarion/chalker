@@ -17,17 +17,19 @@ concurrency:
 
 jobs:
   changes:
-    # Whether the change needs the app (#483), and on main the version this run releases (ADR 0050). A change to
-    # documentation only (docs/, the mockups and the design system included, and Markdown at the root) runs the
-    # checks job alone, without the app. test and image stay the required checks: test gathers the results of the
-    # test jobs, and a skipped image counts as passed. A pull request compares with its base; a run on main with the
-    # newest version tag.
+    # Which side the change needs, the site or the app of app/ (changes.py, #483, #1068), and on main the version of
+    # the site this run releases (ADR 0050). Documentation alone runs the checks job and nothing else; the app alone
+    # makes no image, so no version of the site. test and image stay the required checks: test gathers the results of
+    # the test jobs, and a skipped image counts as passed. A pull request compares with its base; a run on main with
+    # the newest version tag.
     runs-on: ubuntu-latest
     permissions:
       contents: read
       issues: read # the milestones
     outputs:
-      app: ${{ steps.app.outputs.app }}
+      site: ${{ steps.sides.outputs.site }}
+      app: ${{ steps.paths.outputs.app }}
+      csharp: ${{ steps.sides.outputs.csharp }}
       version: ${{ steps.version.outputs.version }}
       message: ${{ steps.version.outputs.message }}
     steps:
@@ -55,26 +57,29 @@ jobs:
         uses: gittools/actions/gitversion/execute@389fe43e6b0189b98c40c43553070ac029304635 # v5.0.0
         env:
           DO_NOT_TRACK: "1"
-      # A patch for a merge that needs the app, the next minor for completed milestones, or nothing (release.py).
+      # A patch for a merge that needs the site, the next minor for completed milestones, or nothing (release.py).
       - name: Version to release
         id: version
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
           GITVERSION: ${{ steps.gitversion.outputs.semVer }}
-          APP: ${{ steps.paths.outputs.app }}
-        run: python3 .github/scripts/release.py version --repo "$GITHUB_REPOSITORY" --gitversion "$GITVERSION" --app "$APP" >> "$GITHUB_OUTPUT"
+          SITE: ${{ steps.paths.outputs.site }}
+        run: python3 .github/scripts/release.py version --repo "$GITHUB_REPOSITORY" --gitversion "$GITVERSION" --site "$SITE" >> "$GITHUB_OUTPUT"
       # A version to release builds, tests and deploys, a minor included when nothing changed since the last patch.
-      - name: Needs the app
-        id: app
+      - name: Needs the site
+        id: sides
         env:
-          APP: ${{ steps.paths.outputs.app }}
+          SITE: ${{ steps.paths.outputs.site }}
+          CSHARP: ${{ steps.paths.outputs.csharp }}
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          if [ "$APP" = true ] || [ -n "$VERSION" ]; then echo app=true; else echo app=false; fi >> "$GITHUB_OUTPUT"
+          if [ -n "$VERSION" ]; then SITE=true; CSHARP=true; fi
+          printf 'site=%s\ncsharp=%s\n' "$SITE" "$CSHARP" >> "$GITHUB_OUTPUT"
 
   checks:
-    # What needs neither PostgreSQL nor a browser. A change to documentation only stops after the design system.
+    # What needs neither PostgreSQL nor a browser. Documentation or the app alone stops after
+    # the design system.
     needs: changes
     runs-on: ubuntu-latest
     permissions:
@@ -93,26 +98,26 @@ jobs:
       - name: Design system
         run: perl docs/ui-design/design-system/review/check.pl
       - uses: actions/setup-dotnet@v6
-        if: needs.changes.outputs.app == 'true'
+        if: needs.changes.outputs.csharp == 'true'
         with:
           global-json-file: global.json
-      - if: needs.changes.outputs.app == 'true'
+      - if: needs.changes.outputs.csharp == 'true'
         run: dotnet restore
       - name: Format
-        if: needs.changes.outputs.app == 'true'
+        if: needs.changes.outputs.csharp == 'true'
         run: dotnet format --no-restore --verify-no-changes
       - name: Domain tests
-        if: needs.changes.outputs.app == 'true'
+        if: needs.changes.outputs.csharp == 'true'
         run: dotnet test --project tests/Chalker.Domain.Tests --configuration Release
 
-  app-tests:
+  site-tests:
     # One runner each, so that the suites do not share a processor. Each builds its own project: they run at the same
     # time, and handing a common build over takes longer than it saves.
     # The browser tests are split by the first letter of their class, so that the halves take about the same time
     # (#787). The second half is all that the first leaves out, so a new class always runs.
     name: ${{ matrix.name }}
     needs: changes
-    if: needs.changes.outputs.app == 'true'
+    if: needs.changes.outputs.site == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -160,30 +165,61 @@ jobs:
         env:
           CHALKER_TEST_POSTGRES: Host=localhost;Username=postgres;Password=chalker
 
-  test:
-    # The required check: passes only when all the jobs above did. It always runs, because GitHub counts a skipped
-    # check as passed. app-tests may be skipped only when the change does not need the app.
-    needs: [changes, checks, app-tests]
-    if: always()
-    runs-on: ubuntu-latest
-    permissions: {}
-    steps:
-      - name: Results
-        env:
-          CHANGES: ${{ needs.changes.result }}
-          CHECKS: ${{ needs.checks.result }}
-          APP_TESTS: ${{ needs.app-tests.result }}
-          APP: ${{ needs.changes.outputs.app }}
-        run: |
-          echo "changes: $CHANGES, checks: $CHECKS, app-tests: $APP_TESTS, app: $APP"
-          test "$CHANGES" = success && test "$CHECKS" = success
-          if [ "$APP" = true ]; then test "$APP_TESTS" = success; else test "$APP_TESTS" = skipped; fi
-
-  image:
-    # Runs beside the tests; publish waits for both. Skipped for documentation alone, and with it publish, tag and
-    # deploy: nothing is released.
+  app-tests:
+    # The local-first app (ADR 0066), as `npm run` does it on a workstation.
+    name: app
     needs: changes
     if: needs.changes.outputs.app == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: app/.node-version
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      # Chromium only, the engine of the Android app.
+      - name: Playwright version
+        id: playwright
+        run: echo "version=$(jq -r '.devDependencies["@playwright/test"]' package.json)" >> "$GITHUB_OUTPUT"
+      - name: Playwright browser
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-app-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - run: npx playwright install --only-shell chromium
+      - run: npm run test:browser
+
+  test:
+    # The required check: it always runs, because GitHub counts a skipped check as passed, and fails unless every job
+    # above did what the change needs (results.py). A side is skipped only when the change does not need it.
+    needs: [changes, checks, site-tests, app-tests]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - name: Results
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: python3 .github/scripts/results.py
+
+  image:
+    # Runs beside the tests; publish waits for both. Skipped for documentation or the app alone, and with it publish,
+    # tag and deploy: nothing of the site is released.
+    needs: changes
+    if: needs.changes.outputs.site == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read

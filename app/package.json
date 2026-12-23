@@ -11,6 +11,7 @@
     "lint": "biome ci",
     "typecheck": "tsc",
     "test": "vitest run",
+    "test:browser": "playwright test",
     "build": "vite build",
     "preview": "vite preview"
   },
@@ -24,6 +25,7 @@
   "devDependencies": {
     "@biomejs/biome": "2.6.12",
     "@capacitor/cli": "9.2.1",
+    "@playwright/test": "1.66.1",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.4.0",
