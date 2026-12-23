@@ -1,6 +1,7 @@
 import unittest
 
-from changelog import minors, parse
+from changelog import minors, parse, version_tags, versions_after
+from test_changes import GitRepository
 
 
 class ParseTests(unittest.TestCase):
@@ -59,6 +60,16 @@ class MinorsTests(unittest.TestCase):
     def test_sorts_numerically(self):
         tags = [tag("0.100.0", "Milestones: #1"), tag("0.9.0", "Milestones: #2")]
         self.assertEqual(["0.9.0", "0.100.0"], [m["version"] for m in minors(tags)])
+
+
+class InGit(GitRepository):
+    def test_the_tags_of_the_app_are_ignored(self):
+        self.commit("src/A.cs")
+        self.git("tag", "-a", "v0.130.0", "-m", "Milestones: #27")
+        self.git("tag", "app-v9.0.0")
+        self.git("tag", "-a", "app-v9.1.0", "-m", "Milestones: #54")
+        self.assertEqual(["0.130.0"], [version for version, _, _ in version_tags()])
+        self.assertEqual([], list(versions_after("0.130.0", "0.130.0")))
 
 
 if __name__ == "__main__":
