@@ -29,7 +29,7 @@ internal sealed record ResetQuestion(ResetCounts Counts, bool Refused, bool Wear
 /// posts here; without the script this page asks the same question. The athlete is the one of the session, never one
 /// named by the request, and the server checks the typed word.
 /// </summary>
-internal sealed class ResetModel(ChalkerDbContext db, SkillCatalogue skills, ChalkerSettings settings, OpenWearables wearables, ILogger<ResetModel> logger) : PageModel
+internal sealed class ResetModel(ChalkerDbContext db, SkillCatalogue skills, ChalkerSettings settings, OpenWearables wearables, BackupStore backups, ILogger<ResetModel> logger) : PageModel
 {
     /// <summary>The word to type, any case, surrounding spaces ignored.</summary>
     public const string ConfirmationWord = "EFFACER";
@@ -96,6 +96,17 @@ internal sealed class ResetModel(ChalkerDbContext db, SkillCatalogue skills, Cha
                 .ExecuteUpdateAsync(set => set.SetProperty(m => m.CreatedByAthleteId, (Guid?)null));
             // Their sign-in sessions on every device go with them (cascade).
             await db.Athletes.Where(a => a.Id == athleteId).ExecuteDeleteAsync();
+            // The backups of the app (#1092), last: if they stay, nothing is reset.
+            try
+            {
+                backups.DeleteAll(athleteId);
+            }
+            catch (IOException e)
+            {
+                logger.LogError("Account not reset, its backups cannot be deleted ({Reason})", e.GetType().Name);
+                return StatusCode(StatusCodes.Status500InternalServerError);
+            }
+
             await transaction.CommitAsync();
         }
 

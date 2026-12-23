@@ -90,6 +90,21 @@ public class SettingsTests
         Assert.Contains("Chalker__Api__Audience", error.Message, StringComparison.Ordinal);
     }
 
+    // #1092: without a path there are no backups. A path of the working directory would be lost with the container.
+    [Fact]
+    public void The_backups_are_off_without_an_absolute_path()
+    {
+        var config = WithKeys(null, null);
+        Assert.Null(ChalkerSettings.Load(config).Backups);
+
+        config["Chalker:Backups:Path"] = "/backups";
+        Assert.Equal(new BackupSettings("/backups", 20 * 1024 * 1024, 200 * 1024 * 1024), ChalkerSettings.Load(config).Backups);
+
+        config["Chalker:Backups:Path"] = "backups";
+        var error = Assert.Throws<SettingsException>(() => ChalkerSettings.Load(config));
+        Assert.Contains("Chalker__Backups__Path", error.Message, StringComparison.Ordinal);
+    }
+
     // ADR 0027: the VAPID pair is both keys or neither, and a wrong one stops the start.
     [Theory]
     [InlineData(true, false, "Chalker__Push__PrivateKey")]

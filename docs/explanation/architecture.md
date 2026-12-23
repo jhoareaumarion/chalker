@@ -24,6 +24,7 @@ flowchart LR
                 web[web :8080<br/>management :8081]
             end
             db[(PostgreSQL 18<br/>PVC)]
+            files[(Encrypted backups<br/>of the app, PVC)]
         end
         kubelet[kubelet probes]
         alloy[Alloy] --> loki[Loki / Grafana]
@@ -33,11 +34,12 @@ flowchart LR
     web -- discovery, keys, token --> kc
     init --> db
     web --> db
+    web -. when configured .-> files
     kubelet -- :8081 /healthz /readyz --> web
     web -. stdout JSON .-> alloy
 ```
 
-There is one deployable, the `Chalker.Web` image. It contains the whole application and runs in two modes: the web server, and `migrate`, which the pod runs first as an init container. All state is in PostgreSQL. The pod itself is disposable.
+There is one deployable, the `Chalker.Web` image. It contains the whole application and runs in two modes: the web server, and `migrate`, which the pod runs first as an init container. All state is in PostgreSQL, except the encrypted backups of the Android app, files on a volume of their own. The pod itself is disposable.
 
 ## Components
 
@@ -50,6 +52,7 @@ There is one deployable, the `Chalker.Web` image. It contains the whole applicat
 | `Chalker.Web` / Data | One EF Core `DbContext`, the ownership filter and write interceptor, migrations, movement seeding. | [0003](adr/0003-postgresql-ef-core-and-migrations.md), [0005](adr/0005-per-athlete-isolation.md) |
 | `Chalker.Web` / Security | Response headers and CSP, antiforgery, rate limiting, public-endpoint list. | [0002](adr/0002-server-rendered-razor-pages-with-htmx.md), [0004](adr/0004-oidc-server-side-session-and-group-gate.md), [0011](adr/0011-runtime-shape.md) |
 | `Chalker.Web` / Operations | Health endpoints on the management port, `migrate` command, logging, configuration validation. | [0011](adr/0011-runtime-shape.md) |
+| `Chalker.Web` / Operations, `BackupStore` | The encrypted backups of the app: receiving, listing, reading, deleting, and the rotation (`BackupRotation`, in the domain). The server cannot read them. | [0066](adr/0066-local-first-app.md) |
 | `seed/` | `movements.json` and `skills.json`: the catalogue content signed off by the owner. | [0007](adr/0007-catalogues-and-derived-state.md), [0013](adr/0013-one-movement-catalogue.md) |
 | PostgreSQL 18 | Domain data, sign-in sessions, data-protection keys. | [0003](adr/0003-postgresql-ef-core-and-migrations.md) |
 
@@ -65,7 +68,7 @@ The tables are described in the [data model reference](../reference/data-model.m
 6. The page handler works through the `DbContext`, whose ownership filter limits every query to the current athlete. Another athlete's resource is simply not found: 404.
 7. The page renders HTML, taking every piece of text from the French resources. One JSON log line is written.
 
-A request under `/api`, for the Android app, leaves this path after step 2: it takes an access token of Keycloak instead of the cookie, and answers in JSON ([0066](adr/0066-local-first-app.md), [reference](../reference/configuration.md)). It is off unless configured.
+A request under `/api`, for the Android app, leaves this path after step 2: it takes an access token of Keycloak instead of the cookie, and answers in JSON ([0066](adr/0066-local-first-app.md), [reference](../reference/configuration.md)). It is off unless configured. The backups of the app do not go through the `DbContext`: each athlete has a folder, and the only one a request reaches is that of the athlete of its token.
 
 ### Reachable without signing in
 
@@ -102,7 +105,7 @@ All are erased at sign-out. A queued post goes to the same page handler as an on
 - The Chalker Deployment has one replica and rolls with `maxUnavailable: 0`. A new pod runs `migrate`, then starts the web container, and receives traffic only when `/readyz` passes. If `migrate` fails, the old pod keeps serving.
 - The PostgreSQL Deployment uses `Recreate`.
 - **Upgrade** is merging Renovate's pull request. **Rollback** is reverting it: the image goes back, the schema does not. This is safe because every migration must keep the previous release working ([0003](adr/0003-postgresql-ef-core-and-migrations.md)).
-- **Backup** (#24, [0012](adr/0012-daily-database-dump.md)): a daily job dumps the database to a dedicated volume on the same NFS server, separate from the database's volume, and keeps 14 days. One dump contains everything; there are no files to back up. It covers corruption, a bad migration and accidental deletion. It does not cover the loss of the NFS server, a residual risk the owner accepts for now; an off-site copy and point-in-time recovery are out of scope for v1.
+- **Backup** (#24, [0012](adr/0012-daily-database-dump.md)): a daily job dumps the database to a dedicated volume on the same NFS server, separate from the database's volume, and keeps 14 days. One dump contains everything but the encrypted backups of the Android app (#1092), when they are on: they are files on a volume, so that fourteen dumps do not each carry a copy of all of them, and a second job copies them. It covers corruption, a bad migration and accidental deletion. It does not cover the loss of the NFS server, a residual risk the owner accepts for now; an off-site copy and point-in-time recovery are out of scope for v1.
 
 ## Rules for the user interface
 

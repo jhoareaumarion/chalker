@@ -45,6 +45,11 @@ internal static class AppApi
             {
                 var routes = e.MapGroup("/api").RequireAuthorization(AppTokens.Policy);
                 routes.MapGet("/v1/me", Me);
+                if (settings.Backups is not null)
+                {
+                    routes.MapBackups();
+                }
+
                 // Any other address or method: the token first, then 404. Without it they would meet the policy of the site.
                 routes.Map("/{**path}", () => Results.StatusCode(StatusCodes.Status404NotFound));
             });
@@ -57,7 +62,7 @@ internal static class AppApi
         return Results.Ok(new { athlete = new { id, displayName = name }, oldestAppVersion = OldestAppVersion });
     }
 
-    /// <summary>Keycloak or the database out of reach is 503: the app tries again later.</summary>
+    /// <summary>Keycloak, the database or the volume of the backups out of reach is 503: the app tries again later.</summary>
     private static Task AnswerFailure(HttpContext context)
     {
         if (Authentication.IsIdentityProviderUnreachable(context.Features.Get<IExceptionHandlerFeature>()?.Error))
@@ -77,6 +82,11 @@ internal static class AppApi
             StatusCodes.Status401Unauthorized => "invalid_token",
             StatusCodes.Status403Forbidden => Authentication.IsMember(context.User, auth) ? "unknown_athlete" : "not_a_member",
             StatusCodes.Status404NotFound => "not_found",
+            StatusCodes.Status408RequestTimeout => "timeout",
+            StatusCodes.Status409Conflict => "backups_full",
+            StatusCodes.Status413PayloadTooLarge => "too_large",
+            StatusCodes.Status422UnprocessableEntity => "damaged",
+            StatusCodes.Status429TooManyRequests => "busy",
             StatusCodes.Status503ServiceUnavailable => "unavailable",
             >= 500 => "server_error",
             _ => "bad_request",

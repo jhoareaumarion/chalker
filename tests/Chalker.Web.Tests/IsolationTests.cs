@@ -22,9 +22,9 @@ public class IsolationTests(PostgresServer postgres) : IAsyncLifetime
     /// Routes with an identifier that have an isolation case (a test calling AssertOnlyTheOwnerCanReach),
     /// or that are shared on purpose. <c>lifts/{id:guid}</c> is a shared lift, and its <c>?saved=</c> record has an isolation case (RecordRepMaxTests).
     /// </summary>
-    private static readonly HashSet<string> RoutesWithIsolationCase = ["lifts/{id:guid}", "prs/{id:guid}/edit", "prs/{id:guid}/delete", "sessions/{id:guid}", "sessions/{id:guid}/edit", "sessions/{id:guid}/delete", "sessions/{id:guid}/run", "sessions/{id:guid}/rpe", "sessions/{id:guid}/duration", "sessions/{id:guid}/parts/{position:int}/benchmark", "profile/weight/{id:guid}/edit", "profile/weight/{id:guid}/delete"];
+    private static readonly HashSet<string> RoutesWithIsolationCase = ["/api/v1/backups/{id:guid}", "lifts/{id:guid}", "prs/{id:guid}/edit", "prs/{id:guid}/delete", "sessions/{id:guid}", "sessions/{id:guid}/edit", "sessions/{id:guid}/delete", "sessions/{id:guid}/run", "sessions/{id:guid}/rpe", "sessions/{id:guid}/duration", "sessions/{id:guid}/parts/{position:int}/benchmark", "profile/weight/{id:guid}/edit", "profile/weight/{id:guid}/delete"];
 
-    private readonly NotesFactory _app = new(postgres);
+    private readonly NotesFactory _app = new(postgres) { Settings = { ["Chalker:Api:Audience"] = "chalker-api", ["Chalker:Backups:Path"] = "/no-such-volume" } };
 
     public ValueTask InitializeAsync() => _app.InitializeAsync();
 
