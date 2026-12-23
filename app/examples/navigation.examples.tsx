@@ -47,6 +47,7 @@ export default {
     {
       section: "s-browse",
       frame: "browse",
+      target: ".mainnav",
       without: {
         ".skip-link": "in the frame of the app, App.tsx",
         ".topbar-who": "the app has no account to show there",

@@ -28,6 +28,7 @@ export default page("/profile/time-zone", TimeZone);
 - **To open it**: a link, `href="#/sessions/12"`, in any component; or `open("/sessions/12")` of `navigation.ts` after an action. A link to a page that no file has yet opens « Rien à afficher », so two pages can be written in any order.
 - **The title is an `<h1>`**: it takes the focus when the page opens.
 - **The page underneath stays as it was**, with its fields and its scroll position. Its effects run again when it comes back: read there what may have changed. In a browser test, look inside `page.getByRole("main")`, which is the page on screen.
+- **Nothing goes under the clock**: the app is drawn behind the bars of Android. What sticks to the top of the screen starts at `env(safe-area-inset-top)`; `app.css` does it for the bars of the design system.
 
 ## Back
 

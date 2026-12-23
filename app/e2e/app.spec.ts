@@ -103,3 +103,27 @@ test("back goes from a page to its tab, from a tab to Accueil, then is left to A
   await expect(title(page, "Accueil")).toBeVisible();
   await expect.poll(phone.backIsOurs).toBe(false);
 });
+
+test("nothing is drawn under the clock of the phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  const chromium = await page.context().newCDPSession(page);
+  await chromium.send("Emulation.setSafeAreaInsetsOverride", { insets: { top: 50, bottom: 30 } });
+  await page.goto("/");
+  const top = (selector: string) => page.locator(selector).evaluate((element) => element.getBoundingClientRect().top);
+
+  expect(await top("#contenu h1")).toBeGreaterThan(50);
+  // As the pages of a later milestone will have.
+  await page.evaluate(() => {
+    document.querySelector("#contenu")?.insertAdjacentHTML(
+      "beforeend",
+      `<nav class="anchor-bar">Rubriques</nav>${"<p><br></p>".repeat(100)}
+      <dialog class="dialog stack">Question</dialog>`,
+    );
+    scrollTo(0, 900);
+  });
+  expect(await top(".anchor-bar")).toBe(50);
+  // The page passes behind the band that holds the clock.
+  expect(await page.evaluate(() => getComputedStyle(document.body, "::before").height)).toBe("50px");
+  await page.locator("dialog").evaluate((dialog: HTMLDialogElement) => dialog.showModal());
+  expect(await top("dialog")).toBeGreaterThanOrEqual(50);
+});

@@ -9,3 +9,32 @@
 h1[tabindex="-1"]:focus {
   outline: none;
 }
+
+/* The app is drawn under the status bar of Android, which a browser never does: what is scrolled stops below the clock,
+   and so does what the stylesheet puts at the very top. */
+:root {
+  scroll-padding-top: env(safe-area-inset-top, 0px);
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: calc(var(--z-nav) - 1);
+  height: env(safe-area-inset-top, 0px);
+  background: var(--bg);
+}
+.anchor-bar,
+.netbar {
+  top: env(safe-area-inset-top, 0px);
+}
+.dialog:not(.dialog-sheet) {
+  top: env(safe-area-inset-top, 0px);
+  bottom: env(safe-area-inset-bottom, 0px);
+  max-height: calc(100% - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 2 * var(--s4));
+}
+/* The top bar is there, with its own colour. */
+@media (min-width: 50rem) {
+  body::before {
+    background: var(--surface);
+  }
+}
