@@ -47,7 +47,7 @@ The rules of `Chalker.Domain`, and those that live in the pages (`SessionForm`, 
 
 ### 4. Backups
 
-- **Encrypted on the phone** before being sent every day when something changed. Proposed: 7 daily and 4 weekly ones kept.
+- **Encrypted on the phone** before being sent, every day when something changed. Proposed: 7 daily and 4 weekly ones kept.
 - **A recovery key is given to the athlete alone.** Without the phone and without the key, the data is lost for good: nobody can reset it. Accepted by the owner on 2026-12-23.
 - The app warns after 7 days without a backup, and can export one to a file.
 - Access tokens are not in a backup: apps are connected again after a restore.
