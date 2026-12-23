@@ -66,10 +66,12 @@ A detail page starts with the back `.text-link` to its list, then an optional `.
 
 ## Anchor bar
 
-`nav.anchor-bar[data-anchor-bar]` around `ul` of plain links to the sections of a long page (the page of a done session: Contenu, Effort, Corps). Sticky at the top, links in equal parts of the width, 44 px tall, no icons.
+`nav.anchor-bar[data-anchor-bar]` around `ul` of plain links to the sections of a long page (« Tendances »). Sticky at the top, links in equal parts of the width, 44 px tall, no icons.
 
 - The current section has `aria-current="true"`: ink text and a 3 px ink bar under it. The accent stays for the primary action and the PR.
 - Each target carries `.anchor-target`, a scroll margin so that the bar does not hide its heading.
 - Without script the links are plain; the first-party script sets `aria-current` on the section in view.
+
+**As tabs of one page** (the page of a done session: Contenu, Effort, Corps; #1027): the same bar with `data-session-tabs`, its targets carrying `.anchor-target`. Under the title, above the date and its icons, which stay above every tab. The first-party script shows one part at a time with `hidden`, marks its link `aria-current="true"`, scrolls to the top on a tap and keeps the tab in the address without a step in the history; an address naming a part opens on it. Nothing is fetched. What a part needs from elsewhere, such as SVG gradients, sits outside all of them. Without script the whole page shows and the links are plain.
 
 **As links to other pages** (ADR 0063): the tabs of Haltéro, « PR », « Progrès » and « Lifts », at the top of the three pages. Same look, two or three links in equal parts of the width, inside a labelled `nav.anchor-bar` without `data-anchor-bar`: the server marks the current page with `aria-current="page"` and no target needs `.anchor-target`. The first-party script shows the page of a tab in place, without loading it again (#991, `data-section-tabs`). The same links in the same order on each of the pages.
