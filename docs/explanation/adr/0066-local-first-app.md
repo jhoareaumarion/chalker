@@ -21,7 +21,8 @@ The site and its model are frozen during the move, apart from blocking bugs, so 
 
 **Screens, rules and database schema are written as a web app that runs entirely on the phone, wrapped with Capacitor for Android.** The same code can later serve iPhones, which is why it is not written in Kotlin.
 
-- Installed from Google Play.
+- Proposed: React for the screens, the most widely used and documented choice, and `@capacitor-community/sqlite` for the database, as in the prototype. React was not tried in it.
+- Installed from Google Play, or from an APK until the Play account is ready. The two may be signed with different keys: moving from one to the other then means uninstalling, so a backup and a restore.
 - SQLite in the app's private storage.
 - The timer of a run in a notification, by a small Kotlin module; reminders as local notifications.
 - Backups in the background.
@@ -89,12 +90,12 @@ Put off by the owner on 2026-12-23 (M57). Until then their athletes use the froz
 
 | Question | Known today | Issue |
 | --- | --- | --- |
-| Timer with the phone locked | Works inside Capacitor, on an emulator (at most 4 ms late) and on a real phone (2026-12-23) | #1059 |
+| Timer with the phone locked | Works inside Capacitor, on an emulator (at most 4 ms late) and on a real phone (Android 17, 1 ms late, 2026-12-23) | #1059 |
 | Backup restored after a reinstall | Works, on an emulator and on a real phone (2026-12-23) | #1059 |
 | Lifetime of a Polar token | Unknown; Withings documents 3 hours, renewed with a token valid 1 year | #1060 |
 | Calls to Polar and Withings from a browser (CORS) | Polar refuses them (2026-12-23), which would only matter for a web app on iPhone; the Android app calls from native code, to confirm | #1060 |
 | Installing and updating from Google Play | Internal testing publishes in minutes; when a phone updates by itself is not guaranteed | #1062 |
-| Interface framework and SQLite library of the app | Not chosen. Decided by the owner before this ADR is accepted, from what the prototype shows | #1063 |
+| Interface framework and SQLite library of the app | Proposed in section 1; decided by the owner with this ADR | #1063 |
 
 ## Alternatives considered
 
