@@ -59,6 +59,16 @@
           }
         }
       }
+    },
+    {
+      "includes": ["examples/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noJsxLiterals": "off"
+          }
+        }
+      }
     }
   ]
 }

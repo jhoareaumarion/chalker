@@ -8,7 +8,8 @@ Usage: changes.py <base> <head>, which prints for $GITHUB_OUTPUT, each true or f
           a C# command writes and both languages check.
 
 Documentation needs neither side: docs/ and the Markdown files at the root. The design system is the exception: the
-app reads its stylesheets and assets, and the site's tests compare its assets with their copies in src/. What is
+app reads its stylesheets and assets and its components are compared with the specimens (#1157), and the site's tests
+compare its assets with their copies in src/. What is
 neither documentation nor the app's nor a comparison case needs the site, the workflow included.
 
 A pull request gives its base; a run on main gives an empty base and is compared with the newest version tag of the
@@ -22,7 +23,7 @@ import sys
 DESIGN = "docs/ui-design/design-system/"
 ASSETS = DESIGN + "assets/"
 COMPARISON = "comparison/"
-APP = ("app/", "seed/", COMPARISON, DESIGN + "css/", ASSETS, ".github/")
+APP = ("app/", "seed/", COMPARISON, DESIGN + "css/", DESIGN + "specimens/", ASSETS, ".github/")
 
 
 def needs_site(paths):

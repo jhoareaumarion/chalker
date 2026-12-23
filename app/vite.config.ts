@@ -21,7 +21,8 @@ const contentSecurityPolicy: Plugin = {
 export default defineConfig({
   plugins: [react(), contentSecurityPolicy],
   // The design system is read where it is, outside app/ (src/design.ts).
-  server: { fs: { allow: [".", "../docs/ui-design/design-system"] } },
+  // The page of examples also shows the pictures of the mockups.
+  server: { fs: { allow: [".", "../docs/ui-design"] } },
   // Never as data: URLs, which the policy refuses and <use> cannot read.
   build: { assetsInlineLimit: 0 },
   test: { include: ["tests/**/*.test.{ts,tsx}"] },

@@ -1,0 +1,32 @@
+import type { ReactNode } from "react";
+import { type ButtonStyle, buttonClass } from "./buttonLook";
+import { Icon, type IconName } from "./Icon";
+
+export interface ButtonProps extends ButtonStyle {
+  children: ReactNode;
+  icon?: IconName;
+  /** Replaces the text for a screen reader, when the text alone is not enough: « Supprimer la séance du 3 déc. ». */
+  name?: string;
+  type?: "button" | "submit";
+  disabled?: boolean;
+  /** What the button started is not finished: a half ring turns after the label, and it cannot be pressed again. */
+  busy?: boolean;
+  onClick?: () => void;
+}
+
+/** A button with a text. An action; for another page, use LinkButton. */
+export function Button({ children, icon, name, type = "button", disabled, busy, onClick, ...style }: ButtonProps) {
+  return (
+    <button
+      type={type}
+      className={buttonClass(style, busy && "is-busy")}
+      aria-label={name}
+      aria-busy={busy || undefined}
+      disabled={disabled || busy}
+      onClick={onClick}
+    >
+      {icon && <Icon name={icon} />}
+      {children}
+    </button>
+  );
+}
