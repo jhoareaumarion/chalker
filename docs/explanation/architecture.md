@@ -65,6 +65,8 @@ The tables are described in the [data model reference](../reference/data-model.m
 6. The page handler works through the `DbContext`, whose ownership filter limits every query to the current athlete. Another athlete's resource is simply not found: 404.
 7. The page renders HTML, taking every piece of text from the French resources. One JSON log line is written.
 
+A request under `/api`, for the Android app, leaves this path after step 2: it takes an access token of Keycloak instead of the cookie, and answers in JSON ([0066](adr/0066-local-first-app.md), [reference](../reference/configuration.md)). It is off unless configured.
+
 ### Reachable without signing in
 
 On port 8080: the OIDC callback paths (`/signin-oidc`, `/signout-callback-oidc`), static assets (`/css/...` and `/assets/...`: stylesheets, scripts, icons, fonts, with no user data), the error pages, the page that follows a reset (`/profile/reset/done`), the offline page (`/offline`) and the privacy page (`/privacy`): rendered pages with fixed text and no data. Nothing else. `/healthz` and `/readyz` exist only on port 8081, which the Service does not expose.

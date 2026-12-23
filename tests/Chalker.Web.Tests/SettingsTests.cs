@@ -75,6 +75,21 @@ public class SettingsTests
         Assert.Contains("Chalker__Features__Warmup must be true or false.", error.Message, StringComparison.Ordinal);
     }
 
+    // #1149: an ID token of the site has the site's client as its audience, and must not open the addresses of the app.
+    [Fact]
+    public void The_audience_of_the_app_is_optional_and_is_not_the_client_of_the_site()
+    {
+        var config = WithKeys(null, null);
+        Assert.Null(ChalkerSettings.Load(config).Api);
+
+        config["Chalker:Api:Audience"] = "chalker-api";
+        Assert.Equal(new ApiSettings("chalker-api"), ChalkerSettings.Load(config).Api);
+
+        config["Chalker:Api:Audience"] = "chalker";
+        var error = Assert.Throws<SettingsException>(() => ChalkerSettings.Load(config));
+        Assert.Contains("Chalker__Api__Audience", error.Message, StringComparison.Ordinal);
+    }
+
     // ADR 0027: the VAPID pair is both keys or neither, and a wrong one stops the start.
     [Theory]
     [InlineData(true, false, "Chalker__Push__PrivateKey")]

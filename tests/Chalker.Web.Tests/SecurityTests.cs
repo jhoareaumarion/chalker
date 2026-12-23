@@ -27,7 +27,17 @@ public class SecurityTests(PostgresServer postgres) : IAsyncLifetime
         "/profile/reset/done",
     ];
 
-    private readonly ChalkerFactory _app = new ThrowingChalkerFactory(postgres);
+    /// <summary>
+    /// The routes of the app (#1149), which exist only with their setting, on here: an access token opens them, never the
+    /// cookie. The last one is any other address under <c>/api</c>.
+    /// </summary>
+    private static readonly HashSet<string> ApiRoutes =
+    [
+        "/api/v1/me",
+        "/api/{**path}",
+    ];
+
+    private readonly ChalkerFactory _app = new ThrowingChalkerFactory(postgres) { Settings = { ["Chalker:Api:Audience"] = "chalker-api" } };
 
     public ValueTask InitializeAsync() => _app.InitializeAsync();
 
@@ -39,7 +49,7 @@ public class SecurityTests(PostgresServer postgres) : IAsyncLifetime
         var routes = Routes();
         Assert.Superset(PublicRoutes, routes.Select(r => r.Pattern).ToHashSet());
 
-        foreach (var (pattern, path) in routes.Where(r => !PublicRoutes.Contains(r.Pattern)))
+        foreach (var (pattern, path) in routes.Where(r => !PublicRoutes.Contains(r.Pattern) && !ApiRoutes.Contains(r.Pattern)))
         {
             foreach (var method in new[] { HttpMethod.Get, HttpMethod.Post })
             {
@@ -50,6 +60,41 @@ public class SecurityTests(PostgresServer postgres) : IAsyncLifetime
                 var fragment = await Send(_app.CreateBrowser(), method, path, htmx: true);
                 Assert.True(fragment.StatusCode == HttpStatusCode.Unauthorized, $"htmx {method} {pattern} answered {(int)fragment.StatusCode} without a session");
             }
+        }
+    }
+
+    [Fact]
+    public async Task The_routes_of_the_app_answer_401_without_a_token_even_with_the_cookie()
+    {
+        var routes = Routes().Where(r => r.Pattern.StartsWith("/api", StringComparison.OrdinalIgnoreCase)).ToList();
+        Assert.Equal(ApiRoutes, routes.Select(r => r.Pattern).ToHashSet());
+
+        foreach (var browser in new[] { _app.CreateBrowser(), await _app.SignedInBrowser(StubUser.Member()) })
+        {
+            foreach (var (pattern, path) in routes)
+            {
+                foreach (var method in new[] { HttpMethod.Get, HttpMethod.Post })
+                {
+                    var response = await Send(browser, method, path);
+                    Assert.True(response.StatusCode == HttpStatusCode.Unauthorized, $"{method} {pattern} answered {(int)response.StatusCode} without a token");
+                }
+            }
+        }
+    }
+
+    [Fact]
+    public async Task A_token_of_the_app_opens_no_page()
+    {
+        await _app.SignedInBrowser(StubUser.Member());
+        var app = _app.CreateBrowser();
+        app.DefaultRequestHeaders.Authorization = new("Bearer", _app.Idp.AccessToken(StubUser.Member(), "chalker-api"));
+        Assert.Equal(HttpStatusCode.OK, (await app.Get("/api/v1/me")).StatusCode);
+
+        foreach (var (pattern, path) in Routes().Where(r => !PublicRoutes.Contains(r.Pattern) && !ApiRoutes.Contains(r.Pattern)))
+        {
+            var page = await app.Get(path);
+            Assert.True(page.StatusCode == HttpStatusCode.Redirect, $"GET {pattern} answered {(int)page.StatusCode} to a token");
+            Assert.StartsWith(StubIdentityProvider.AuthorizationEndpoint.ToString(), page.Headers.Location!.ToString(), StringComparison.Ordinal);
         }
     }
 
@@ -103,7 +148,7 @@ public class SecurityTests(PostgresServer postgres) : IAsyncLifetime
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var token = await browser.AntiforgeryToken("/profile");
 
-        foreach (var (pattern, path) in Routes().Where(r => !PublicRoutes.Contains(r.Pattern)))
+        foreach (var (pattern, path) in Routes().Where(r => !PublicRoutes.Contains(r.Pattern) && !ApiRoutes.Contains(r.Pattern)))
         {
             var missing = await browser.Post(path, antiforgeryToken: null);
             Assert.True(missing.StatusCode == HttpStatusCode.Forbidden, $"POST {pattern} without a token answered {(int)missing.StatusCode}");

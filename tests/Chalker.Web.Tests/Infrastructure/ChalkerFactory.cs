@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -127,6 +128,7 @@ public class ChalkerFactory(PostgresServer postgres) : WebApplicationFactory<Pro
                 o.Backchannel = new HttpClient(Idp, disposeHandler: false);
                 o.TimeProvider = Time;
             });
+            services.Configure<JwtBearerOptions>(Auth.AppTokens.Scheme, o => o.Backchannel = new HttpClient(Idp, disposeHandler: false));
         });
     }
 

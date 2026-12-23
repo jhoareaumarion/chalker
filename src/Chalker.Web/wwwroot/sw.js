@@ -174,6 +174,8 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  // What the Android app calls (#1149): no page uses it, and no copy of it is kept.
+  if (url.pathname.startsWith('/api/')) return;
   if (request.method !== 'GET') {
     // The change goes to the server untouched; the copies are now behind it.
     generation += 1;
