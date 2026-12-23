@@ -109,6 +109,10 @@ jobs:
       - name: Domain tests
         if: needs.changes.outputs.csharp == 'true'
         run: dotnet test --project tests/Chalker.Domain.Tests --configuration Release
+      # The files the app is compared with (ADR 0066) are what the C# rules give today.
+      - name: Comparison cases
+        if: needs.changes.outputs.csharp == 'true'
+        run: dotnet run --project comparison/Chalker.Comparison --configuration Release -- check
 
   site-tests:
     # One runner each, so that the suites do not share a processor. Each builds its own project: they run at the same

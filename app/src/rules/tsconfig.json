@@ -1,0 +1,6 @@
+{
+  // The rules need neither a screen, a database, a browser nor a network: only the language is known here.
+  "extends": "../../tsconfig.json",
+  "compilerOptions": { "lib": ["ES2023"], "types": [] },
+  "include": ["."]
+}

@@ -15,7 +15,7 @@ dotnet test
 
 The integration tests need a PostgreSQL 18 server. They start one with Docker (Testcontainers), or use the server named by `CHALKER_TEST_POSTGRES`, for example `Host=localhost;Username=chalker;Password=chalker`; the user must be allowed to create databases.
 
-The Android app that keeps its data on the phone is being built in `app/` ([ADR 0066](docs/explanation/adr/0066-local-first-app.md)); its commands are in `CLAUDE.md`.
+The Android app that keeps its data on the phone is being built in `app/` ([ADR 0066](docs/explanation/adr/0066-local-first-app.md)); its commands are in `CLAUDE.md`. `comparison/` checks that its rules give the same results as the site.
 
 ## Documentation
 
