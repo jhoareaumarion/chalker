@@ -1,5 +1,6 @@
 {
   "name": "chalker-app",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -9,10 +10,11 @@
     "dev": "vite",
     "format": "biome check --write",
     "lint": "biome ci",
-    "typecheck": "tsc",
+    "typecheck": "tsc && tsc --project src/rules",
     "test": "vitest run",
     "test:browser": "playwright test",
     "build": "vite build",
+    "build:android": "vite build && cap sync android",
     "preview": "vite preview"
   },
   "dependencies": {

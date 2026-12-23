@@ -65,6 +65,10 @@ class Sides(unittest.TestCase):
         self.assert_needs(["docs/ui-design/design-system/css/tokens.css"], site=False, app=True, csharp=False)
         self.assert_needs(["docs/ui-design/design-system/assets/icons.svg"], site=True, app=True, csharp=True)
 
+    def test_a_specimen_needs_the_app_as_its_components_are_compared_with_it(self):
+        self.assert_needs(["docs/ui-design/design-system/specimens/actions.html"], site=False, app=True, csharp=False)
+        self.assert_needs(["docs/ui-design/design-system/components/actions.md"], site=False, app=False, csharp=False)
+
     def test_the_workflow_needs_both(self):
         self.assert_needs([".github/workflows/ci.yml"], site=True, app=True, csharp=True)
 

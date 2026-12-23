@@ -1,0 +1,21 @@
+[
+{"name":"Round 0","input":{"value":0},"expected":{"awayFromZero":0,"toEven":0}},
+{"name":"Round 0.4","input":{"value":0.4},"expected":{"awayFromZero":0,"toEven":0}},
+{"name":"Round -0.4","input":{"value":-0.4},"expected":{"awayFromZero":0,"toEven":0}},
+{"name":"Round 0.5","input":{"value":0.5},"expected":{"awayFromZero":1,"toEven":0}},
+{"name":"Round -0.5","input":{"value":-0.5},"expected":{"awayFromZero":-1,"toEven":0}},
+{"name":"Round 0.49999999999999994","input":{"value":0.49999999999999994},"expected":{"awayFromZero":0,"toEven":0}},
+{"name":"Round -0.49999999999999994","input":{"value":-0.49999999999999994},"expected":{"awayFromZero":0,"toEven":0}},
+{"name":"Round 1.5","input":{"value":1.5},"expected":{"awayFromZero":2,"toEven":2}},
+{"name":"Round -1.5","input":{"value":-1.5},"expected":{"awayFromZero":-2,"toEven":-2}},
+{"name":"Round 2.5","input":{"value":2.5},"expected":{"awayFromZero":3,"toEven":2}},
+{"name":"Round -2.5","input":{"value":-2.5},"expected":{"awayFromZero":-3,"toEven":-2}},
+{"name":"Round 3.5","input":{"value":3.5},"expected":{"awayFromZero":4,"toEven":4}},
+{"name":"Round -3.5","input":{"value":-3.5},"expected":{"awayFromZero":-4,"toEven":-4}},
+{"name":"Round 1234.5","input":{"value":1234.5},"expected":{"awayFromZero":1235,"toEven":1234}},
+{"name":"Round -1234.5","input":{"value":-1234.5},"expected":{"awayFromZero":-1235,"toEven":-1234}},
+{"name":"Round 1000000000000000.5","input":{"value":1000000000000000.5},"expected":{"awayFromZero":1000000000000001,"toEven":1000000000000000}},
+{"name":"Round -1000000000000000.5","input":{"value":-1000000000000000.5},"expected":{"awayFromZero":-1000000000000001,"toEven":-1000000000000000}},
+{"name":"Round 4503599627370498","input":{"value":4503599627370498},"expected":{"awayFromZero":4503599627370498,"toEven":4503599627370498}},
+{"name":"Round -4503599627370498","input":{"value":-4503599627370498},"expected":{"awayFromZero":-4503599627370498,"toEven":-4503599627370498}}
+]

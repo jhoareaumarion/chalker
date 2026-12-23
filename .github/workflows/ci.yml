@@ -21,17 +21,22 @@ jobs:
     # the site this run releases (ADR 0050). Documentation alone runs the checks job and nothing else; the app alone
     # makes no image, so no version of the site. test and image stay the required checks: test gathers the results of
     # the test jobs, and a skipped image counts as passed. A pull request compares with its base; a run on main with
-    # the newest version tag.
+    # the newest version tag. The app has its own version and tags, app-vX.Y.Z (app_release.py, #1069).
     runs-on: ubuntu-latest
     permissions:
       contents: read
       issues: read # the milestones
+      actions: read # the environment of the signing key
     outputs:
       site: ${{ steps.sides.outputs.site }}
-      app: ${{ steps.paths.outputs.app }}
+      app: ${{ steps.sides.outputs.app }}
       csharp: ${{ steps.sides.outputs.csharp }}
       version: ${{ steps.version.outputs.version }}
       message: ${{ steps.version.outputs.message }}
+      app_version: ${{ steps.app.outputs.version }}
+      app_code: ${{ steps.app.outputs.code }}
+      app_priority: ${{ steps.app.outputs.priority }}
+      app_signing: ${{ steps.signing.outputs.signing }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -66,16 +71,30 @@ jobs:
           GITVERSION: ${{ steps.gitversion.outputs.semVer }}
           SITE: ${{ steps.paths.outputs.site }}
         run: python3 .github/scripts/release.py version --repo "$GITHUB_REPOSITORY" --gitversion "$GITVERSION" --site "$SITE" >> "$GITHUB_OUTPUT"
+      - name: Version of the app
+        id: app
+        if: github.ref == 'refs/heads/main'
+        run: python3 .github/scripts/app_release.py version >> "$GITHUB_OUTPUT"
+      # Without the owner's signing key, the run says so and stays green.
+      - name: Signing of the app
+        id: signing
+        if: steps.app.outputs.version != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/app_release.py signing --repo "$GITHUB_REPOSITORY" >> "$GITHUB_OUTPUT"
       # A version to release builds, tests and deploys, a minor included when nothing changed since the last patch.
-      - name: Needs the site
+      - name: Needed sides
         id: sides
         env:
           SITE: ${{ steps.paths.outputs.site }}
           CSHARP: ${{ steps.paths.outputs.csharp }}
+          APP: ${{ steps.paths.outputs.app }}
           VERSION: ${{ steps.version.outputs.version }}
+          APP_VERSION: ${{ steps.app.outputs.version }}
         run: |
           if [ -n "$VERSION" ]; then SITE=true; CSHARP=true; fi
-          printf 'site=%s\ncsharp=%s\n' "$SITE" "$CSHARP" >> "$GITHUB_OUTPUT"
+          if [ -n "$APP_VERSION" ]; then APP=true; fi
+          printf 'site=%s\ncsharp=%s\napp=%s\n' "$SITE" "$CSHARP" "$APP" >> "$GITHUB_OUTPUT"
 
   checks:
     # What needs neither PostgreSQL nor a browser. Documentation or the app alone stops after
@@ -109,6 +128,10 @@ jobs:
       - name: Domain tests
         if: needs.changes.outputs.csharp == 'true'
         run: dotnet test --project tests/Chalker.Domain.Tests --configuration Release
+      # The files the app is compared with (ADR 0066) are what the C# rules give today.
+      - name: Comparison cases
+        if: needs.changes.outputs.csharp == 'true'
+        run: dotnet run --project comparison/Chalker.Comparison --configuration Release -- check
 
   site-tests:
     # One runner each, so that the suites do not share a processor. Each builds its own project: they run at the same
@@ -200,10 +223,79 @@ jobs:
       - run: npx playwright install --only-shell chromium
       - run: npm run test:browser
 
+  app-android:
+    # Builds the app for Android. No job that runs the code of a dependency (npm, Gradle) can read a secret: the real
+    # app leaves this one unsigned, and app-release signs it. A pull request, from a fork too, gives an APK to try:
+    # "Chalker test", another app for Android, signed with a key made in the run and lost with it.
+    name: app-android
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: app/.node-version
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+          cache-dependency-path: |
+            app/android/**/*.gradle
+            app/android/gradle/wrapper/gradle-wrapper.properties
+            app/package-lock.json
+      - run: npm ci
+      - run: npm run build:android
+      # Capacitor writes the list of its plugins there, which must be committed with package.json.
+      - name: Generated files are committed
+        run: git diff --exit-code -- android
+      - name: Build
+        working-directory: app/android
+        env:
+          VERSION: ${{ needs.changes.outputs.app_version || '0.0.0' }}
+          CODE: ${{ needs.changes.outputs.app_code || '1' }}
+        run: ./gradlew --console=plain -PappVersion="$VERSION" -PappCode="$CODE" assembleDebug assembleRelease bundleRelease
+      - name: Check the packages
+        working-directory: app/android/app/build/outputs
+        env:
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          aapt2=$(find "$ANDROID_HOME/build-tools" -mindepth 2 -name aapt2 | sort -V | tail -1)
+          python3 "$GITHUB_WORKSPACE/.github/scripts/app_package.py" "$aapt2" apk/release/app-release-unsigned.apk
+          python3 "$GITHUB_WORKSPACE/.github/scripts/app_package.py" "$aapt2" apk/debug/app-debug.apk --test
+          mkdir release
+          mv apk/release/app-release-unsigned.apk bundle/release/app-release.aab release
+          if [ -n "$PR" ]; then mv apk/debug/app-debug.apk "chalker-test-pr-$PR.apk"; fi
+      - name: APK to try
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          path: app/android/app/build/outputs/chalker-test-pr-${{ github.event.pull_request.number }}.apk
+          archive: false # the file itself, which a phone opens
+          if-no-files-found: error
+          retention-days: 14
+      - name: Unsigned app
+        if: needs.changes.outputs.app_version != '' && needs.changes.outputs.app_signing == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: app-unsigned
+          path: app/android/app/build/outputs/release
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 1
+
   test:
     # The required check: it always runs, because GitHub counts a skipped check as passed, and fails unless every job
     # above did what the change needs (results.py). A side is skipped only when the change does not need it.
-    needs: [changes, checks, site-tests, app-tests]
+    needs: [changes, checks, site-tests, app-tests, app-android]
     if: always()
     runs-on: ubuntu-latest
     permissions:
@@ -302,8 +394,10 @@ jobs:
 
   publish:
     # Pushes the image that was checked, rebuilt from the build cache, once the tests have passed too.
+    # The results are named, here and in tag and deploy: without a status function in `if`, GitHub also skips a job when
+    # a job further up was skipped, as the app's tests are for a change to the site alone.
     needs: [changes, test, image]
-    if: needs.changes.outputs.version != ''
+    if: ${{ !cancelled() && needs.changes.outputs.version != '' && needs.test.result == 'success' && needs.image.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -351,7 +445,7 @@ jobs:
     # Records the version of the image just pushed, so the next run counts from it. A minor's tag is annotated with
     # its milestones, which marks them released (ADR 0050); a patch's is lightweight.
     needs: [changes, publish]
-    if: needs.changes.outputs.version != ''
+    if: ${{ !cancelled() && needs.publish.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -375,7 +469,7 @@ jobs:
   deploy:
     # Asks homelab-kubernetes-apps to deploy the version just published (its bump-chalker.yml).
     needs: [changes, tag]
-    if: needs.changes.outputs.version != ''
+    if: ${{ !cancelled() && needs.tag.result == 'success' }}
     runs-on: ubuntu-latest
     permissions: {}
     steps:
@@ -385,3 +479,69 @@ jobs:
           GH_TOKEN: ${{ secrets.APPS_DISPATCH_TOKEN }}
           VERSION: ${{ needs.changes.outputs.version }}
         run: gh workflow run bump-chalker.yml --repo jhoareaumarion/homelab-kubernetes-apps --ref main -f version="$VERSION"
+
+  app-release:
+    # Signs the app, tags the commit app-vX.Y.Z and publishes a GitHub release with the APK (#1069). The only job with
+    # the signing key: it runs the scripts of main and the tools of the runner, nothing that was downloaded.
+    needs: [changes, test, app-android]
+    if: ${{ !cancelled() && needs.changes.outputs.app_version != '' && needs.changes.outputs.app_signing == 'true' && needs.test.result == 'success' && needs.app-android.result == 'success' }}
+    runs-on: ubuntu-latest
+    environment: android-release # its secrets, for main alone
+    permissions:
+      contents: write # the tag and the release
+    outputs:
+      # Google Play waits for its settings (docs/how-to/publish-the-android-app.md).
+      play: ${{ steps.sign.outputs.signed == 'true' && vars.PLAY_SERVICE_ACCOUNT != '' && vars.PLAY_WORKLOAD_PROVIDER != '' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: app-unsigned
+          path: unsigned
+      - name: Sign
+        id: sign
+        env:
+          ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_CERT_SHA256: ${{ vars.ANDROID_CERT_SHA256 }}
+          VERSION: ${{ needs.changes.outputs.app_version }}
+        run: |
+          .github/scripts/app_sign.sh unsigned/app-release-unsigned.apk unsigned/app-release.aab signed "$VERSION" >> "$GITHUB_OUTPUT"
+      - name: Tag and publish
+        if: steps.sign.outputs.signed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.changes.outputs.app_version }}
+        run: .github/scripts/app_publish.sh "$VERSION" "$GITHUB_SHA" signed
+
+  app-play:
+    # Sends the published version to the internal testing of Google Play. GitHub proves to Google which job this is
+    # (Workload Identity Federation): there is no password to keep.
+    needs: [changes, app-release]
+    if: ${{ !cancelled() && needs.app-release.result == 'success' && needs.app-release.outputs.play == 'true' }}
+    runs-on: ubuntu-latest
+    environment: android-release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - id: google
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ vars.PLAY_WORKLOAD_PROVIDER }}
+          service_account: ${{ vars.PLAY_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_lifetime: 600s
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+          create_credentials_file: false
+      - name: Upload to internal testing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PLAY_TOKEN: ${{ steps.google.outputs.access_token }}
+          VERSION: ${{ needs.changes.outputs.app_version }}
+          CODE: ${{ needs.changes.outputs.app_code }}
+          PRIORITY: ${{ needs.changes.outputs.app_priority }}
+        run: |
+          gh release download "app-v$VERSION" --pattern '*.aab'
+          python3 .github/scripts/app_play.py "chalker-$VERSION.aab" --name "$VERSION" --code "$CODE" --priority "$PRIORITY"

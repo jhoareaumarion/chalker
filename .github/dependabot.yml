@@ -16,6 +16,15 @@ updates:
     groups:
       app:
         patterns: ["*"]
+  - package-ecosystem: gradle
+    directory: /app/android
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      android:
+        patterns: ["*"]
   - package-ecosystem: docker
     directory: /
     schedule:

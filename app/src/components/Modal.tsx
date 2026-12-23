@@ -1,0 +1,55 @@
+import { type ReactNode, type RefObject, useEffect, useRef } from "react";
+import { classes } from "./classes";
+
+export interface ModalProps {
+  open: boolean;
+  /** Asked by Escape, the back button of the phone or a tap beside it: the screen sets `open` to false. */
+  onClose: () => void;
+  /** The id of its title. */
+  labelledBy: string;
+  sheet?: boolean;
+  /** Takes the focus when it opens. */
+  focus: RefObject<HTMLElement | null>;
+  children: ReactNode;
+}
+
+/**
+ * What ConfirmDialog and ActionSheet share: the native modal dialog, which keeps the focus inside. The focus goes back
+ * to what opened it.
+ */
+export function Modal({ open, onClose, labelledBy, sheet, focus, children }: ModalProps) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const box = dialog.current;
+    if (!open || !box) return;
+    const opener = document.activeElement;
+    box.showModal();
+    focus.current?.focus();
+    return () => {
+      box.close();
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+    };
+  }, [open, focus]);
+  return (
+    // biome-ignore lint/a11y/useKeyWithClickEvents: the tap beside it; the browser has the key, Escape.
+    <dialog
+      ref={dialog}
+      className={classes("dialog", sheet && "dialog-sheet", "stack")}
+      aria-labelledby={labelledBy}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      // The browser may close it without asking, the second time the back button is pressed.
+      onClose={(event) => {
+        if (open && !event.currentTarget.open) onClose();
+      }}
+      // The dialog itself is touched only beside its content, on the backdrop.
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      {children}
+    </dialog>
+  );
+}

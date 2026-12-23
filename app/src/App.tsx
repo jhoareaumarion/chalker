@@ -1,4 +1,4 @@
-import { Icon } from "./Icon";
+import { Icon } from "./components/Icon";
 import { common } from "./texts/texts";
 
 export function App() {

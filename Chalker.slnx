@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/comparison/">
+    <Project Path="comparison/Chalker.Comparison/Chalker.Comparison.csproj" />
+  </Folder>
   <Folder Name="/src/">
     <Project Path="src/Chalker.Domain/Chalker.Domain.csproj" />
     <Project Path="src/Chalker.Web/Chalker.Web.csproj" />
