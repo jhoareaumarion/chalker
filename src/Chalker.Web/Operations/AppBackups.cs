@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using Chalker.Web.Auth;
+using Chalker.Web.Data;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Chalker.Web.Operations;
@@ -21,7 +22,7 @@ internal static class AppBackups
         routes.MapDelete("/v1/backups/{id:guid}", Delete);
     }
 
-    private static async Task<IResult> Send(HttpRequest request, ClaimsPrincipal user, BackupStore store, Clock clock, CancellationToken cancellation)
+    private static async Task<IResult> Send(HttpRequest request, ClaimsPrincipal user, BackupStore store, ChalkerDbContext db, Clock clock, CancellationToken cancellation)
     {
         if (!int.TryParse(request.Headers[FormatHeader], NumberStyles.None, CultureInfo.InvariantCulture, out var format) || format == 0
             || Sha256(request.Headers[Sha256Header]) is not { } sha256)
@@ -31,22 +32,22 @@ internal static class AppBackups
 
         try
         {
-            var (stored, status) = await store.Receive(user.AthleteId()!.Value, format, sha256, request.Body, await clock.Zone(), cancellation);
+            var (stored, status) = await store.Receive(db, user.AthleteId()!.Value, format, sha256, request.Body, await clock.Zone(), cancellation);
             return stored is null ? Results.StatusCode(status) : Results.Created($"/api/v1/backups/{stored.Id}", stored);
         }
         catch (BadHttpRequestException e)
         {
-            // The body stopped before its end, or came too slowly.
+            // The body stopped before its end, or nothing came any more.
             return Results.StatusCode(e.StatusCode);
         }
     }
 
-    private static async Task<IResult> List(ClaimsPrincipal user, BackupStore store, CancellationToken cancellation) =>
-        Results.Ok(new { backups = await store.List(user.AthleteId()!.Value, cancellation) });
+    private static async Task<IResult> List(ClaimsPrincipal user, BackupStore store, ChalkerDbContext db, CancellationToken cancellation) =>
+        Results.Ok(new { backups = await store.List(db, user.AthleteId()!.Value, cancellation) });
 
-    private static async Task<IResult> Read(Guid id, HttpResponse response, ClaimsPrincipal user, BackupStore store, CancellationToken cancellation)
+    private static IResult Read(Guid id, HttpResponse response, ClaimsPrincipal user, BackupStore store, CancellationToken cancellation)
     {
-        if (await store.Open(user.AthleteId()!.Value, id, cancellation) is not var (backup, content))
+        if (store.Find(user.AthleteId()!.Value, id) is not var (backup, content))
         {
             return Results.StatusCode(StatusCodes.Status404NotFound);
         }
@@ -58,8 +59,8 @@ internal static class AppBackups
         return Results.Stream(output => content.CopyToAsync(output, cancellation), "application/octet-stream");
     }
 
-    private static IResult Delete(Guid id, ClaimsPrincipal user, BackupStore store) =>
-        Results.StatusCode(store.Delete(user.AthleteId()!.Value, id) ? StatusCodes.Status204NoContent : StatusCodes.Status404NotFound);
+    private static async Task<IResult> Delete(Guid id, ClaimsPrincipal user, BackupStore store, ChalkerDbContext db, CancellationToken cancellation) =>
+        Results.StatusCode(await store.Delete(db, user.AthleteId()!.Value, id, cancellation) ? StatusCodes.Status204NoContent : StatusCodes.Status404NotFound);
 
     private static byte[]? Sha256(string? hex) =>
         hex?.Length == 2 * SHA256.HashSizeInBytes && hex.All(char.IsAsciiHexDigit) ? Convert.FromHexString(hex) : null;

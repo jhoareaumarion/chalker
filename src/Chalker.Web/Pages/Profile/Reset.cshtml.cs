@@ -69,6 +69,17 @@ internal sealed class ResetModel(ChalkerDbContext db, SkillCatalogue skills, Cha
             return Page();
         }
 
+        // The backups of the app (#1092): if they could not go, nothing is reset. They go once the rest is committed.
+        try
+        {
+            backups.MarkForReset(athleteId);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            logger.LogError("Account not reset, its backups cannot be reached ({Reason})", e.GetType().Name);
+            return StatusCode(StatusCodes.Status500InternalServerError);
+        }
+
         // The user in Open Wearables goes first, with its health data: if it stays, nothing is reset (ADR 0058).
         if (wearablesUser is { } user && !await wearables.DeleteUser(user, HttpContext.RequestAborted))
         {
@@ -96,19 +107,10 @@ internal sealed class ResetModel(ChalkerDbContext db, SkillCatalogue skills, Cha
                 .ExecuteUpdateAsync(set => set.SetProperty(m => m.CreatedByAthleteId, (Guid?)null));
             // Their sign-in sessions on every device go with them (cascade).
             await db.Athletes.Where(a => a.Id == athleteId).ExecuteDeleteAsync();
-            // The backups of the app (#1092), last: if they stay, nothing is reset.
-            try
-            {
-                backups.DeleteAll(athleteId);
-            }
-            catch (IOException e)
-            {
-                logger.LogError("Account not reset, its backups cannot be deleted ({Reason})", e.GetType().Name);
-                return StatusCode(StatusCodes.Status500InternalServerError);
-            }
-
             await transaction.CommitAsync();
         }
+
+        backups.DeleteAll(athleteId);
 
         logger.LogInformation("Athlete {AthleteId} reset their account", athleteId);
 

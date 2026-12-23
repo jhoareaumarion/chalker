@@ -15,7 +15,7 @@ public static class BackupRotation
     public static IReadOnlySet<Guid> Kept(IEnumerable<(Guid Id, DateTimeOffset ReceivedAt)> backups, TimeZoneInfo zone)
     {
         var daily = backups
-            .OrderByDescending(b => b.ReceivedAt).ThenByDescending(b => b.Id)
+            .OrderByDescending(b => b.ReceivedAt)
             .Select(b => (b.Id, Day: DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(b.ReceivedAt, zone).DateTime)))
             .DistinctBy(b => b.Day)
             .ToList();

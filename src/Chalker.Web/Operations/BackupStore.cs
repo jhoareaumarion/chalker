@@ -4,6 +4,8 @@ using System.Collections.Concurrent;
 using System.Globalization;
 using System.Security.Cryptography;
 using Chalker.Domain;
+using Chalker.Web.Data;
+using Microsoft.EntityFrameworkCore;
 
 namespace Chalker.Web.Operations;
 
@@ -15,20 +17,26 @@ internal sealed record Backup(Guid Id, DateTimeOffset ReceivedAt, long Size, int
 /// <c>{athlete}/{backup}.backup</c>, named from identifiers of the server only. The file starts with its format version (4 bytes)
 /// and its SHA-256 (32 bytes), then holds the bytes received, which the server cannot read. Its date is in its identifier, a
 /// UUID version 7. A file has its final name once it is complete, checked and on the disk, and is never changed after.
+/// <para>Every error of the volume is an exception, answered 503: a backup that cannot be seen is never said not to exist.</para>
 /// </summary>
 internal sealed class BackupStore(ChalkerSettings settings, TimeProvider time, ILogger<BackupStore> logger)
 {
     private const int HeaderSize = sizeof(int) + SHA256.HashSizeInBytes;
     private const string Complete = ".backup";
+
+    /// <summary>At the root of the volume, an upload under way: <c>{identifier}.partial</c>.</summary>
     private const string Partial = ".partial";
 
-    /// <summary>What a stopped process left behind: far longer than any upload lasts.</summary>
-    private static readonly TimeSpan PartialLifetime = TimeSpan.FromDays(1);
+    /// <summary>At the root of the volume, an athlete who resets their account: <c>{athlete}.reset</c>, until their folder is gone.</summary>
+    private const string Reset = ".reset";
+
+    /// <summary>Age at which a partial file or a mark is what a stopped process left: far more than an upload or a reset lasts.</summary>
+    private static readonly TimeSpan Abandoned = TimeSpan.FromDays(1);
+
+    /// <summary>The longest a phone may send nothing. The server's own limit is an average, which a large part received satisfies for hours.</summary>
+    private static readonly TimeSpan Silence = TimeSpan.FromSeconds(30);
 
     private readonly ConcurrentDictionary<Guid, byte> _receiving = new();
-
-    /// <summary>One change of the kept files at a time, so that a deletion and a rotation never remove both backups of a day.</summary>
-    private readonly Lock _changes = new();
 
     private BackupSettings Settings => settings.Backups ?? throw new InvalidOperationException("Backups are not configured.");
 
@@ -36,22 +44,24 @@ internal sealed class BackupStore(ChalkerSettings settings, TimeProvider time, I
     /// Reads a backup to the end, then stores it and removes those the rotation no longer keeps. Null with the status that
     /// says why when it is refused: whatever was there before is then untouched.
     /// </summary>
-    public async Task<(Backup? Stored, int Status)> Receive(Guid athlete, int format, byte[] sha256, Stream body, TimeZoneInfo zone, CancellationToken cancellation)
+    public async Task<(Backup? Stored, int Status)> Receive(ChalkerDbContext db, Guid athlete, int format, byte[] sha256, Stream body, TimeZoneInfo zone, CancellationToken cancellation)
     {
-        var directory = DirectoryOf(athlete);
-        var partial = Path.Combine(directory, Guid.CreateVersion7(time.GetUtcNow()) + Partial);
-
         // One at a time: uploads under way would otherwise take more of the volume than an athlete's share.
         if (!_receiving.TryAdd(athlete, 0))
         {
             return (null, StatusCodes.Status429TooManyRequests);
         }
 
+        var partial = Path.Combine(Settings.Path, Guid.CreateVersion7(time.GetUtcNow()) + Partial);
         try
         {
-            Directory.CreateDirectory(directory);
-            RemoveAbandoned(directory);
-            var limit = Math.Min(Settings.MaxBytes, Room(directory, time.GetUtcNow(), zone));
+            await RemoveAbandoned(db, cancellation);
+            if (await Locked<long?>(db, athlete, null, () => Rotate(athlete, zone).Room, cancellation) is not { } room)
+            {
+                return (null, StatusCodes.Status403Forbidden);
+            }
+
+            var limit = Math.Min(Settings.MaxBytes, room);
             if (limit <= 0)
             {
                 return (null, StatusCodes.Status409Conflict);
@@ -68,9 +78,7 @@ internal sealed class BackupStore(ChalkerSettings settings, TimeProvider time, I
                 return (null, StatusCodes.Status422UnprocessableEntity);
             }
 
-            return Keep(directory, partial, size, format, sha256, zone) is { } stored
-                ? (stored, StatusCodes.Status201Created)
-                : (null, StatusCodes.Status409Conflict);
+            return await Locked(db, athlete, (null, StatusCodes.Status403Forbidden), () => Keep(athlete, partial, size, format, sha256, zone), cancellation);
         }
         finally
         {
@@ -80,64 +88,68 @@ internal sealed class BackupStore(ChalkerSettings settings, TimeProvider time, I
     }
 
     /// <summary>The athlete's backups, the newest first.</summary>
-    public async Task<IReadOnlyList<Backup>> List(Guid athlete, CancellationToken cancellation)
-    {
-        var backups = new List<Backup>();
-        foreach (var file in Files(DirectoryOf(athlete)).OrderByDescending(f => f.Id))
-        {
-            if (await Open(athlete, file.Id, cancellation) is var (backup, content))
+    public Task<List<Backup>> List(ChalkerDbContext db, Guid athlete, CancellationToken cancellation) =>
+        Locked(
+            db,
+            athlete,
+            [],
+            () => Files(athlete).OrderByDescending(f => ReceivedAt(f.Id)).Select(f =>
             {
-                await content.DisposeAsync();
-                backups.Add(backup);
-            }
-        }
-
-        return backups;
-    }
+                var (backup, content) = Open(athlete, f.Id);
+                content.Dispose();
+                return backup;
+            }).ToList(),
+            cancellation);
 
     /// <summary>One backup of the athlete, its content ready to be read; null when they have none of this identifier.</summary>
-    public async Task<(Backup Backup, Stream Content)?> Open(Guid athlete, Guid id, CancellationToken cancellation)
+    public (Backup Backup, Stream Content)? Find(Guid athlete, Guid id)
     {
-        FileStream file;
         try
         {
-            file = new FileStream(PathOf(DirectoryOf(athlete), id), FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete, 4096, FileOptions.Asynchronous);
+            return Open(athlete, id);
         }
         catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException)
         {
+            CheckVolume();
             return null;
-        }
-
-        try
-        {
-            var header = new byte[HeaderSize];
-            await file.ReadExactlyAsync(header, cancellation);
-            return (Describe(id, file.Length - HeaderSize, BinaryPrimitives.ReadInt32BigEndian(header), header.AsSpan(sizeof(int))), file);
-        }
-        catch
-        {
-            await file.DisposeAsync();
-            throw;
         }
     }
 
     /// <summary>False when the athlete has no backup of this identifier.</summary>
-    public bool Delete(Guid athlete, Guid id)
-    {
-        lock (_changes)
-        {
-            var path = PathOf(DirectoryOf(athlete), id);
-            if (!File.Exists(path))
+    public Task<bool> Delete(ChalkerDbContext db, Guid athlete, Guid id, CancellationToken cancellation) =>
+        Locked(
+            db,
+            athlete,
+            false,
+            () =>
             {
-                return false;
-            }
+                var found = Files(athlete).Any(f => f.Id == id);
+                if (found)
+                {
+                    File.Delete(PathOf(athlete, id));
+                }
 
-            File.Delete(path);
-            return true;
+                return found;
+            },
+            cancellation);
+
+    /// <summary>
+    /// Before an account is reset (#554): notes on the volume that its backups are to go, or fails, and nothing must be reset.
+    /// The mark alone removes nothing: <see cref="RemoveAbandoned"/> drops it if the athlete is still there.
+    /// </summary>
+    public void MarkForReset(Guid athlete)
+    {
+        if (settings.Backups is not null)
+        {
+            Files(athlete);
+            File.WriteAllBytes(MarkOf(athlete), []);
         }
     }
 
-    /// <summary>Everything of an athlete who resets their account (#554), an upload under way included. Nothing without the setting.</summary>
+    /// <summary>
+    /// Once the reset is committed: no backup can come any more, see <see cref="Locked"/>. What cannot be removed now goes
+    /// with <see cref="RemoveAbandoned"/>.
+    /// </summary>
     public void DeleteAll(Guid athlete)
     {
         if (settings.Backups is null)
@@ -145,32 +157,41 @@ internal sealed class BackupStore(ChalkerSettings settings, TimeProvider time, I
             return;
         }
 
-        lock (_changes)
+        try
         {
-            var directory = DirectoryOf(athlete);
-            if (!Directory.Exists(directory))
-            {
-                return;
-            }
-
-            foreach (var file in Directory.GetFiles(directory).Where(f => Path.GetExtension(f) is Complete or Partial))
-            {
-                File.Delete(file);
-            }
-
             try
             {
-                Directory.Delete(directory);
+                Directory.Delete(FolderOf(athlete), recursive: true);
             }
-            catch (IOException)
+            catch (DirectoryNotFoundException)
             {
-                // A file deleted while it is read or written stays on NFS, under another name, until it is closed.
+                // They never sent one.
             }
+
+            File.Delete(MarkOf(athlete));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            logger.LogWarning("Backups of an account that was reset not removed yet ({Reason})", e.GetType().Name);
         }
     }
 
-    /// <summary>Copies the body behind its header and onto the disk. Stops as soon as it is over the limit, whatever length was announced.</summary>
-    private static async Task<(long Size, byte[] Sha256)> Write(string path, int format, byte[] sha256, Stream body, long limit, CancellationToken cancellation)
+    /// <summary>
+    /// Reads or changes the files of an athlete, one at a time across the pods, and gives <paramref name="gone"/> when the
+    /// athlete is no more. The lock is the one an update puts on their row, which is then rolled back. A reset deletes that row
+    /// in its transaction, so it waits for the work under way, and the next work waits for the reset. This is the only lock its
+    /// transaction takes, so there is no deadlock. Never while a body is received.
+    /// </summary>
+    private static async Task<T> Locked<T>(ChalkerDbContext db, Guid athlete, T gone, Func<T> work, CancellationToken cancellation)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellation);
+        var found = await db.Athletes.Where(a => a.Id == athlete)
+            .ExecuteUpdateAsync(set => set.SetProperty(a => a.TimeZone, a => a.TimeZone), cancellation);
+        return found == 0 ? gone : work();
+    }
+
+    /// <summary>Copies the body behind its header and onto the disk. Stops as soon as it is over the limit, whatever length was announced, or when nothing comes any more.</summary>
+    private async Task<(long Size, byte[] Sha256)> Write(string path, int format, byte[] sha256, Stream body, long limit, CancellationToken cancellation)
     {
         await using var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.Delete, 0, FileOptions.Asynchronous);
         var header = new byte[HeaderSize];
@@ -178,14 +199,24 @@ internal sealed class BackupStore(ChalkerSettings settings, TimeProvider time, I
         sha256.CopyTo(header, sizeof(int));
         await file.WriteAsync(header, cancellation);
 
+        using var silence = new CancellationTokenSource(Timeout.InfiniteTimeSpan, time);
+        using var either = CancellationTokenSource.CreateLinkedTokenSource(silence.Token, cancellation);
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         var buffer = ArrayPool<byte>.Shared.Rent(64 * 1024);
         try
         {
             long size = 0;
-            int read;
-            while ((read = await body.ReadAsync(buffer, cancellation)) > 0)
+            while (true)
             {
+                // The time the disk takes is not the phone's.
+                silence.CancelAfter(Silence);
+                var read = await body.ReadAsync(buffer, either.Token);
+                silence.CancelAfter(Timeout.InfiniteTimeSpan);
+                if (read == 0)
+                {
+                    break;
+                }
+
                 size += read;
                 if (size > limit)
                 {
@@ -199,6 +230,10 @@ internal sealed class BackupStore(ChalkerSettings settings, TimeProvider time, I
             file.Flush(flushToDisk: true);
             return (size, hash.GetHashAndReset());
         }
+        catch (OperationCanceledException) when (silence.IsCancellationRequested && !cancellation.IsCancellationRequested)
+        {
+            throw new BadHttpRequestException("The body stopped coming.", StatusCodes.Status408RequestTimeout);
+        }
         finally
         {
             ArrayPool<byte>.Shared.Return(buffer);
@@ -206,101 +241,124 @@ internal sealed class BackupStore(ChalkerSettings settings, TimeProvider time, I
     }
 
     /// <summary>
-    /// Gives the file its final name, then applies the rotation: an older backup goes only once this one is stored. Null
+    /// Gives the file its final name, then applies the rotation: an older backup goes only once this one is stored. Refused
     /// when it no longer fits, a day having begun during the upload.
     /// </summary>
-    private Backup? Keep(string directory, string partial, long size, int format, byte[] sha256, TimeZoneInfo zone)
+    private (Backup? Stored, int Status) Keep(Guid athlete, string partial, long size, int format, byte[] sha256, TimeZoneInfo zone)
     {
-        lock (_changes)
+        var (id, room, removed) = Rotate(athlete, zone);
+        if (size > room)
         {
-            var now = time.GetUtcNow();
-            if (size > Room(directory, now, zone))
-            {
-                return null;
-            }
-
-            var id = Guid.CreateVersion7(now);
-            var older = Files(directory);
-            File.Move(partial, PathOf(directory, id));
-
-            var kept = BackupRotation.Kept([(id, now), .. older.Select(f => (f.Id, ReceivedAt(f.Id)))], zone);
-            var removed = 0;
-            try
-            {
-                foreach (var file in older.Where(f => !kept.Contains(f.Id)))
-                {
-                    File.Delete(PathOf(directory, file.Id));
-                    removed++;
-                }
-            }
-            catch (IOException e)
-            {
-                // The new one is safe. The next rotation removes what stayed.
-                logger.LogWarning("Older backups not removed ({Reason})", e.GetType().Name);
-            }
-
-            logger.LogInformation("Backup of {Size} bytes stored, {Removed} older one(s) removed", size, removed);
-            return Describe(id, size, format, sha256);
-        }
-    }
-
-    /// <summary>What is left of the athlete's share, once the rotation has made room for a backup received now.</summary>
-    private long Room(string directory, DateTimeOffset now, TimeZoneInfo zone)
-    {
-        var files = Files(directory);
-        var kept = BackupRotation.Kept([(Guid.CreateVersion7(now), now), .. files.Select(f => (f.Id, ReceivedAt(f.Id)))], zone);
-        return Settings.MaxAthleteBytes - files.Where(f => kept.Contains(f.Id)).Sum(f => f.Size);
-    }
-
-    private static List<(Guid Id, long Size)> Files(string directory)
-    {
-        var files = new List<(Guid, long)>();
-        foreach (var file in new DirectoryInfo(directory) is { Exists: true } found ? found.GetFiles("*" + Complete) : [])
-        {
-            if (Guid.TryParseExact(Path.GetFileNameWithoutExtension(file.Name), "D", out var id) && file.Exists)
-            {
-                files.Add((id, file.Length - HeaderSize));
-            }
+            return (null, StatusCodes.Status409Conflict);
         }
 
-        return files;
-    }
-
-    private void RemoveAbandoned(string directory)
-    {
-        foreach (var file in Directory.GetFiles(directory, "*" + Partial))
-        {
-            if (File.GetLastWriteTimeUtc(file) < time.GetUtcNow().UtcDateTime - PartialLifetime)
-            {
-                File.Delete(file);
-            }
-        }
-    }
-
-    /// <summary>Nothing left to remove is the usual case: the file has its final name, or its athlete is gone.</summary>
-    private void Remove(string partial)
-    {
+        Directory.CreateDirectory(FolderOf(athlete));
+        File.Move(partial, PathOf(athlete, id));
         try
         {
-            if (File.Exists(partial))
-            {
-                File.Delete(partial);
-            }
+            removed.ForEach(old => File.Delete(PathOf(athlete, old)));
         }
-        catch (IOException e)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            logger.LogWarning("Unfinished backup not removed ({Reason})", e.GetType().Name);
+            // The new one is safe. The next rotation removes what stayed.
+            logger.LogWarning("Older backups not removed ({Reason})", e.GetType().Name);
         }
+
+        logger.LogInformation("Backup of {Size} bytes stored, {Removed} older one(s) removed", size, removed.Count);
+        return (Describe(id, size, format, sha256), StatusCodes.Status201Created);
     }
 
     /// <summary>
-    /// The folder of an athlete. The folder above is the volume and is never created here: without it, an athlete would seem
-    /// to have no backup, and a new one would be lost with the container. The answer is then 503.
+    /// What a backup received now changes: its identifier, what it may take of the athlete's share, and those it makes go. Its
+    /// time is after every other one's, even when the clock went back: the newest is the last received.
     /// </summary>
-    private string DirectoryOf(Guid athlete) =>
-        Directory.Exists(Settings.Path) ? Path.Combine(Settings.Path, athlete.ToString("D")) : throw new IOException("The volume of the backups is not there.");
+    private (Guid Id, long Room, List<Guid> Removed) Rotate(Guid athlete, TimeZoneInfo zone)
+    {
+        var files = Files(athlete);
+        var now = files.Select(f => ReceivedAt(f.Id).AddMilliseconds(1)).Append(time.GetUtcNow()).Max();
+        var id = Guid.CreateVersion7(now);
+        var kept = BackupRotation.Kept([(id, now), .. files.Select(f => (f.Id, ReceivedAt(f.Id)))], zone);
+        return (
+            id,
+            Settings.MaxAthleteBytes - files.Where(f => kept.Contains(f.Id)).Sum(f => f.Size),
+            files.Where(f => !kept.Contains(f.Id)).Select(f => f.Id).ToList());
+    }
 
-    private static string PathOf(string directory, Guid id) => Path.Combine(directory, id.ToString("D") + Complete);
+    /// <summary>None only for an athlete without a folder. A volume that is absent or closed is an exception.</summary>
+    private List<(Guid Id, long Size)> Files(Guid athlete)
+    {
+        try
+        {
+            return new DirectoryInfo(FolderOf(athlete)).GetFiles("*" + Complete)
+                .Where(f => Guid.TryParseExact(Path.GetFileNameWithoutExtension(f.Name), "D", out _))
+                .Select(f => (Guid.Parse(Path.GetFileNameWithoutExtension(f.Name)), f.Length - HeaderSize))
+                .ToList();
+        }
+        catch (DirectoryNotFoundException)
+        {
+            CheckVolume();
+            return [];
+        }
+    }
+
+    /// <summary>The root of the volume is never created here: a backup would be lost with the container.</summary>
+    private void CheckVolume() => Directory.GetFileSystemEntries(Settings.Path);
+
+    /// <summary>
+    /// What a stopped process left, whoever's it is: a partial file, or the mark of a reset. The backups of a reset that was
+    /// committed go then. A folder without a mark is never removed: the database may have been restored from an older dump.
+    /// </summary>
+    private async Task RemoveAbandoned(ChalkerDbContext db, CancellationToken cancellation)
+    {
+        var before = time.GetUtcNow().UtcDateTime - Abandoned;
+        foreach (var path in Directory.GetFiles(Settings.Path).Where(f => Path.GetExtension(f) is Partial or Reset && File.GetLastWriteTimeUtc(f) < before))
+        {
+            if (Path.GetExtension(path) == Reset
+                && Guid.TryParseExact(Path.GetFileNameWithoutExtension(path), "D", out var athlete)
+                && !await db.Athletes.AnyAsync(a => a.Id == athlete, cancellation))
+            {
+                DeleteAll(athlete);
+            }
+            else
+            {
+                Remove(path);
+            }
+        }
+    }
+
+    private void Remove(string path)
+    {
+        try
+        {
+            File.Delete(path);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            logger.LogWarning("Unfinished backup or mark not removed ({Reason})", e.GetType().Name);
+        }
+    }
+
+    private (Backup Backup, Stream Content) Open(Guid athlete, Guid id)
+    {
+        var file = new FileStream(PathOf(athlete, id), FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete, 4096, FileOptions.Asynchronous);
+        try
+        {
+            var header = new byte[HeaderSize];
+            file.ReadExactly(header);
+            return (Describe(id, file.Length - HeaderSize, BinaryPrimitives.ReadInt32BigEndian(header), header.AsSpan(sizeof(int))), file);
+        }
+        catch
+        {
+            file.Dispose();
+            throw;
+        }
+    }
+
+    private string FolderOf(Guid athlete) => Path.Combine(Settings.Path, athlete.ToString("D"));
+
+    private string MarkOf(Guid athlete) => FolderOf(athlete) + Reset;
+
+    private string PathOf(Guid athlete, Guid id) => Path.Combine(FolderOf(athlete), id.ToString("D") + Complete);
 
     private static Backup Describe(Guid id, long size, int format, ReadOnlySpan<byte> sha256) =>
         new(id, ReceivedAt(id), size, format, Convert.ToHexStringLower(sha256));

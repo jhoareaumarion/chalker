@@ -68,7 +68,7 @@ A missing or malformed required setting stops the process at startup with a mess
 | `Chalker__Wearables__GarminEnabled` | no | `false` | Offers Garmin to every athlete (ADR [0062](../explanation/adr/0062-garmin-through-open-wearables.md) section 7). Off, its tile says « Bientôt », its addresses answer 404 and the Content-Security-Policy does not name Garmin. Leave it off until Open Wearables checks the secret token of Garmin's webhook (#947), Chalker uses what Garmin sends (#950) and « Confidentialité » describes Garmin: see [Connect Chalker to Open Wearables](../how-to/connect-open-wearables.md#garmin). Turning it off again hides the connection, « Déconnecter » included, stops the reading and deletes nothing; the workouts already received are still proposed: disconnect the athletes first. |
 | `Chalker__Wearables__FirstPassDelay` | no | `00:01:00` | Wait, as a time span, between the start and the first Polar archive pass; one pass every hour follows. Short, so that frequent deploys do not keep the pass from ever running. Tests lower it. |
 | `Chalker__Api__Audience` | no | empty | The audience (`aud`) that the access tokens of the Android app must carry, for example `chalker-api` ([how-to](../how-to/let-the-app-sign-in.md)). Empty: every address under `/api` answers 404. It must differ from `Chalker__Auth__ClientId`, or an ID token of the site would be accepted: the process then stops at startup. The realm, the claim and the organization are those of `Chalker__Auth__*`. |
-| `Chalker__Backups__Path` | no | empty | The folder where the encrypted backups of the Android app are kept (#1092, ADR [0066](../explanation/adr/0066-local-first-app.md)): the mount path of a volume of its own, absolute. Empty: `/api/v1/backups` answers 404, whatever `Chalker__Api__Audience` says; with a path and no audience, it answers 404 too. Chalker never creates the folder: when it is missing, these addresses answer 503 and an account cannot be reset. |
+| `Chalker__Backups__Path` | no | empty | The folder where the encrypted backups of the Android app are kept (#1092, ADR [0066](../explanation/adr/0066-local-first-app.md)): the mount path of a volume of its own, absolute. Empty: `/api/v1/backups` answers 404, whatever `Chalker__Api__Audience` says; with a path and no audience, it answers 404 too. Chalker never creates the folder: when it is missing or cannot be read, these addresses answer 503 and an account cannot be reset. |
 | `Chalker__Backups__MaxBytes` | no | `20971520` (20 MiB) | The largest backup accepted, counted as it is received. |
 | `Chalker__Backups__MaxAthleteBytes` | no | `209715200` (200 MiB) | The most that the backups kept of one athlete may take together. By default ten of the largest, the most the rotation keeps, so that it is never what refuses a backup. |
 | `Logging__LogLevel__Default` | no | `Information` | Standard ASP.NET Core logging setting. |
@@ -128,7 +128,7 @@ An error is JSON, never a redirect or a page: `{"error":"<code>"}`.
 | 403 | `unknown_athlete` | a member who has no athlete: they sign in on the site once |
 | 400 | `bad_request` | a backup without its two headers |
 | 404 | `not_found` | unknown address or method, or no backup of this athlete with this identifier |
-| 408 | `timeout` | the body stopped coming |
+| 408 | `timeout` | nothing of the body came for 30 seconds |
 | 409 | `backups_full` | with this one, the athlete's backups would pass their share: they delete one first |
 | 413 | `too_large` | the backup is over the limit |
 | 422 | `damaged` | the bytes received are not those of the checksum, or there are none |
@@ -143,7 +143,7 @@ The rate limit is the one of the site; its 429 has no body. There is no antiforg
 - the last 7 daily ones: the newest of each of the last 7 days that have a backup;
 - the last 4 weekly ones: the newest of each of the last 4 weeks that have a backup, this week included.
 
-A day is a calendar day, from midnight to midnight, and a week goes from Monday to Sunday, both in the time zone of the athlete's profile, else `Chalker__TimeZone`, when the rotation runs. The day the clock changes is one day, of 23 or 25 hours. The time is when the server finished receiving. A backup is often both a daily and a weekly one, so there are ten at most: with one a day, the last 7 days and the last backup of the 2 or 3 weeks before. A day without a backup makes nothing go.
+A day is a calendar day, from midnight to midnight, and a week goes from Monday to Sunday, both in the time zone of the athlete's profile, else `Chalker__TimeZone`, when the rotation runs. The day the clock changes is one day, of 23 or 25 hours. The time is when the server finished receiving, and always after that of the backups already there, so that the newest is the last received even when the clock of the server went back. A backup is often both a daily and a weekly one, so there are ten at most: with one a day, the last 7 days and the last backup of the 2 or 3 weeks before. A day without a backup makes nothing go.
 
 **When a backup is stored.** Its bytes go to a file with a temporary name. Only when they are all there, match the checksum and are on the disk does the file get its final name, and only then do older ones go. An upload that stops or is refused changes nothing.
 
@@ -164,7 +164,7 @@ A day is a calendar day, from midnight to midnight, and a week goes from Monday 
 | Probes | Liveness on `8081/healthz`, readiness on `8081/readyz`. |
 | Init container | The same image with the argument `migrate` and the same `Chalker__Database__*` variables. |
 | Rollout | Rolling update with `maxUnavailable: 0`; `terminationGracePeriodSeconds: 30`. |
-| Volume for the backups of the app | Only with `Chalker__Backups__Path`: a volume of its own, mounted there in the web container alone, writable by the user of the image, and by two pods at once during a rollout. It holds `<athlete id>/<backup id>.backup`, each file being the format version (4 bytes, big-endian), the SHA-256 (32 bytes), then the bytes received; `.partial` is an upload under way, or one a stopped pod left, removed at the athlete's first backup a day later. The daily dump does not contain it: it needs a backup of its own (below). |
+| Volume for the backups of the app | Only with `Chalker__Backups__Path`: a volume of its own, mounted there in the web container alone, writable by the user of the image, and by two pods at once during a rollout. It holds `<athlete id>/<backup id>.backup`, each file being the format version (4 bytes, big-endian), the SHA-256 (32 bytes), then the bytes received; at its root, `<id>.partial` is an upload under way, and `<athlete id>.reset` marks an account being reset, whose folder is to go. What a stopped pod left of either is dealt with a day later, at the next backup of any athlete: the folder goes if the athlete does not exist any more. A folder without a mark is never removed. The daily dump does not contain it: it needs a backup of its own (below). |
 | Security context | `runAsNonRoot: true`, `readOnlyRootFilesystem: true`, no added capabilities. |
 
 ## Backup job

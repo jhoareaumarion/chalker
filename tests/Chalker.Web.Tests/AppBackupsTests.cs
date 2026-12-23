@@ -2,7 +2,11 @@ using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Chalker.Web.Data;
 using Chalker.Web.Tests.Infrastructure;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 
 namespace Chalker.Web.Tests;
 
@@ -33,6 +37,8 @@ public class AppBackupsTests(PostgresServer postgres) : IAsyncLifetime
         await _app.DisposeAsync();
         if (Directory.Exists(_volume))
         {
+            Allow(_volume);
+            Array.ForEach(Directory.GetDirectories(_volume), Allow);
             Directory.Delete(_volume, recursive: true);
         }
 
@@ -214,7 +220,7 @@ public class AppBackupsTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Of_two_uploads_at_the_same_time_the_second_waits_and_the_first_is_whole()
+    public async Task Of_two_uploads_at_the_same_time_the_second_is_refused_and_the_first_is_whole()
     {
         var (phone, other) = (await Phone("a"), await Phone("b"));
         var content = Bytes(50_000);
@@ -223,6 +229,8 @@ public class AppBackupsTests(PostgresServer postgres) : IAsyncLifetime
         await body.Paused.WaitAsync(TimeSpan.FromSeconds(30), Cancel);
         await WaitForFiles(1);
 
+        // However long the body takes, it holds no transaction, so no lock.
+        Assert.Equal(0, await Scalar("select count(*) from pg_stat_activity where datname = current_database() and state like 'idle in transaction%'"));
         await AppApiTests.AssertError(await Send(phone, Bytes(10)), HttpStatusCode.TooManyRequests, "busy");
         Assert.Empty(await List(phone));
         // Another athlete does not wait.
@@ -235,16 +243,85 @@ public class AppBackupsTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Many_uploads_and_deletions_at_once_leave_one_whole_backup_for_the_day()
+    public async Task A_phone_that_goes_silent_is_given_up_and_can_send_again()
     {
         var phone = await Phone("a");
-        var answers = await Task.WhenAll(Enumerable.Range(1, 20).Select(i => Send(phone, Bytes(i * 1000))));
+        var content = Bytes(50_000);
+        var body = new Body(content, Length.True, pauseAt: 20_000);
+        var silent = Send(phone, body, "1", Hash(content));
+        await body.Paused.WaitAsync(TimeSpan.FromSeconds(30), Cancel);
+        await WaitForFiles(1);
+
+        _app.Time.Advance(TimeSpan.FromSeconds(31));
+
+        try
+        {
+            await AppApiTests.AssertError(await silent.WaitAsync(TimeSpan.FromSeconds(10), Cancel), HttpStatusCode.RequestTimeout, "timeout");
+        }
+        finally
+        {
+            body.Resume();
+        }
+
+        await WaitForFiles(0);
+        Assert.Equal(HttpStatusCode.Created, (await Send(phone, content)).StatusCode);
+    }
+
+    // Two pods serve at once during a rollout: they share the database and the volume, and no memory.
+    [Fact]
+    public async Task Many_uploads_at_once_to_two_pods_leave_one_whole_backup_for_the_day()
+    {
+        await using var other = OtherPod();
+        HttpClient[] phones = [await Phone("a"), Phone(other, "a")];
+        var answers = await Task.WhenAll(Enumerable.Range(1, 40).Select(i => Send(phones[i % 2], Bytes(i * 1000))));
 
         Assert.All(answers, a => Assert.Contains(a.StatusCode, new[] { HttpStatusCode.Created, HttpStatusCode.TooManyRequests }));
-        var backup = Assert.Single(await List(phone));
-        var content = await (await phone.Get($"{Backups}/{backup.Id}")).Content.ReadAsByteArrayAsync(Cancel);
+        var backup = Assert.Single(await List(phones[0]));
+        var content = await (await phones[1].Get($"{Backups}/{backup.Id}")).Content.ReadAsByteArrayAsync(Cancel);
         Assert.Equal((backup.Size, backup.Sha256), (content.Length, Hash(content)));
         AssertFiles(1);
+    }
+
+    [Fact]
+    public async Task A_list_read_while_a_backup_is_replaced_is_never_empty()
+    {
+        await using var other = OtherPod();
+        var (phone, reader) = (await Phone("a"), Phone(other, "a"));
+        await Send(phone, Bytes(10));
+
+        var reading = Task.Run(
+            async () =>
+            {
+                for (var i = 0; i < 500; i++)
+                {
+                    Assert.Single(await List(reader));
+                }
+            },
+            Cancel);
+        var replaced = 0;
+        while (!reading.IsCompleted)
+        {
+            Assert.Equal(HttpStatusCode.Created, (await Send(phone, Bytes(10))).StatusCode);
+            replaced++;
+        }
+
+        await reading;
+        Assert.InRange(replaced, 2, int.MaxValue);
+    }
+
+    // The clock of the first pod is a day ahead.
+    [Fact]
+    public async Task The_newest_is_the_one_received_last_even_when_the_clock_goes_back()
+    {
+        await using var ahead = OtherPod();
+        ahead.Time.Advance(TimeSpan.FromDays(1));
+        var phone = await Phone("a");
+        await Send(Phone(ahead, "a"), Bytes(1));
+
+        await Send(phone, Bytes(2));
+        Assert.Equal(2, (await List(phone))[0].Size);
+        await Send(phone, Bytes(3));
+        Assert.Equal(3, (await List(phone))[0].Size);
     }
 
     [Fact]
@@ -291,8 +368,7 @@ public class AppBackupsTests(PostgresServer postgres) : IAsyncLifetime
     {
         var phone = await Phone("a");
         await Send(phone, Bytes(10));
-        var folder = Assert.Single(Directory.GetDirectories(_volume));
-        await File.WriteAllBytesAsync(Path.Combine(folder, Guid.CreateVersion7() + ".partial"), Bytes(5), Cancel);
+        await File.WriteAllBytesAsync(Path.Combine(_volume, Guid.CreateVersion7() + ".partial"), Bytes(5), Cancel);
 
         await Send(phone, Bytes(10));
         Assert.Single(await List(phone));
@@ -323,7 +399,7 @@ public class AppBackupsTests(PostgresServer postgres) : IAsyncLifetime
         Assert.StartsWith(StubIdentityProvider.EndSessionEndpoint.ToString(), reset.Headers.Location!.ToString(), StringComparison.Ordinal);
         body.Resume();
 
-        await AppApiTests.AssertError(await late, HttpStatusCode.ServiceUnavailable, "unavailable");
+        await AppApiTests.AssertError(await late, HttpStatusCode.Forbidden, "unknown_athlete");
         await AppApiTests.AssertError(await a.Get(Backups), HttpStatusCode.Forbidden, "unknown_athlete");
         AssertFiles(1);
         Assert.Single(Directory.GetDirectories(_volume));
@@ -331,6 +407,104 @@ public class AppBackupsTests(PostgresServer postgres) : IAsyncLifetime
 
         await _app.SignIn(browser, StubUser.Member("a"));
         Assert.Empty(await List(a));
+    }
+
+    // The reset is held in its commit, where the athlete is still there for everyone else.
+    [Fact]
+    public async Task An_upload_to_another_pod_during_a_reset_leaves_nothing_behind()
+    {
+        await using var other = OtherPod();
+        var browser = await _app.SignedInBrowser(StubUser.Member("a"));
+        await Send(Phone(_app, "a"), Bytes(10));
+        await using var gate = new NpgsqlConnection(await ConnectionString());
+        await gate.OpenAsync(Cancel);
+        await Execute(gate, "select pg_advisory_lock(1)");
+        await AtCommitOfAReset("perform pg_advisory_xact_lock(1);");
+
+        var antiforgery = await browser.AntiforgeryToken("/profile");
+        var reset = browser.Post("/profile/reset", antiforgery, ("Word", "EFFACER"));
+        await WaitForLocks(1);
+        var late = Send(Phone(other, "a"), Bytes(20));
+        await Task.WhenAny(late, WaitForLocks(2));
+        await Execute(gate, "select pg_advisory_unlock(1)");
+
+        Assert.Equal(HttpStatusCode.Redirect, (await reset).StatusCode);
+        await AppApiTests.AssertError(await late, HttpStatusCode.Forbidden, "unknown_athlete");
+        Assert.Empty(Directory.GetFileSystemEntries(_volume));
+    }
+
+    [Fact]
+    public async Task A_reset_that_fails_in_its_commit_keeps_the_backups()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member("a"));
+        var phone = Phone(_app, "a");
+        await Send(phone, Bytes(10));
+        var before = await List(phone);
+        await AtCommitOfAReset("raise exception 'made up';");
+
+        var reset = await browser.Post("/profile/reset", await browser.AntiforgeryToken("/profile"), ("Word", "EFFACER"));
+
+        Assert.Equal(HttpStatusCode.InternalServerError, reset.StatusCode);
+        Assert.Equal(before, await List(phone));
+        // What the failed reset left does not cost the athlete their backups later.
+        _app.Time.Advance(TimeSpan.FromDays(2));
+        await Send(phone, Bytes(20));
+        Assert.Equal([20, 10], (await List(phone)).Select(b => b.Size));
+        AssertFiles(2);
+    }
+
+    // The server stopped after the commit of a reset, before it removed the files.
+    [Fact]
+    public async Task What_a_reset_did_not_remove_goes_with_a_later_backup_of_anyone()
+    {
+        var (gone, other) = (Guid.CreateVersion7(), await Phone("b"));
+        Directory.CreateDirectory(Path.Combine(_volume, $"{gone}"));
+        await File.WriteAllBytesAsync(Path.Combine(_volume, $"{gone}", $"{Guid.CreateVersion7()}.backup"), Bytes(50), Cancel);
+        await File.WriteAllBytesAsync(Path.Combine(_volume, $"{gone}.reset"), [], Cancel);
+        // Without its mark, a folder of nobody stays: the database may have been restored from an older dump.
+        Directory.CreateDirectory(Path.Combine(_volume, $"{Guid.CreateVersion7()}"));
+
+        _app.Time.Advance(TimeSpan.FromDays(2));
+        await Send(other, Bytes(10));
+
+        AssertFiles(1);
+        Assert.Equal(2, Directory.GetDirectories(_volume).Length);
+    }
+
+    [Theory]
+    [InlineData(false, UnixFileMode.None)]
+    [InlineData(false, UnixFileMode.UserRead)]
+    [InlineData(false, UnixFileMode.UserExecute)]
+    [InlineData(true, UnixFileMode.None)]
+    [InlineData(true, UnixFileMode.UserRead)]
+    public async Task A_volume_that_cannot_be_read_is_503_and_nothing_is_reset(bool folder, UnixFileMode mode)
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows() || Environment.IsPrivilegedProcess, "Permissions do not stop root.");
+        var browser = await _app.SignedInBrowser(StubUser.Member("a"));
+        var phone = Phone(_app, "a");
+        await Send(phone, Bytes(10));
+        var backup = Assert.Single(await List(phone));
+        var closed = folder ? Assert.Single(Directory.GetDirectories(_volume)) : _volume;
+        SetMode(closed, mode);
+
+        // Entering without listing is enough to read one of a known name.
+        if (mode != UnixFileMode.UserExecute)
+        {
+            await AppApiTests.AssertError(await phone.Get(Backups), HttpStatusCode.ServiceUnavailable, "unavailable");
+            await AppApiTests.AssertError(await phone.Get($"{Backups}/{backup.Id}"), HttpStatusCode.ServiceUnavailable, "unavailable");
+        }
+
+        await AppApiTests.AssertError(await Send(phone, Bytes(10)), HttpStatusCode.ServiceUnavailable, "unavailable");
+        if (mode != UnixFileMode.UserExecute)
+        {
+            await AppApiTests.AssertError(await Delete(phone, backup.Id), HttpStatusCode.ServiceUnavailable, "unavailable");
+        }
+
+        var reset = await browser.Post("/profile/reset", await browser.AntiforgeryToken("/profile"), ("Word", "EFFACER"));
+        Assert.Equal(HttpStatusCode.InternalServerError, reset.StatusCode);
+
+        Allow(closed);
+        Assert.Equal(backup, Assert.Single(await List(phone)));
     }
 
     // An empty list would tell the phone that its backups are gone.
@@ -432,6 +606,71 @@ public class AppBackupsTests(PostgresServer postgres) : IAsyncLifetime
     {
         _app.Time.SetUtcNow(DateTimeOffset.Parse(instant, System.Globalization.CultureInfo.InvariantCulture));
         Assert.Equal(HttpStatusCode.Created, (await Send(phone, Bytes(size))).StatusCode);
+    }
+
+    /// <summary>A second pod: its own memory and clock, the database and the volume of the first.</summary>
+    private ChalkerFactory OtherPod()
+    {
+        var pod = new ChalkerFactory(postgres);
+        foreach (var (key, value) in _app.Settings)
+        {
+            pod.Settings[key] = value;
+        }
+
+        using var scope = _app.Services.CreateScope();
+        pod.Settings["Chalker:Database:Name"] = scope.ServiceProvider.GetRequiredService<ChalkerDbContext>().Database.GetDbConnection().Database;
+        return pod;
+    }
+
+    private async Task<string> ConnectionString()
+    {
+        await using var scope = _app.Services.CreateAsyncScope();
+        var database = scope.ServiceProvider.GetRequiredService<ChalkerDbContext>().Database.GetDbConnection().Database;
+        return new NpgsqlConnectionStringBuilder(postgres.Server.ConnectionString) { Database = database }.ConnectionString;
+    }
+
+    /// <summary>Runs in the commit of the transaction that deletes an athlete, after everything the application does in it.</summary>
+    private async Task AtCommitOfAReset(string statement)
+    {
+        await using var connection = new NpgsqlConnection(await ConnectionString());
+        await connection.OpenAsync(Cancel);
+        await Execute(connection, $"""
+            create function at_commit() returns trigger language plpgsql as $$ begin {statement} return null; end $$;
+            create constraint trigger at_commit after delete on athletes deferrable initially deferred for each row execute function at_commit();
+            """);
+    }
+
+    private static async Task Execute(NpgsqlConnection connection, string sql)
+    {
+        await using var command = new NpgsqlCommand(sql, connection);
+        await command.ExecuteNonQueryAsync(Cancel);
+    }
+
+    private async Task<long> Scalar(string sql)
+    {
+        await using var connection = new NpgsqlConnection(await ConnectionString());
+        await connection.OpenAsync(Cancel);
+        await using var command = new NpgsqlCommand(sql, connection);
+        return (long)(await command.ExecuteScalarAsync(Cancel))!;
+    }
+
+    /// <summary>Until that many sessions of the database wait for a lock.</summary>
+    private async Task WaitForLocks(int expected)
+    {
+        for (var i = 0; i < 200 && await Scalar("select count(*) from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'") < expected; i++)
+        {
+            await Task.Delay(50, Cancel);
+        }
+    }
+
+    private static void Allow(string folder) => SetMode(folder, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+
+    private static void SetMode(string folder, UnixFileMode mode)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(folder, mode);
+        }
     }
 
     private int Files() => Directory.GetFiles(_volume, "*", SearchOption.AllDirectories).Length;

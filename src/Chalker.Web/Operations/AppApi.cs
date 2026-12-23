@@ -65,7 +65,8 @@ internal static class AppApi
     /// <summary>Keycloak, the database or the volume of the backups out of reach is 503: the app tries again later.</summary>
     private static Task AnswerFailure(HttpContext context)
     {
-        if (Authentication.IsIdentityProviderUnreachable(context.Features.Get<IExceptionHandlerFeature>()?.Error))
+        var error = context.Features.Get<IExceptionHandlerFeature>()?.Error;
+        if (error is UnauthorizedAccessException || Authentication.IsIdentityProviderUnreachable(error))
         {
             context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
         }
