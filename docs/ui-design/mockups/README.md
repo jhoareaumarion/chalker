@@ -395,6 +395,8 @@ ADR 0049, mockup #644: their cards, their validation and their run.
 | `benchmark-profil.html` | Profil: « Sexe ». The bar and its line, nothing selected. | #624 |
 | `arrivee.html` | First arrival in the local-first app, clickable: four tiles, where to start, a light starting level, backups as a choice (`assets/arrivee.js`, mockup only). | #1110 |
 | `arrivee-ecrans.html` | The same, every screen and state side by side, with the choices for the owner. | #1110 |
+| `appli-android.html` | The Android app, clickable: the five tabs, the back button of Android, the offer of an important version, with a switch for no network (`assets/appli-android.js`, mockup only). | #1071, #1072 |
+| `appli-android-ecrans.html` | The same, every screen side by side: light and dark, what back does, the update from offer to restart, what Google Play and Android draw, an app installed from an APK, the choices for the owner. | #1071, #1072 |
 | `depart-0-profil.html` | Onboarding, step 1 of 3: « Ton profil ». « Sexe », required, nothing preselected; height and weight, optional, behind rows that open a wheel (`assets/mesures.js`, mockup only). | #706, #707, #827, #836 |
 | `depart-0-profil-rempli.html` | Onboarding, step 1: the three answers given. | #827, #836 |
 | `depart-0-profil-erreur.html` | Onboarding, step 1: refused, no sex chosen. | #706, #707, #827, #836 |
