@@ -73,7 +73,7 @@ internal sealed class AutomaticPrs : Subject
     private static RepMaxRecord Record(string lift, int reps, decimal loadKg, int daysAgo, Session? session = null) =>
         RepMaxRecord.Create(MadeUp.Lift(lift).Id, new(reps, loadKg, Day.AddDays(-daysAgo), null), MadeUp.Created, session?.Id);
 
-    private static Case Of(string name, Session[] sessions, params RepMaxRecord[] records) => new(name, new { sessions, records, now = Now, lifts = Lifts, marks = new { withLifts = Marks(sessions, records, Lifts) is not null, without = Marks(sessions, records, null) is not null } }, () => new
+    private static Case Of(string name, Session[] sessions, params RepMaxRecord[] records) => new(name, new { sessions, records, now = Now, lifts = Lifts }, () => new
     {
         withLifts = Told(sessions, records, Lifts),
         without = Told(sessions, records, null),
@@ -88,20 +88,8 @@ internal sealed class AutomaticPrs : Subject
             outcome = Domain.AutomaticPrs.Apply(s, records, Now, lifts),
             fromOffers = Domain.AutomaticPrs.OffersOf(s, records, lifts).Select(o => Domain.AutomaticPrs.Create(s, o.Set, Now)).ToList(),
         }).ToList(),
-        marked = Marks(sessions, records, lifts),
+        marked = sessions.Select(s => Domain.AutomaticPrs.Marked(s, records, lifts)).ToList(),
     };
-
-    private static List<IReadOnlySet<Guid>>? Marks(Session[] sessions, RepMaxRecord[] records, HashSet<Guid>? lifts)
-    {
-        try
-        {
-            return [.. sessions.Select(s => Domain.AutomaticPrs.Marked(s, records, lifts))];
-        }
-        catch (NullReferenceException)
-        {
-            return null;
-        }
-    }
 
     private static object[] Offers(Session[] sessions, RepMaxRecord[] records, HashSet<Guid>? lifts) =>
         [.. Domain.AutomaticPrs.Offers(sessions, records, lifts).Select(o => new

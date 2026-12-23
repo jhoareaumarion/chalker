@@ -92,7 +92,7 @@ public static class AutomaticPrs
 
     /// <summary>
     /// The sets of the session to mark « PR » (#545): for each record linked to the session that is the current PR of
-    /// its lift and rep count among <paramref name="records"/>, the first set, in position order, of that lift, reps and load.
+    /// its lift and rep count among <paramref name="records"/>, the first set, in position order, of that lift, reps and load; none when the record was corrected since.
     /// </summary>
     public static IReadOnlySet<Guid> Marked(Session session, IReadOnlyCollection<RepMaxRecord> records, IReadOnlySet<Guid>? lifts = null)
     {
@@ -101,7 +101,7 @@ public static class AutomaticPrs
         foreach (var linked in records.Where(r => r.SessionId == session.Id))
         {
             var current = PrRules.CurrentPr(records.Where(r => r.MovementId == linked.MovementId && r.Reps == linked.Reps));
-            if (current?.Id == linked.Id && sets.FirstOrDefault(c => c.Set.MovementId == linked.MovementId && c.Set.Reps == linked.Reps && c.Set.LoadKg == linked.LoadKg) is { Set: var set })
+            if (current?.Id == linked.Id && sets.FirstOrDefault(c => c.Set.MovementId == linked.MovementId && c.Set.Reps == linked.Reps && c.Set.LoadKg == linked.LoadKg).Set is { } set)
             {
                 marked.Add(set.Id);
             }

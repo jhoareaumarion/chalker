@@ -75,6 +75,27 @@ public class AutomaticPrTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Null((await (await browser.Get("/sessions")).ReadHtml()).QuerySelector("main ol.sets-view .tag-pr"));
     }
 
+    // Found by the port of the rules to the app (#1076): the record keeps its session, whose sets have another load.
+    [Fact]
+    public async Task A_record_corrected_to_a_load_of_no_set_marks_nothing_and_the_sessions_still_open()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var squat = await LiftId("back squat");
+        var saved = await Force(browser, squat, [("1", "105")]);
+        var edit = (await (await browser.Get($"/lifts/{squat}?reps=1")).ReadHtml()).QuerySelectorAll("a").Select(a => a.GetAttribute("href")!).First(h => h.EndsWith("/edit", StringComparison.Ordinal));
+        var form = await (await browser.Get(edit)).ReadHtml();
+
+        var corrected = await browser.Post(edit, form.QuerySelector("input[name=__RequestVerificationToken]")!.GetAttribute("value"),
+            ("Version", form.QuerySelector("input[name=Version]")!.GetAttribute("value")!), ("Reps", "1"), ("Load", "107.5"), ("Date", "2026-12-03"));
+
+        Assert.Equal(HttpStatusCode.Redirect, corrected.StatusCode);
+        Assert.Equal(["107.5 kg|2026-12-03"], await Records(squat));
+        var list = await browser.Get("/sessions");
+        Assert.Equal(HttpStatusCode.OK, list.StatusCode);
+        Assert.Null((await list.ReadHtml()).QuerySelector("main ol.sets-view .tag-pr"));
+        Assert.Equal(HttpStatusCode.OK, (await browser.Get(saved)).StatusCode);
+    }
+
     [Fact]
     public async Task Editing_the_session_updates_its_records_and_deleting_it_deletes_them_and_the_record_shows_its_session()
     {
