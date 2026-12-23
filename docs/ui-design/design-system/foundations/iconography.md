@@ -21,7 +21,7 @@ Source of truth: [`../assets/icons.svg`](../assets/icons.svg). Specimen: [`../sp
 | `i-up`, `i-down` | Arrows | Move a part up or down |
 | `i-back` | Chevron left | Back link; back button beside a title |
 | `i-chevron` | Chevron right | A row or a card that leads somewhere |
-| `i-pause`, `i-play` | Two bars, triangle | Pause and resume a run |
+| `i-pause`, `i-play` | Two bars, triangle | Pause and resume a run; `i-play` also marks the link to a video (#1029) |
 | `i-search` | Magnifier | The filter button; "no match" empty state |
 | `i-list` | List | The "Liste" tab |
 | `i-star` | Star | The current PR |

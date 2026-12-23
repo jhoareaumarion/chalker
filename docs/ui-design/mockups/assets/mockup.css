@@ -128,7 +128,7 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 
 /* State switcher of a page that shows several states (assets/mock-states.js). */
 .mock-states { display: flex; flex-wrap: wrap; gap: var(--s2); }
-.mock-states [aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.mock-states [aria-pressed="true"], .mock-states [aria-current="page"] { background: var(--ink); color: var(--bg); }
 .mock-new { outline: 2px dashed var(--accent); outline-offset: -2px; border-radius: var(--radius); }
 
 /* The effort line of the cards before M15 (seances-*, sessions-rpe); the product now has it in the score band. */
