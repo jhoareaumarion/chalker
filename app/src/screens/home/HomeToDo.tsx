@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { LinkButton } from "../../components/LinkButton";
 import { RateChip } from "../../components/RateChip";
 import { type Rpe, RpeChip } from "../../components/RpeChip";
+import { RunChip } from "../../components/RunChip";
 import { TitleRow } from "../../components/TitleRow";
 import { ToDoCard } from "../../components/ToDoCard";
 import { ToDoRow } from "../../components/ToDoRow";
@@ -12,6 +13,7 @@ import type { Movements } from "../../rules/movement";
 import { type PartText, partTextLiftName, partTextNames, partTextTitle } from "../../rules/part-text";
 import type { Session } from "../../rules/session";
 import { sessionDateTime } from "../../rules/session-date";
+import { isRunOffered } from "../../run/offered";
 import { dateShown } from "../sessions/words";
 import { stepsTexts, texts } from "./texts";
 
@@ -24,7 +26,7 @@ export interface HomeToDoProps {
   movements: Movements;
 }
 
-/** « À faire ». « Lancer » comes with M54. */
+/** « À faire ». « Lancer » on a session of today, « Valider » on one that has passed (#813). */
 export function HomeToDo({ toDo, offers, today, words, movements }: HomeToDoProps) {
   const sessions = [...(toDo.shown ? [toDo.shown] : []), ...toDo.toRate, ...toDo.pastPlans];
   // « Nouvelle séance » in every case (ADR 0052): the action of the page unless a session of today waits.
@@ -88,7 +90,9 @@ function SessionToDo({ session, today, words, movements }: SessionToDoProps) {
       session.performedOn === today
         ? texts("ToDo.PlannedToday")
         : texts("ToDo.Plan", frenchDay(session.performedOn, texts("ToDo.PlanDate")));
-    if (session.performedOn !== today) {
+    if (session.performedOn === today) {
+      if (isRunOffered(session, today)) action = <RunChip href={`${href}/run`} session={name} day={day} />;
+    } else {
       action = (
         <LinkButton small icon="i-check" href={`${href}/edit`} name={texts("ToDo.Validate.Label", name, day)}>
           {texts("ToDo.Validate")}

@@ -174,9 +174,9 @@ export const dismissals = kind<PrAttemptDismissal>(
   "created_at",
 );
 
-/** What is typed of a session before it is saved (src/data/sessionDrafts.ts). `content` is JSON. */
+/** What is typed of a session before it is saved, or the progress of its run (src/data/sessionDrafts.ts). `content` is JSON. */
 export interface SessionDraft {
-  /** "new", or the id of the session that is corrected. */
+  /** "new", the id of the session that is corrected, or "run:" and that of the session being done. */
   readonly id: string;
   readonly content: string;
 }

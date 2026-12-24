@@ -18,11 +18,13 @@ import {
   runLower,
   runMinutes,
   runMore,
+  runMoveClock,
   runOpen,
   runPause,
   runReserve,
   runRestore,
   runResults,
+  runResume,
   runRetry,
   runScale,
   runScoredParts,
@@ -44,6 +46,7 @@ import {
   runUndo,
   runUnscale,
 } from "../../src/rules/run-progress";
+import { runTimerText } from "../../src/rules/run-screen";
 import type { SessionPart } from "../../src/rules/session";
 import {
   accessory,
@@ -766,4 +769,52 @@ it("a search has no end until it is over, a lift ended early costs less, and wor
 
   const words = begin(freeForm("Mobilité"));
   expect(runGauge(words.plan, words.progress, words.now)).toBeNull();
+});
+
+// --- After the app was stopped (#1121) ---
+
+/** The app opens again `seconds` later. */
+const resumed = (run: Runner, seconds: number) => {
+  run.now += seconds * 1000;
+  const { progress, stopped } = runResume(run.plan, run.progress, run.now);
+  run.progress = progress;
+  return stopped;
+};
+
+it("a rest goes on while the app is stopped, or is over, and the hold after it waits", () => {
+  const run = begin(
+    accessory([line("Pendlay row", [12]), restLine(90), line("Plank", [null], [quantity("second", 30)])]),
+  );
+  expect(resumed(run, 60)).toBeNull();
+  run.main();
+  expect(resumed(run, 30)).toEqual({ what: "restGoesOn", name: null });
+  expect(runTimerText(run.plan, run.progress, run.now)).toBe("1:00");
+  expect(resumed(run, 3600)).toEqual({ what: "restOver", name: null });
+  expect(run.current.step.kind).toBe("timed");
+  expect(run.part.endsAt).toBeNull();
+  // It starts with its countdown, as any other.
+  run.main();
+  expect(resumed(run, 3600)).toEqual({ what: "countdownOver", name: null });
+  expect([run.current.step.kind, run.part.endsAt]).toEqual(["timed", null]);
+});
+
+it("a hold goes on while the app is stopped, or counts as done, and the rest after it waits in full", () => {
+  const run = begin(superset()).to(1);
+  run.main();
+  run.wait(3);
+  expect(resumed(run, 10)).toEqual({ what: "effortGoesOn", name: "Plank" });
+  expect(resumed(run, 3600)).toEqual({ what: "effortOver", name: "Plank" });
+  expect(run.current.step.kind).toBe("rest");
+  expect(runTimerText(run.plan, run.progress, run.now + 60_000)).toBe("1:30");
+  expect(resumed(run, 3600)).toBeNull();
+  expect(results(run).at(-1)).toMatchObject({ step: 1 });
+});
+
+it("a clock that is set back moves the timer and the start with it", () => {
+  const run = begin(superset()).to(2);
+  const moved = runMoveClock(run.progress, -3_600_000);
+  expect(runTimerText(run.plan, moved, run.now - 3_600_000)).toBe(runTimerText(run.plan, run.progress, run.now));
+  expect(moved.startedAt).toBe(START - 3_600_000);
+  const still = runBegin(run.plan, new Runner(run.plan).progress, START);
+  expect(runTimer(run.plan, runMoveClock(still, 1000))).toBeNull();
 });

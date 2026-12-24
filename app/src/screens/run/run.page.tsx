@@ -1,0 +1,156 @@
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useToday } from "../../clock";
+import { Alert } from "../../components/Alert";
+import { BackTitle } from "../../components/BackTitle";
+import { ConfirmDialog } from "../../components/ConfirmDialog";
+import { useData } from "../../data/useData";
+import { BACK, back, focusTitle, openInPlace, useBack } from "../../navigation";
+import { page } from "../../page";
+import { runMinutes } from "../../rules/run-progress";
+import { isRunOffered } from "../../run/offered";
+import { OpenRun, type RunPress } from "../../run/openRun";
+import { common } from "../../texts/texts";
+import { tellSaved } from "../entry/AfterSave";
+import { NoScreen } from "../NoScreen";
+import { RunDuration } from "./RunDuration";
+import { RunRecap, type RunRefusal } from "./RunRecap";
+import { RunStart } from "./RunStart";
+import { RunStep } from "./RunStep";
+import { type RunRead, readRun, readRunWorkout } from "./readRun";
+import { texts } from "./words";
+
+/** Run.cshtml: a planned session done step by step, at the front of the phone (#1119). */
+function Run({ id }: { id: string }) {
+  const today = useToday();
+  const read = useData(readRun, id, today);
+  // It goes on with the plan it began with: the session is done as soon as it is saved, and midnight may pass.
+  const [opened, setOpened] = useState<RunRead | null>(null);
+  if (!opened && read && isRunOffered(read.source.session, today)) setOpened(read);
+  if (opened) return <Opened read={opened} />;
+  if (read === undefined) return null;
+  return (
+    <div className="stack">
+      <BackTitle href={BACK} title={texts("Run.Title")} />
+      <NoScreen icon="i-sessions" />
+    </div>
+  );
+}
+
+function Opened({ read: { source, nights, wait } }: { read: RunRead }) {
+  const [run] = useState(() => new OpenRun(source));
+  const state = useSyncExternalStore(run.state.subscribe, run.state.get);
+  const { progress } = state;
+  const { screen, startedAt } = progress;
+  const isBegun = startedAt !== null;
+  useEffect(() => {
+    run.start();
+    return () => run.stop();
+  }, [run]);
+
+  // A step after another keeps the place and the focus: it is told by its card. Another screen or part starts at its top.
+  const view = screen === "step" ? `step ${progress.part}` : screen;
+  const drawn = useRef(view);
+  useEffect(() => {
+    if (drawn.current === view) return;
+    drawn.current = view;
+    scrollTo(0, 0);
+    focusTitle();
+  }, [view]);
+
+  const [asked, setAsked] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [refusal, setRefusal] = useState<RunRefusal | null>(null);
+  const [linked, setLinked] = useState(true);
+  const workout = useData(readRunWorkout, source.session.id, screen === "end" ? startedAt : null) ?? null;
+
+  const press = (pressed: RunPress) => {
+    setRefusal(null);
+    run.press(pressed);
+  };
+  const quit = () => (isBegun ? setAsked(true) : back());
+  useBack(!leaving && isBegun, () => {
+    if (saving) return;
+    if (screen === "duration") press("summary");
+    else if (screen === "end") press("home");
+    else setAsked(true);
+  });
+  // Once nothing takes back any more, it leaves.
+  useEffect(() => {
+    if (leaving) back();
+  }, [leaving]);
+  const leave = async () => {
+    setRefusal(null);
+    try {
+      await run.leave();
+      setAsked(false);
+      setLeaving(true);
+    } catch {
+      setRefusal("failed");
+    }
+  };
+
+  const save = async () => {
+    setSaving(true);
+    setRefusal(null);
+    try {
+      const saved = await run.save(linked ? workout : null);
+      if (saved.problem !== null) return refuse(saved.problem);
+      tellSaved(saved.session, saved.added);
+      openInPlace((address) => address.startsWith(`/sessions/${source.session.id}`), `/sessions/${source.session.id}`);
+    } catch {
+      // Nothing was written: the run is still there, and so is what the phone keeps of it.
+      refuse("failed");
+    } finally {
+      setSaving(false);
+    }
+  };
+  const refuse = (problem: RunRefusal) => {
+    setRefusal(problem);
+    scrollTo(0, 0);
+  };
+
+  const screens = { run, state, press, onQuit: quit };
+  return (
+    <div id="run">
+      {screen === "start" && <RunStart {...screens} nights={nights} wait={wait} />}
+      {screen === "step" && <RunStep {...screens} />}
+      {screen === "end" && (
+        <RunRecap
+          {...screens}
+          workout={workout}
+          linked={linked}
+          onLinked={setLinked}
+          refusal={refusal}
+          saving={saving}
+          onSave={() => void save()}
+        />
+      )}
+      {screen === "duration" && (
+        <RunDuration
+          minutes={progress.durationMinutes ?? runMinutes(progress, Date.now())}
+          onSave={(minutes) => press({ minutes })}
+        />
+      )}
+      <ConfirmDialog
+        open={asked}
+        onClose={() => {
+          setAsked(false);
+          setRefusal(null);
+        }}
+        title={texts("Run.Leave.Title")}
+        stay={texts("Run.Leave.Stay")}
+        confirm={{ text: texts("Run.Leave.Confirm"), look: "danger-solid", onClick: () => void leave() }}
+      >
+        <p>{texts("Run.Leave.Text")}</p>
+        {refusal === "failed" && (
+          <Alert kind="error" role="alert" title={common("Page.Failed")}>
+            <p>{common("Page.Failed.Note")}</p>
+          </Alert>
+        )}
+      </ConfirmDialog>
+    </div>
+  );
+}
+
+export default page("/sessions/:id/run", Run, { alone: true });

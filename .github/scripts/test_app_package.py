@@ -6,6 +6,7 @@ from app_package import problems
 def badging(app="eu.hoareaumarion.chalker", name="Chalker", more=""):
     return (f"package: name='{app}' versionCode='10000' versionName='0.1.0'\n"
             f"uses-permission: name='{app}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'\n"
+            "uses-permission: name='android.permission.VIBRATE'\n"
             f"application-label:'{name}'\n{more}")
 
 

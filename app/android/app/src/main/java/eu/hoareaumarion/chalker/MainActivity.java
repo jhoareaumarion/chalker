@@ -11,6 +11,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(PlayUpdate.class);
         registerPlugin(Backup.class);
         registerPlugin(DatabaseFile.class);
+        registerPlugin(ScreenOn.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
     }

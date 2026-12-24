@@ -5,6 +5,7 @@ import { MovementTile } from "../../components/MovementTile";
 import { PartTiles } from "../../components/PartTiles";
 import { RateChip } from "../../components/RateChip";
 import { type Rpe, RpeChip } from "../../components/RpeChip";
+import { RunChip } from "../../components/RunChip";
 import { SessionCard } from "../../components/SessionCard";
 import { ZoneBar, type ZoneBarProps } from "../../components/ZoneBar";
 import type { Movements } from "../../rules/movement";
@@ -26,6 +27,7 @@ import { type SetEffortView, setEffortViewOf } from "../../rules/set-effort-view
 import { zoneStackOf } from "../../rules/watch-block";
 import { watchCardLine, watchSource, zoneStackLabel } from "../../rules/watch-texts";
 import { type Workout, workoutCardioDose } from "../../rules/workout";
+import { isRunOffered } from "../../run/offered";
 import { Scores } from "./Scores";
 import { dateShown, partWords, pillOf, sessionTexts } from "./words";
 
@@ -40,8 +42,10 @@ export interface RowCardProps {
 export const RowCard = memo(function RowCard({ row, movements, best }: RowCardProps) {
   const { session, parts, watch } = row;
   const scores = sessionRowScores(row, movements, partWords);
-  const asks = sessionRowAsksRating(row, useToday());
-  const band = scores.length > 0 || session.rpe !== null || asks;
+  const today = useToday();
+  const asks = sessionRowAsksRating(row, today);
+  const runs = isRunOffered(session, today);
+  const band = scores.length > 0 || session.rpe !== null || asks || runs;
   return (
     <SessionCard
       href={`#/sessions/${session.id}`}
@@ -56,6 +60,13 @@ export const RowCard = memo(function RowCard({ row, movements, best }: RowCardPr
         <>
           {band && (
             <Scores scores={scores}>
+              {runs && (
+                <RunChip
+                  href={`#/sessions/${session.id}/run`}
+                  session={sessionRowName(row, movements, partWords)}
+                  day={dateShown(session.performedOn)}
+                />
+              )}
               {session.rpe !== null && <RpeChip rpe={session.rpe as Rpe} />}
               {asks && (
                 <RateChip

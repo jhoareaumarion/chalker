@@ -7,6 +7,7 @@
   "Run.Hint": "Un bip à 10 secondes, puis un bip par seconde jusqu’au départ.",
   "Run.Bar": "Poids de ma barre",
   "Run.Kg": "{0} kg",
+  "Run.Hear": "Écouter les bips",
   "Run.PartRest": "Repos entre deux parties",
   "Run.Minutes": "{0} min",
   "Run.Saved": "Réglages de séance enregistrés.",

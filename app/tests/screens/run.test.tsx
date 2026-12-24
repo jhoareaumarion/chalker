@@ -1,0 +1,563 @@
+// @vitest-environment happy-dom
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { App } from "../../src/App";
+import { catalogues } from "../../src/catalogues";
+import { readDraft, runDraft } from "../../src/data/sessionDrafts";
+import { allMovements } from "../../src/data/shared";
+import { followLogbook, logbook } from "../../src/logbook";
+import { back, followLinks, open, places } from "../../src/navigation";
+import { newAthlete } from "../../src/rules/athlete";
+import { addDays } from "../../src/rules/days";
+import type { Session, SessionPart } from "../../src/rules/session";
+import type { Workout } from "../../src/rules/workout";
+import { theRun } from "../../src/run/openRun";
+import { sessionInProgress } from "../../src/sessionInProgress";
+import { Database, remove, save } from "../../src/storage/database";
+import { newId } from "../../src/storage/ids";
+import { openFile } from "../../src/storage/open";
+import { athletes, nights, records, sessionDrafts, sessions, workouts } from "../../src/storage/tables";
+import {
+  accessory,
+  amrap,
+  line,
+  movements as madeUp,
+  quantity,
+  restLine,
+  session,
+  set,
+  strength,
+} from "../comparison/made-up";
+import { attempts, search, superset } from "../rules/runs";
+import { nodeSqlite } from "../storage/node";
+
+// A planned session done step by step, on the pages of the app and a real database.
+
+const phone = vi.hoisted(() => ({ data: Promise.resolve() as Promise<unknown>, fails: false, screen: false }));
+vi.mock("../../src/storage/storage", () => ({ database: () => phone.data, hasLogbook: async () => true }));
+vi.mock("@capacitor/core", async (original) => {
+  const core = await original<typeof import("@capacitor/core")>();
+  const screen = {
+    keepOn: async ({ on }: { on: boolean }) => {
+      phone.screen = on;
+    },
+  };
+  return {
+    ...core,
+    Capacitor: { ...core.Capacitor, isNativePlatform: () => true },
+    registerPlugin: (name: string) => (name === "ScreenOn" ? screen : core.registerPlugin(name)),
+  };
+});
+
+const START = new Date("2026-12-24T18:30:00").getTime();
+let data: Database;
+let root: Root;
+
+const page = () => document.querySelector("#contenu") as HTMLElement;
+const all = (selector: string) => [...page().querySelectorAll<HTMLElement>(selector)];
+const textOf = (element: Element | null | undefined) =>
+  element?.textContent
+    ?.replaceAll(/[\u00a0\u202f]/g, " ")
+    .replaceAll("’", "'")
+    .trim() ?? "";
+const named = (element: Element) => (element.getAttribute("aria-label") ?? textOf(element)).replaceAll("’", "'");
+const title = () => textOf(page().querySelector("h1"));
+const wait = (check: () => void | Promise<void>) => act(() => vi.waitFor(check, 4_000));
+const shows = (expected: string) => wait(() => expect(title()).toBe(expected));
+const says = (expected: string) => wait(() => expect(textOf(page())).toContain(expected));
+const timer = () => textOf(page().querySelector(".run-timer"));
+const step = () =>
+  ["eyebrow", "run-name", "run-target"].map((name) => textOf(page().querySelector(`.run-card .${name}`)));
+
+/** The time goes on, and the run looks at the clock. */
+const goes = async (seconds: number) => {
+  vi.setSystemTime(Date.now() + seconds * 1000);
+  await act(async () => void document.dispatchEvent(new Event("visibilitychange")));
+};
+
+function button(name: string): HTMLButtonElement {
+  const found = all("button").find((b) => named(b) === name || textOf(b.querySelector("strong")) === name);
+  if (!found) throw new Error(`« ${name} » is not on « ${title()} »: ${textOf(page())}`);
+  return found as HTMLButtonElement;
+}
+const tap = (name: string) => act(async () => button(name).click());
+/** A second later, as a finger does. */
+async function press(name: string) {
+  await goes(1);
+  await tap(name);
+}
+
+async function draw() {
+  document.body.innerHTML = "<div></div>";
+  root = createRoot(document.querySelector("div") as HTMLElement);
+  await act(async () => root.render(<App />));
+}
+
+/** The app is stopped at once, then opened again `after` seconds. */
+async function reopen(after: number) {
+  await act(async () => root.unmount());
+  vi.setSystemTime(Date.now() + after * 1000);
+  logbook.set(null);
+  while (places.get().length > 1) back();
+  await draw();
+  await act(() => followLogbook());
+}
+
+followLinks();
+
+beforeEach(async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  vi.useFakeTimers({ toFake: ["Date"], now: START });
+  window.scrollTo = () => {};
+  data = new Database(await openFile(nodeSqlite()));
+  await data.addSeed(catalogues.movements, catalogues.aliases, new Date().toISOString());
+  await data.write(save(athletes, newAthlete()));
+  const write = data.write.bind(data);
+  data.write = async (...changes) => {
+    if (phone.fails) throw new Error("The disk is full");
+    await write(...changes);
+  };
+  phone.data = Promise.resolve(data);
+  logbook.set(true);
+  await draw();
+});
+
+afterEach(async () => {
+  await act(async () => root.unmount());
+  while (places.get().length > 1) back();
+  vi.useRealTimers();
+  await data.close();
+});
+
+/** Three back squats at 100 kg, twice. */
+const force = () => strength([set("Back squat", 3, 100), set("Back squat", 3, 100)]);
+
+/** Two rows of 12 at 50 kg, 2 min apart. */
+const rows = () => accessory([line("Pendlay row", [12], [quantity("kg", 50)]), restLine(120)], { times: 2 });
+
+/** A plan of today with these parts, whose movements are those of the phone. */
+async function plan(parts: readonly SessionPart[], performedOn = "2026-12-24"): Promise<Session> {
+  const ids = new Map([...(await allMovements(data)).values()].map(({ nameKey, id }) => [nameKey, id]));
+  const own = <T extends { readonly movementId: string }>(line: T): T => {
+    const movementId = ids.get(madeUp.get(line.movementId)?.nameKey ?? "");
+    if (!movementId) throw new Error(`The phone has no movement ${line.movementId}`);
+    return { ...line, movementId };
+  };
+  const planned = session(
+    performedOn,
+    parts.map((part) => ({
+      ...part,
+      movements: part.movements.map((line) =>
+        line.movementId ? own(line as typeof line & { movementId: string }) : line,
+      ),
+      ...(part.type === "strength" && { sets: part.sets.map(own) }),
+    })) as SessionPart[],
+    { id: newId(), isPlanned: true },
+  );
+  await data.write(save(sessions, planned));
+  return planned;
+}
+
+async function openRun(planned: Session) {
+  await act(async () => open(`/sessions/${planned.id}`));
+  await wait(() => expect(all("a.run-chip")).toHaveLength(1));
+  await act(async () => all("a.run-chip")[0]?.click());
+  await shows("Ta séance");
+}
+const saved = async (planned: Session) => (await data.find(sessions, planned.id)) as Session;
+const kept = (planned: Session) => readDraft(data, runDraft(planned.id));
+/** The progress is on the disk. */
+const isKept = (planned: Session) => wait(async () => expect(await kept(planned)).not.toBeNull());
+
+const workout = (startsAt: number, minutes: number): Workout =>
+  ({
+    id: "watch",
+    provider: "polar",
+    sourceId: "1",
+    sport: "strength_training",
+    startsAt: new Date(startsAt).toISOString(),
+    endsAt: new Date(startsAt + minutes * 60_000).toISOString(),
+    durationSeconds: minutes * 60,
+    averageHeartRate: 128,
+    maximumHeartRate: 160,
+    distanceMeters: null,
+    zoneSeconds: null,
+    zoneLowerLimits: null,
+    zoneUpperLimits: null,
+    heartRateSamples: null,
+    sessionId: null,
+    ignored: false,
+    createdAt: new Date(startsAt).toISOString(),
+  }) as unknown as Workout;
+
+/** Passes what comes before the set at this load. */
+async function skipTo(load: string) {
+  while (!all(".run-stepper strong").some((value) => textOf(value) === load)) {
+    if (step()[0] === "Récupère") await press("Passer le repos");
+    else await press("Passer la série");
+  }
+}
+
+/** Does the two sets of `force`, to the summary. */
+async function toRecap(planned: Session) {
+  await openRun(planned);
+  await press("Commencer");
+  await press("Série terminée");
+  await press("Série terminée");
+  await shows("Récapitulatif");
+}
+
+it("a run saves the session as it was done, with its PR, its duration, its effort and its workout", async () => {
+  const planned = await plan([force(), superset()]);
+  await data.write(save(workouts, workout(START, 20)));
+  await openRun(planned);
+  expect(textOf(page())).toContain("Disques pour la barre de 20 kg");
+  await press("Commencer");
+  expect(title()).toBe("Force A");
+  expect(sessionInProgress.get()).toBe(planned.id);
+  expect(phone.screen).toBe(true);
+  await press("Série terminée");
+  await press("Plus de kg, Back squat");
+  await press("Série terminée");
+  // The rest between the parts ends by itself.
+  await goes(120);
+  expect(title()).toBe("2× Renfo B");
+  for (const rest of [90, 0]) {
+    await press("Série terminée");
+    await press("Lancer le chrono");
+    await goes(3);
+    expect(timer()).toBe("0:30");
+    await goes(30);
+    if (rest) await goes(rest);
+  }
+  await shows("Récapitulatif");
+  await says("Associer la séance Polar de 18 h 30, 20 min");
+  expect(textOf(page())).toContain("Musculation · moyenne 128 bpm");
+  await act(async () => all("input[type=radio]")[6]?.click());
+  await goes(780);
+  await says("18 min · durée de la séance lancée");
+  await press("Valider la séance");
+  await wait(() => expect(places.get().at(-1)?.address).toBe(`/sessions/${planned.id}`));
+  await says("1 nouveau PR enregistré !Back squat · 3RM 102,5 kg");
+
+  const done = await saved(planned);
+  expect(done).toMatchObject({ isPlanned: false, rpe: 7, durationSeconds: 1064, performedAt: "18:30:00" });
+  const [lift, more] = done.parts;
+  expect(lift?.type === "strength" && lift.sets.map(({ reps, loadKg }) => `${reps} × ${loadKg}`)).toEqual([
+    "3 × 100",
+    "3 × 102.5",
+  ]);
+  expect(more).toMatchObject({ type: "accessory", times: 2 });
+  expect((await data.all(records)).map(({ reps, loadKg, sessionId }) => [reps, `${loadKg}`, sessionId])).toEqual([
+    [3, "102.5", planned.id],
+  ]);
+  expect((await data.find(workouts, "watch"))?.sessionId).toBe(planned.id);
+  expect(await data.all(sessionDrafts)).toEqual([]);
+  expect(sessionInProgress.get()).toBeNull();
+  expect(phone.screen).toBe(false);
+  // Nothing leads back to the run.
+  expect(places.get().some(({ address }) => address.endsWith("/run"))).toBe(false);
+});
+
+it("a finger that bounces does not end the rest that its set began", async () => {
+  const planned = await plan([rows()]);
+  await openRun(planned);
+  await press("Commencer");
+  await press("Série terminée");
+  await tap("Passer le repos");
+  expect(timer()).toBe("2:00");
+  await press("Passer le repos");
+  expect(timer()).toBe("0:03");
+});
+
+it("the app stopped in a rest opens on it again, with the time that is left", async () => {
+  const planned = await plan([rows()]);
+  await openRun(planned);
+  await press("Commencer");
+  await press("Plus de kg, Pendlay row");
+  await press("Série terminée");
+  await isKept(planned);
+  await reopen(45);
+  expect(sessionInProgress.get()).toBe(planned.id);
+  await shows("2× Renfo A");
+  expect([step()[0], timer()]).toEqual(["Récupère", "1:15"]);
+  expect(textOf(page())).toContain("Chalker s'était arrêtéTon repos a continué.");
+  await goes(75);
+  expect(textOf(page())).not.toContain("Chalker s'était arrêté");
+  expect(step()[0]).toBe("À toi");
+  await press("Série précédente");
+  expect(all(".run-stepper strong").map(textOf)).toEqual(["12", "52,5"]);
+  // Back asks, and Accueil is under the session.
+  expect(places.get().map(({ address }) => address)).toEqual([
+    "/",
+    `/sessions/${planned.id}`,
+    `/sessions/${planned.id}/run`,
+  ]);
+});
+
+it("a rest that ended while the app was stopped is said, and the hold after it waits for the athlete", async () => {
+  const planned = await plan([rows()]);
+  await openRun(planned);
+  await press("Commencer");
+  await press("Série terminée");
+  await isKept(planned);
+  await reopen(3 * 3600);
+  await shows("2× Renfo A");
+  await says("Ton repos est fini. Reprends quand tu veux.");
+  expect([step()[0], timer()]).toEqual(["À toi", ""]);
+  // Stopped again before anything is done, it still says it.
+  await isKept(planned);
+  await press("Série terminée");
+  expect(textOf(page())).not.toContain("Chalker s'était arrêté");
+  expect(title()).toBe("Récapitulatif");
+});
+
+it("the clock of the phone going back takes nothing from the rest, and midnight is a second as another", async () => {
+  vi.setSystemTime(new Date("2026-12-24T23:58:30"));
+  const planned = await plan([rows()]);
+  await openRun(planned);
+  await press("Commencer");
+  await press("Série terminée");
+  await goes(10);
+  expect(timer()).toBe("1:50");
+  await goes(-3600);
+  expect(timer()).toBe("1:50");
+  await goes(3600);
+  // An hour more is one that has passed: nothing tells it from a phone that slept.
+  await says("Ton repos est fini");
+  await press("Série terminée");
+  await shows("Récapitulatif");
+  await press("Valider la séance");
+  await wait(async () => expect((await saved(planned)).isPlanned).toBe(false));
+  expect((await saved(planned)).performedOn).toBe("2026-12-24");
+});
+
+it("back asks before the run is left, and what it kept goes with it", async () => {
+  const planned = await plan([rows()]);
+  await openRun(planned);
+  await press("Commencer");
+  await press("Série terminée");
+  await isKept(planned);
+  await act(async () => back());
+  expect(all("dialog[open]")).toHaveLength(1);
+  await tap("Continuer la séance");
+  expect(all("dialog[open]")).toHaveLength(0);
+  expect(title()).toBe("2× Renfo A");
+  await press("Quitter");
+  phone.fails = true;
+  await tap("Quitter sans enregistrer");
+  await says("Erreur inattendue");
+  phone.fails = false;
+  await tap("Quitter sans enregistrer");
+  await wait(() => expect(places.get().at(-1)?.address).toBe(`/sessions/${planned.id}`));
+  expect(await kept(planned)).toBeNull();
+  expect((await saved(planned)).isPlanned).toBe(true);
+  expect([sessionInProgress.get(), theRun.get(), phone.screen]).toEqual([null, null, false]);
+});
+
+it("back goes from the summary to the parts, and from the duration to the summary", async () => {
+  const planned = await plan([force()]);
+  await toRecap(planned);
+  await press(
+    all("button")
+      .map(named)
+      .find((name) => name.endsWith("la durée")) ?? "",
+  );
+  await shows("Durée de la séance");
+  await act(async () => back());
+  await shows("Récapitulatif");
+  await press(
+    all("button")
+      .map(named)
+      .find((name) => name.endsWith("la durée")) ?? "",
+  );
+  await tap("Enregistrer la durée");
+  await shows("Récapitulatif");
+  await act(async () => back());
+  await shows("Ta séance");
+  await press("Reprendre");
+  await shows("Récapitulatif");
+});
+
+it("a session that could not be written is still there to save", async () => {
+  const planned = await plan([force()]);
+  await toRecap(planned);
+  await goes(60);
+  phone.fails = true;
+  await press("Valider la séance");
+  await says("Erreur inattendue");
+  expect((await saved(planned)).isPlanned).toBe(true);
+  expect(await kept(planned)).not.toBeNull();
+  phone.fails = false;
+  await goes(600);
+  await press("Valider la séance");
+  await wait(async () => expect((await saved(planned)).isPlanned).toBe(false));
+  // The second try does not make the session longer.
+  expect((await saved(planned)).durationSeconds).toBe(63);
+  expect(await data.all(records)).toHaveLength(1);
+});
+
+it("nothing done is not saved, and the athlete goes back to the parts", async () => {
+  const planned = await plan([force()]);
+  await openRun(planned);
+  await press("Commencer");
+  for (const _ of [1, 2]) await press("Passer la série");
+  while (title() !== "Récapitulatif") await press("Passer la série");
+  await press("Valider la séance");
+  await says("Rien n'est fait : la séance reste planifiée.");
+  await press("Revenir aux parties");
+  await shows("Ta séance");
+});
+
+it("a run whose plan was changed begins again, and says why", async () => {
+  const planned = await plan([force()]);
+  await openRun(planned);
+  await press("Commencer");
+  await press("Série terminée");
+  await isKept(planned);
+  await data.write(save(sessions, { ...planned, notes: "Plus tard", updatedAt: "2026-12-24T17:00:00.000Z" }));
+  await reopen(10);
+  expect(places.get()).toHaveLength(1);
+  await openRun(planned);
+  expect(textOf(page())).toContain("La séance a été modifiée depuis le début : reprends-la.");
+  await press("Commencer");
+  expect(step()[0]).toBe("À toi");
+  // Said once: what is kept now is of this plan.
+  await wait(async () => expect(await kept(planned)).toContain("2026-12-24T17:00:00.000Z"));
+});
+
+it.each([
+  ["nonsense", "[]"],
+  ["another version", JSON.stringify({ version: 99, at: 1, progress: { parts: [] } })],
+])("a progress that cannot be read, %s, holds nobody back", async (_, content) => {
+  const planned = await plan([force()]);
+  await data.write(save(sessionDrafts, { id: runDraft(planned.id), content }));
+  await reopen(1);
+  expect(places.get()).toHaveLength(1);
+  await openRun(planned);
+  expect(textOf(page())).toContain("Chalker n'a pas pu reprendre ta progression : la séance repart du début.");
+  await act(async () => back());
+  await wait(async () => expect(await kept(planned)).toBeNull());
+});
+
+it("a run of another day is not opened again, « Lancer » leads to it; one of a session gone is thrown away", async () => {
+  const planned = await plan([force()]);
+  await openRun(planned);
+  await press("Commencer");
+  await press("Série terminée");
+  await isKept(planned);
+  await reopen(2 * 86_400);
+  expect(places.get()).toHaveLength(1);
+  await openRun(planned);
+  await press("Reprendre");
+  expect(title()).toBe("Force A");
+  await data.write(remove(sessions, planned.id));
+  await reopen(1);
+  expect(places.get()).toHaveLength(1);
+  expect(await data.all(sessionDrafts)).toEqual([]);
+});
+
+it("a session with a WOD is not offered, nor run by its address, until #1120", async () => {
+  const planned = await plan([force(), amrap(600, [line("Burpee", [10])])]);
+  await act(async () => open(`/sessions/${planned.id}`));
+  await says("Valider");
+  expect(all("a.run-chip")).toHaveLength(0);
+  await act(async () => open(`/sessions/${planned.id}/run`));
+  await wait(() => expect(all(".empty")).toHaveLength(1));
+});
+
+it("a failed attempt is told, and a lighter one is offered", async () => {
+  const planned = await plan([attempts()]);
+  await openRun(planned);
+  await press("Commencer");
+  await skipTo("100");
+  await press("Échec");
+  expect(all(".alert-warn")).toHaveLength(1);
+  const lighter = all(".alert-warn button").map(named);
+  expect(lighter.length).toBeGreaterThan(1);
+  expect(lighter.at(-1)).toBe("Arrêter ce lift");
+});
+
+it("the search of a first max asks what was left, and its best set becomes the PR", async () => {
+  const planned = await plan([search()]);
+  await openRun(planned);
+  await press("Commencer");
+  await skipTo("25");
+  await press("Série terminée");
+  expect(textOf(page())).toContain("Combien de reps aurais-tu encore pu faire ?");
+  // Stopped on the question, it is asked again.
+  await isKept(planned);
+  await reopen(20);
+  await says("Combien de reps aurais-tu encore pu faire ?");
+  await press(named(all("fieldset button")[1] as Element));
+  while (title() !== "Récapitulatif") await press(textOf(page().querySelector(".run-main")));
+  await says("Il devient ton PR quand la séance est validée.");
+  await press("Valider la séance");
+  await wait(async () => expect(await data.all(records)).toHaveLength(1));
+});
+
+it("the set before is taken back over the rest it began, to be done again", async () => {
+  const planned = await plan([rows()]);
+  await openRun(planned);
+  await press("Commencer");
+  await press("Plus de reps, Pendlay row");
+  await press("Série terminée");
+  expect(step()[0]).toBe("Récupère");
+  await press("Série précédente");
+  expect([step()[0], timer()]).toEqual(["À toi", ""]);
+  expect(textOf(all(".run-stepper strong")[0])).toBe("13");
+  expect(button("Série précédente").disabled).toBe(true);
+});
+
+it("low nights offer a lighter session, which is the one that is run, saved and opened again", async () => {
+  const planned = await plan([force()]);
+  await data.write(
+    ...Array.from({ length: 35 }, (_, i) => {
+      const wakeDate = addDays("2026-12-24", -i);
+      const bed = new Date(`${addDays(wakeDate, -1)}T23:00:00`).toISOString();
+      return save(nights, {
+        id: `night-${i}`,
+        provider: "polar",
+        wakeDate,
+        sourceIds: [String(i)],
+        startsAt: bed,
+        endsAt: new Date(`${wakeDate}T07:00:00`).toISOString(),
+        durationSeconds: 7.5 * 3600,
+        meanRmssd: i < 7 ? 63 : 60 + (i % 5) * 3,
+        meanHeartRate: 52,
+      });
+    }),
+  );
+  await openRun(planned);
+  expect(textOf(page())).toContain("VFC basse sur 7 nuits");
+  await press(named(all(".actionbar .btn-primary")[0] as Element));
+  expect(textOf(page())).toContain("Ce qui a changé");
+  await press("Annuler l'ajustement");
+  expect(textOf(page())).not.toContain("Ce qui a changé");
+  await press("Alléger la séance");
+  await press("Commencer");
+  expect(all(".run-stepper strong").map(textOf)).toEqual(["3", "75"]);
+  await press("Série terminée");
+  await isKept(planned);
+  await reopen(5);
+  await shows("Force A");
+  expect(all(".run-stepper strong").map(textOf)).toEqual(["3", "75"]);
+  await press("Série terminée");
+  await press("Valider la séance");
+  await wait(async () => expect((await saved(planned)).isPlanned).toBe(false));
+  const [part] = (await saved(planned)).parts;
+  expect(part?.type === "strength" && part.sets.map(({ loadKg }) => `${loadKg}`)).toEqual(["75", "75"]);
+});
+
+it("a session that is deleted takes its run away", async () => {
+  const planned = await plan([force()]);
+  await openRun(planned);
+  await press("Commencer");
+  await isKept(planned);
+  await act(async () => open(`/sessions/${planned.id}/delete`));
+  await wait(() => expect(all(".btn-danger-solid")).toHaveLength(1));
+  await act(async () => all(".btn-danger-solid")[0]?.click());
+  await wait(async () => expect(await data.find(sessions, planned.id)).toBeNull());
+  expect(await data.all(sessionDrafts)).toEqual([]);
+});

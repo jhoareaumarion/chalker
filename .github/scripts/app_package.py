@@ -10,7 +10,7 @@ import subprocess
 import sys
 
 APP = "eu.hoareaumarion.chalker"
-PERMISSIONS = set()  # none today
+PERMISSIONS = {"android.permission.VIBRATE"}  # the end of a timer of a run (#1119)
 
 
 def problems(badging, manifest, test):

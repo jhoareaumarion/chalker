@@ -62,6 +62,7 @@ export async function android(page: Page, version?: Play, given?: Sqlite) {
             methods: ["createConnection", "closeConnection", "open", "getUrl", "query", "executeSet"].map(promise),
           },
           { name: "DatabaseFile", methods: [promise("remove")] },
+          { name: "ScreenOn", methods: [promise("keepOn")] },
           { name: "Backup", methods: [promise("remove")] },
           { name: "PlayUpdate", methods: [callback, promise("check"), promise("start"), promise("restart")] },
         ],

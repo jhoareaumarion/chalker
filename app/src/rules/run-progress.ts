@@ -443,6 +443,53 @@ export function runTick(plan: RunPlan, progress: RunProgress, now: number): RunM
   return { progress: finished(plan, progress, now), starts: true };
 }
 
+// --- After the app was stopped ---
+
+/** What the athlete is told when a run goes on after the app was stopped, with the movement of a timed effort. */
+export type RunStopped =
+  | { readonly what: "restGoesOn" | "restOver" | "countdownOver"; readonly name: null }
+  | { readonly what: "effortGoesOn" | "effortOver"; readonly name: string };
+
+export interface RunResumed {
+  readonly progress: RunProgress;
+  /** Null when no timer was running. */
+  readonly stopped: RunStopped | null;
+}
+
+/**
+ * The app alone: a run found again once the app was stopped (#1115, decision D). A timer that has not run out goes on. One
+ * that has is over, and nothing starts by itself after it, unlike `runTick`: a timed effort waits for its button and a
+ * rest is paused at its full time. A loaded hold counts for the time planned: how long it was held is not known.
+ */
+export function runResume(plan: RunPlan, progress: RunProgress, now: number): RunResumed {
+  const part = partAt(progress);
+  if (progress.screen !== "step" || part.endsAt === null || runIsDone(part)) return { progress, stopped: null };
+  const { step, name } = runCurrent(plan, progress);
+  const isRest = step.kind === "rest";
+  // A few seconds that nobody counted.
+  if (part.preparing) return { progress: patched(progress, NO_TIMER), stopped: { what: "countdownOver", name: null } };
+  if (runSecondsLeft(part, now) !== 0) {
+    return { progress, stopped: isRest ? { what: "restGoesOn", name: null } : { what: "effortGoesOn", name } };
+  }
+  const left = step.maxSeconds === null ? 0 : step.maxSeconds - (step.seconds ?? 0);
+  const next = advanced(
+    plan,
+    withPart(progress, (p) => ({ ...p, endsAt: null, leftSeconds: left })),
+    now,
+  );
+  return {
+    progress: next.screen === "step" ? withPart(next, (p) => frozen(p, now)) : next,
+    stopped: isRest ? { what: "restOver", name: null } : { what: "effortOver", name },
+  };
+}
+
+/** The clock of the phone was moved by `by` ms: the timer and the start of the run move with it. */
+export const runMoveClock = (progress: RunProgress, by: number): RunProgress => ({
+  ...progress,
+  startedAt: progress.startedAt === null ? null : progress.startedAt + by,
+  parts: progress.parts.map((part) => (part.endsAt === null ? part : { ...part, endsAt: part.endsAt + by })),
+});
+
 // --- What the athlete does ---
 
 /** « Commencer », or « Reprendre »: the first part that is not done. */

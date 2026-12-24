@@ -93,4 +93,4 @@ Once a form is saved, `openInPlace(old, address)` of `navigation.ts` closes the 
 
 ## During a session
 
-The run says so in one place, `sessionInProgress.set(true)`, then `false` when the session is saved or left. No update is offered in between.
+The run says so in one place, `sessionInProgress.set(id)` with the id of the session, then `null` when the session is saved or left. No update is offered in between.

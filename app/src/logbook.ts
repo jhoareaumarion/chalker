@@ -1,8 +1,10 @@
 import { Capacitor } from "@capacitor/core";
 import { restart } from "./navigation";
+import { runToReopen } from "./run/reopen";
 import { forgetArrival } from "./screens/start/draft";
+import { sessionInProgress } from "./sessionInProgress";
 import { storageProblem } from "./storage/problem";
-import { hasLogbook } from "./storage/storage";
+import { database, hasLogbook } from "./storage/storage";
 import { store } from "./store";
 
 /**
@@ -35,12 +37,25 @@ export function startAgain() {
   restart(START);
 }
 
+/** Back to the run that was going on when the app was stopped (#1121). The app opens on Accueil when this fails. */
+async function reopenRun() {
+  try {
+    const id = await runToReopen(await database(), Date.now());
+    if (id === null) return;
+    sessionInProgress.set(id);
+    restart("/", `/sessions/${id}`, `/sessions/${id}/run`);
+  } catch {
+    // Accueil leads to it.
+  }
+}
+
 /** Opens the data with the app, so that a problem is said at once. */
 export async function followLogbook() {
   if (!Capacitor.isNativePlatform()) return;
   try {
     const has = await hasLogbook();
     if (!has) restart(START);
+    else await reopenRun();
     logbook.set(has);
   } catch {
     // Said already when the data could not be opened; not when it was open and could not be read.

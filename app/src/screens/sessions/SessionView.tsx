@@ -4,6 +4,7 @@ import { BackTitle } from "../../components/BackTitle";
 import { LinkButton } from "../../components/LinkButton";
 import { MuscleCard } from "../../components/MuscleCard";
 import { PartTabs } from "../../components/PartTabs";
+import { RunChip } from "../../components/RunChip";
 import { Tag } from "../../components/Tag";
 import { BACK } from "../../navigation";
 import { muscleCardOf } from "../../rules/muscle-card";
@@ -16,6 +17,7 @@ import {
   sessionRowScores,
 } from "../../rules/session-rows";
 import { watchSource } from "../../rules/watch-texts";
+import { isRunOffered } from "../../run/offered";
 import { trainingTexts } from "../../texts/texts";
 import { MarkButton, MarkedNotice } from "../benchmarks/MarkButtons";
 import { correctTexts } from "../correct/words";
@@ -40,7 +42,10 @@ export function SessionView({ row, movements, comparisons, muscles, sensors, are
   const [tab, setTab] = useState<Tab>("seance-contenu");
   const { session, parts, watch } = row;
   const { isPlanned, notes } = session;
-  const due = sessionRowIsDue(row, useToday());
+  const today = useToday();
+  const due = sessionRowIsDue(row, today);
+  const name = sessionRowName(row, movements, partWords);
+  const runs = isRunOffered(session, today);
   // The body has no tab when no muscle worked.
   const shown = tab === "corps" && !muscles ? "seance-contenu" : tab;
   const scores = sessionRowScores(row, movements, partWords);
@@ -52,11 +57,7 @@ export function SessionView({ row, movements, comparisons, muscles, sensors, are
   );
   return (
     <div className="stack">
-      <BackTitle
-        href={BACK}
-        title={sessionRowName(row, movements, partWords)}
-        source={watch ? watchSource(watch.provider, watch.device) : undefined}
-      >
+      <BackTitle href={BACK} title={name} source={watch ? watchSource(watch.provider, watch.device) : undefined}>
         {sessionRowIsModified(row) && <Tag look="modified">{trainingTexts("Modified")}</Tag>}
       </BackTitle>
       {!isPlanned && (
@@ -84,7 +85,13 @@ export function SessionView({ row, movements, comparisons, muscles, sensors, are
       {shown === "seance-contenu" && (
         <Content id={isPlanned ? undefined : shown}>
           {!isPlanned && about && <div className="stack-sm">{about}</div>}
-          {scores.length > 0 && <Scores scores={scores} />}
+          {(scores.length > 0 || runs) && (
+            <Scores scores={scores}>
+              {runs && (
+                <RunChip href={`#/sessions/${session.id}/run`} session={name} day={dateShown(session.performedOn)} />
+              )}
+            </Scores>
+          )}
           <MarkedNotice sessionId={session.id} />
           {comparisons.map((view) => (
             <ComparisonCard key={view.partId} view={view} several={comparisons.length > 1} />

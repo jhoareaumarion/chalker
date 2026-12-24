@@ -219,3 +219,77 @@ h4.eyebrow {
 .table-scroll {
   overflow-x: auto;
 }
+
+/* The run at a large text, on a narrow phone: its buttons and its numbers go one under the other, and the time never
+   breaks. At the usual size nothing moves. */
+.run-head,
+.run-outcome,
+.run-row {
+  display: flex;
+  flex-wrap: wrap;
+}
+.run-part-row {
+  flex-wrap: wrap;
+}
+.run-head > .back-title {
+  flex: 1 1 8rem;
+}
+.gear-bar .btn {
+  flex-shrink: 1;
+}
+.run-outcome > .run-main,
+.run-scale strong {
+  white-space: normal;
+}
+.run-card .alert {
+  flex-wrap: wrap;
+}
+.run-card .alert-body {
+  flex: 1 1 8rem;
+}
+.run-outcome > .run-main {
+  flex: 1 1 9rem;
+  width: auto;
+}
+.run-row > .btn:not(.btn-icon) {
+  flex: 1 1 4rem;
+}
+.run-timer {
+  font-size: min(6rem, max(96px, 27vw));
+  white-space: nowrap;
+}
+.run-set {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+}
+.run-set,
+.run-scale,
+.run-next,
+.prep-finding,
+.gears {
+  container-type: inline-size;
+}
+@container (max-width: 11rem) {
+  .run-stepper {
+    grid-template-columns: 1fr 1fr;
+  }
+  .run-stepper p {
+    grid-column: 1 / -1;
+    order: -1;
+  }
+  .run-scale > .btn,
+  .run-scale > .btn:last-child,
+  .gears > .gear {
+    grid-column: 1 / -1;
+  }
+  .run-next > *,
+  .run-next > .eyebrow,
+  .run-next > :last-child {
+    grid-area: auto / 1 / auto / -1;
+  }
+  .prep-facts {
+    margin-left: 0;
+  }
+  .prep-legend-item {
+    white-space: normal;
+  }
+}

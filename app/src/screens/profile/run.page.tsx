@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Button } from "../../components/Button";
 import { SegmentedChoice } from "../../components/SegmentedChoice";
 import { theAthlete } from "../../data/shared";
 import { useData } from "../../data/useData";
@@ -12,6 +13,7 @@ import {
   athleteChooseCountdown,
   athleteChoosePartRest,
 } from "../../rules/athlete";
+import { hearBeeps } from "../../run/sounds";
 import { save } from "../../storage/database";
 import { database } from "../../storage/storage";
 import { athletes } from "../../storage/tables";
@@ -19,7 +21,7 @@ import { SettingsForm } from "./SettingsForm";
 import { texts } from "./texts";
 import { backToProfile, useSave } from "./useSave";
 
-// The settings of a run. « Écouter les bips » comes with the run itself (M54).
+// The settings of a run.
 
 const options = (values: readonly number[], text: (value: number) => string) =>
   values.map((value) => ({ value: String(value), text: text(value) }));
@@ -56,6 +58,9 @@ function Form({ athlete }: { athlete: Athlete }) {
         onChange={setCountdown}
       />
       <SegmentedChoice label={texts("Run.Bar")} options={BARS} value={bar} onChange={setBar} />
+      <Button block onClick={() => hearBeeps(Number(countdown))}>
+        {texts("Run.Hear")}
+      </Button>
       <SegmentedChoice label={texts("Run.PartRest")} options={RESTS} value={rest} onChange={setRest} />
     </SettingsForm>
   );
