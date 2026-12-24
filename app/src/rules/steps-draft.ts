@@ -100,7 +100,8 @@ export function stepsEntryRead(content: string, choices: MovementChoices, aliase
               const [v, was] = [textsOf(row.v), textsOf(row.was)];
               return {
                 v: cols.map((_, c) => v[c] ?? ""),
-                was: cols.map((_, c) => was[c] ?? ""),
+                // One that was not saved yet has none.
+                was: was.length === 0 ? [] : cols.map((_, c) => was[c] ?? ""),
                 pair: row.pair === true,
                 warm: row.warm === true,
               };
@@ -124,6 +125,7 @@ export function stepsEntryRead(content: string, choices: MovementChoices, aliase
     if (!type) return [];
     const start = newStepsPart(type);
     const blocks = listOf(given.blocks).map(block);
+    const before = isLoose(given.before) ? given.before : {};
     return [
       {
         ...fit(start, given),
@@ -131,6 +133,8 @@ export function stepsEntryRead(content: string, choices: MovementChoices, aliase
         buyIn: listOf(given.buyIn).map(line),
         lines: listOf(given.lines).map(line),
         blocks: blocks.length > 0 ? blocks : start.blocks,
+        ...(isLoose(before.block) &&
+          isLoose(before.made) && { before: { block: block(before.block), made: block(before.made) } }),
         score: isLoose(given.score) ? fit(start.score, given.score) : start.score,
       },
     ];
