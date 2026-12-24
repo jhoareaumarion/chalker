@@ -14,6 +14,11 @@ const erase = (page: Page) => dialog(page).getByRole("button", { name: "Tout eff
 const ask = (page: Page) => page.getByRole("button", { name: "Effacer mes données" }).click();
 const arrival = (page: Page) => page.getByRole("heading", { level: 1, name: "Première arrivée dans Chalker" });
 
+const signIn = async (page: Page) => {
+  await page.getByRole("button", { name: "Me connecter" }).click();
+  await expect(page.getByRole("button", { name: "Se déconnecter" })).toBeVisible();
+};
+
 async function sessionsHeld(sqlite: Sqlite) {
   const data = new Database(await openFile(sqlite));
   const sessions = await data.count("sessions");
@@ -36,6 +41,7 @@ test("counts, asks for the word, erases, and finds nothing when opened again", a
   await ask(page);
   await expect(dialog(page).getByRole("button", { name: "Annuler" })).toBeFocused();
   await expect(dialog(page).getByRole("listitem").first()).toHaveText(`${sessions} séances`);
+  await expect(dialog(page)).not.toContainText("Ta connexion"); // nobody is signed in
   await expect(erase(page)).toBeDisabled();
   await word(page).fill("efface");
   await expect(erase(page)).toBeDisabled();
@@ -72,13 +78,39 @@ test("says that nothing was erased when the database refuses", async ({ page }) 
   const sessions = await sessionsHeld(phone.sqlite);
   await page.goto("/");
   await page.getByRole("navigation").getByRole("link", { name: "Profil" }).click();
+  await signIn(page);
 
   await ask(page);
   await word(page).fill("EFFACER");
   await erase(page).click();
 
   await expect(dialog(page).getByRole("alert")).toContainText("Rien n'a été effacé.");
+  expect(await phone.calls()).not.toContain("Account.signOut");
   await expect(word(page)).toHaveValue("");
   await expect(erase(page)).toBeDisabled();
   expect(await sessionsHeld(phone.sqlite)).toBe(sessions);
+});
+
+test("signs out too, and says so when the phone is still signed in", async ({ page }) => {
+  const phone = await androidWithYears(page, { years: 1 });
+  await page.goto("/");
+  await page.getByRole("navigation").getByRole("link", { name: "Profil" }).click();
+  await signIn(page);
+  await phone.homelabIs({ name: "athlete@exemple.fr", signOut: { problem: "unavailable" } });
+
+  // The sign-out of Profil says it as well.
+  await page.getByRole("button", { name: "Se déconnecter" }).click();
+  await expect(page.getByRole("alert")).toContainText("La déconnexion n’a pas marché.");
+
+  await ask(page);
+  await expect(dialog(page).getByRole("listitem").last()).toHaveText("Ta connexion à ton compte sur ce téléphone");
+  await word(page).fill("EFFACER");
+  await erase(page).click();
+  await expect(dialog(page).getByRole("alert")).toContainText("Ce téléphone est encore connecté à ton compte");
+  expect(await sessionsHeld(phone.sqlite)).toBe(0);
+
+  await phone.homelabIs({ name: "athlete@exemple.fr" });
+  await erase(page).click();
+  await expect(arrival(page)).toBeFocused();
+  expect((await phone.calls()).filter((call) => call === "Account.signOut")).toHaveLength(3);
 });

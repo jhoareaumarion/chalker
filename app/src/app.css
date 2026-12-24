@@ -108,6 +108,18 @@ html:has(.cal ~ ul > .session-fold) {
   }
 }
 
+/* A few facts, each with its icon (carnet-du-site-ecrans.html, 2). */
+.facts {
+  display: grid;
+  gap: var(--s3);
+  list-style: none;
+}
+.facts > li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--s3);
+}
+
 /* The six marks of 3rem under a level slider are wider than a phone at 200 % text: they share its width. */
 .lv-scale {
   min-width: 0;

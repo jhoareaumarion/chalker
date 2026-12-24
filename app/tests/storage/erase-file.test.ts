@@ -38,7 +38,11 @@ async function noted() {
 it("leaves no text of what was deleted in the file", async () => {
   const { data, read } = await noted();
 
-  await eraseEverything(data, async () => {});
+  await eraseEverything(
+    data,
+    async () => {},
+    async () => {},
+  );
 
   expect(read()).toBe(false);
 });
