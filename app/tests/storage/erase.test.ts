@@ -38,10 +38,14 @@ async function begun(change?: (file: SqliteFile) => SqliteFile) {
   await data.addSeed(catalogues.movements, catalogues.aliases, now);
   const backups = new Backups(sqlite, newFiles(), async () => data);
   /** The phone, signed in to the homelab. */
-  const phone = { signedIn: true, refuses: false };
+  const phone = { signedIn: true, refuses: false, forgotten: false, deaf: false };
   const signOut = async () => {
     if (phone.refuses) throw new Error("No");
     phone.signedIn = false;
+  };
+  const forgetReminders = async () => {
+    phone.forgotten = true;
+    if (phone.deaf) throw new Error("No");
   };
   /** Those that the homelab has, and what makes them. */
   const homelab = { on: true, made: 2, key: true, refuses: false, keepsKey: false };
@@ -59,7 +63,13 @@ async function begun(change?: (file: SqliteFile) => SqliteFile) {
       homelab.key = false;
     },
   };
-  const erasing = { eraseCopies: () => backups.eraseCopies(), backing, eraseBackups: false, signOut };
+  const erasing = {
+    eraseCopies: () => backups.eraseCopies(),
+    backing,
+    eraseBackups: false,
+    forgetReminders,
+    signOut,
+  };
   const erase = (more: Partial<Erasing> = {}) => eraseEverything(data, { ...erasing, ...more }, now);
   return { sqlite, file, data, backups, phone, homelab, erase };
 }
@@ -185,6 +195,17 @@ it("erases nothing of the database when a copy cannot be removed", async () => {
 
   expect(await rows(data)).toEqual(before);
   expect(phone.signedIn).toBe(true);
+});
+
+it("has the phone forget its reminders, and is done all the same when that fails", async () => {
+  const { data, phone, erase } = await begun();
+  phone.deaf = true;
+
+  await erase();
+
+  expect(phone.forgotten).toBe(true);
+  expect(phone.signedIn).toBe(false);
+  expect(await data.count("sessions")).toBe(0);
 });
 
 it("stops the backups and forgets their key; those that were made stay, or go when asked", async () => {

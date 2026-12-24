@@ -58,6 +58,8 @@ export interface Erasing {
   backing: Backing;
   /** Those that the homelab has go too. */
   eraseBackups: boolean;
+  /** The list of the reminders and what is shown of it (src/reminders). */
+  forgetReminders: () => Promise<void>;
   signOut: () => Promise<void>;
 }
 
@@ -70,14 +72,15 @@ async function isErased(data: Database): Promise<boolean> {
 }
 
 /**
- * Erases everything of the athlete's on the phone (#1112), then the recovery key, then signs it out of the homelab. An
- * UnknownErasureError, a KeyKeptError and a StillSignedInError apart, it fails only when the data is all still there, and
- * the key and the sign-in too: so these come after. The backups stop first, or one could leave meanwhile; `eraseBackups`
- * deletes those that were made, which needs the sign-in. What comes last tidies up, and the app does it again when it can.
+ * Erases everything of the athlete's on the phone (#1112), then the recovery key and the reminders, then signs it out of
+ * the homelab. An UnknownErasureError, a KeyKeptError and a StillSignedInError apart, it fails only when the data is all
+ * still there, and the key and the sign-in too: so these come after. The backups stop first, or one could leave
+ * meanwhile; `eraseBackups` deletes those that were made, which needs the sign-in. What comes last tidies up, and the app
+ * does it again when it can.
  */
 export async function eraseEverything(
   data: Database,
-  { eraseCopies, backing, eraseBackups, signOut }: Erasing,
+  { eraseCopies, backing, eraseBackups, forgetReminders, signOut }: Erasing,
   now = new Date().toISOString(),
 ): Promise<void> {
   const again = await backing.stop(eraseBackups).catch((error: unknown) => {
@@ -99,6 +102,9 @@ export async function eraseEverything(
     () => null,
     (error: unknown) => new KeyKeptError(error),
   );
+  // Kept by the phone, outside the database. A failure is not said: the data is gone, and the plans of the list with it
+  // at the next change or opening (src/reminders).
+  await forgetReminders().catch(() => {});
   const signedOut = await signOut().then(
     () => null,
     (error: unknown) => new StillSignedInError(error),

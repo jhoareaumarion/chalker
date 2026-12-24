@@ -19,6 +19,7 @@ import {
 } from "../../data/erase";
 import { useData } from "../../data/useData";
 import { startAgain } from "../../logbook";
+import { forgetReminders } from "../../reminders/reminders";
 import { database } from "../../storage/storage";
 import { useStore } from "../../store";
 import eraseFr from "../../texts/erase.fr.json";
@@ -87,6 +88,7 @@ function Question({ onClose }: { onClose: () => void }) {
           eraseCopies: () => backups.eraseCopies(),
           backing,
           eraseBackups: erasable && eraseBackups,
+          forgetReminders,
           signOut,
         });
       } catch (error) {
