@@ -1,6 +1,7 @@
 // Mockup only: the clickable journeys of the Android app, one screen at a time.
 // data-go="screen", data-if="flag=screen flag+flag=screen" (the first that holds wins), data-set="flag" or "-flag" on the button pressed,
 // data-auto="screen" on a screen that goes on by itself, data-back="screen" for the back button of Android.
+// A tool button with data-key="lock", "fin" or "coupe" goes to the screen that data-lock (with data-lock-if), data-fin or data-coupe names.
 (function () {
   var all = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var screens = all('[data-screen]'), first = screens[0].dataset.screen, on = screens[0], flags = {}, timer;
@@ -36,7 +37,7 @@
       all('[data-flag]').forEach(function (f) { f.setAttribute('aria-pressed', 'false'); });
       show(first);
     }
-    if (b.dataset.key === 'back' && on.dataset.back) { show(on.dataset.back); }
+    if (b.dataset.key && on.dataset[b.dataset.key]) { show(target(on.dataset[b.dataset.key], b.dataset.key === 'lock' ? on.dataset.lockIf : '')); }
     if (b.dataset.go) {
       if (b.dataset.set) { flags[b.dataset.set.replace('-', '')] = b.dataset.set[0] !== '-'; }
       show(target(b.dataset.go, b.dataset.if));
