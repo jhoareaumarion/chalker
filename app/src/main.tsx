@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
+import { followAccount } from "./account/account";
 import { followBack } from "./android";
 import { followLinks } from "./navigation";
 import { openStorage } from "./storage/storage";
@@ -17,3 +18,4 @@ openStorage();
 followLinks();
 followBack();
 followUpdates();
+followAccount();
