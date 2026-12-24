@@ -202,6 +202,7 @@ it("a correction left and taken up again still keeps them", async () => {
   await draw();
   await correct(session);
   expect(field("Notes").value).toBe("Plus tard");
+  expect(textOf(page())).toContain("Saisie reprise");
   await press("Enregistrer");
   await changed(session);
   expect((await saved(session)).parts.map(held)).toEqual(session.parts.map(held));
@@ -367,4 +368,63 @@ it("the duration of a session being corrected has a page of its own, which comes
   await press("Enregistrer");
   await changed(session);
   expect(await saved(session)).toMatchObject({ durationSeconds: 3600, durationSource: "typed" });
+});
+
+it("sets are added to a lift, and a lift and its sets to a Force part that is added", async () => {
+  const session = await awkward();
+  await correct(session);
+  await press("Modifier Force 12′");
+  await shows("Force");
+  await press("Ajouter des séries");
+  await shows("Quelles séries ?");
+  await press("Continuer");
+  await shows("Force");
+  expect(all("a.mv-head")).toHaveLength(2);
+  await press("Ajouter un autre lift");
+  await pick("Deadlift");
+  await shows("Quelles séries ?");
+  await type("Charge", "120");
+  await press("Continuer");
+  await shows("Force");
+  expect(all("section h2").map(textOf)).toEqual(["Back squat", "Deadlift"]);
+  await press("OK");
+  await press("Enregistrer");
+  await changed(session);
+  const [force, ...others] = (await saved(session)).parts;
+  expect(force).toMatchObject({ type: "strength", times: 1 });
+  expect((force as Extract<SessionPart, { type: "strength" }>).sets).toHaveLength(11);
+  expect(others.map(held)).toEqual(session.parts.slice(1).map(held));
+}, 30_000);
+
+it("a Renfo added to a session says how it goes, and is saved with its sets", async () => {
+  const session = await awkward();
+  await correct(session);
+  await press("Ajouter une partie");
+  await pick("Renfo");
+  await shows("Renfo");
+  expect(textOf(page())).toContain("Ajouter un mouvement");
+  await press("Ajouter un mouvement");
+  await pick("Push-up");
+  await shows("Push-up");
+  await next();
+  await shows("Renfo");
+  await press("OK");
+  await press("Enregistrer");
+  await changed(session);
+  const after = await saved(session);
+  expect(after.parts.map(({ type }) => type)).toEqual(["strength", "accessory", "amrap", "accessory"]);
+  expect(after.parts.slice(0, 3).map(held)).toEqual(session.parts.map(held));
+}, 30_000);
+
+it("what was taken up again can be erased, and the correction goes on from the session as saved", async () => {
+  const session = await awkward();
+  await correct(session);
+  await type("Notes", "Plus tard");
+  await act(() => vi.waitFor(async () => expect(await readDraft(data, session.id)).toContain("Plus tard"), 4_000));
+  await close();
+  await draw();
+  await correct(session);
+  await press("Effacer");
+  expect(field("Notes").value).toBe("Avant");
+  await act(() => vi.waitFor(async () => expect(await readDraft(data, session.id)).toBeNull(), 4_000));
 });

@@ -15,6 +15,7 @@ import {
 } from "../../rules/session";
 import { STRENGTH_PART_NOTE_MAX_LENGTH } from "../../rules/session-rules";
 import type { StepsLine, StepsPart, StepsSetLine } from "../../rules/session-steps";
+import type { StepsCorrected } from "../../rules/steps-correct";
 import {
   type StepsPlace,
   stepsWithBlockAdded,
@@ -138,7 +139,7 @@ export function CorrectPart({ correction }: { correction: Correction }) {
     );
   };
   // A Renfo added here says how it goes, as in a new session; a saved one keeps the way it was counted (#811).
-  const added = renfo && !part.origin && part.attempt === null;
+  const added = renfo && !(part as StepsCorrected).origin && part.attempt === null;
   const alone = part.blocks.filter((block) => block.lines.length > 0).length <= 1;
   const wrong = error && error.field !== "rounds" ? error.message : undefined;
   return (

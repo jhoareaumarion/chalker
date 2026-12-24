@@ -3,6 +3,7 @@ import { catalogues } from "../../catalogues";
 import { localNow } from "../../clock";
 import { Alert } from "../../components/Alert";
 import { BackTitle } from "../../components/BackTitle";
+import { Button } from "../../components/Button";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { EditingBand } from "../../components/EditingBand";
 import type { Rpe } from "../../components/RpeChip";
@@ -248,6 +249,7 @@ function Pages({ read, opensParts }: { read: CorrectionRead; opensParts: boolean
   const [failed, setFailed] = useState(false);
   const [asked, setAsked] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  const [restored, setRestored] = useState(start.restored);
   const { entry, place, trail, duration, error, visit } = shown;
   const performed = entry.date ?? "";
   const ahead = session.isPlanned && stepsIsAhead(performed, minuteNow());
@@ -308,6 +310,14 @@ function Pages({ read, opensParts }: { read: CorrectionRead; opensParts: boolean
     await keeper.stop();
     await source.data.write(forgotten(session.id));
     setLeaving(true);
+  };
+
+  /** Back to the session as saved, still being corrected. */
+  const discard = () => {
+    setRestored(false);
+    setVersion(session.updatedAt);
+    setConflict(false);
+    setShown((now) => ({ ...now, entry: startOf(read), duration: null, error: null }));
   };
 
   const go = (to: CorrectPlace, from?: StepsEntry) =>
@@ -575,6 +585,18 @@ function Pages({ read, opensParts }: { read: CorrectionRead; opensParts: boolean
     <div className="stack">
       {!(validating && (place.step === "end" || place.step === "rpe")) && (
         <EditingBand {...(place.step === "edit" && { onCancel: () => (dirty ? setAsked(true) : setLeaving(true)) })} />
+      )}
+      {restored && visit === 0 && (
+        <Alert
+          role="status"
+          action={
+            <Button small onClick={discard}>
+              {texts("Draft.Discard")}
+            </Button>
+          }
+        >
+          {texts("Draft.Restored")}
+        </Alert>
       )}
       {current && (
         <Alert kind="warn" role="alert">
