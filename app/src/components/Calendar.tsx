@@ -1,3 +1,4 @@
+import type { MouseEvent, Ref } from "react";
 import { trainingTexts } from "../texts/texts";
 import { classes } from "./classes";
 import { Icon } from "./Icon";
@@ -34,24 +35,31 @@ export interface CalendarProps {
   next?: string | undefined;
   /** Where the button at the end leads: from the week to the month, and back. */
   other: string;
+  /** The calendar moves by itself: called with the address of what is tapped, in place of opening it. */
+  onFollow?: ((href: string) => void) | undefined;
+  ref?: Ref<HTMLElement>;
 }
 
+/** The marks of a day at most; a screen reader says every session. */
+const MAX_MARKS = 4;
+
 /** The sessions of a week or of a month, one mark each. */
-export function Calendar({ view, period, weeks, previous, next, other }: CalendarProps) {
+export function Calendar({ view, period, weeks, previous, next, other, onFollow, ref }: CalendarProps) {
   const unfolds = view === "week";
   return (
-    <section className="cal" data-view={view} aria-label={trainingTexts("Calendar")}>
+    <section ref={ref} className="cal" data-view={view} aria-label={trainingTexts("Calendar")}>
       <div className="cal-head">
-        <Arrow name={trainingTexts("Calendar.Previous")} icon="i-back" href={previous} />
+        <Arrow name={trainingTexts("Calendar.Previous")} icon="i-back" href={previous} onFollow={onFollow} />
         <p className="cal-period">
           <span>
             <strong>{period}</strong>
           </span>
         </p>
-        <Arrow name={trainingTexts("Calendar.Next")} icon="i-chevron" href={next} />
+        <Arrow name={trainingTexts("Calendar.Next")} icon="i-chevron" href={next} onFollow={onFollow} />
         <a
           className="btn btn-sm"
           href={other}
+          onClick={followed(onFollow, other)}
           aria-label={trainingTexts(unfolds ? "Calendar.Unfold" : "Calendar.Fold")}
         >
           {trainingTexts(unfolds ? "Calendar.Month" : "Calendar.Week")}{" "}
@@ -67,7 +75,7 @@ export function Calendar({ view, period, weeks, previous, next, other }: Calenda
       {weeks.map((days) => (
         <div key={days[0]?.date} className="cal-grid">
           {days.map((day) => (
-            <Day key={day.date} day={day} />
+            <Day key={day.date} day={day} onFollow={onFollow} />
           ))}
         </div>
       ))}
@@ -75,12 +83,32 @@ export function Calendar({ view, period, weeks, previous, next, other }: Calenda
   );
 }
 
-function Arrow({ name, icon, href }: { name: string; icon: "i-back" | "i-chevron"; href: string | undefined }) {
+type Follow = CalendarProps["onFollow"];
+
+const followed = (onFollow: Follow, href: string | undefined) =>
+  onFollow && href
+    ? (event: MouseEvent) => {
+        event.preventDefault();
+        onFollow(href);
+      }
+    : undefined;
+
+interface ArrowProps {
+  name: string;
+  icon: "i-back" | "i-chevron";
+  href: string | undefined;
+  onFollow: Follow;
+}
+
+function Arrow({ name, icon, href, onFollow }: ArrowProps) {
   return (
     <a
       className="btn btn-sm"
       href={href}
+      onClick={followed(onFollow, href)}
       role={href ? undefined : "link"}
+      // The one that was just tapped may have nowhere left to go: it keeps the focus.
+      tabIndex={href ? undefined : 0}
       aria-label={name}
       aria-disabled={href ? undefined : true}
     >
@@ -89,7 +117,7 @@ function Arrow({ name, icon, href }: { name: string; icon: "i-back" | "i-chevron
   );
 }
 
-function Day({ day }: { day: CalendarDay }) {
+function Day({ day, onFollow }: { day: CalendarDay; onFollow: Follow }) {
   const { number, name, sessions = [], type, href, today, outside, shown } = day;
   const className = classes("cal-day", today && "is-today", outside && "is-out", shown && "is-shown");
   const current = today ? "date" : undefined;
@@ -105,12 +133,13 @@ function Day({ day }: { day: CalendarDay }) {
     <a
       className={className}
       href={href}
+      onClick={followed(onFollow, href)}
       aria-current={current}
       aria-label={[name, ...states, ...(type ? [type] : [])].join(", ")}
     >
       <span className="cal-num">{number}</span>
       <span className="cal-dots">
-        {sessions.map((state, at) => (
+        {sessions.slice(0, MAX_MARKS).map((state, at) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: a mark is its place.
           <i key={at} className={classes("cal-dot", state === "done" && "is-done")} />
         ))}
