@@ -188,11 +188,12 @@ public class Backup extends Plugin {
             if (key == null && former == null) throw new Backups.Refused(Backups.Problem.NO_KEY);
             Backups.Stored newest = new Backups.Stored(given(call, "id"), given(call, "receivedAt"), call.getData().optLong("size"), null);
             boolean other = key != null && !key.equals(former);
-            if (other && !RecoveryKey.write(getContext(), key)) throw new IOException("The key could not be kept");
             try {
+                if (other && !RecoveryKey.write(getContext(), key)) throw new IOException("The key could not be kept");
                 backups().restored(given(call, "account"), newest);
             } catch (Exception failure) {
-                if (other) RecoveryKey.write(getContext(), former);
+                if (other && former == null) RecoveryKey.forget(getContext());
+                else if (other) RecoveryKey.write(getContext(), former);
                 throw failure;
             }
             BackupWorker.everyNight(getContext());

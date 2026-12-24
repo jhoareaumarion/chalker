@@ -61,6 +61,7 @@ function Restore() {
   }, []);
   const signIn = useSignIn(() => void list());
   useEffect(() => {
+    restore.leave(); // what a former visit ended with
     if (account.get().state === "signed-in") void list();
     return restore.leave;
   }, [list]);
