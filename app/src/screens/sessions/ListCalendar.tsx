@@ -16,6 +16,7 @@ import {
   sessionCalendarBuild,
   sessionCalendarMonthOf,
 } from "../../rules/session-calendar";
+import { placeAbove } from "./CardsAbove";
 import { sessionTexts } from "./words";
 
 const TYPES = { wod: "Cal.Type.Wod", strength: "Cal.Type.Strength", renfo: "Cal.Type.Renfo" } as const;
@@ -27,18 +28,21 @@ export interface ListCalendarProps {
   today: Day;
   /** Every session, in the order of the list. */
   sessions: readonly CalendarSession[];
-  /** The list under it: its cards are the first of the sessions, in the same order. */
+  /** The list under it: its cards are the sessions from the place `from` to the place `to`, in the same order. */
   list: RefObject<HTMLElement | null>;
-  loaded: number;
-  /** Asks for that many cards at least. */
-  onLoad: (count: number) => void;
+  /** What stands for the cards before them. */
+  above: RefObject<HTMLElement | null>;
+  from: number;
+  to: number;
+  /** Asks for the card at that place, and those around. */
+  onLoad: (at: number) => void;
 }
 
 /**
  * The calendar over the list, as sessions.js of the site moves it: it marks the day of the card in view, and a day that is
  * tapped scrolls the list to it.
  */
-export function ListCalendar({ today, sessions, list, loaded, onLoad }: ListCalendarProps) {
+export function ListCalendar({ today, sessions, list, above, from, to, onLoad }: ListCalendarProps) {
   const calendar = useMemo(() => sessionCalendarBuild(sessions, today), [sessions, today]);
   const [place, setPlace] = useState<CalendarPlace>(() => calendarPlaceAt(calendar, "week", today));
   const [marked, setMarked] = useState<Day | null>(null);
@@ -62,13 +66,15 @@ export function ListCalendar({ today, sessions, list, loaded, onLoad }: ListCale
   const inView = () => {
     const all = cards();
     const top = Math.max(element.current?.getBoundingClientRect().bottom ?? 0, 0) + 16;
-    let [from, to] = [0, all.length - 1];
-    while (from < to) {
-      const middle = Math.floor((from + to) / 2);
-      if ((all[middle]?.getBoundingClientRect().bottom ?? 0) > top) to = middle;
-      else from = middle + 1;
+    const notDrawn = above.current && placeAbove(above.current, from, top);
+    if (notDrawn !== null) return sessions[notDrawn];
+    let [first, last] = [0, all.length - 1];
+    while (first < last) {
+      const middle = Math.floor((first + last) / 2);
+      if ((all[middle]?.getBoundingClientRect().bottom ?? 0) > top) last = middle;
+      else first = middle + 1;
     }
-    return sessions[from];
+    return sessions[from + first];
   };
 
   const follow = () => {
@@ -81,7 +87,7 @@ export function ListCalendar({ today, sessions, list, loaded, onLoad }: ListCale
   };
 
   const scrollToCard = (at: number) => {
-    const card = cards()[at];
+    const card = cards()[at - from];
     if (!card) return;
     // The first card of a day is shown with the day that heads it.
     const before = card.previousElementSibling;
@@ -110,22 +116,23 @@ export function ListCalendar({ today, sessions, list, loaded, onLoad }: ListCale
     const at = sessions.findIndex((session) => session.id === id);
     const session = sessions[at];
     if (!session) return;
-    if (at >= loaded) {
+    // The day is marked at once, its cards may come a moment later.
+    mark(session.performedOn);
+    if (at < from || at >= to) {
       wanted.current = id;
-      onLoad(at + 1);
+      onLoad(at);
       return;
     }
     wanted.current = undefined;
     settle(at);
     followed.current = inView()?.id;
-    mark(session.performedOn);
-    cards()[at]?.querySelector<HTMLElement>("a.stretched")?.focus({ preventScroll: true });
+    cards()[at - from]?.querySelector<HTMLElement>("a.stretched")?.focus({ preventScroll: true });
   };
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: only when cards come.
   useLayoutEffect(() => {
     if (wanted.current !== undefined) goTo(wanted.current);
-  }, [loaded]);
+  }, [from, to]);
 
   // The list opens at today, below the plans of later days; back finds it where it was left.
   // biome-ignore lint/correctness/useExhaustiveDependencies: once.
@@ -158,8 +165,11 @@ export function ListCalendar({ today, sessions, list, loaded, onLoad }: ListCale
   // A card that takes the focus stops below the calendar, whatever its height (chalker.css).
   const { view, week: shownWeek, month: shownMonth } = place;
   const former = useRef(view);
+  const weeks = calendarPlaceWeeks(calendar, place);
+  const [week] = weeks;
   // The month is higher than the week, and than another month: it pushes the list, which must not be scrolled to stay in
-  // place (app.css), or another card would come in view and turn the calendar back.
+  // place (app.css), or another card would come in view and turn the calendar back. Only then: a card above that takes
+  // its height meanwhile moves the list.
   // biome-ignore lint/correctness/useExhaustiveDependencies: a month has four to six weeks.
   useLayoutEffect(() => {
     if (view === "week" && former.current === view) return;
@@ -173,7 +183,7 @@ export function ListCalendar({ today, sessions, list, loaded, onLoad }: ListCale
       cancelAnimationFrame(frame);
       style.removeProperty("overflow-anchor");
     };
-  }, [view, shownWeek, shownMonth]);
+  }, [view, weeks.length]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a month has four to six weeks.
   useEffect(() => {
@@ -186,8 +196,6 @@ export function ListCalendar({ today, sessions, list, loaded, onLoad }: ListCale
 
   const before = calendarPlaceStep(calendar, place, -1);
   const after = calendarPlaceStep(calendar, place, 1);
-  const weeks = calendarPlaceWeeks(calendar, place);
-  const [week] = weeks;
 
   const onFollow = (href: string) => {
     if (href === "#previous") return before && setPlace(before);

@@ -2,7 +2,7 @@ import { catalogues } from "../../catalogues";
 import { allMovements, allRecords, shared, theAthlete } from "../../data/shared";
 import type { Day } from "../../rules/days";
 import type { CalendarSession } from "../../rules/session-calendar";
-import { type SessionRow, sessionListOpened, sessionRowsOf } from "../../rules/session-rows";
+import { SESSION_LIST_PAGE_SIZE, type SessionRow, sessionListOpened, sessionRowsOf } from "../../rules/session-rows";
 import type { Database } from "../../storage/database";
 import { type Kind, sessions, workouts } from "../../storage/tables";
 
@@ -52,14 +52,18 @@ export async function rowsOf(data: Database, where: string, given: string): Prom
   });
 }
 
-/** `asked` is how many sessions to show at least: more than those the list opens with once the athlete goes further. */
-export async function readSessions(data: Database, today: Day, asked: number) {
+/**
+ * The list draws the sessions from the place `from` to the place `to`, and leaves out those before and after: a day of
+ * years ago is shown without all that came since. From the first one, it goes at least as far as when it opens.
+ */
+export async function readSessions(data: Database, today: Day, from: number, to: number) {
   const all = await allMarks(data);
+  const start = startOfDay(all, Math.min(from, all.length - SESSION_LIST_PAGE_SIZE));
   const opened = sessionListOpened(
     all.map(({ performedOn }) => performedOn),
     today,
   );
-  const shown = all.slice(0, Math.max(opened, asked));
+  const shown = all.slice(start, start === 0 ? Math.max(opened, to) : to);
   const rows = await theRows(data);
   const missing = shown.filter(({ id }) => !rows.has(id)).map(({ id }) => id);
   if (missing.length > 0) {
@@ -68,9 +72,17 @@ export async function readSessions(data: Database, today: Day, asked: number) {
   return {
     today,
     all,
+    from: start,
     rows: shown.flatMap(({ id }) => rows.get(id) ?? []),
     movements: await allMovements(data),
   };
+}
+
+/** The first session of the day of that one: a day is never drawn without its heading. */
+function startOfDay(all: readonly CalendarSession[], at: number): number {
+  let start = Math.max(at, 0);
+  while (start > 0 && all[start - 1]?.performedOn === all[start]?.performedOn) start--;
+  return start;
 }
 
 export type SessionsRead = Awaited<ReturnType<typeof readSessions>>;
