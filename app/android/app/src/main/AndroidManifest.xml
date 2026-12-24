@@ -57,26 +57,45 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Workout timer started by the user: shows the current set or rest with its countdown, and alerts on time at its end while the phone is locked." />
         </service>
+
+        <!-- The alarms of the reminders (ReminderCenter.java), and what takes them away or moves their instants. Android
+             alone sends the latter. -->
+        <receiver android:name=".ReminderReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
     </application>
 
     <!-- To sign in and to call Chalker (Homelab.java), and no other server (network_security_config.xml). Android does not
          ask for it. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- To show the reminders of the planned sessions (#1123), asked when the athlete turns them on, and the run being done
+         (#1122), asked as the first one begins. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <!-- The end of a timer of a run vibrates (src/run/sounds.ts, #1119). Android grants it without asking. -->
     <uses-permission android:name="android.permission.VIBRATE" />
 
-    <!-- The run in a notification, on time with the phone locked (RunService.java, #1122). Android asks the athlete for the
-         first one alone. In order: to show it; the service that keeps the app going, and its type; the processor awake
-         until a timer ends; the notification first and open, with its time at the top of the screen, from Android 16. -->
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- For the backups that are made on their own (#1093), all by WorkManager: to start only when there is a network, to
+         stay awake until the end, and to be planned again after a restart of the phone. The reminders (#1123) also set
+         their alarm again after a restart, which forgets it; a run (#1122) also keeps the phone awake until its timer ends. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- To show the recovery key again: the finger or the face, asked by Android. The second one is for Android 8. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <uses-permission android:name="android.permission.USE_FINGERPRINT" />
+    <!-- The run in a notification, on time with the phone locked (RunService.java, #1122): the service that keeps the app
+         going, and its type; the notification first and open, with its time at the top of the screen, from Android 16. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
-    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
 
-    <!-- The app asks for no other permission. Those that a library brings for a feature Chalker does not use are removed;
-         CI fails when a new one appears (app_package.py). -->
-    <uses-permission android:name="android.permission.USE_BIOMETRIC" tools:node="remove" />
-    <uses-permission android:name="android.permission.USE_FINGERPRINT" tools:node="remove" />
+    <!-- The app asks for no other permission, and Android asks the athlete for none but the notifications. CI fails when a
+         library brings a new one (app_package.py). -->
 </manifest>

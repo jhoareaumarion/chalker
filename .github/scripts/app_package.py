@@ -12,12 +12,19 @@ import sys
 APP = "eu.hoareaumarion.chalker"
 PERMISSIONS = {
     "android.permission.INTERNET",  # to sign in and to call Chalker (#1088)
+    "android.permission.POST_NOTIFICATIONS",  # the reminders of the planned sessions, once turned on (#1123)
+    # The backups that are made on their own, by WorkManager (#1093): only with a network, awake until the end, and
+    # planned again after a restart of the phone. The last one is also to set the alarm of the reminders again (#1123).
+    "android.permission.ACCESS_NETWORK_STATE",
+    "android.permission.WAKE_LOCK",
+    "android.permission.RECEIVE_BOOT_COMPLETED",
+    # To unlock the phone before the recovery key is shown again (#1093); the second one is for Android 8.
+    "android.permission.USE_BIOMETRIC",
+    "android.permission.USE_FINGERPRINT",
     "android.permission.VIBRATE",  # the end of a timer of a run (#1119)
-    # The run in a notification, on time with the phone locked (#1122).
-    "android.permission.POST_NOTIFICATIONS",
+    # The run in a notification, on time with the phone locked (#1122), which also needs WAKE_LOCK and POST_NOTIFICATIONS.
     "android.permission.FOREGROUND_SERVICE",
     "android.permission.FOREGROUND_SERVICE_SPECIAL_USE",
-    "android.permission.WAKE_LOCK",
     "android.permission.POST_PROMOTED_NOTIFICATIONS",
 }
 

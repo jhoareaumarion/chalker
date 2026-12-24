@@ -1,18 +1,12 @@
 import unittest
 
-from app_package import LOCALHOST, SERVERS, problems, servers
+from app_package import LOCALHOST, PERMISSIONS, SERVERS, problems, servers
 
 
 def badging(app="eu.hoareaumarion.chalker", name="Chalker", more=""):
     return (f"package: name='{app}' versionCode='10000' versionName='0.1.0'\n"
-            f"uses-permission: name='android.permission.INTERNET'\n"
+            + "".join(f"uses-permission: name='{one}'\n" for one in sorted(PERMISSIONS)) +
             f"uses-permission: name='{app}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'\n"
-            "uses-permission: name='android.permission.VIBRATE'\n"
-            "uses-permission: name='android.permission.POST_NOTIFICATIONS'\n"
-            "uses-permission: name='android.permission.FOREGROUND_SERVICE'\n"
-            "uses-permission: name='android.permission.FOREGROUND_SERVICE_SPECIAL_USE'\n"
-            "uses-permission: name='android.permission.WAKE_LOCK'\n"
-            "uses-permission: name='android.permission.POST_PROMOTED_NOTIFICATIONS'\n"
             f"application-label:'{name}'\n{more}")
 
 

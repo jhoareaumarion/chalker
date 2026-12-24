@@ -24,6 +24,7 @@ A section's directory is created with its first real page. There are no placehol
 
 - [The file of a backup](reference/backup-file.md): the recovery key and the encrypted format of the Android app.
 - [Data model](reference/data-model.md): tables, constraints, derived values and the seed file formats.
+- [The backups that the app makes on its own](reference/backups-of-the-app.md): when they are made, what stops them, what stays on the phone.
 - [Configuration and runtime interface](reference/configuration.md): environment variables, ports, endpoints, what the container expects from the cluster, and what the backup job needs.
 - [Export of an athlete's data](reference/athlete-export.md): what the server gives the Android app when an athlete brings their history from the site.
 - [Features](reference/features.md): what Chalker does, screen by screen, with the rules of each feature and the decision behind it.
@@ -54,7 +55,7 @@ A section's directory is created with its first real page. There are no placehol
 - [Let the Android app sign in](how-to/let-the-app-sign-in.md): the public client, its audience, and the setting that turns `/api` on.
 - [Invite an athlete](how-to/invite-an-athlete.md): send an invitation, add an existing account, remove someone.
 - [Add or change interface text](how-to/change-interface-text.md): resource files, keys, plural forms.
-- [Publish the Android app](how-to/publish-the-android-app.md): the signing key, Google Play, versions, a lost key.
+- [Publish the Android app](how-to/publish-the-android-app.md): the upload key, Google Play, versions, a lost key.
 - [Let Dependabot merge its updates](how-to/let-dependabot-merge.md): the token, what is merged, what stays for the owner.
 - [Port a rule to the app](how-to/port-a-rule-to-the-app.md): the module, its comparison cases with the C#, decimals and rounding.
 - [Add a screen to the app](how-to/add-a-screen-to-the-app.md): one file per screen or page, back, a session in progress.

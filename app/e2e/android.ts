@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import type { Problem } from "../src/account/phone";
+import type { BackupProblem, BackupState, StoredBackup } from "../src/backup/phone";
 import { Database, save } from "../src/storage/database";
 import { openFile } from "../src/storage/open";
 import type { Sqlite, SqliteFile } from "../src/storage/sqlite";
@@ -13,9 +14,21 @@ export interface Play {
   priority?: number;
 }
 
+/** The backups as Backup.java shows them; off when nothing is given. */
+export interface Backups {
+  state?: BackupState;
+  /** The recovery key that the phone already has. */
+  key?: string;
+  /** What the homelab has. */
+  stored?: StoredBackup[];
+  /** Why the next one fails. */
+  fails?: BackupProblem;
+}
+
 /** The homelab as Account.java shows it: who is signed in, and what a sign-in and each address answer. */
 export interface Homelab {
   name?: string | undefined;
+  backups?: Backups;
   signIn?: { result: "signed-in" | "left" | "refused"; name?: string } | { problem: Problem };
   /** Why a sign-out fails. */
   signOut?: { problem: Problem };
@@ -79,6 +92,53 @@ export async function android(page: Page, version?: Play, given?: Sqlite, homela
         },
         close: ({ id }) => void bodies.delete(id),
       };
+      const backups = {
+        stored: [],
+        ...homelab.backups,
+        state: homelab.backups?.state ?? { on: false, ended: 0, late: false },
+      };
+      const nextBackup = () => {
+        const { failed, last, running, ...state } = backups.state;
+        const one = { id: "made", receivedAt: new Date().toISOString(), size: 4_000_000 };
+        if (!backups.fails) backups.stored.unshift(one);
+        backups.state = {
+          ...state,
+          ended: state.ended + 1,
+          ...(backups.fails ? { failed: backups.fails, ...(last && { last }) } : { last: one, late: false }),
+        };
+        listeners["Backup.changed"]?.({});
+      };
+      const backup: Record<string, (options: { candidate: string; erase: boolean }) => unknown> = {
+        follow: () => backups.state,
+        state: () => backups.state,
+        setUpKey: ({ candidate }) => {
+          backups.key ??= candidate;
+          return { key: backups.key };
+        },
+        showKey: () => (backups.key ? { key: backups.key } : refuse("no-key")),
+        turnOn: () => {
+          backups.state = { ...backups.state, on: true };
+          setTimeout(nextBackup, 50);
+          return backups.state;
+        },
+        now: () => void setTimeout(nextBackup, 50),
+        turnOff: ({ erase }) => {
+          if (erase) backups.stored = [];
+          backups.state = { on: false, ended: 0, late: false };
+          return backups.state;
+        },
+        list: () => ({ backups: backups.stored }),
+        hideKey: () => {},
+        typeKey: () => {},
+        copyKey: () => {},
+        saveKey: () => ({ saved: true }),
+        keepKey: () => backups.state,
+        copied: () => {},
+        remove: () => {},
+        forget: () => {
+          delete backups.key;
+        },
+      };
       const promise = (name: string) => ({ name, rtype: "promise" });
       const callback = { name: "addListener", rtype: "callback" };
       const answers: Record<string, (options: { enabled?: boolean }) => unknown> = {
@@ -119,7 +179,6 @@ export async function android(page: Page, version?: Play, given?: Sqlite, homela
               methods: ["createConnection", "closeConnection", "open", "getUrl", "query", "executeSet"].map(promise),
             },
             { name: "DatabaseFile", methods: [promise("remove")] },
-            { name: "Backup", methods: [promise("remove")] },
             { name: "ScreenOn", methods: [promise("keepOn")] },
             {
               name: "RunTimer",
@@ -129,6 +188,7 @@ export async function android(page: Page, version?: Play, given?: Sqlite, homela
               ],
             },
             { name: "Account", methods: [callback, ...Object.keys(account).map(promise)] },
+            { name: "Backup", methods: [callback, ...Object.keys(backup).map(promise)] },
             { name: "PlayUpdate", methods: [callback, promise("check"), promise("start"), promise("restart")] },
           ],
           nativePromise: async (plugin: string, method: string, options: object) => {
@@ -143,16 +203,20 @@ export async function android(page: Page, version?: Play, given?: Sqlite, homela
               phone.calls.push(`${plugin}.${method}${another ? " another" : ""}`);
               return account[method]?.(options as { id: number; path: string });
             }
+            if (plugin === "Backup") {
+              phone.calls.push(`${plugin}.${method}`);
+              return backup[method]?.(options as { candidate: string; erase: boolean });
+            }
             phone.calls.push(method);
             return answers[method]?.(options ?? {});
           },
           nativeCallback: async (
-            _: string,
+            plugin: string,
             _method: string,
             { eventName }: { eventName: string },
             listener: () => void,
           ) => {
-            listeners[eventName] = listener;
+            listeners[plugin === "Backup" ? `Backup.${eventName}` : eventName] = listener;
             return eventName;
           },
         },

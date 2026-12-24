@@ -1,18 +1,31 @@
 # Publish the Android app
 
-CI publishes the app by itself (#1069): a merge to `main` that changes what the app ships (`app/`, `seed/`, the design system) becomes a version, tagged `app-vX.Y.Z`, with a [GitHub release](https://github.com/jhoareaumarion/chalker/releases) that holds the signed APK, then goes to the internal testing of Google Play. Two things need the operator, once each: [the signing key](#1-create-the-signing-key), and later [Google Play](#4-connect-google-play). Until they are there, the run on `main` stays green, says « The Android app is not published » and signs nothing.
+CI publishes the app by itself (#1069): a merge to `main` that changes what the app ships (`app/`, `seed/`, the design system) becomes a version, tagged `app-vX.Y.Z`, with a [GitHub release](https://github.com/jhoareaumarion/chalker/releases) that holds its signed bundle (`.aab`), then goes to the internal testing of Google Play. **Chalker is installed from Google Play, and only from there**: the bundle cannot be installed by hand, and the release holds no APK. Two things need the operator, once each: [the upload key](#1-create-the-upload-key), and later [Google Play](#3-connect-google-play). Until they are there, the run on `main` stays green, says « The Android app is not published » and signs nothing.
 
 | | Pull request | `main` |
 | --- | --- | --- |
 | Application | `eu.hoareaumarion.chalker.test`, « Chalker test », brown icon | `eu.hoareaumarion.chalker`, « Chalker » |
-| Signed with | a key made in the run and lost with it | the key below, never another |
-| Where | the artifact `chalker-test-pr-<n>.apk` of the CI run, 14 days | the GitHub release, then Google Play |
+| Signed with | a key made in the run and lost with it | the upload key below; what phones install, with [Google's key](#two-keys) |
+| Where | the artifact `chalker-test-pr-<n>.apk` of the CI run, 14 days | Google Play, which receives the bundle of the GitHub release |
 
 « Chalker test » lives beside the real app, with its own data. Uninstall the previous one before trying another: their keys differ.
 
-## 1. Create the signing key
+## 1. Create the upload key
 
-**This key is the identity of the app.** A phone only accepts an update signed with it. Google cannot give it back, and GitHub never shows it again: keep the file and its password in the password manager, and a second copy offline.
+### Two keys
+
+| Key | Who keeps it | What it signs |
+| --- | --- | --- |
+| Upload key | us: `chalker.p12`, and CI | the bundle sent to Google Play, which refuses one signed with another key |
+| App signing key | Google, which creates it (the default of Play App Signing) | what Play installs on the phones |
+
+A phone only accepts an update signed with the same key as the installed app: that is Google's key. So the SHA-256 of the installed app is **not** that of `chalker.der`. Whatever checks the certificate of the app takes the one on the page Play app signing of the Play Console.
+
+**What it costs**: leaving Google Play one day would mean another key, so every phone would uninstall Chalker, which erases its data, then restore a backup.
+
+### Create it
+
+Keep the file and its password in the password manager, and a second copy offline: GitHub never shows them again.
 
 Choose the password in the password manager (letters and digits, 30 of them). `keytool` asks for it: it is never on the command line.
 
@@ -47,36 +60,20 @@ gh workflow run ci.yml --repo "$repo" --ref main   # publishes the first version
 
 Once both copies of the key are safe, delete the folder: `rm -r ~/chalker-android-key`.
 
-## 3. Install the APK
-
-On the phone, open the release `app-vX.Y.Z` on GitHub, download `chalker-X.Y.Z.apk` and open it. Android asks once to allow the browser to install apps. A later APK updates it and keeps the data.
-
-In 2027 Android will require, everywhere, that apps installed outside a store come from a [verified developer](https://developer.android.com/developer-verification/guides). The Play account covers it: the console has a page « Android developer verification ».
-
-## 4. Connect Google Play
+## 3. Connect Google Play
 
 Needs the Play developer account, validated (#1034).
 
-### Create the app, with the same key
-
-Google signs what Play installs, and by default makes a key of its own: a phone with the APK could then never update from Play without uninstalling, which erases the data. So give Google the key of step 1. It is possible only [before the first release in open testing or production](https://support.google.com/googleplay/android-developer/answer/9842756), and must be done **before anyone installs from Play**.
+### Create the app
 
 1. In the Play Console, create the app « Chalker » (app, free).
-2. Open Test and release > Testing > Internal testing, and create a release. Do not roll it out yet.
-3. Open the page Play app signing > Change key, choose « Provide a copy of your app signing key » for a Java keystore, and follow the instructions: the console gives a public key and a tool, `pepk.jar`, that encrypts the key for Google. Run it in `~/chalker-android-key` with the `jdk` function above, with `--keystore=chalker.p12 --alias=chalker`; it asks for the password.
-4. Check that the SHA-256 of the app signing certificate is that of `sha256sum chalker.der`.
-5. Upload `chalker-X.Y.Z.aab` of the latest GitHub release and roll the release out. Google takes the key of this first bundle as the upload key. The first bundle goes by hand, because the API cannot create an app.
+2. Open Test and release > Testing > Internal testing, and create a release.
+3. For Play app signing, keep the default: Google creates the app signing key and keeps it. `chalker.p12` is never given to Google.
+4. Upload `chalker-X.Y.Z.aab` of the latest GitHub release and roll the release out. Google takes the key of this first bundle as the upload key. The first bundle goes by hand, because the API cannot create an app.
+5. Check, on the page Play app signing, that the SHA-256 of the upload key certificate is that of `sha256sum chalker.der`.
 6. Add the testers (100 at most) and send them the link.
 
-**Then prove it on an Android 17 phone before a friend relies on the APK**: install an APK with some made-up data, then update it from Play. Google's documentation allows it, but does not say how a key brought by the developer combines with the new « quantum-ready » signature that Android 17 checks:
-
-| | Allowed by the documentation |
-| --- | --- |
-| APK, then an update from Play | yes, [when the key is the same](https://developer.android.com/google/play/app-updates), or an ancestor of the new one ([v3.2](https://source.android.com/docs/security/features/apksigning/v3-2)) |
-| Play, then an update by an APK | on Android 17, not if Google added its quantum-ready signature. Do not go back to the APK after Play |
-| Google's own key instead | no update between the two: uninstall, so a backup and a restore |
-
-A friend with the APK opens Chalker in the Play Store and installs it once from there; Play updates it afterwards.
+The GitHub releases `app-v0.1.0` to `app-v0.1.7` also hold an APK, signed with `chalker.p12`. A phone that installed one cannot update from Play: make a backup in the app, uninstall it, install it from Play, restore.
 
 ### Declare the notification of a run
 
@@ -162,9 +159,5 @@ The next version goes to Play. Without these two variables the job `app-play` is
 | | What to do |
 | --- | --- |
 | The password or the secrets in GitHub are to be replaced, same key | `jdk keytool -storepasswd -keystore chalker.p12`, then the `gh secret set` commands of step 2 again |
-| The key is lost, and Google has it | Nobody loses anything on Play. Create a new key (step 1) as **upload key**: in the console, Play app signing > Request upload key reset, with the file from `jdk keytool -exportcert -rfc -keystore chalker.p12 -alias chalker -file upload.pem`. Then step 2 with the new key. The APK of the GitHub releases can no longer update an installed app: say so to whoever has it |
-| The key is lost, and Google never had it | No update is possible any more. A new key, and every phone uninstalls and reinstalls: a backup first |
-| The key leaked | Someone could sign a false Chalker that updates the APK of a friend. Reset the upload key as above, and in the console Play app signing > Upgrade key, then step 2 with the new key; everybody moves from the APK to Play |
+| The upload key is lost or leaked | Reset it: nobody loses anything, since the phones only know Google's key. Create a new one (step 1), then in the console Play app signing > Request upload key reset, with the file from `jdk keytool -exportcert -rfc -keystore chalker.p12 -alias chalker -file upload.pem`. Then step 2 with the new key, fingerprint included. Uploads are refused until Google accepts the new key. A leaked key alone publishes nothing: an upload also needs access to the Play Console |
 | Someone else may upload to Play | Remove the service account from Users and permissions in the Play Console |
-
-The upload key and the app signing key are the same here, although Google advises two: CI signs the APK, so the app signing key is in GitHub in any case, and a second one beside it would protect nothing. Once nobody installs the APK any more, reset the upload key to a new one and give CI that one alone.

@@ -1,15 +1,25 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { account, signOut } from "../../account/account";
+import { backing } from "../../backup/automatically";
 import { backups } from "../../backup/backup";
 import { Alert } from "../../components/Alert";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
+import { Check } from "../../components/Check";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { SectionHead } from "../../components/SectionHead";
 import { TextField } from "../../components/TextField";
-import { eraseEverything, readErasure, StillSignedInError, UnknownErasureError } from "../../data/erase";
+import {
+  BackupsKeptError,
+  eraseEverything,
+  KeyKeptError,
+  readErasure,
+  StillSignedInError,
+  UnknownErasureError,
+} from "../../data/erase";
 import { useData } from "../../data/useData";
 import { startAgain } from "../../logbook";
+import { forgetReminders } from "../../reminders/reminders";
 import { database } from "../../storage/storage";
 import { useStore } from "../../store";
 import eraseFr from "../../texts/erase.fr.json";
@@ -53,9 +63,20 @@ function counted(count: number, one: "Sessions" | "Records" | "Skills" | "Workou
 function Question({ onClose }: { onClose: () => void }) {
   const described = useId();
   const counts = useData(readErasure);
-  const signedIn = useStore(account).state === "signed-in";
+  const who = useStore(account);
+  const signedIn = who.state === "signed-in";
   const [word, setWord] = useState("");
-  const [failed, setFailed] = useState<"Failed" | "Unknown" | "StillSignedIn">();
+  const { on, owner } = useStore(backing);
+  /** They are of an account that is not the one signed in, which cannot erase them. */
+  const others = who.state === "signed-in" && owner !== undefined && owner !== who.name;
+  /** How many backups the homelab has; null as long as it has not said. */
+  const [made, setMade] = useState<number | null>(null);
+  const [eraseBackups, setEraseBackups] = useState(false);
+  useEffect(() => {
+    if (signedIn) void backing.list().then((all) => setMade(all?.length ?? null));
+  }, [signedIn]);
+  const [failed, setFailed] = useState<"Failed" | "Unknown" | "StillSignedIn" | "KeyKept" | "NotErased">();
+  const erasable = signedIn && !others && (made === null ? on : made > 0);
   const { busy, run } = useAction();
   const right = word.trim().toUpperCase() === WORD;
 
@@ -63,9 +84,18 @@ function Question({ onClose }: { onClose: () => void }) {
     run(async () => {
       setFailed(undefined);
       try {
-        await eraseEverything(await database(), () => backups.eraseCopies(), signOut);
+        await eraseEverything(await database(), {
+          eraseCopies: () => backups.eraseCopies(),
+          backing,
+          eraseBackups: erasable && eraseBackups,
+          forgetReminders,
+          signOut,
+        });
       } catch (error) {
-        if (error instanceof StillSignedInError) return setFailed("StillSignedIn"); // the word stays: only try again
+        // The word stays: only try again.
+        if (error instanceof StillSignedInError) return setFailed("StillSignedIn");
+        if (error instanceof KeyKeptError) return setFailed("KeyKept");
+        if (error instanceof BackupsKeptError) return setFailed("NotErased");
         setFailed(error instanceof UnknownErasureError ? "Unknown" : "Failed");
         setWord("");
         return;
@@ -80,7 +110,7 @@ function Question({ onClose }: { onClose: () => void }) {
       onClose={() => {
         if (busy) return;
         // The data is gone: there is no logbook to come back to.
-        if (failed === "StillSignedIn") startAgain();
+        if (failed === "StillSignedIn" || failed === "KeyKept") startAgain();
         else onClose();
       }}
       title={texts("Question")}
@@ -113,12 +143,25 @@ function Question({ onClose }: { onClose: () => void }) {
               {counts.drafts.run && <li>{texts("Run")}</li>}
               <li>{texts("Body")}</li>
               <li>{texts("Settings")}</li>
+              {on && <li>{texts("Backups.Key")}</li>}
               {signedIn && <li>{texts("SignIn")}</li>}
             </ul>
           )}
         </Alert>
         <p>{texts("After")}</p>
       </div>
+      {erasable && (
+        <Check
+          checked={eraseBackups}
+          onChange={setEraseBackups}
+          disabled={busy}
+          hint={texts(made === 1 ? "Backups.Hint.One" : "Backups.Hint")}
+        >
+          {made === null ? texts("Backups") : texts(made === 1 ? "Backups.One" : "Backups.Other", String(made))}
+        </Check>
+      )}
+      {others && <p>{texts("Backups.OtherAccount", owner)}</p>}
+      {on && !signedIn && <p>{texts("Backups.SignedOut")}</p>}
       <TextField label={texts("Label", WORD)} hint={texts("Hint")} value={word} onChange={setWord} disabled={busy} />
     </ConfirmDialog>
   );

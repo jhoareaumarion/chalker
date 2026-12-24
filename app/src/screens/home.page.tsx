@@ -6,6 +6,7 @@ import { save } from "../storage/database";
 import { database } from "../storage/storage";
 import { movements } from "../storage/tables";
 import { UpdateNotice } from "../update/UpdateNotice";
+import { BackupNotice } from "./backup/BackupNotice";
 import { HomeForme } from "./home/HomeForme";
 import { HomeCompleted, HomeHead } from "./home/HomeHead";
 import { HomeProgression } from "./home/HomeProgression";
@@ -27,6 +28,7 @@ function Home() {
     <div className="stack-lg">
       <HomeHead today={today} />
       <UpdateNotice />
+      <BackupNotice />
       {home && (
         <>
           <HomeCompleted names={home.completed.map((m) => m.name)} onSeen={() => void seen(home.completed)} />

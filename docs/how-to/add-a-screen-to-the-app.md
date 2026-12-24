@@ -93,6 +93,10 @@ useBack(step > 0, () => setStep(step - 1)); // while it is true, back does this 
 
 Once a form is saved, `openInPlace(old, address)` of `navigation.ts` closes the pages that the change has made old (those on top for which `old` is true), then opens `address`: back does not return to a form that was sent.
 
+## Reminders of the planned sessions
+
+No screen says anything about them: `src/reminders/` reads the plans after every write, and the phone matches them (`ReminderCenter.java`), also after a restart, an update or a change of clock or time zone. To see them on an emulator, turn them on in Profil, plan a session and move the clock.
+
 ## During a session
 
-The run says so in one place, `sessionInProgress.set(id)` with the id of the session, then `null` when the session is saved or left. No update is offered in between.
+The run says so in one place, `sessionInProgress.set(id)` with the id of the session, then `null` when the session is saved or left. No update is offered in between. Its reminders wait meanwhile: a session being done is not reminded of itself.

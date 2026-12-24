@@ -12,6 +12,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(Backup.class);
         registerPlugin(DatabaseFile.class);
         registerPlugin(Account.class);
+        registerPlugin(Reminders.class);
         registerPlugin(ScreenOn.class);
         registerPlugin(RunTimer.class);
         super.onCreate(savedInstanceState);

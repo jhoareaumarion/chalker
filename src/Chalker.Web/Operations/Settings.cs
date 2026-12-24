@@ -247,8 +247,8 @@ internal sealed class SettingsReader(IConfiguration config)
     public BackupSettings? Backups()
     {
         var path = Optional("Chalker:Backups:Path", "");
-        var maxBytes = Int("Chalker:Backups:MaxBytes", 20 * 1024 * 1024);
-        var maxAthleteBytes = Int("Chalker:Backups:MaxAthleteBytes", 200 * 1024 * 1024);
+        var maxBytes = Int("Chalker:Backups:MaxBytes", 100 * 1024 * 1024);
+        var maxAthleteBytes = Int("Chalker:Backups:MaxAthleteBytes", 1000 * 1024 * 1024);
         if (path.Length == 0)
         {
             return null;

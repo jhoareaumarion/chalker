@@ -3,8 +3,10 @@ import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { followAccount } from "./account/account";
 import { followBack } from "./android";
+import { followBackups } from "./backup/automatically";
 import { followLogbook } from "./logbook";
 import { followLinks } from "./navigation";
+import { followReminders } from "./reminders/reminders";
 import { followUpdates } from "./update/update";
 
 const root = document.getElementById("app");
@@ -19,3 +21,5 @@ followLinks();
 followBack();
 followUpdates();
 followAccount();
+followBackups();
+followReminders();

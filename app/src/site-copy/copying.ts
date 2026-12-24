@@ -67,7 +67,7 @@ export function siteCopying(
   /** What a new copy would erase, for the question before it; null when nothing was noted here. */
   async function toErase(): Promise<Entries | null> {
     const entries = await entriesSince(await data(), (await lastCopy())?.copiedAt ?? null);
-    return entries.sessions + entries.others + entries.drafts > 0 ? entries : null;
+    return entries.sessions + entries.others + entries.drafts > 0 || entries.run ? entries : null;
   }
 
   return {
@@ -83,7 +83,8 @@ export function siteCopying(
       const same =
         entries?.sessions === accepted?.sessions &&
         entries?.others === accepted?.others &&
-        entries?.drafts === accepted?.drafts;
+        entries?.drafts === accepted?.drafts &&
+        entries?.run === accepted?.run;
       return same ? null : entries;
     },
 

@@ -1,4 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { backing } from "../../backup/automatically";
+import { texts as backupTexts } from "../../backup/words";
 import { useToday } from "../../clock";
 import { type Begun, beginLogbook, declaredSkills, maxError, START_LIFTS } from "../../data/start";
 import { erased, logbookBegun, START } from "../../logbook";
@@ -6,6 +8,7 @@ import { focusTitle, useBack } from "../../navigation";
 import { page } from "../../page";
 import { database } from "../../storage/storage";
 import { useStore } from "../../store";
+import { TurnOn } from "../backup/TurnOn";
 import { useAction } from "../prs/useAction";
 import { Choice } from "./Choice";
 import { type Arrival, forgetArrival, keepArrival, readArrival } from "./draft";
@@ -28,6 +31,9 @@ function Start() {
   const [missed, setMissed] = useState(0);
   const [refused, setRefused] = useState(0);
   const { busy, run } = useAction();
+  const backups = useStore(backing).on;
+  /** The logbook, once written: a second try of what follows must not begin another one. */
+  const written = useRef<Begun | null>(null);
   const afterErasing = useStore(erased);
   const { screen, tile, sex, skills, maxes } = arrival;
 
@@ -59,25 +65,35 @@ function Start() {
       setRefused((times) => times + 1);
       return keep({ screen: "maxes" });
     }
-    run(async () => {
-      const level = { sex, skills, maxes };
-      // The offer of the backups (#1093) comes before this: what follows ends the arrival.
-      const written = await beginLogbook(await database(), level, today, new Date().toISOString());
-      forgetArrival();
-      setBegun(written);
-    });
+    keep({ screen: "backups" });
   };
+
+  /** The first backup holds it: it is there before they are on. */
+  const write = async () => {
+    if (!sex) throw new Error("The sex is asked first");
+    written.current ??= await beginLogbook(await database(), { sex, skills, maxes }, today, new Date().toISOString());
+    forgetArrival();
+  };
+  const ready = () => setBegun(written.current);
 
   // The tiles take back themselves (Tiles.tsx).
   useBack(!!begun || screen !== "tiles", () => {
     if (begun) logbookBegun();
+    else if (written.current) ready();
     else if (screen === "choice") keep({ screen: "tiles" });
     else if (screen === "level") keep({ screen: "choice" });
     else toLevel();
   });
 
   if (begun) {
-    return <Ready begun={begun} onHome={() => logbookBegun()} onLog={() => logbookBegun("/sessions/choose")} />;
+    return (
+      <Ready
+        begun={begun}
+        backups={backups}
+        onHome={() => logbookBegun()}
+        onLog={() => logbookBegun("/sessions/choose")}
+      />
+    );
   }
   switch (screen) {
     case "tiles":
@@ -112,6 +128,15 @@ function Start() {
         />
       );
     }
+    case "backups":
+      return (
+        <TurnOn
+          without={backupTexts("Without")}
+          onWithout={() => run(() => write().then(ready))}
+          prepare={write}
+          onTurnedOn={ready}
+        />
+      );
     case "skills":
       return <Skills ticked={skills} onChange={(ticked) => keep({ skills: ticked })} onDone={toLevel} />;
     case "maxes":

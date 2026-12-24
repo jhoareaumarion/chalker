@@ -98,7 +98,7 @@ public class SettingsTests
         Assert.Null(ChalkerSettings.Load(config).Backups);
 
         config["Chalker:Backups:Path"] = "/backups";
-        Assert.Equal(new BackupSettings("/backups", 20 * 1024 * 1024, 200 * 1024 * 1024), ChalkerSettings.Load(config).Backups);
+        Assert.Equal(new BackupSettings("/backups", 100 * 1024 * 1024, 1000 * 1024 * 1024), ChalkerSettings.Load(config).Backups);
 
         config["Chalker:Backups:Path"] = "backups";
         var error = Assert.Throws<SettingsException>(() => ChalkerSettings.Load(config));

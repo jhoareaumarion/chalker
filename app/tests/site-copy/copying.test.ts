@@ -130,7 +130,7 @@ it("what is here is asked about, once", async () => {
   await new Promise((resolve) => setTimeout(resolve, 5));
   const now = new Date().toISOString();
   await database.write(save(bodyWeights, { ...weight, createdAt: now, updatedAt: now }));
-  expect(await copy.toAsk()).toEqual({ sessions: 0, others: 1, drafts: 0 });
+  expect(await copy.toAsk()).toEqual({ sessions: 0, others: 1, drafts: 0, run: false });
 });
 
 it("a session being typed is asked about, also when it is begun after the answer", async () => {
@@ -139,7 +139,7 @@ it("a session being typed is asked about, also when it is begun after the answer
   copy.accept(await copy.toErase());
   expect(await copy.toAsk()).toBe(null);
   await database.write(save(sessionDrafts, { id: "new", content: "{}" }));
-  expect(await copy.toAsk()).toEqual({ sessions: 0, others: 0, drafts: 1 });
+  expect(await copy.toAsk()).toEqual({ sessions: 0, others: 0, drafts: 1, run: false });
   await copy.start();
   expect(await database.all(sessionDrafts)).toEqual([]);
 });

@@ -52,6 +52,11 @@ dependencies {
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
     implementation "androidx.core:core:$androidxCoreVersion" // in the app with Capacitor already, here to be compiled with
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    // SQLCipher: the version that the plugin of the database brings, for the copy of the worker (BackupPhone.java).
+    implementation "net.zetetic:sqlcipher-android:$sqlcipherVersion@aar"
+    implementation "androidx.sqlite:sqlite:$androidxSqliteVersion"
+    implementation "androidx.biometric:biometric:$androidxBiometricVersion"
+    implementation "androidx.work:work-runtime:$androidxWorkVersion"
     implementation "com.google.android.play:app-update:$playAppUpdateVersion"
     implementation "com.google.crypto.tink:tink-android:$tinkVersion"
     implementation project(':capacitor-android')
