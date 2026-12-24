@@ -10,7 +10,7 @@ import type { Session } from "../../src/rules/session";
 import Notifications from "../../src/screens/profile/notifications.page";
 import { sessionInProgress } from "../../src/sessionInProgress";
 import { Database, remove, save } from "../../src/storage/database";
-import { openFile } from "../../src/storage/open";
+import { freePath, openFile, RESTORED } from "../../src/storage/open";
 import { sessions } from "../../src/storage/tables";
 import { allSessions } from "../storage/made-up";
 import { nodeSqlite } from "../storage/node";
@@ -35,6 +35,7 @@ vi.mock("../../src/storage/storage", () => ({ database: () => storage.data }));
 vi.setConfig({ testTimeout: 40_000, hookTimeout: 20_000 });
 
 let data: Database;
+let sqlite: ReturnType<typeof nodeSqlite>;
 let root: Root | undefined;
 
 // A session of the made-up cases without parts to link, planned.
@@ -55,7 +56,8 @@ const becomes = (expected: readonly string[]) => vi.waitFor(() => expect(keys())
 const both = (time = "12:00:00") => [`plan|2026-12-24|${time}|before`, `plan|2026-12-24|${time}|after`];
 
 beforeEach(async () => {
-  data = new Database(await openFile(nodeSqlite()));
+  sqlite = nodeSqlite();
+  data = new Database(await openFile(sqlite));
   storage.data = Promise.resolve(data);
 });
 
@@ -83,6 +85,12 @@ it("gives the phone the reminders after each change, down to none once everythin
   await data.write(remove(sessions, "plan"));
   await becomes([]);
   await data.write(save(sessions, plan));
+  await becomes(both());
+  // As the copy of the site does (#1090): a database made aside takes the place of this one.
+  await data.copyTo(await freePath(sqlite, RESTORED));
+  await data.write(remove(sessions, "plan"));
+  await becomes([]);
+  await data.replaceWith(sqlite, RESTORED);
   await becomes(both());
 
   holdReminders("plan");
