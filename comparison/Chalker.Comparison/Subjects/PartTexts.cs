@@ -191,6 +191,7 @@ internal sealed class SiteTexts : Subject
         yield return Of("skillsets", key => SessionTextData.Texts<Web.Resources.Skills>()["Skillset." + key]);
         yield return Of("muscles", key => SessionTextData.Texts<Web.Resources.Prs>()[key]);
         yield return Of("skillPages", key => SessionTextData.Texts<Web.Resources.Skills>()[key]);
+        yield return Of("sessions", key => SessionTextData.Texts<Web.Resources.Sessions>()[key]);
     }
 
     private static Case Of(string file, Func<string, Microsoft.Extensions.Localization.LocalizedString> read)
