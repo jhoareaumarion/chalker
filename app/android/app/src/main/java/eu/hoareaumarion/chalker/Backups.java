@@ -34,6 +34,10 @@ final class Backups {
         REFUSED("refused", false),
         /** They go to the account that turned them on, and another one is signed in. */
         OTHER_ACCOUNT("other-account", false),
+        /** The newest one of the homelab is of another phone, which took over. */
+        OTHER_PHONE("other-phone", false),
+        /** The one to restore is no longer there. */
+        GONE("gone", false),
         UNAVAILABLE("unavailable", true),
         /** It began to leave, and the homelab does not have all of it. */
         CUT("cut", true),
@@ -72,7 +76,7 @@ final class Backups {
     record Answer(int status, String text) {}
 
     /** One that the homelab has: `receivedAt` is by its clock. */
-    record Stored(String id, String receivedAt, long size) {}
+    record Stored(String id, String receivedAt, long size, String sha256) {}
 
     interface Phone {
         long now();
@@ -136,6 +140,16 @@ final class Backups {
     private String lastMark;
     private String lastAccount;
     private long lastAt;
+    /**
+     * The newest one of the homelab, as this phone knows it: its own, or the one that was there when it restored. Any other
+     * is of a phone that took over (docs/reference/backups-of-the-app.md).
+     */
+    private String seen;
+    /** The next one leaves whatever the homelab has: the athlete chose this phone. */
+    private boolean takesOver;
+    /** What was sent last, and what the logbook held then: the homelab may have it without this phone having heard so. */
+    private String sending;
+    private String sendingMark;
     /** When a change that is in no backup was first seen; 0 without one. */
     private long changedSince;
     private Problem failed;
@@ -157,6 +171,11 @@ final class Backups {
             onSince = all.optLong("onSince");
             owner = all.optString("owner", null);
             keyUsed = all.optBoolean("keyUsed");
+            seen = all.optString("seen", null);
+            // Before the app knew of several phones, there was one.
+            takesOver = all.optBoolean("takesOver", seen == null);
+            sending = all.optString("sending", null);
+            sendingMark = all.optString("sendingMark", null);
             markSql = all.optString("markSql", null);
             changedSince = all.optLong("changedSince");
             checkedAt = all.optLong("checkedAt");
@@ -179,6 +198,10 @@ final class Backups {
                 .put("onSince", onSince)
                 .put("owner", owner)
                 .put("keyUsed", keyUsed)
+                .put("seen", seen)
+                .put("takesOver", takesOver)
+                .put("sending", sending)
+                .put("sendingMark", sendingMark)
                 .put("markSql", markSql)
                 .put("changedSince", changedSince)
                 .put("checkedAt", checkedAt)
@@ -228,7 +251,10 @@ final class Backups {
     void turnOn(boolean again) {
         synchronized (this) {
             if (!on) {
-                if (!again || owner == null) owner = phone.account();
+                if (!again || owner == null) {
+                    owner = phone.account();
+                    takesOver = true;
+                }
                 on = true;
                 onSince = phone.now();
                 changedSince = onSince;
@@ -236,6 +262,53 @@ final class Backups {
             }
             keyUsed = true;
             keep();
+        }
+        phone.changed();
+    }
+
+    /** « Sauvegarder ce téléphone »: another phone, if there is one, pauses at its next backup. */
+    synchronized void takeOver() {
+        takesOver = true;
+        keep();
+    }
+
+    /**
+     * The logbook of this phone is now that of a backup: they are on, with the key that opened it. Nothing leaves before a
+     * change, so that an old one restored by mistake does not take the place of a good one of the same day.
+     *
+     * @param newest the first one of the list that it was chosen from
+     */
+    void restored(String account, Stored newest) throws Exception {
+        turn.lock(); // one that is being made holds the former logbook
+        try {
+            if (!account.equals(phone.account())) throw new Refused(Problem.OTHER_ACCOUNT);
+            String sql;
+            synchronized (this) {
+                sql = markSql;
+            }
+            String mark = phone.mark(sql);
+            synchronized (this) {
+                // One that this phone made since the list was read is newer.
+                boolean ours = last != null && account.equals(lastAccount) && last.id.equals(seen);
+                if (!ours || millis(last.receivedAt) < millis(newest.receivedAt)) last = newest;
+                seen = last.id;
+                takesOver = false;
+                sending = null;
+                sendingMark = null;
+                lastMark = mark;
+                lastAccount = account;
+                lastAt = 0;
+                owner = account;
+                on = true;
+                onSince = phone.now();
+                changedSince = 0;
+                checkedAt = onSince;
+                failed = null;
+                keyUsed = true;
+                keep();
+            }
+        } finally {
+            turn.unlock();
         }
         phone.changed();
     }
@@ -292,6 +365,10 @@ final class Backups {
                 lastMark = null;
                 lastAccount = null;
                 lastAt = 0;
+                seen = null;
+                takesOver = false;
+                sending = null;
+                sendingMark = null;
                 keyUsed = false;
                 checkedAt = 0;
                 keep();
@@ -322,6 +399,15 @@ final class Backups {
         }
         if (changed) phone.changed();
         return all;
+    }
+
+    /** Those of whoever is signed in, to restore one: they say nothing of the backups of this phone. */
+    List<Stored> restorable() throws Refused {
+        try {
+            return read(phone.send("GET", ADDRESS, Map.of(), null));
+        } catch (IOException cut) {
+            throw new Refused(Problem.CUT);
+        }
     }
 
     /** The last one that was confirmed may have gone since, when the account was reset on the site. */
@@ -454,7 +540,28 @@ final class Backups {
             mine = last != null && account.equals(lastAccount);
             since = asked != 0 && lastAt >= asked;
         }
-        if (mine && !changed && (asked == 0 || since) && (since || isStillThere())) return;
+        if (mine && !changed && since) return;
+        // Asking also keeps the sign-in alive, which ends after 30 days without use.
+        List<Stored> there;
+        try {
+            there = ask();
+        } catch (Refused refused) {
+            if (mine && !changed && asked == 0 && refused.problem.passing) return; // nothing says that it went
+            throw refused;
+        }
+        if (isConfirmedBy(there)) changed = notice(mark);
+        if (isOfAnotherPhone(there)) throw new Refused(Problem.OTHER_PHONE);
+        adopt(there);
+        synchronized (this) {
+            // The newest one there is ours, and has everything.
+            boolean whole = !changed && lastMark != null && !there.isEmpty() && there.get(0).id.equals(last.id);
+            if (whole && asked == 0) {
+                seen = last.id;
+                takesOver = false;
+                keep();
+                return;
+            }
+        }
 
         String key = phone.key();
         if (key == null) throw new Refused(Problem.NO_KEY);
@@ -470,14 +577,17 @@ final class Backups {
                 phone.discard();
             }
             if (over.getAsBoolean()) throw new Refused(Problem.CUT);
+            synchronized (this) {
+                sending = hexadecimal(sha256);
+                sendingMark = copy.mark;
+                keep();
+            }
             Stored stored = send(sealed, hexadecimal(sha256), over);
             // Someone signed in meanwhile: nothing says whose it became.
             if (!account.equals(phone.account())) throw new Refused(Problem.UNAVAILABLE);
             synchronized (this) {
                 if (owner == null) owner = account;
-                last = stored;
-                lastMark = copy.mark;
-                lastAccount = account;
+                confirmed(stored, copy.mark, account);
                 lastAt = phone.now();
                 changedSince = 0;
                 keep();
@@ -487,23 +597,34 @@ final class Backups {
         }
     }
 
-    /** The last backup, when nothing changed since. Asking also keeps the sign-in alive, which ends after 30 days without use. */
-    private boolean isStillThere() throws Refused {
-        List<Stored> all;
-        try {
-            all = ask();
-        } catch (Refused refused) {
-            if (refused.problem.passing) return true; // nothing says that it went
-            throw refused;
-        }
-        adopt(all);
-        synchronized (this) {
-            return last != null && lastMark != null;
-        }
+    private synchronized void confirmed(Stored stored, String mark, String account) {
+        last = stored;
+        lastMark = mark;
+        lastAccount = account;
+        seen = stored.id;
+        takesOver = false;
+        sending = null;
+        sendingMark = null;
+    }
+
+    /** The homelab has the last one that was sent, though its answer never came: the app was stopped, or the network cut. */
+    private synchronized boolean isConfirmedBy(List<Stored> there) {
+        if (sending == null || there.isEmpty() || !sending.equalsIgnoreCase(there.get(0).sha256)) return false;
+        confirmed(there.get(0), sendingMark, phone.account());
+        keep();
+        return true;
+    }
+
+    /** None at all is not another phone: they were erased, or the account was reset on the site. */
+    private synchronized boolean isOfAnotherPhone(List<Stored> there) {
+        return !takesOver && !there.isEmpty() && !there.get(0).id.equals(seen);
     }
 
     private List<Stored> ask() throws Refused {
-        Answer answer = sent("GET", ADDRESS, Map.of(), null);
+        return read(sent("GET", ADDRESS, Map.of(), null));
+    }
+
+    private static List<Stored> read(Answer answer) throws Refused {
         if (answer.status != 200) throw new Refused(Problem.UNAVAILABLE);
         try {
             JSONArray backups = new JSONObject(answer.text).getJSONArray("backups");
@@ -587,7 +708,7 @@ final class Backups {
 
     /** With a date that can be read. */
     private static Stored stored(JSONObject its) throws JSONException {
-        Stored one = new Stored(its.getString("id"), its.getString("receivedAt"), its.getLong("size"));
+        Stored one = new Stored(its.getString("id"), its.getString("receivedAt"), its.getLong("size"), its.optString("sha256", null));
         // It becomes a part of an address.
         if (!one.id.matches("[0-9A-Za-z-]{1,64}")) throw new JSONException("Not an identifier");
         millis(one.receivedAt);

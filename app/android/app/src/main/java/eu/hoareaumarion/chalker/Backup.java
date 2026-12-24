@@ -23,6 +23,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
@@ -52,6 +53,7 @@ public class Backup extends Plugin {
     private volatile CompletableFuture<Boolean> copying;
     /** The recovery key, as long as the page shows it. */
     private volatile String shown;
+    private volatile BackupDownload receiving;
     /** A key is being typed. */
     private volatile boolean typed;
 
@@ -107,8 +109,11 @@ public class Backup extends Plugin {
     public void open(PluginCall call) {
         run(thread, call, () -> {
             int newest = call.getInt("newest", 0);
+            // The page is not given the key of this phone: seeing it asks to unlock.
+            String key = Boolean.TRUE.equals(call.getBoolean("kept", false)) ? RecoveryKey.read(getContext()) : given(call, "key");
+            if (key == null) throw new Backups.Refused(Backups.Problem.NO_KEY);
             try (InputStream backup = new FileInputStream(given(call, "path"))) {
-                BackupFile.open(backup, given(call, "key"), newest, new File(given(call, "into")));
+                BackupFile.open(backup, key, newest, new File(given(call, "into")));
             }
             return new JSObject();
         });
@@ -118,10 +123,120 @@ public class Backup extends Plugin {
     public void remove(PluginCall call) {
         run(thread, call, () -> {
             File backup = new File(getContext().getNoBackupFilesDir(), "chalker.backup");
-            for (File file : new File[] { backup, new File(backup.getPath() + ".partial") }) {
+            for (File file : new File[] { backup, new File(backup.getPath() + ".partial"), received() }) {
                 if (!file.delete() && file.exists()) throw new IOException("The backup could not be deleted");
             }
             return new JSObject();
+        });
+    }
+
+    // One to restore (#1094).
+
+    private File received() {
+        return new File(getContext().getNoBackupFilesDir(), "chalker.received");
+    }
+
+    /** Those of the account that is signed in, whatever the backups of this phone are. */
+    @PluginMethod
+    public void restorable(PluginCall call) {
+        run(threads, call, () -> {
+            JSArray all = new JSArray();
+            for (Backups.Stored one : backups().restorable()) all.put(described(one).put("sha256", one.sha256()));
+            return new JSObject().put("backups", all);
+        });
+    }
+
+    /** Downloads one, in place of the one before. What does not arrive whole is deleted. */
+    @PluginMethod
+    public void receive(PluginCall call) {
+        BackupDownload mine = new BackupDownload();
+        BackupDownload former = receiving;
+        receiving = mine;
+        if (former != null) former.stop();
+        run(thread, call, () -> {
+            String id = given(call, "id");
+            if (!id.matches("[0-9A-Za-z-]{1,64}")) throw new IllegalArgumentException("Not an identifier");
+            mine.receive(
+                () -> BackupPhone.connect(getContext(), "GET", Backups.ADDRESS + "/" + id, Map.of(), null),
+                call.getData().optLong("size"),
+                given(call, "sha256"),
+                received(),
+                (done, total) -> tell("received", new JSObject().put("done", done).put("total", total))
+            );
+            return new JSObject().put("path", received().getPath());
+        });
+    }
+
+    @PluginMethod
+    public void stopReceiving(PluginCall call) {
+        run(threads, call, () -> {
+            BackupDownload now = receiving;
+            if (now != null) now.stop();
+            return new JSObject();
+        });
+    }
+
+    /**
+     * The logbook of a backup is in place: they go on from this phone, with the key that opened it, `key` when it was
+     * typed. A failure leaves them as they were.
+     */
+    @PluginMethod
+    public void restored(PluginCall call) {
+        run(threads, call, () -> {
+            String key = call.getString("key");
+            String former = RecoveryKey.read(getContext());
+            if (key == null && former == null) throw new Backups.Refused(Backups.Problem.NO_KEY);
+            Backups.Stored newest = new Backups.Stored(given(call, "id"), given(call, "receivedAt"), call.getData().optLong("size"), null);
+            boolean other = key != null && !key.equals(former);
+            if (other && !RecoveryKey.write(getContext(), key)) throw new IOException("The key could not be kept");
+            try {
+                backups().restored(given(call, "account"), newest);
+            } catch (Exception failure) {
+                if (other) RecoveryKey.write(getContext(), former);
+                throw failure;
+            }
+            BackupWorker.everyNight(getContext());
+            return state();
+        });
+    }
+
+    /** Backups leave from this phone again, and the other one pauses. */
+    @PluginMethod
+    public void takeOver(PluginCall call) {
+        run(threads, call, () -> {
+            backups().takeOver();
+            BackupWorker.now(getContext());
+            return state();
+        });
+    }
+
+    /** The text of a file that the athlete chooses: that of « Fichier », where their key is. */
+    @PluginMethod
+    public void openKeyFile(PluginCall call) {
+        Intent which = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("text/plain");
+        try {
+            startActivityForResult(call, which, "readKeyFile");
+        } catch (ActivityNotFoundException none) {
+            call.reject("No application keeps files");
+        }
+    }
+
+    @ActivityCallback
+    private void readKeyFile(PluginCall call, ActivityResult result) {
+        if (call == null) return; // the page was loaded again meanwhile
+        Intent answer = result.getData();
+        if (result.getResultCode() != Activity.RESULT_OK || answer == null || answer.getData() == null) {
+            call.resolve(new JSObject());
+            return;
+        }
+        run(threads, call, () -> {
+            try (InputStream file = getContext().getContentResolver().openInputStream(answer.getData())) {
+                if (file == null) throw new IOException("The file cannot be read");
+                byte[] some = new byte[1024]; // a key and nothing else: a longer file is not one
+                int size = 0;
+                for (int read; size < some.length && (read = file.read(some, size, some.length - size)) != -1; ) size += read;
+                return new JSObject().put("text", new String(some, 0, size, StandardCharsets.UTF_8));
+            }
         });
     }
 
@@ -165,8 +280,11 @@ public class Backup extends Plugin {
     @PluginMethod
     public void follow(PluginCall call) {
         run(threads, call, () -> {
-            // What a page before this one showed.
+            // What a page before this one showed, or was receiving.
             hide();
+            BackupDownload former = receiving;
+            if (former != null) former.stop();
+            else received().delete();
             backups().follow(given(call, "mark"));
             if (backups().isOn()) {
                 BackupWorker.everyNight(getContext());
@@ -419,7 +537,8 @@ public class Backup extends Plugin {
             } catch (Backups.Refused refused) {
                 call.reject(refused.problem.code, refused.problem.code);
             } catch (Exception failure) {
-                call.reject(failure.toString());
+                if (Backups.isFull(failure)) call.reject(failure.toString(), Backups.Problem.NO_ROOM.code);
+                else call.reject(failure.toString());
             }
         });
     }

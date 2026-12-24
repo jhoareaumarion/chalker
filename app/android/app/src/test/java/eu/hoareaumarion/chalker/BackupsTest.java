@@ -146,7 +146,7 @@ public class BackupsTest {
         phone.breaks = new IllegalStateException("something else");
         night();
         assertEquals(Problem.FAILED, backups.view().failed());
-        assertEquals(List.of(), phone.calls);
+        assertEquals(0, phone.stored.size());
         assertNothingLeft();
     }
 
@@ -164,7 +164,7 @@ public class BackupsTest {
         backups.turnOn(false);
         phone.key = null;
         assertFalse(night());
-        assertEquals(List.of(), phone.calls);
+        assertEquals(0, phone.stored.size());
         assertEquals(Problem.NO_KEY, backups.view().failed());
         phone.key = KEY;
         backups.keyIsNew(true);
@@ -371,7 +371,7 @@ public class BackupsTest {
         boolean[] stopped = { false };
         phone.whileCopying = () -> stopped[0] = true;
         backups.run(0, () -> stopped[0]);
-        assertEquals(List.of(), phone.calls);
+        assertEquals(0, phone.stored.size());
         assertNull(backups.view().last());
         assertNothingLeft();
     }
