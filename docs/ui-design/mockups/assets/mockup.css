@@ -123,6 +123,7 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 /* The rest of a page of the site, unchanged. */
 .and-rest { border: var(--border) dashed var(--line); border-radius: var(--radius); padding: var(--s4); color: var(--ink-2); font-size: var(--text-sm); }
 .and-table { overflow-x: auto; margin-top: var(--s3); }
+.and-table thead th { white-space: nowrap; }
 .and-table table { width: 100%; max-width: 64rem; border-collapse: collapse; font-size: var(--text-sm); }
 .and-table :is(th, td) { padding: var(--s2) var(--s3) var(--s2) 0; text-align: left; vertical-align: top; border-bottom: var(--border) solid var(--line-soft); overflow-wrap: anywhere; }
 /* One block per row on a phone: three columns do not fit. */
@@ -284,4 +285,11 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .app-view { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; }
 .app-view > .and-screen { flex: 1 0 auto; }
 .app-tools { padding: var(--s4) var(--s3); }
+/* The run in the app (seance-appli.html, seance-appli-ecrans.html): with large text, its rows wrap instead of running out of the screen. */
+.app-phone .run-row { display: flex; flex-wrap: wrap; }
+.app-phone .run-row > .btn:not(.btn-icon) { flex: 1 1 5rem; }
+.app-phone :is(.run-head, .run-outcome) { display: flex; flex-wrap: wrap; }
+.app-phone .run-outcome > .btn-primary { flex: 1 1 9rem; width: auto; }
+.app-phone .run-head .tag { max-width: 100%; white-space: normal; }
+.app-phone .run-set { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); }
 @media (forced-colors: active) { .app-nav button[aria-current="page"] { border-top-color: Highlight; } }
