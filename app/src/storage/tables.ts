@@ -174,6 +174,15 @@ export const dismissals = kind<PrAttemptDismissal>(
   "created_at",
 );
 
+/** What is typed of a session before it is saved (src/data/sessionDrafts.ts). `content` is JSON. */
+export interface SessionDraft {
+  /** "new", or the id of the session that is corrected. */
+  readonly id: string;
+  readonly content: string;
+}
+
+export const sessionDrafts = kind<SessionDraft>("session_drafts", { id: plain(), content: plain() }, "id");
+
 export const achievements = kind<SkillAchievement>(
   "skill_achievements",
   {

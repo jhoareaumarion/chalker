@@ -3,13 +3,15 @@ import { type Ref, useId } from "react";
 export interface SearchFieldProps {
   label: string;
   hint?: string;
+  /** What can be searched: « squat, traction ». */
+  placeholder?: string;
   value: string;
   onChange: (value: string) => void;
   ref?: Ref<HTMLInputElement>;
 }
 
 /** Filters what is under it while it is typed in: there is nothing to press, Enter does nothing. */
-export function SearchField({ label, hint, value, onChange, ref }: SearchFieldProps) {
+export function SearchField({ label, hint, placeholder, value, onChange, ref }: SearchFieldProps) {
   const id = useId();
   return (
     <search className="filter">
@@ -25,6 +27,8 @@ export function SearchField({ label, hint, value, onChange, ref }: SearchFieldPr
           onKeyDown={(event) => {
             if (event.key === "Enter") event.preventDefault();
           }}
+          placeholder={placeholder}
+          enterKeyHint="search"
           autoComplete="off"
           aria-describedby={hint && `${id}-hint`}
         />
