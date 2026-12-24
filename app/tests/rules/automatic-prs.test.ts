@@ -7,6 +7,7 @@ import {
   automaticPrsOffers,
   automaticPrsOffersOf,
 } from "../../src/rules/automatic-prs";
+import { prOffersAddAll } from "../../src/rules/pr-offers";
 import type { RepMaxRecord } from "../../src/rules/rep-max-record";
 import type { Session } from "../../src/rules/session";
 import { compare } from "../comparison/compare";
@@ -45,6 +46,7 @@ compare("automatic-prs", ({ sessions, records, now, lifts: ids }: Input) => {
   return {
     withLifts: told(lifts),
     without: told(null),
+    addedAll: prOffersAddAll(sessions, records, now, lifts, newId),
     declined: session ? { session, offers: offers(after, lifts) } : null,
   };
 });
