@@ -11,13 +11,9 @@ test("a WOD left halfway goes on where it was, and is saved", async ({ page }) =
   const start = async () => {
     await page.goto("/");
     await title("Accueil");
-    // No page leads to the entry yet: its button is on « Accueil » and « Séances ».
-    await page.evaluate(() => {
-      const link = document.createElement("a");
-      link.href = "#/sessions/choose/wod";
-      document.body.append(link);
-      link.click();
-    });
+    await page.getByRole("link", { name: "Séances", exact: true }).click();
+    await page.getByRole("link", { name: "Nouvelle séance" }).click();
+    await page.getByRole("link", { name: /^WOD/ }).click();
     await page.getByRole("link", { name: "Libre" }).click();
   };
   const fits = async () => expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
@@ -59,7 +55,7 @@ test("a WOD left halfway goes on where it was, and is saved", async ({ page }) =
   await expect(page.getByRole("link", { name: /Nouveau PR à tenter.*Back squat/ })).toContainText("152,5 kg");
   await fits();
   await page.getByRole("link", { name: "Retour" }).click();
-  await title("Accueil");
+  await title("Séances");
 
   const file = await sqlite.open("chalker");
   const saved = () =>

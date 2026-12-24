@@ -1,145 +1,41 @@
 // @vitest-environment happy-dom
 import { act } from "react";
-import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { App } from "../../src/App";
-import { catalogues } from "../../src/catalogues";
-import { NEW_SESSION, readDraft } from "../../src/data/sessionDrafts";
+import { expect, it, vi } from "vitest";
 import { back, open, places } from "../../src/navigation";
-import { newAthlete } from "../../src/rules/athlete";
-import type { AmrapPart, EmomPart, ForTimePart, SessionPart } from "../../src/rules/session";
+import type { AmrapPart, EmomPart, ForTimePart } from "../../src/rules/session";
 import { newStepsLine, newStepsPart } from "../../src/rules/steps-rules";
 import { ENTRY, openFilledEntry } from "../../src/screens/entry/openEntry";
-import { Database, save } from "../../src/storage/database";
-import { openFile } from "../../src/storage/open";
-import { athletes, records, sessions } from "../../src/storage/tables";
-import { nodeSqlite } from "../storage/node";
+import { records } from "../../src/storage/tables";
+import {
+  all,
+  aNewPhone,
+  click,
+  data,
+  draft,
+  error,
+  eyebrow,
+  field,
+  kill,
+  link,
+  movement,
+  next,
+  onlySession,
+  page,
+  pick,
+  press,
+  shows,
+  start,
+  textOf,
+  texts,
+  tick,
+  type,
+} from "./entry-pages";
 
 // The scenarios of the site (tests/Chalker.E2E.Tests/StepsTests.cs), on the pages of the app and a real database: the
 // same answers are refused with the same words, and the same session is saved.
 
-const storage = vi.hoisted((): { data: Promise<unknown> } => ({ data: Promise.resolve() }));
-vi.mock("../../src/storage/storage", () => ({ database: () => storage.data }));
-
-let data: Database;
-let root: Root;
-
-const page = () => document.querySelector("#contenu") as HTMLElement;
-const all = (selector: string) => [...page().querySelectorAll<HTMLElement>(selector)];
-const textOf = (element: Element | null | undefined) =>
-  element?.textContent
-    ?.replaceAll(/[\u00a0\u202f]/g, " ")
-    .replaceAll("’", "'")
-    .replaceAll("\u2011", "-")
-    .trim() ?? "";
-const texts = (selector: string) => all(selector).map(textOf);
-const title = () => textOf(page().querySelector("h1"));
-const eyebrow = () => textOf(page().querySelector(".eyebrow"));
-const shows = (expected: string) => act(() => vi.waitFor(() => expect(title()).toBe(expected), 4_000));
-
-async function click(element: HTMLElement | undefined, name: string) {
-  if (!element) throw new Error(`« ${name} » is not on « ${title()} »: ${textOf(page())}`);
-  await act(async () => element.click());
-}
-const press = (name: string) =>
-  click(
-    all("button").find((b) => textOf(b) === name || b.getAttribute("aria-label") === name),
-    name,
-  );
-const pick = (name: string) =>
-  click(
-    all("a.pick").find((a) => textOf(a.querySelector(".pick-name")) === name),
-    name,
-  );
-const link = (name: string) =>
-  click(
-    all("a").find((a) => textOf(a) === name || textOf(a.querySelector(".row-title")) === name),
-    name,
-  );
-/** The field of this label, in its nth occurrence. */
-function field(label: string, at = 0) {
-  const named = [
-    ...all("label")
-      .filter((l) => textOf(l).startsWith(label))
-      .map((l) => (l as HTMLLabelElement).control),
-    ...all("input, textarea").filter((i) => i.getAttribute("aria-label")?.startsWith(label)),
-  ][at];
-  if (!named) throw new Error(`No field « ${label} » on « ${title()} »: ${textOf(page())}`);
-  return named as HTMLInputElement;
-}
-async function type(label: string, value: string, at = 0) {
-  const input = field(label, at);
-  const own = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(input), "value");
-  await act(async () => {
-    own?.set?.call(input, value);
-    input.dispatchEvent(new Event("input", { bubbles: true }));
-  });
-}
-const tick = (label: string, at = 0) => click(field(label, at), label);
-/** Enter, in a field: the main button of the page. */
-const next = async (name = "Continuer") => {
-  const button = all("button[type=submit]")[0];
-  expect(textOf(button)).toBe(name);
-  await click(button, name);
-};
-const error = () => texts(".error-msg, .alert-error");
-
-async function movement(name: string, figures?: () => Promise<void>) {
-  await pick(name);
-  await shows(name);
-  await figures?.();
-  await next("Ajouter");
-}
-
-async function start() {
-  await act(async () => open(ENTRY));
-  await shows("Par quoi ça commence ?");
-}
-
-async function onlySession() {
-  await act(() => vi.waitFor(async () => expect(await data.all(sessions)).toHaveLength(1), 4_000));
-  const [session] = await data.all(sessions);
-  if (!session) throw new Error("Nothing saved");
-  expect(places.get().map(({ address }) => address)).toEqual(["/", `/sessions/${session.id}`]);
-  expect(await readDraft(data, NEW_SESSION)).toBeNull();
-  return { session, part: session.parts[0] as SessionPart };
-}
-
-async function draw() {
-  document.body.innerHTML = "<div></div>";
-  root = createRoot(document.querySelector("div") as HTMLElement);
-  await act(async () => root.render(<App />));
-}
-
-async function close() {
-  await act(async () => root.unmount());
-  while (places.get().length > 1) back();
-}
-
-/** The app is killed, then opened again on the same data. */
-async function kill() {
-  await close();
-  await draw();
-}
-
-const draft = async () => JSON.parse((await readDraft(data, NEW_SESSION)) ?? "null");
-
-beforeEach(async () => {
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-24T18:30:00") });
-  window.scrollTo = () => {};
-  data = new Database(await openFile(nodeSqlite()));
-  await data.addSeed(catalogues.movements, catalogues.aliases, new Date().toISOString());
-  await data.write(save(athletes, newAthlete()));
-  storage.data = Promise.resolve(data);
-  await draw();
-});
-
-afterEach(async () => {
-  await close();
-  vi.useRealTimers();
-  await data.close();
-});
+vi.mock("../../src/storage/storage", () => import("./entry-storage"));
+aNewPhone();
 
 it("an AMRAP is entered step by step, and going back loses nothing", async () => {
   await start();

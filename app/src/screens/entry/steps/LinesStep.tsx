@@ -3,11 +3,13 @@ import { Button } from "../../../components/Button";
 import { Computed } from "../../../components/Computed";
 import { ErrorMessage } from "../../../components/ErrorMessage";
 import { Icon } from "../../../components/Icon";
+import { SegmentedChoice } from "../../../components/SegmentedChoice";
 import { Stepper } from "../../../components/Stepper";
 import { partTextDuration } from "../../../rules/part-text";
 import { PART_MOVEMENT_MAX_PER_PART, SESSION_PART_MAX_BLOCK_ROUNDS } from "../../../rules/session";
 import {
   type StepsPlace,
+  stepsIsFreeAlone,
   stepsMovementsAt,
   stepsWithBlockAdded,
   stepsWithLineMoved,
@@ -21,8 +23,15 @@ import {
   stepsLineCount,
   stepsProblemOf,
   stepsTurnOf,
+  stepsWithWay,
 } from "../../../rules/steps-rules";
-import { stepsBlockSaid, stepsLineSaid, stepsProblemSaid, stepsTurnsSaid } from "../../../rules/steps-text";
+import {
+  stepsBlockSaid,
+  stepsLineSaid,
+  stepsNameOf,
+  stepsProblemSaid,
+  stepsTurnsSaid,
+} from "../../../rules/steps-text";
 import { StepLink } from "../StepLink";
 import { StepPage } from "../StepPage";
 import { texts, words } from "../source";
@@ -40,6 +49,11 @@ export function LinesStep() {
   const block = at.block ?? 0;
   const inBlocks = !at.buyIn && stepsInBlocks(part);
   const full = stepsLineCount(part) >= PART_MOVEMENT_MAX_PER_PART;
+  const isRenfo = part.type === "accessory";
+  const inSets = isRenfo && part.bySets;
+  // « Renfo libre » is a Renfo of one block.
+  const isFree = isRenfo && entry.renfo;
+  const alone = !part.blocks.some((each, b) => b !== block && each.lines.length > 0);
   const place = (to: Omit<StepsPlace, "part" | "buyIn" | "block">): StepsPlace => ({
     part: at.part,
     buyIn: at.buyIn,
@@ -81,13 +95,17 @@ export function LinesStep() {
     );
   };
 
+  const addPart = () => isRight() && go({ step: "type", part: entry.parts.length });
+
   const title = at.buyIn
     ? "Steps.BuyIn.Title"
     : part.type === "emom"
       ? "Steps.Emom.Title"
-      : inBlocks
-        ? "Steps.Blocks.Title"
-        : "Steps.Round.Title";
+      : isRenfo && alone
+        ? "Steps.Free.Title"
+        : inBlocks
+          ? "Steps.Blocks.Title"
+          : "Steps.Round.Title";
   const minuteError = errorOf(step, "duration");
   const listError = errorOf(step, "list");
   return (
@@ -96,7 +114,12 @@ export function LinesStep() {
       onSubmit={() => isRight() && next()}
       actions={
         <>
-          {inBlocks && (
+          {stepsIsFreeAlone(entry) && (
+            <Button icon="i-plus" onClick={addPart}>
+              {texts("Add.Title")}
+            </Button>
+          )}
+          {inBlocks && !isFree && !inSets && (
             <Button icon="i-plus" disabled={full} onClick={addBlock}>
               {texts("Steps.Block.Add")}
             </Button>
@@ -108,7 +131,24 @@ export function LinesStep() {
       }
     >
       {at.buyIn && <p className="muted">{texts("Steps.BuyIn.Hint")}</p>}
-      {inBlocks && (
+      {/* Blocks of rounds are a superset only: going to sets never drops the movements of another block. */}
+      {isRenfo && block === 0 && alone && (
+        <SegmentedChoice
+          label={texts("Steps.Free.Way")}
+          options={[
+            { value: "sets", text: texts("Steps.Free.Sets") },
+            { value: "rounds", text: texts("Steps.Free.Rounds") },
+          ]}
+          value={part.bySets ? "sets" : "rounds"}
+          onChange={(way) => {
+            fail(null);
+            change((now) => stepsWithPart(now, at.part, (each) => stepsWithWay(each, way === "sets")));
+          }}
+          hint={texts(part.bySets ? "Steps.Free.Sets.Hint" : "Steps.Free.Rounds.Hint")}
+        />
+      )}
+      {isRenfo && block === 0 && !alone && <p className="hint">{texts("Steps.Free.Blocks.Hint")}</p>}
+      {inBlocks && !inSets && (
         <div className="stack">
           <OtherBlocks />
           <Stepper
@@ -135,13 +175,14 @@ export function LinesStep() {
           {minuteError}
         </Alert>
       )}
+      {(isFree || inSets) && lines.length > 0 && <h2>{texts("Edit.Moves")}</h2>}
       {lines.length > 0 && (
         <ol className="list" ref={list}>
           {lines.map((line, i) => (
             <LineItem
               // biome-ignore lint/suspicious/noArrayIndexKey: a movement may be there twice, and a line holds no state.
               key={i}
-              title={line.name}
+              title={stepsNameOf(line, words)}
               note={stepsLineSaid(part, line, words)}
               figure={line.name}
               onOpen={() => go(place({ step: "figures", line: i }))}
@@ -163,7 +204,14 @@ export function LinesStep() {
       )}
       {!at.buyIn && stepsIsMax(part) && <p className="hint">{texts("Steps.Round.MaxHint")}</p>}
       <div className="stack-sm">
-        <Button ref={add} block icon="i-plus" disabled={full} onClick={() => go(place({ step: "moves", back: true }))}>
+        <Button
+          ref={add}
+          block
+          icon="i-plus"
+          look={isFree && lines.length === 0 ? "primary" : undefined}
+          disabled={full}
+          onClick={() => go(place({ step: "moves", back: true }))}
+        >
           {texts("Steps.Round.Add")}
         </Button>
         {listError && (
