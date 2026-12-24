@@ -4,7 +4,7 @@ import { newRecoveryKey } from "../../src/backup/recovery-key";
 import { Database, remove, save } from "../../src/storage/database";
 import { newId } from "../../src/storage/ids";
 import { migrations } from "../../src/storage/migrations/migrations";
-import { COPY, MigrationError, NAME, openFile, RESTORED, SNAPSHOT } from "../../src/storage/open";
+import { COPY, MigrationError, openFile, RESTORED, SNAPSHOT } from "../../src/storage/open";
 import { type Sqlite, statement } from "../../src/storage/sqlite";
 import { bodyWeights, nights, sessions } from "../../src/storage/tables";
 import { everything, held } from "../storage/held";
@@ -121,7 +121,7 @@ describe("A backup", () => {
     const restored = await knowing(later).open(made.path, key);
     expect((await restored.all(sessions, "place = 'Salle'")).length).toBe(allSessions.size);
     await restored.close();
-    expect(await versionOf(sqlite, RESTORED)).toEqual([later.length, (await versionOf(sqlite, NAME))[1]]);
+    expect((await versionOf(sqlite, RESTORED))[0]).toBe(later.length);
     expect(await versionOf(sqlite, COPY)).toEqual([1, 1]);
     expect(await everything(file)).toEqual(before);
 

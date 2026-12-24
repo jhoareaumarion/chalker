@@ -58,16 +58,19 @@ export async function openFile(sqlite: Sqlite, migrations = published): Promise<
  * from before a migration is that of the database in use, and stays.
  */
 export async function openRestored(sqlite: Sqlite, migrations = published): Promise<SqliteFile> {
-  const file = await sqlite.open(RESTORED);
+  const file = await sqlite.open(RESTORED).catch(async () => {
+    await sqlite.remove(RESTORED);
+    throw new DamagedDatabaseError(); // not a database
+  });
   try {
-    const version = await versionOf(file).catch(() => 0); // not a database
+    const version = await versionOf(file).catch(() => 0); // the same, seen later
     if (version > migrations.length) throw new NewerDatabaseError(version, migrations.length);
     if (version === 0 || !(await isSound(file, version))) throw new DamagedDatabaseError();
-    if (version < migrations.length) {
-      await migrate(file, migrations, version).catch((cause) => {
-        throw new MigrationError(`From version ${version} to ${migrations.length}`, { cause });
-      });
-    }
+    // Also at the newest version: whatever made the file, the foreign keys hold and the triggers are those of the app.
+    await migrate(file, migrations, version).catch((cause) => {
+      if (version === migrations.length) throw new DamagedDatabaseError();
+      throw new MigrationError(`From version ${version} to ${migrations.length}`, { cause });
+    });
     return file;
   } catch (error) {
     await file.close().catch(() => {});
@@ -78,10 +81,11 @@ export async function openRestored(sqlite: Sqlite, migrations = published): Prom
 
 /** Where a database of this name would be, once the one that is there is deleted. */
 export async function freePath(sqlite: Sqlite, name: string): Promise<string> {
-  const former = await sqlite.open(name);
-  await former.close();
+  await sqlite.remove(name); // cut, if the app was stopped while writing it: it could not be opened
+  const empty = await sqlite.open(name);
+  await empty.close();
   await sqlite.remove(name);
-  return former.path;
+  return empty.path;
 }
 
 /** Whether a database that `vacuum into` has just written is whole. */

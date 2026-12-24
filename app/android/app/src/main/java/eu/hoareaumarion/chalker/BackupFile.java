@@ -106,7 +106,7 @@ final class BackupFile {
         byte[] header = readHeader(backup);
         ByteBuffer fields = ByteBuffer.wrap(header);
         fields.position(MAGIC.length + 4);
-        if (fields.getInt() > newestSchema) throw new Refused(Problem.NEWER);
+        if (Integer.compareUnsigned(fields.getInt(), newestSchema) > 0) throw new Refused(Problem.NEWER);
         byte[] salt = new byte[SALT];
         fields.get(salt);
         byte[] check = new byte[CHECK];
@@ -164,13 +164,13 @@ final class BackupFile {
         try {
             in.readFully(header, MAGIC.length, 4);
             // What follows is this format's own.
-            if (fields.getInt(MAGIC.length) > FORMAT) throw new Refused(Problem.NEWER);
+            if (Integer.compareUnsigned(fields.getInt(MAGIC.length), FORMAT) > 0) throw new Refused(Problem.NEWER);
             in.readFully(header, MAGIC.length + 4, HEADER - MAGIC.length - 4);
         } catch (EOFException cut) {
             throw new Refused(Problem.DAMAGED);
         }
         // Without it, a damaged salt would look like a wrong key.
-        if (fields.getInt(HEADER - 4) != checksum(header)) throw new Refused(Problem.DAMAGED);
+        if (fields.getInt(HEADER - 4) != checksum(header) || fields.getInt(MAGIC.length) != FORMAT) throw new Refused(Problem.DAMAGED);
         return header;
     }
 
@@ -190,6 +190,8 @@ final class BackupFile {
         final byte[] check;
 
         Keys(String recoveryKey, byte[] salt) throws GeneralSecurityException {
+            // An empty or cut key would make a file that others can open, or nobody.
+            if (!recoveryKey.matches("[0-9A-HJKMNP-TV-Z]{24}")) throw new IllegalArgumentException("Not a recovery key");
             byte[] derived = Hkdf.computeHkdf(HASH, recoveryKey.getBytes(StandardCharsets.US_ASCII), salt, PURPOSE, KEY + CHECK);
             cipher = new AesGcmHkdfStreaming(Arrays.copyOf(derived, KEY), HASH, KEY, SEGMENT, 0);
             check = Arrays.copyOfRange(derived, KEY, KEY + CHECK);

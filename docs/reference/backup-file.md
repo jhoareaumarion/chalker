@@ -34,13 +34,19 @@ Numbers are unsigned and big-endian.
 
 ## Why a file is not opened
 
-Checked in this order; the first that is true is the answer. Nothing is kept of a file that is refused.
+Nothing is kept of a file that is refused.
 
 | `BackupError.problem` | When |
 | --- | --- |
 | `not-a-backup` | it does not start with `Chalker` and a zero byte |
-| `newer` | its format or its version of the database is later than what the app knows: the app has to be updated |
-| `damaged` | the header is cut or its CRC-32 is wrong; or, with the right key, the rest is not authentic, is cut or is longer |
-| `wrong-key` | the check is not that of the key |
+| `newer` | its format is later than what the app knows, or its header is whole and names a later version of the database: the app has to be updated. The key is not looked at |
+| `damaged` | the header is cut, or its CRC-32 is wrong; or, with the right key, the rest is not authentic, is cut or is longer |
+| `wrong-key` | the header is whole, and its check is not that of the key |
 
-An older version of the database goes through the migrations of the app, as the database in use does.
+An older version of the database goes through the migrations of the app, as the database in use does. At any version, the triggers are made again and the foreign keys checked.
+
+## What it does not promise
+
+- **These answers are for accidents.** The server cannot read a file, nor make one that opens. It can damage one so that the right key looks wrong, or that the app looks too old: a screen never tells the athlete to throw their key away.
+- **The date is not in the file.** A server that lies could give an old backup as the newest one. What tells the athlete how far a backup goes is its content, once opened.
+- **A backup opens with the key it was made with, for good.** The key also opens what was deleted from the phone since, in the backups that still have it.

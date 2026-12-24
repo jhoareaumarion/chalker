@@ -55,20 +55,13 @@ export async function android(page: Page, version?: Play, sqlite = nodeSqlite())
           { name: "App", methods: [callback, promise("toggleBackButtonHandler")] },
           {
             name: "CapacitorSQLite",
-            methods: [
-              "createConnection",
-              "closeConnection",
-              "open",
-              "getUrl",
-              "query",
-              "executeSet",
-              "deleteDatabase",
-            ].map(promise),
+            methods: ["createConnection", "closeConnection", "open", "getUrl", "query", "executeSet"].map(promise),
           },
+          { name: "DatabaseFile", methods: [promise("remove")] },
           { name: "PlayUpdate", methods: [callback, promise("check"), promise("start"), promise("restart")] },
         ],
         nativePromise: async (plugin: string, method: string, options: object) => {
-          if (plugin === "CapacitorSQLite") {
+          if (plugin === "CapacitorSQLite" || plugin === "DatabaseFile") {
             return (window as unknown as { sqlitePlugin: (...given: unknown[]) => unknown }).sqlitePlugin(
               method,
               options,
@@ -116,7 +109,7 @@ export async function android(page: Page, version?: Play, sqlite = nodeSqlite())
   };
 }
 
-/** The plugin of the database, as src/storage/android.ts calls it, on the SQLite of Node. */
+/** The plugins of the database, as src/storage/android.ts calls it, on the SQLite of Node. */
 function sqlitePlugin(sqlite: Sqlite) {
   const files = new Map<string, SqliteFile>();
   interface Options {
@@ -140,7 +133,7 @@ function sqlitePlugin(sqlite: Sqlite) {
       if (transaction) await files.get(name)?.run(statements);
       else for (const statement of statements) await files.get(name)?.runAlone(statement);
     },
-    deleteDatabase: (name) => sqlite.remove(name),
+    remove: (name) => sqlite.remove(name),
   };
   return (method: string, options: Options) => answers[method]?.(options.database, options);
 }

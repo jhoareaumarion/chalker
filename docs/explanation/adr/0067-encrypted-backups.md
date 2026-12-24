@@ -14,7 +14,7 @@ A backup leaves the phone and stays for years on a server that must not read it 
 1. **The file is made and read in Java, by `BackupFile.java`**, from file to file, in pieces of 1 MiB at most. The memory it takes does not grow with the history, no byte of it goes through the page, and it works with the app closed.
 2. **With Google Tink**, its AES-256-GCM-HKDF streaming encryption. A long file is encrypted in segments, each authenticated, in an order that cannot be changed nor cut, and the header is authenticated with them. Chalker adds the header, not a way of encrypting. The format is documented by Google and in [our reference](../../reference/backup-file.md); a second reader of it, in the tests, uses standard functions only.
 3. **A recovery key of 24 characters**, 115 random bits and a character that shows typing errors. It is random, so no slow derivation of the kind made for passwords.
-4. **A wrong key and a damaged file are two answers**: the header holds a check derived from the key.
+4. **A wrong key and a damaged file are two answers**: the header holds a check derived from the key. This tells accidents apart; a server that lies can make one look like the other, never make a false file open.
 5. **What is saved is a copy made by SQLite itself** (`vacuum into`), checked, then deleted. The writes of the athlete wait for the copy only.
 6. **A backup is read into a database of its own**, checked and migrated there. The one in use is not touched; #1094 puts it in place.
 
@@ -23,10 +23,10 @@ A backup leaves the phone and stays for years on a server that must not read it 
 Not built yet. Proposed:
 
 - The recovery key is kept in a file of the app that Android never backs up, encrypted with AES-256-GCM by a key of the **Android Keystore**, which cannot leave the phone. Not the plugin of the database, whose store relies on `security-crypto`, which Google has deprecated.
-- **That key asks for no unlocking**: the backup is made at night, with the phone locked. What protects it is the isolation of the app, as for the database, which holds the same data.
-- **Showing the recovery key again** asks for the finger, the face or the code of the phone, as in the mockup of #1087.
+- **That key asks for no unlocking**: the backup is made at night, with the phone locked. What protects it is the isolation of the app, as for the database. The key is worth more than the database, though: it also opens the backups that were already made.
+- **Showing the recovery key again** asks for the finger, the face or the code of the phone, as in the mockup of #1087. It is a gate of the screen, against someone who holds the unlocked phone, not against code that runs as the app.
 - If the Keystore loses its key, which happens on some phones, the athlete types their recovery key again, or takes a new one: the next backup is made with it, and the former ones keep the former key.
-- The worker calls `BackupFile.seal` directly. It opens the database with the library of the plugin, SQLCipher: two SQLite libraries on one file in one process would lose each other's locks.
+- The worker makes its own copy, under another name than `chalker-snapshot`, since the page may be making a backup too, then calls `BackupFile.seal` directly. It opens the database with the library of the plugin, SQLCipher: two SQLite libraries on one file in one process would lose each other's locks.
 
 ## Alternatives considered
 

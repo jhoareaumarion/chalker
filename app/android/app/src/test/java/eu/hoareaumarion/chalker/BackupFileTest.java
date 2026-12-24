@@ -100,6 +100,15 @@ public class BackupFileTest {
     }
 
     @Test
+    public void takesNothingElseThanARecoveryKey() throws Exception {
+        byte[] file = sealed(database(4096, 1));
+        for (String key : new String[] { "", KEY.substring(1), KEY + "0", KEY.toLowerCase(), KEY.replace('Q', 'U'), KEY.replace('Q', 'é') }) {
+            assertThrows(IllegalArgumentException.class, () -> BackupFile.seal(backup, key, new File(folder.getRoot(), "other")));
+            assertThrows(IllegalArgumentException.class, () -> opened(file, key, 1));
+        }
+    }
+
+    @Test
     public void refusesALaterVersion() throws Exception {
         byte[] file = sealed(database(4096, 8));
         refused("later schema", BackupFile.Problem.NEWER, file, KEY, 7);
