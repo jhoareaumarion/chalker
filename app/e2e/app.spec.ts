@@ -67,8 +67,11 @@ for (const width of [320, 390]) {
 
 test("the tabs are reached with the keyboard, and the title of the page is said", async ({ page }) => {
   await page.goto("/");
+  // The key would be lost before the first render, which may come after the page is loaded.
+  const skip = page.getByRole("link", { name: "Aller au contenu" });
+  await expect(skip).toBeAttached();
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("link", { name: "Aller au contenu" })).toBeFocused();
+  await expect(skip).toBeFocused();
   await tab(page, "Haltéro").press("Enter");
   await expect(title(page, "Haltéro")).toBeFocused();
   await expect(tab(page, "Haltéro")).toHaveAttribute("aria-current", "page");
