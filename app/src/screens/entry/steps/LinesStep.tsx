@@ -166,7 +166,11 @@ export function LinesStep() {
         <Button ref={add} block icon="i-plus" disabled={full} onClick={() => go(place({ step: "moves", back: true }))}>
           {texts("Steps.Round.Add")}
         </Button>
-        {listError && <ErrorMessage id="entry-list-error">{listError}</ErrorMessage>}
+        {listError && (
+          <div role="alert">
+            <ErrorMessage id="entry-list-error">{listError}</ErrorMessage>
+          </div>
+        )}
       </div>
     </StepPage>
   );
