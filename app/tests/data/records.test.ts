@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
 import { catalogues } from "../../src/catalogues";
 import {
   addAllOffers,
@@ -24,20 +24,17 @@ const TODAY = "2026-12-24";
 
 let data: Database;
 let squat: string;
-let writes: number;
+let write: MockInstance<Database["write"]>;
 
 beforeEach(async () => {
   data = new Database(await openFile(nodeSqlite()));
   await data.addSeed(catalogues.movements, catalogues.aliases, "2026-01-01T00:00:00.000Z");
   const key = movementKeyOf("Back squat");
   squat = [...(await data.movements()).values()].find((m) => m.nameKey === key)?.id ?? "";
-  writes = 0;
-  const write = data.write.bind(data);
-  vi.spyOn(data, "write").mockImplementation((...changes) => {
-    writes++;
-    return write(...changes);
-  });
+  write = vi.spyOn(data, "write");
 });
+
+const writes = () => write.mock.calls.length;
 
 const form = (load: string, more: { reps?: number | null; date?: string; note?: string } = {}) => ({
   reps: 1,
@@ -52,7 +49,7 @@ async function done(on: string, ...loads: number[]) {
   const sets = loads.map((load) => ({ ...set("Back squat", 1, load), movementId: squat }));
   const made = session(on, [strength(sets)]);
   await data.write(save(sessions, made));
-  writes = 0;
+  write.mockClear();
   return made;
 }
 
@@ -63,7 +60,7 @@ describe("a record entered by hand", () => {
     await addRecord(data, squat, form("97,5", { note: " haut " }), TODAY);
     await addRecord(data, squat, form("98.25"), TODAY);
 
-    expect(writes).toBe(2);
+    expect(writes()).toBe(2);
     expect(await loads()).toEqual(["97.5", "98.25"]);
     const [first] = (await data.all(records)).filter((r) => r.note !== null);
     expect(first).toMatchObject({ note: "haut", sessionId: null, performedOn: TODAY });
@@ -74,7 +71,7 @@ describe("a record entered by hand", () => {
     const refused = await addRecord(data, "none", form("", { reps: null, date: "2026-12-25" }), TODAY);
 
     expect(refused.errors).toEqual(["liftRequired", "repsRequired", "loadRequired", "dateInFuture"]);
-    expect(writes).toBe(0);
+    expect(writes()).toBe(0);
   });
 });
 
@@ -83,11 +80,11 @@ describe("a record a session made", () => {
     const made = await done("2026-12-01", 100);
     await addOffer(data, made.parts[0]?.type === "strength" ? (made.parts[0].sets[0]?.id ?? "") : "");
     const [record] = await data.all(records);
-    writes = 0;
+    write.mockClear();
 
     await correctRecord(data, record?.id ?? "", form("105", { date: "2026-12-01" }), TODAY);
 
-    expect(writes).toBe(1);
+    expect(writes()).toBe(1);
     const after = await data.all(records);
     expect(after).toMatchObject([{ sessionId: made.id, createdAt: record?.createdAt }]);
     expect(automaticPrsMarked(made, after, new Set([squat]))).toEqual(new Set());
@@ -106,7 +103,7 @@ describe("a record a session made", () => {
 
   it("is not there to correct once deleted", async () => {
     expect(await correctRecord(data, "gone", form("100"), TODAY)).toBeNull();
-    expect(writes).toBe(0);
+    expect(writes()).toBe(0);
   });
 });
 
@@ -117,7 +114,7 @@ describe("« PR trouvés »", () => {
 
     await addAllOffers(data);
 
-    expect(writes).toBe(1);
+    expect(writes()).toBe(1);
     expect(await loads()).toEqual(["100", "110"]);
     expect(await readOffers(data)).toEqual([]);
   });
@@ -128,7 +125,7 @@ describe("« PR trouvés »", () => {
 
     await declineOffer(data, offer?.set.id ?? "");
 
-    expect(writes).toBe(1);
+    expect(writes()).toBe(1);
     expect(await readOffers(data)).toEqual([]);
     expect(await data.all(records)).toEqual([]);
   });
@@ -139,15 +136,15 @@ describe("« Ignorer » a PR to attempt", () => {
     await addRecord(data, squat, form("100", { date: "2026-12-01" }), TODAY);
     const sets = [{ ...set("Back squat", 5, 100), movementId: squat }];
     await data.write(save(sessions, session("2026-12-20", [strength(sets)])));
-    writes = 0;
+    write.mockClear();
 
     await ignoreAttempts(data, squat, 3, TODAY);
-    expect(writes).toBe(0);
+    expect(writes()).toBe(0);
     await ignoreAttempts(data, squat, null, TODAY);
 
-    expect(writes).toBe(1);
+    expect(writes()).toBe(1);
     expect((await data.all(dismissals)).map((d) => d.reps)).toEqual([1]);
     await ignoreAttempts(data, squat, null, TODAY);
-    expect(writes).toBe(1);
+    expect(writes()).toBe(1);
   });
 });
