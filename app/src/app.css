@@ -38,3 +38,15 @@ body::before {
     background: var(--surface);
   }
 }
+
+/* A few facts, each with its icon (carnet-du-site-ecrans.html, 2). */
+.facts {
+  display: grid;
+  gap: var(--s3);
+  list-style: none;
+}
+.facts > li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--s3);
+}
