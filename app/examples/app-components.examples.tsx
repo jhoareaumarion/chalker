@@ -8,6 +8,7 @@ import { ForceTile } from "../src/components/ForceTile";
 import { Gauge } from "../src/components/Gauge";
 import { KpiTile } from "../src/components/KpiTile";
 import { LiftHead } from "../src/components/LiftHead";
+import { LiftMax } from "../src/components/LiftMax";
 import { LinkButton } from "../src/components/LinkButton";
 import { MiniTree } from "../src/components/MiniTree";
 import { MoreFields } from "../src/components/MoreFields";
@@ -248,6 +249,7 @@ export default {
           <section className="card stack-sm" aria-label="Force">
             <PartHeading>Force</PartHeading>
             <LiftHead lift="Back squat" max="140 kg" />
+            <LiftMax max="121 kg" estimated />
             <SetLines
               sets={[
                 {
