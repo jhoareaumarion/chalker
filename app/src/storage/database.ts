@@ -74,6 +74,11 @@ export class Database {
     await this.write(rows);
   }
 
+  /** Writes the whole database in another file, where there is none: as it is between two changes. */
+  copyTo(path: string): Promise<void> {
+    return this.#inTurn(() => this.#file.runAlone(statement("vacuum into ?", path)));
+  }
+
   close(): Promise<void> {
     return this.#inTurn(() => this.#file.close());
   }

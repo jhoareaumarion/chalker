@@ -257,12 +257,12 @@ jobs:
       # Capacitor writes the list of its plugins there, which must be committed with package.json.
       - name: Generated files are committed
         run: git diff --exit-code -- android
-      - name: Build
+      - name: Test and build
         working-directory: app/android
         env:
           VERSION: ${{ needs.changes.outputs.app_version || '0.0.0' }}
           CODE: ${{ needs.changes.outputs.app_code || '1' }}
-        run: ./gradlew --console=plain -PappVersion="$VERSION" -PappCode="$CODE" assembleDebug assembleRelease bundleRelease
+        run: ./gradlew --console=plain -PappVersion="$VERSION" -PappCode="$CODE" testDebugUnitTest assembleDebug assembleRelease bundleRelease
       - name: Check the packages
         working-directory: app/android/app/build/outputs
         env:

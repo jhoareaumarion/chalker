@@ -5,11 +5,21 @@ import { type Sqlite, type SqliteFile, statement } from "./sqlite";
 /** The database, and its copy from before the last migration, kept until the next one. */
 export const NAME = "chalker";
 export const COPY = "chalker-before";
+/** For the backups (src/backup/backup.ts): what is being saved, and what was read from one. */
+export const SNAPSHOT = "chalker-snapshot";
+export const RESTORED = "chalker-restored";
 
 /** The database was written by a later version of the app. Nothing was changed. */
 export class NewerDatabaseError extends Error {
   constructor(version: number, known: number) {
     super(`The database is at version ${version}, and this app knows ${known}`);
+  }
+}
+
+/** The file cannot be trusted. */
+export class DamagedDatabaseError extends Error {
+  constructor() {
+    super("The database is damaged");
   }
 }
 
@@ -40,6 +50,47 @@ export async function openFile(sqlite: Sqlite, migrations = published): Promise<
   } catch (error) {
     await file.close().catch(() => {}); // already closed when it could not be put back
     throw error;
+  }
+}
+
+/**
+ * Opens what was read from a backup, at the newest version. A failure deletes it: the backup is still there. The copy
+ * from before a migration is that of the database in use, and stays.
+ */
+export async function openRestored(sqlite: Sqlite, migrations = published): Promise<SqliteFile> {
+  const file = await sqlite.open(RESTORED);
+  try {
+    const version = await versionOf(file).catch(() => 0); // not a database
+    if (version > migrations.length) throw new NewerDatabaseError(version, migrations.length);
+    if (version === 0 || !(await isSound(file, version))) throw new DamagedDatabaseError();
+    if (version < migrations.length) {
+      await migrate(file, migrations, version).catch((cause) => {
+        throw new MigrationError(`From version ${version} to ${migrations.length}`, { cause });
+      });
+    }
+    return file;
+  } catch (error) {
+    await file.close().catch(() => {});
+    await sqlite.remove(RESTORED);
+    throw error;
+  }
+}
+
+/** Where a database of this name would be, once the one that is there is deleted. */
+export async function freePath(sqlite: Sqlite, name: string): Promise<string> {
+  const former = await sqlite.open(name);
+  await former.close();
+  await sqlite.remove(name);
+  return former.path;
+}
+
+/** Whether a database that `vacuum into` has just written is whole. */
+export async function isSoundCopy(sqlite: Sqlite, name: string, version?: number): Promise<boolean> {
+  const copy = await sqlite.open(name);
+  try {
+    return await isSound(copy, version ?? (await versionOf(copy)));
+  } finally {
+    await copy.close();
   }
 }
 
@@ -81,15 +132,9 @@ async function migrate(file: SqliteFile, migrations: readonly (readonly string[]
 
 async function keepCopy(sqlite: Sqlite, file: SqliteFile, version: number) {
   // The former copy is better than one of a damaged file.
-  if (!(await isSound(file, version))) throw new Error("The database is damaged");
-  const former = await sqlite.open(COPY);
-  await former.close();
-  await sqlite.remove(COPY);
-  await file.runAlone(statement("vacuum into ?", former.path));
-  const copy = await sqlite.open(COPY);
-  const sound = await isSound(copy, version);
-  await copy.close();
-  if (!sound) throw new Error("The copy of the database is damaged");
+  if (!(await isSound(file, version))) throw new DamagedDatabaseError();
+  await file.runAlone(statement("vacuum into ?", await freePath(sqlite, COPY)));
+  if (!(await isSoundCopy(sqlite, COPY, version))) throw new Error("The copy of the database is damaged");
 }
 
 async function putBack(sqlite: Sqlite, file: SqliteFile) {
