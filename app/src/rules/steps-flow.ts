@@ -69,8 +69,10 @@ export interface StepsProposal {
   readonly skills: readonly string[];
   /** The type of work of each skill. */
   readonly types: Readonly<Record<string, string>>;
-  /** The ids of the lifts it is for. */
+  /** The ids of the lifts of a proposed Renfo; a saved plan keeps them. */
   readonly lifts: readonly string[];
+  /** The lifts of a PR session and the rep count attempted on each; a saved plan keeps nothing of them. */
+  readonly picks?: readonly { readonly movementId: string; readonly reps: number }[];
   readonly area: string | null;
   /** The day it was made: its date and its loads are not those of another day. */
   readonly day: Day;

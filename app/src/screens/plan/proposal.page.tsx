@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { catalogues } from "../../catalogues";
 import { useToday } from "../../clock";
 import { ActionBar } from "../../components/ActionBar";
@@ -13,10 +12,10 @@ import { planStepsOf } from "../../rules/plan-steps";
 import { newStepsProposalEntry, type StepsEntry } from "../../rules/steps-flow";
 import type { Database } from "../../storage/database";
 import { newId } from "../../storage/ids";
-import { Entry } from "../entry/Entry";
 import { planStepsNow, proposalTexts as texts } from "../entry/proposal";
 import { readSavedParts, texts as stepsTexts } from "../entry/source";
 import { askedBy, PROPOSAL, proposalAddress, RENFO_CHOICE } from "./addresses";
+import { Opened } from "./Proposed";
 
 /** What the entry of a proposed Renfo begins with; null when nothing can be done for these skills in this place. */
 async function readProposal(
@@ -48,12 +47,6 @@ function Proposal({ skills, area, types }: { skills: string; area: string; types
   const read = useData(readProposal, skills, area, types, useToday());
   if (read === undefined) return null;
   return read ? <Opened asked={read} /> : <Nothing />;
-}
-
-/** As it was when it was opened: the data and the day move on while it is adjusted. */
-function Opened({ asked }: { asked: StepsEntry }) {
-  const [first] = useState(asked);
-  return <Entry asked={first} />;
 }
 
 function Nothing() {

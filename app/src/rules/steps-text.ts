@@ -71,6 +71,7 @@ export type StepsTextKey =
   | "New.Eyebrow.Renfo"
   | "Filled.Skills.Eyebrow"
   | "Filled.Lifts.Eyebrow"
+  | "Filled.Pr.Eyebrow"
   | "Part"
   | "Steps.Parts.One"
   | "Steps.Parts.Other"
@@ -374,6 +375,7 @@ export function stepsEyebrow(entry: StepsEntry, words: StepsText): string {
   const part = parts[at.part];
   const number = text("Part", String(at.part + 1));
   if (proposal && (at.step === "summary" || at.step === "end")) {
+    if (proposal.picks) return text("Filled.Pr.Eyebrow");
     return text(proposal.lifts.length > 0 ? "Filled.Lifts.Eyebrow" : "Filled.Skills.Eyebrow");
   }
   if (at.step === "part") return number;

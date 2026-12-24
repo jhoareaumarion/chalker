@@ -65,5 +65,7 @@
   "Filtered.Other": "{0} lifts sur {1} contiennent « {2} ».",
   "NoMatch.Title": "Aucun lift trouvé",
   "NoMatch.Text": "Aucun lift du catalogue ne contient « {0} ». Vérifie l'orthographe ou ajoute-le ci-dessous.",
-  "Try.Gain": "+{0} %"
+  "Try.Gain": "+{0} %",
+  "Try.Plan": "Prévoir une séance PR",
+  "Try.Page.IgnoreLabel": "Ignorer les PR à tenter de {0}"
 }
