@@ -102,6 +102,11 @@ test("the pages hold at 320 px, with a large text too", async ({ page }) => {
       await main(page).getByRole("link", { name: tab, exact: true }).click();
       await holds();
     }
+    await main(page).getByRole("link", { name: "Contenu", exact: true }).click();
+    await main(page).getByRole("link", { name: "Refaire un autre jour" }).click();
+    await expect(main(page).getByRole("button", { name: "Ajouter une partie" })).toBeVisible();
+    await holds();
+    await main(page).getByRole("link", { name: "Retour" }).click();
     await main(page).getByRole("link", { name: "Retour" }).click();
   }
 });
