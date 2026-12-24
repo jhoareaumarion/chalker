@@ -122,14 +122,16 @@ export function failureText(failure: Failure): { readonly title: string; readonl
   return { title, note: texts(`Failed.${problem}.Note`) };
 }
 
-/** « 2 séances seront effacées », and where they are from. */
-export function eraseText({ sessions, others }: Entries, copied: boolean): { title: string; note: string } {
+/** « 2 séances seront effacées », and where they are from. A session being typed is told apart: it is not saved. */
+export function eraseText({ sessions, others, drafts }: Entries, copied: boolean): { title: string; note: string } {
   const all = sessions + others;
+  if (all === 0) return { title: counted("Erase.Draft", drafts), note: counted("Erase.Draft.Note", drafts) };
   const only = sessions > 0 ? counted("Erase.Sessions", sessions) : counted("Erase.Entries", others);
   const theirs = sessions === 1 ? texts("Erase.Session") : texts("Erase.Sessions", whole(sessions));
   const both = others === 1 ? texts("Erase.Both.One", theirs) : texts("Erase.Both.Other", theirs, whole(others));
+  const note = counted(copied ? "Erase.Since" : "Erase.Here", all);
   return {
     title: sessions > 0 && others > 0 ? both : only,
-    note: counted(copied ? "Erase.Since" : "Erase.Here", all),
+    note: drafts > 0 ? `${note} ${counted("Erase.Draft", drafts)}.` : note,
   };
 }

@@ -47,7 +47,7 @@ function Import() {
   useEffect(() => {
     if (siteCopy.get().at !== "none") return;
     // Asked already from Profil; but no way here may erase an entry without a word.
-    siteCopy.toErase().then(
+    siteCopy.toAsk().then(
       (entries) => (entries ? setQuestion(entries) : void siteCopy.start()),
       () => void siteCopy.start(), // it says what is wrong with the data
     );

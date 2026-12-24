@@ -38,7 +38,7 @@ function SiteCopyPage() {
   const replace = () => {
     setAsking(false);
     siteCopy.leave();
-    siteCopy.confirm();
+    siteCopy.accept(entries);
     open(account.get().state === "signed-in" ? "/import" : "/import/sign-in");
   };
 

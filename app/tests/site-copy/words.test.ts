@@ -80,19 +80,27 @@ it("a new copy says what it brings", () => {
 });
 
 it("what would be erased is counted", () => {
-  const title = (sessions: number, others: number) => eraseText({ sessions, others }, true).title;
+  const title = (sessions: number, others: number) => eraseText({ sessions, others, drafts: 0 }, true).title;
   expect(title(1, 0)).toBe("1 séance sera effacée");
   expect(title(2, 0)).toBe("2 séances seront effacées");
   expect(title(0, 1)).toBe("1 saisie sera effacée");
   expect(title(0, 3)).toBe("3 saisies seront effacées");
   expect(title(1, 1)).toBe("1 séance et 1 autre saisie seront effacées");
   expect(title(2, 3)).toBe("2 séances et 3 autres saisies seront effacées");
-  expect(eraseText({ sessions: 2, others: 0 }, true).note).toBe(
+  expect(eraseText({ sessions: 2, others: 0, drafts: 0 }, true).note).toBe(
     "Tu les as notées dans l’appli depuis la dernière copie. Elles ne sont pas sur le site.",
   );
-  expect(eraseText({ sessions: 1, others: 0 }, false).note).toBe(
+  expect(eraseText({ sessions: 1, others: 0, drafts: 0 }, false).note).toBe(
     "Tu l’as notée dans l’appli. Elle n’est pas sur le site.",
   );
+  expect(eraseText({ sessions: 0, others: 0, drafts: 1 }, true)).toEqual({
+    title: "Une séance en cours de saisie sera effacée",
+    note: "Elle n’est pas encore enregistrée.",
+  });
+  expect(eraseText({ sessions: 1, others: 0, drafts: 1 }, false)).toEqual({
+    title: "1 séance sera effacée",
+    note: "Tu l’as notée dans l’appli. Elle n’est pas sur le site. Une séance en cours de saisie sera effacée.",
+  });
 });
 
 it("a failure says what came and what it takes", () => {

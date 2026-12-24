@@ -14,6 +14,7 @@ import {
   dismissals,
   nights,
   records,
+  sessionDrafts,
   sessions,
   siteCopies,
   wearableRecords,
@@ -439,7 +440,7 @@ describe("What was noted in the app since", () => {
     await database.replaceWith(sqlite, IMPORTED);
     const since = copy?.copiedAt ?? "";
     const count = () => entriesSince(database, since);
-    expect(await count()).toEqual({ sessions: 0, others: 0 });
+    expect(await count()).toEqual({ sessions: 0, others: 0, drafts: 0 });
     await new Promise((resolve) => setTimeout(resolve, 5));
     const now = new Date().toISOString();
 
@@ -448,7 +449,7 @@ describe("What was noted in the app since", () => {
     const [workout] = await database.all(workouts);
     if (!first || !workout) throw new Error("The copy has none");
     await database.write(save(records, { ...first, notifiedAt: now }), save(workouts, { ...workout, device: null }));
-    expect(await count()).toEqual({ sessions: 0, others: 0 });
+    expect(await count()).toEqual({ sessions: 0, others: 0, drafts: 0 });
 
     const [session] = await database.all(sessions, "is_planned = 0");
     if (!session) throw new Error("The copy has none");
@@ -462,18 +463,21 @@ describe("What was noted in the app since", () => {
       save(records, { ...record, id: newId(), movementId, sessionId: null, createdAt: now, updatedAt: now }),
       save(bodyWeights, { ...weight, id: newId(), measuredOn: "2027-01-01", createdAt: now, updatedAt: now }),
     );
-    expect(await count()).toEqual({ sessions: 2, others: 2 });
+    expect(await count()).toEqual({ sessions: 2, others: 2, drafts: 0 });
     // One of the copy, corrected.
     await database.write(save(sessions, { ...session, rpe: 9, updatedAt: now }));
-    expect(await count()).toEqual({ sessions: 2, others: 3 });
+    expect(await count()).toEqual({ sessions: 2, others: 3, drafts: 0 });
+    // A session being typed has no time: the copy erases it whenever it was begun.
+    await database.write(save(sessionDrafts, { id: "new", content: "{}" }));
+    expect(await count()).toEqual({ sessions: 2, others: 3, drafts: 1 });
     await database.close();
   });
 
   it("is nothing in a new logbook", async () => {
     const database = new Database(await openFile(await newSqlite()));
-    expect(await entriesSince(database, null)).toEqual({ sessions: 0, others: 0 });
+    expect(await entriesSince(database, null)).toEqual({ sessions: 0, others: 0, drafts: 0 });
     await database.addSeed(copyCatalogues.movements, copyCatalogues.aliases, new Date().toISOString());
-    expect(await entriesSince(database, null)).toEqual({ sessions: 0, others: 0 });
+    expect(await entriesSince(database, null)).toEqual({ sessions: 0, others: 0, drafts: 0 });
     await database.close();
   });
 

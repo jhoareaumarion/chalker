@@ -5,7 +5,7 @@ import { Database, save } from "../src/storage/database";
 import { newId } from "../src/storage/ids";
 import { openFile } from "../src/storage/open";
 import type { Sqlite } from "../src/storage/sqlite";
-import { athletes, bodyWeights, sessions, siteCopies } from "../src/storage/tables";
+import { athletes, bodyWeights, sessionDrafts, sessions, siteCopies } from "../src/storage/tables";
 import { nodeSqlite } from "../tests/storage/node";
 import { android, begun, type Homelab } from "./android";
 
@@ -280,6 +280,7 @@ test("a new copy replaces the first one, after a question", async ({ page }) => 
   await button(page, "Importer à nouveau").click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("Remplacer la copie ?");
+  await expect(dialog).not.toContainText("en cours de saisie");
   await phone.back();
   await expect(dialog).toHaveCount(0);
   await button(page, "Importer à nouveau").click();
@@ -308,12 +309,17 @@ test("what was noted in the app since is counted before it is erased", async ({ 
     if (!copy || !first) throw new Error("There is no copy");
     const now = new Date(Date.parse(copy.copiedAt) + 1000).toISOString();
     const noted = { ...first, parts: [], plannedSets: [], createdAt: now, updatedAt: now };
-    await database.write(save(sessions, { ...noted, id: newId() }), save(sessions, { ...noted, id: newId() }));
+    await database.write(
+      save(sessions, { ...noted, id: newId() }),
+      save(sessions, { ...noted, id: newId() }),
+      save(sessionDrafts, { id: "new", content: "{}" }),
+    );
   });
   await button(page, "Importer à nouveau").click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("2 séances seront effacées");
   await expect(dialog).toContainText("depuis la dernière copie");
+  await expect(dialog).toContainText("Une séance en cours de saisie sera effacée.");
   await dialog.getByRole("button", { name: "Effacer et remplacer" }).click();
   await expect(page.getByRole("status")).toContainText("Copie à jour");
   expect(await sessionsIn(sqlite)).toBe(4);
@@ -341,9 +347,61 @@ test("a logbook begun in the app is never replaced without a word", async ({ pag
   await signIn(page);
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("1 saisie sera effacée");
+  await expect(dialog).not.toContainText("en cours de saisie");
   await dialog.getByRole("button", { name: "Annuler" }).click();
   await expect(title(page, "Profil")).toBeVisible();
   await signIn(page);
   await dialog.getByRole("button", { name: "Effacer et remplacer" }).click();
   await expect(title(page, "Ton carnet est copié")).toBeVisible();
+});
+
+test("a session being typed is never erased without a word, and does not come back", async ({ page }) => {
+  const sqlite = await begun(nodeSqlite());
+  const drafts = () => inData(sqlite, async (database) => (await database.all(sessionDrafts)).length);
+  const type = async () => {
+    await page.evaluate(() => {
+      const link = document.createElement("a");
+      link.href = "#/sessions/choose/wod";
+      document.body.append(link);
+      link.click();
+      link.remove();
+    });
+    await page.getByRole("link", { name: "Libre" }).click();
+    await page.getByRole("link", { name: "AMRAP" }).click();
+    await expect.poll(drafts).toBe(1);
+  };
+  const dialog = page.getByRole("dialog");
+  const only = "Une séance en cours de saisie sera effacée";
+  const toProfile = () => tabs(page).getByRole("link", { name: "Profil", exact: true }).click();
+  await android(page, undefined, sqlite, answering());
+  await page.goto("/");
+  await expect(title(page, "Accueil")).toBeVisible();
+
+  // A logbook begun here: the copy itself asks.
+  await type();
+  await toProfile();
+  await signIn(page);
+  await expect(dialog).toContainText(only);
+  await dialog.getByRole("button", { name: "Annuler" }).click();
+  await expect(title(page, "Profil")).toBeVisible();
+  expect(await drafts()).toBe(1);
+  await signIn(page);
+  await dialog.getByRole("button", { name: "Effacer et remplacer" }).click();
+  await expect(title(page, "Ton carnet est copié")).toBeVisible();
+  // The page it was typed on is closed: nothing writes it again.
+  await page.waitForTimeout(400);
+  expect(await drafts()).toBe(0);
+
+  // One that was copied: its page asks.
+  await button(page, "Continuer").click();
+  await button(page, "Aller à l’accueil").click();
+  await type();
+  await toProfile();
+  await page.getByRole("link", { name: "Carnet du site" }).click();
+  await button(page, "Importer à nouveau").click();
+  await expect(dialog).toContainText(only);
+  await dialog.getByRole("button", { name: "Effacer et remplacer" }).click();
+  await expect(page.getByRole("status")).toContainText("Copie à jour");
+  await page.waitForTimeout(400);
+  expect(await drafts()).toBe(0);
 });

@@ -3,7 +3,7 @@ import { CopyError, type CopySource } from "../../src/site-copy/copy";
 import { type CopyState, siteCopying } from "../../src/site-copy/copying";
 import { Database, save } from "../../src/storage/database";
 import { IMPORTED, openFile } from "../../src/storage/open";
-import { bodyWeights, sessions } from "../../src/storage/tables";
+import { bodyWeights, sessionDrafts, sessions } from "../../src/storage/tables";
 import { fill, weight } from "../storage/made-up";
 import { newSqlite } from "../storage/node";
 import { copyCatalogues, exported, siteOf } from "./made-up-site";
@@ -118,15 +118,28 @@ it("a failure keeps what is here, and says how much came", async () => {
 
 it("what is here is asked about, once", async () => {
   const { copy, database } = await copying(siteOf().source);
-  expect(await copy.toErase()).toBe(null);
+  expect(await copy.toAsk()).toBe(null);
   await fill(database);
-  expect((await copy.toErase())?.sessions).toBeGreaterThan(0);
-  copy.confirm();
-  expect(await copy.toErase()).toBe(null);
+  const entries = await copy.toAsk();
+  expect(entries?.sessions).toBeGreaterThan(0);
+  copy.accept(entries);
+  expect(await copy.toAsk()).toBe(null);
+  expect(await copy.toErase()).toEqual(entries); // the page that asks still says it
   await copy.start();
-  expect(await copy.toErase()).toBe(null); // nothing since
+  expect(await copy.toAsk()).toBe(null); // nothing since
   await new Promise((resolve) => setTimeout(resolve, 5));
   const now = new Date().toISOString();
   await database.write(save(bodyWeights, { ...weight, createdAt: now, updatedAt: now }));
-  expect(await copy.toErase()).toEqual({ sessions: 0, others: 1 });
+  expect(await copy.toAsk()).toEqual({ sessions: 0, others: 1, drafts: 0 });
+});
+
+it("a session being typed is asked about, also when it is begun after the answer", async () => {
+  const { copy, database } = await copying(siteOf().source);
+  await copy.start();
+  copy.accept(await copy.toErase());
+  expect(await copy.toAsk()).toBe(null);
+  await database.write(save(sessionDrafts, { id: "new", content: "{}" }));
+  expect(await copy.toAsk()).toEqual({ sessions: 0, others: 0, drafts: 1 });
+  await copy.start();
+  expect(await database.all(sessionDrafts)).toEqual([]);
 });

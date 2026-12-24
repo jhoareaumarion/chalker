@@ -36,7 +36,7 @@ export function siteCopying(
   const state = store<CopyState>(none);
   const former = store<SiteCopy | null>(null);
   let stopping: AbortController | null = null;
-  let confirmed = false;
+  let accepted: Entries | null = null;
   // One that was stopped is still tidying up when the next one starts: both have the same database aside.
   let last: Promise<unknown> = Promise.resolve();
   const inTurn = (work: () => Promise<unknown>) => {
@@ -64,31 +64,39 @@ export function siteCopying(
 
   const lastCopy = async () => readLastCopy(await data());
 
+  /** What a new copy would erase, for the question before it; null when nothing was noted here. */
+  async function toErase(): Promise<Entries | null> {
+    const entries = await entriesSince(await data(), (await lastCopy())?.copiedAt ?? null);
+    return entries.sessions + entries.others + entries.drafts > 0 ? entries : null;
+  }
+
   return {
     get: state.get,
     subscribe: state.subscribe,
     former: { get: former.get, subscribe: former.subscribe },
 
-    /**
-     * What a new copy would erase, for the question before it; null when there is nothing to ask: nothing was noted
-     * here, or the athlete has already answered.
-     */
-    async toErase(): Promise<Entries | null> {
-      if (confirmed) return null;
-      const entries = await entriesSince(await data(), (await lastCopy())?.copiedAt ?? null);
-      return entries.sessions + entries.others > 0 ? entries : null;
+    toErase,
+
+    /** The same, but null also when the athlete has accepted it: what was noted after the answer is asked about. */
+    async toAsk(): Promise<Entries | null> {
+      const entries = await toErase();
+      const same =
+        entries?.sessions === accepted?.sessions &&
+        entries?.others === accepted?.others &&
+        entries?.drafts === accepted?.drafts;
+      return same ? null : entries;
     },
 
-    /** The athlete accepts that the next copy replaces what is here. */
-    confirm() {
-      confirmed = true;
+    /** The athlete accepts that the next copy erases this. */
+    accept(entries: Entries | null) {
+      accepted = entries;
     },
 
     /** Copies the logbook of the site, and puts it in place when everything matches. Nothing when one is under way. */
     async start() {
       const now = state.get();
       if (now.at === "running" || (now.at === "difference" && now.placing)) return;
-      confirmed = false;
+      accepted = null;
       if (now.at === "difference") void drop();
       const mine = new AbortController();
       stopping = mine;

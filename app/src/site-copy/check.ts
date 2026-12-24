@@ -188,6 +188,8 @@ export interface Entries {
   readonly sessions: number;
   /** Sessions corrected, records, skills, weights and movements, each once. */
   readonly others: number;
+  /** Sessions being typed, whenever they were begun: no copy brings one. */
+  readonly drafts: number;
 }
 
 export async function entriesSince(database: Database, copiedAt: string | null): Promise<Entries> {
@@ -209,5 +211,10 @@ export async function entriesSince(database: Database, copiedAt: string | null):
   ];
   let sum = 0;
   for (const rows of others) sum += await number(rows);
-  return { sessions: await number(`sessions where ${later} and created_at > ?1`), others: sum };
+  const [typed] = await database.query("select count(*) as n from session_drafts");
+  return {
+    sessions: await number(`sessions where ${later} and created_at > ?1`),
+    others: sum,
+    drafts: Number(typed?.n),
+  };
 }
