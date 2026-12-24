@@ -111,7 +111,7 @@ function Renfo() {
                         String(choice.skillset.skills.length),
                       )}
                       {choice.started > 0 && (
-                        <span className="visually-hidden">{`, ${skillPageTexts("Tree.Started", String(choice.started))}`}</span>
+                        <span className="visually-hidden">{`, ${texts("Tree.Started", String(choice.started))}`}</span>
                       )}
                     </>
                   }

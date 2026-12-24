@@ -3,7 +3,9 @@ import { act } from "react";
 import { expect, it, vi } from "vitest";
 import { back, followLinks, open, places } from "../../src/navigation";
 import type { Session } from "../../src/rules/session";
-import { sessions } from "../../src/storage/tables";
+import { save } from "../../src/storage/database";
+import { newId } from "../../src/storage/ids";
+import { achievements, sessions } from "../../src/storage/tables";
 import {
   all,
   aNewPhone,
@@ -84,6 +86,26 @@ it("asks for the skillsets, then for the skills and the place, and says what is 
   await act(async () => back());
   await shows("Que veux-tu améliorer ?");
   expect((field("Tirage") as HTMLInputElement).checked).toBe(true);
+});
+
+it("says how many skills are started, and where the athlete stands on each", async () => {
+  await data.write(
+    save(achievements, {
+      id: newId(),
+      skillKey: "ring-row",
+      level: 1,
+      achievedOn: "2026-12-01",
+      note: null,
+      createdAt: "2026-12-01T10:00:00.000Z",
+      updatedAt: "2026-12-01T10:00:00.000Z",
+    }),
+  );
+  await choose();
+  expect(textOf(page())).toContain("0 sur 13 acquis, 1 en cours");
+  await tick("Tirage");
+  await press("Choisir les skills");
+  await shows("Quels skills ?");
+  expect(textOf(field("Ring row").closest("label"))).toMatch(/1\/\d+$/);
 });
 
 it("proposes a Renfo that is planned for today, with its skills and its place", async () => {
