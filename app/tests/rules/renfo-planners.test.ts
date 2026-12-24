@@ -394,7 +394,7 @@ describe("RenfoPlannerTests", () => {
         }
       }
     }
-  }, 20_000);
+  });
 
   it("a longer rest between parts counts in the estimate", () => {
     const usual = propose(["ring-row"]);
