@@ -67,7 +67,7 @@ export function Key({ of, typed, onTyped, wrong, other, onKey, onLost }: KeyProp
     >
       <div className="stack-sm">
         <BackTitle href={BACK} title={texts("Key")} />
-        <p>{of}</p>
+        {of && <p>{of}</p>}
         {other && <p>{texts("Key.Other")}</p>}
       </div>
       {refused && (

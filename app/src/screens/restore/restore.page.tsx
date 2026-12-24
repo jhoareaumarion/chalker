@@ -13,6 +13,9 @@ import { Card } from "../../components/Card";
 import { Icon } from "../../components/Icon";
 import { List } from "../../components/List";
 import { Row } from "../../components/Row";
+import { chooseBackupFile } from "../../files/files";
+import { logbookFile } from "../../files/phone";
+import { chosenFile, type FileProblem } from "../../files/source";
 import { logbook, START } from "../../logbook";
 import { BACK, close, focusTitle, restart, useBack } from "../../navigation";
 import { page } from "../../page";
@@ -23,6 +26,7 @@ import { moment } from "../../site-copy/words";
 import { useStore } from "../../store";
 import { SignInProblem } from "../backup/SignInProblem";
 import { keepArrival, readArrival } from "../start/draft";
+import { FileRefused } from "./FileRefused";
 import { Key } from "./Key";
 import { Failed, ReplaceQuestion, Restored, Running } from "./Outcomes";
 
@@ -31,16 +35,23 @@ type Step =
   /** `all` is null until the homelab has answered. */
   | { readonly step: "list"; readonly all: readonly RestorableBackup[] | null }
   | { readonly step: "key" }
-  | { readonly step: "lost" };
+  | { readonly step: "lost" }
+  /** A file was chosen: whether this phone has a key is being asked. */
+  | { readonly step: "file" };
 
 /** A backup of the homelab, from the sign-in to the logbook in place (5 to 6c of sauvegarde-ecrans.html). */
 function Restore() {
   const state = useStore(restore);
   const who = useStore(account);
   const name = who.state === "signed-in" ? who.name : "";
-  const [now, setNow] = useState<Step>({ step: "start", problem: null });
+  /** The file that was chosen in Profil, where back and « Annuler » lead then. */
+  const [fromProfile] = useState(chosenFile.get);
+  const [now, setNow] = useState<Step>(fromProfile ? { step: "file" } : { step: "start", problem: null });
   const [listed, setListed] = useState<readonly RestorableBackup[]>([]);
   const [picked, setPicked] = useState<Picked | null>(null);
+  const [refused, setRefused] = useState<FileProblem | null>(null);
+  /** Where a file that is not restored leaves the athlete: where they chose it. */
+  const before = useRef<Step>({ step: "start", problem: null });
   const [typed, setTyped] = useState("");
   /** The key that the last try was made with. */
   const lastKey = useRef<RecoveryKey | typeof KEPT>(KEPT);
@@ -60,13 +71,31 @@ function Restore() {
     }
   }, []);
   const signIn = useSignIn(() => void list());
+
+  const start = useCallback((from: Picked, key: RecoveryKey | typeof KEPT) => {
+    lastKey.current = key;
+    void restore.start(from, key);
+  }, []);
+  /** A phone with a key tries it first, without showing it. */
+  const openFile = useCallback(
+    async (from: Picked) => {
+      setPicked(from);
+      setTyped("");
+      const key = await logbookFile.key().catch(() => null);
+      setNow({ step: "key" });
+      if (key?.kept) start(from, KEPT);
+    },
+    [start],
+  );
   useEffect(() => {
+    chosenFile.set(null);
     // One that ended while this page was not on screen is told now.
     if (restore.get().at === "restored") return restore.leave;
     restore.leave();
-    if (account.get().state === "signed-in") void list();
+    if (fromProfile) void openFile(fromProfile);
+    else if (account.get().state === "signed-in") void list();
     return restore.leave;
-  }, [list]);
+  }, [list, openFile, fromProfile]);
 
   const view = state.at === "none" || state.at === "question" ? now.step : state.at;
   const waits = now.step === "list" && now.all === null;
@@ -80,9 +109,17 @@ function Restore() {
     restore.leave();
     void list();
   };
-  const start = (from: Picked, key: RecoveryKey | typeof KEPT) => {
-    lastKey.current = key;
-    void restore.start(from, key);
+  const chooseAFile = async () => {
+    setRefused(null);
+    const chosen = await chooseBackupFile();
+    if (chosen === null) return;
+    restore.leave();
+    if (typeof chosen === "string") {
+      setNow(before.current);
+      return setRefused(chosen);
+    }
+    if (now.step === "start" || now.step === "list") before.current = now;
+    await openFile(chosen);
   };
   const choose = (one: RestorableBackup) => {
     const from = fromTheHomelab(one, listed[0] ?? one, name);
@@ -96,29 +133,35 @@ function Restore() {
     setNow({ step: "lost" });
   };
 
+  const file = picked?.local === true;
   const backToTheList = () => {
     setTyped("");
     restore.leave();
-    setNow({ step: "list", all: listed });
+    if (!file) setNow({ step: "list", all: listed });
+    else if (fromProfile) close();
+    else setNow(before.current);
   };
 
   const typing = now.step === "key" || state.at === "key";
-  useBack(state.at === "none" ? now.step === "key" || now.step === "lost" : state.at === "key", () => {
+  // From Profil, back leaves the page from the key that is asked first.
+  const stays = now.step === "lost" || (now.step === "key" && !fromProfile);
+  useBack(state.at === "none" ? stays : state.at === "key", () => {
     if (now.step === "lost") setNow({ step: "key" });
     else backToTheList();
   });
 
   switch (state.at) {
     case "running":
-      return <Running step={state.step} />;
+      return <Running step={state.step} file={file} />;
     case "restored":
       return <Restored {...state} receivedAt={picked?.receivedAt ?? null} />;
     case "failed":
       return (
         <Failed
           problem={state.problem}
+          file={file}
           onAgain={() => picked && start(picked, lastKey.current)}
-          onOther={toTheList}
+          onOther={file ? () => void chooseAFile() : toTheList}
           onLater={() => {
             restore.leave();
             close();
@@ -126,6 +169,7 @@ function Restore() {
         />
       );
   }
+  if (now.step === "file") return null;
   // The question comes over the list, where « Annuler » leads.
   const asks = state.at === "question";
   if (typing && now.step !== "lost" && !asks) {
@@ -147,10 +191,12 @@ function Restore() {
   return (
     <>
       {now.step === "lost" && !asks && <Lost />}
-      {(asks || (now.step === "list" && !toTheStart)) && (
+      {((asks && !file) || (now.step === "list" && !toTheStart)) && (
         <Choose
           all={now.step === "list" ? now.all : listed}
           name={name}
+          refused={refused}
+          onFile={() => void chooseAFile()}
           onChoose={choose}
           onAnother={() => void signIn.start(true)}
         />
@@ -160,12 +206,15 @@ function Restore() {
           problem={now.step === "start" ? now.problem : null}
           unfinished={unfinished}
           busy={signIn.busy}
+          refused={refused}
+          onFile={() => void chooseAFile()}
           onSignIn={(another) => {
             if (!another && account.get().state === "signed-in") void list();
             else void signIn.start(another);
           }}
         />
       )}
+      {asks && file && <h1>{texts("Title")}</h1>}
       {asks && <ReplaceQuestion {...state} onClose={backToTheList} />}
     </>
   );
@@ -176,10 +225,18 @@ interface StartProps {
   unfinished: Unfinished | null;
   busy: boolean;
   onSignIn: (another: boolean) => void;
+  refused: FileProblem | null;
+  onFile: () => void;
 }
 
-/** A file that the athlete kept (#1095) comes under what is said here, and in Choose when there is none. */
-function Start({ problem, unfinished, busy, onSignIn }: StartProps) {
+/** The way without an account: a file that the athlete kept, here and in Choose when there is no backup. */
+const FromAFile = ({ note, onFile }: { note: string; onFile: () => void }) => (
+  <List flat>
+    <Row start={<Icon name="i-down" />} title={texts("File")} note={note} onClick={onFile} />
+  </List>
+);
+
+function Start({ problem, unfinished, busy, onSignIn, refused: fileRefused, onFile }: StartProps) {
   const refused = unfinished?.end === "refused";
   const again = problem || unfinished?.end === "offline" || unfinished?.end === "unavailable";
   return (
@@ -199,7 +256,9 @@ function Start({ problem, unfinished, busy, onSignIn }: StartProps) {
           <p>{texts("Unavailable.Note")}</p>
         </Alert>
       )}
+      {fileRefused && <FileRefused problem={fileRefused} />}
       <p className="muted">{[texts("NoKey"), !logbook.get() && texts("NoKey.New")].filter(Boolean).join(" ")}</p>
+      <FromAFile note={texts("File.Start")} onFile={onFile} />
       <ActionBar>
         <Button look="primary" busy={busy} onClick={() => onSignIn(refused)}>
           {texts(refused ? "Another" : again ? "Again" : "SignIn")}
@@ -214,9 +273,11 @@ interface ChooseProps {
   name: string;
   onChoose: (one: RestorableBackup) => void;
   onAnother: () => void;
+  refused: FileProblem | null;
+  onFile: () => void;
 }
 
-function Choose({ all, name, onChoose, onAnother }: ChooseProps) {
+function Choose({ all, name, onChoose, onAnother, refused, onFile }: ChooseProps) {
   if (all?.length === 0) {
     return (
       <div className="stack">
@@ -225,6 +286,8 @@ function Choose({ all, name, onChoose, onAnother }: ChooseProps) {
           <p>{texts("Empty.Note", name)}</p>
         </div>
         <p>{texts("Empty.Other")}</p>
+        {refused && <FileRefused problem={refused} />}
+        <FromAFile note={texts("File.Empty")} onFile={onFile} />
         <ActionBar>
           <Button look="ghost" onClick={close}>
             {texts("Back")}

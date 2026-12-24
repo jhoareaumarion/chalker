@@ -23,6 +23,7 @@ A section's directory is created with its first real page. There are no placehol
 ### Reference
 
 - [The file of a backup](reference/backup-file.md): the recovery key and the encrypted format of the Android app.
+- [The readable copy](reference/readable-copy.md): what the JSON file of the Android app holds.
 - [Data model](reference/data-model.md): tables, constraints, derived values and the seed file formats.
 - [The backups that the app makes on its own](reference/backups-of-the-app.md): when they are made, what stops them, what stays on the phone.
 - [Configuration and runtime interface](reference/configuration.md): environment variables, ports, endpoints, what the container expects from the cluster, and what the backup job needs.

@@ -29,7 +29,7 @@ The homelab keeps the newest backup of each of the last 7 days and of the last 4
 
 ## Restoring one
 
-`src/restore/restoring.ts` does it for a file wherever it comes from; `restore.ts` gives it those of the homelab. Until the last step nothing of the phone changes, and that step is one transaction: the logbook is whole before or whole after, even when the app is killed.
+`src/restore/restoring.ts` does it for a file wherever it comes from; `restore.ts` gives it those of the homelab. Until the last step nothing of the phone changes, and that step is one transaction: the logbook is whole before or whole after, even when the app is killed. `src/files/source.ts` gives it [a file of the athlete's own](backup-file.md#a-file-of-the-athletes-own): step 1 downloads nothing, and there is no step 5.
 
 1. The file is downloaded to `no_backup/chalker.received`, and its size and SHA-256 are compared with those of the list. Another key is then tried on the same file.
 2. It is decrypted into the database `chalker-restored`, checked and migrated ([The file of a backup](backup-file.md)). The catalogue of this version of the app is added.

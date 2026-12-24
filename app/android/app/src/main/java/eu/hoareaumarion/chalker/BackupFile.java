@@ -139,6 +139,17 @@ final class BackupFile {
         }
     }
 
+    /** Whether a file starts as a backup does, before it is copied whole: the rest is for {@link #open}. */
+    static boolean startsAsBackup(InputStream file) throws IOException {
+        byte[] first = new byte[MAGIC.length];
+        try {
+            new DataInputStream(file).readFully(first);
+        } catch (EOFException tooShort) {
+            return false;
+        }
+        return Arrays.equals(first, MAGIC);
+    }
+
     private static byte[] header(int schema, byte[] salt, byte[] check) {
         ByteBuffer header = ByteBuffer.allocate(HEADER);
         header.put(MAGIC).putInt(FORMAT).putInt(schema).put(salt).put(check);

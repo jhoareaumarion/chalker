@@ -30,7 +30,8 @@ const Screen = ({ title, children }: { title: string; children: ReactNode }) => 
   </div>
 );
 
-export function Running({ step }: { step: RestoreStep }) {
+/** `file`: nothing is downloaded, the file is on the phone. */
+export function Running({ step, file }: { step: RestoreStep; file: boolean }) {
   useScreenOn();
   useBack(true, () => {}); // « Arrêter » is the way out
   return (
@@ -43,7 +44,7 @@ export function Running({ step }: { step: RestoreStep }) {
         <Download {...step} />
       ) : (
         <List>
-          <Row title={texts("Download")} note={texts("Download.Done")} end={<Icon name="i-check" />} />
+          {!file && <Row title={texts("Download")} note={texts("Download.Done")} end={<Icon name="i-check" />} />}
           <Row busy title={texts("Open")} note={texts("Open.Now")} />
         </List>
       )}
@@ -122,10 +123,13 @@ export interface FailedProps {
   /** To another one, or to the start when there is no list. */
   onOther: () => void;
   onLater: () => void;
+  /** A file that the athlete kept: the other one is another file. */
+  file: boolean;
 }
 
-export function Failed({ problem, onAgain, onOther, onLater }: FailedProps) {
+export function Failed({ problem, onAgain, onOther, onLater, file }: FailedProps) {
   useBack(true, onLater);
+  const other = texts(file ? "OtherFile" : "OtherDate");
   if (problem === "newer") {
     return (
       <Screen title={texts("Newer")}>
@@ -134,7 +138,7 @@ export function Failed({ problem, onAgain, onOther, onLater }: FailedProps) {
         </Alert>
         <ActionBar>
           <Button look="ghost" onClick={onOther}>
-            {texts("OtherDate")}
+            {other}
           </Button>
           <Button look="primary" onClick={() => void update.start()}>
             {texts("Update")}
@@ -154,7 +158,7 @@ export function Failed({ problem, onAgain, onOther, onLater }: FailedProps) {
             {texts("Back")}
           </Button>
           <Button look="primary" onClick={onOther}>
-            {texts("OtherDate")}
+            {other}
           </Button>
         </ActionBar>
       </Screen>
@@ -191,7 +195,7 @@ export function Failed({ problem, onAgain, onOther, onLater }: FailedProps) {
   );
 }
 
-/** `receivedAt` is null for a file whose date nobody knows. */
+/** `receivedAt` is null for a file whose date nobody knows: one that the athlete kept. */
 export function Restored({
   figures,
   last,
@@ -208,7 +212,7 @@ export function Restored({
       <Alert
         kind="success"
         role="status"
-        title={receivedAt === null ? texts("Restored") : texts("Restored.Of", moment(receivedAt))}
+        title={receivedAt === null ? texts("Restored.File") : texts("Restored.Of", moment(receivedAt))}
       >
         <p>{texts("Restored.All")}</p>
       </Alert>
@@ -219,7 +223,7 @@ export function Restored({
         <li>
           <Icon name="i-info" />
           <span>
-            <strong>{texts("After")}</strong> {texts("After.Note")}
+            <strong>{texts(receivedAt === null ? "After.File" : "After")}</strong> {texts("After.Note")}
           </span>
         </li>
         {backups !== null && (

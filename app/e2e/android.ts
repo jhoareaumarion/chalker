@@ -31,12 +31,21 @@ export interface Backups {
   keyFile?: string;
   /** Why the next one fails. */
   fails?: BackupProblem;
+  /** A file was saved with the key. */
+  used?: boolean;
+}
+
+/** The files of the athlete's own, as LogbookFiles.java shows them. */
+export interface Files {
+  /** What each « Choisir » gives in turn: a file at this path, or one that is not a backup. */
+  chooses?: ({ path: string } | "not-a-backup")[];
 }
 
 /** The homelab as Account.java shows it: who is signed in, and what a sign-in and each address answer. */
 export interface Homelab {
   name?: string | undefined;
   backups?: Backups;
+  files?: Files;
   signIn?: { result: "signed-in" | "left" | "refused"; name?: string } | { problem: Problem };
   /** Why a sign-out fails. */
   signOut?: { problem: Problem };
@@ -66,6 +75,8 @@ export async function android(page: Page, version?: Play, given?: Sqlite, homela
         calls: [] as string[],
         notifications: { allowed: true, toAsk: false },
         homelab,
+        /** The file that was last saved. */
+        saved: { name: "", text: "" },
         say: (name: string, data: unknown = {}) => listeners[name]?.(data),
       };
       const refuse = (problem: string) => {
@@ -173,10 +184,37 @@ export async function android(page: Page, version?: Play, given?: Sqlite, homela
         saveKey: () => ({ saved: true }),
         keepKey: () => backups.state,
         copied: () => {},
+        make: () => ({}),
         remove: () => {},
         forget: () => {
           delete backups.key;
         },
+      };
+      let source = "";
+      const logbookFile: Record<string, (options: { name?: string; text?: string; last?: boolean }) => unknown> = {
+        key: () => ({ kept: backups.used === true, lost: false }),
+        chooseDestination: ({ name }) => {
+          phone.saved = { name: name ?? "", text: "" };
+          return { chosen: true };
+        },
+        write: ({ text, last }) => {
+          phone.saved.text += text;
+          return last ? { name: phone.saved.name } : {};
+        },
+        writeBackup: () => {
+          backups.used = true;
+          return { name: phone.saved.name };
+        },
+        discard: () => {},
+        chooseSource: () => {
+          const next = phone.homelab.files?.chooses?.shift();
+          if (next === undefined) return { chosen: false };
+          if (next === "not-a-backup") return refuse(next);
+          source = next.path;
+          return { chosen: true };
+        },
+        receive: () => ({ path: source }),
+        stopReceiving: () => {},
       };
       const promise = (name: string) => ({ name, rtype: "promise" });
       const callback = { name: "addListener", rtype: "callback" };
@@ -228,6 +266,7 @@ export async function android(page: Page, version?: Play, given?: Sqlite, homela
             },
             { name: "Account", methods: [callback, ...Object.keys(account).map(promise)] },
             { name: "Backup", methods: [callback, promise("removeListener"), ...Object.keys(backup).map(promise)] },
+            { name: "LogbookFile", methods: Object.keys(logbookFile).map(promise) },
             { name: "PlayUpdate", methods: [callback, promise("check"), promise("start"), promise("restart")] },
           ],
           nativePromise: async (plugin: string, method: string, options: object) => {
@@ -245,6 +284,10 @@ export async function android(page: Page, version?: Play, given?: Sqlite, homela
             if (plugin === "Backup") {
               phone.calls.push(`${plugin}.${method}`);
               return backup[method]?.(options as Given);
+            }
+            if (plugin === "LogbookFile") {
+              phone.calls.push(`${plugin}.${method}`);
+              return logbookFile[method]?.(options as { name?: string });
             }
             phone.calls.push(method);
             return answers[method]?.(options ?? {});
@@ -271,6 +314,7 @@ export async function android(page: Page, version?: Play, given?: Sqlite, homela
     calls: string[];
     notifications: { allowed: boolean; toAsk: boolean };
     homelab: Homelab;
+    saved: { name: string; text: string };
     say: (name: string, data?: unknown) => void;
   };
   const inPage = <Argument, Result>(does: (phone: Phone, argument: Argument) => Result, argument: Argument) =>
@@ -287,6 +331,7 @@ export async function android(page: Page, version?: Play, given?: Sqlite, homela
         phone.answer = given;
       }, answer),
     calls: () => inPage((phone) => phone.calls, null),
+    saved: () => inPage((phone) => phone.saved, null),
     /** Whether Android shows the notifications, and whether it is still to ask. */
     notificationsAre: (state: { allowed: boolean; toAsk: boolean }) =>
       inPage((phone, given) => {

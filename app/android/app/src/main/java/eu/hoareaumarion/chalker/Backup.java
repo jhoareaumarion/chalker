@@ -97,7 +97,8 @@ public class Backup extends Plugin {
     public void make(PluginCall call) {
         run(thread, call, () -> {
             File backup = new File(getContext().getNoBackupFilesDir(), "chalker.backup");
-            byte[] sha256 = BackupFile.seal(new File(given(call, "database")), given(call, "key"), backup);
+            String key = keyOf(call);
+            byte[] sha256 = BackupFile.seal(new File(given(call, "database")), key, backup);
             return new JSObject()
                 .put("path", backup.getPath())
                 .put("size", backup.length())
@@ -110,14 +111,19 @@ public class Backup extends Plugin {
     public void open(PluginCall call) {
         run(thread, call, () -> {
             int newest = call.getInt("newest", 0);
-            // The page is not given the key of this phone: seeing it asks to unlock.
-            String key = Boolean.TRUE.equals(call.getBoolean("kept", false)) ? RecoveryKey.read(getContext()) : given(call, "key");
-            if (key == null) throw new Backups.Refused(Backups.Problem.NO_KEY);
+            String key = keyOf(call);
             try (InputStream backup = new FileInputStream(given(call, "path"))) {
                 BackupFile.open(backup, key, newest, new File(given(call, "into")));
             }
             return new JSObject();
         });
+    }
+
+    /** The one that is given, or that of this phone with `kept`: the page is not given it, since seeing it asks to unlock. */
+    private String keyOf(PluginCall call) throws Backups.Refused {
+        String key = Boolean.TRUE.equals(call.getBoolean("kept", false)) ? RecoveryKey.read(getContext()) : given(call, "key");
+        if (key == null) throw new Backups.Refused(Backups.Problem.NO_KEY);
+        return key;
     }
 
     @PluginMethod

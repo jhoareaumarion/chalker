@@ -82,7 +82,9 @@ export function unsealed(file: Buffer, key: string, newest: number): Buffer {
 export const newFiles = (kept?: string): BackupFiles => {
   const made: string[] = [];
   return {
-    async make({ database, key }) {
+    async make({ database, ...given }) {
+      const key = "key" in given ? given.key : kept;
+      if (key === undefined) throw refuse("no-key");
       const file = sealed(readFileSync(database), key);
       const path = join(mkdtempSync(join(tmpdir(), "chalker-")), "chalker.backup");
       writeFileSync(path, file);

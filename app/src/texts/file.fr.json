@@ -1,0 +1,19 @@
+{
+  "Where": "Tu choisis où le ranger.",
+  "Protected": "Fichier protégé",
+  "Protected.Note": "Pour restaurer ton carnet. S’ouvre seulement avec ta clé.",
+  "Readable": "Fichier lisible",
+  "Readable.Note": "Pour lire tes données ailleurs. Sans protection.",
+  "Restore": "Restaurer depuis un fichier",
+  "Restore.Note": "Un « Fichier protégé », avec ta clé",
+  "Ask": "Enregistrer un fichier lisible ?",
+  "Ask.Title": "Ce fichier n’est pas protégé",
+  "Ask.Note": "Toute personne qui l’ouvre peut lire tes séances, ton poids et tes nuits.",
+  "Ask.NoRestore": "Il ne permet pas de restaurer ton carnet.",
+  "Ask.Do": "Enregistrer quand même",
+  "Saved": "Fichier enregistré",
+  "Saved.protected": "{0}. Il s’ouvre avec ta clé de récupération.",
+  "Saved.readable": "{0}. Toute personne qui l’a peut le lire.",
+  "NotSaved": "Le fichier n’a pas été enregistré",
+  "NotSaved.Note": "Il n’y a peut-être plus assez de place. Ton carnet ne change pas."
+}
