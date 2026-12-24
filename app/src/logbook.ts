@@ -21,6 +21,7 @@ export const erased = store(false);
 
 /** There is one now: the app opens on `others`, over Accueil. */
 export function logbookBegun(...others: readonly string[]) {
+  forgetArrival();
   logbook.set(true);
   erased.set(false);
   restart("/", ...others);
@@ -54,8 +55,11 @@ export async function followLogbook() {
   if (!Capacitor.isNativePlatform()) return;
   try {
     const has = await hasLogbook();
-    if (!has) restart(START);
-    else await reopenRun();
+    // The arrival may have been left in the middle for a copy of the site, and the app stopped at the end of it.
+    if (has) {
+      forgetArrival();
+      await reopenRun();
+    } else restart(START);
     logbook.set(has);
   } catch {
     // Said already when the data could not be opened; not when it was open and could not be read.

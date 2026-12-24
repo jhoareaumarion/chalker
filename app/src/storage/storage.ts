@@ -1,7 +1,7 @@
 import { catalogues } from "../catalogues";
 import { androidSqlite } from "./android";
 import { Database } from "./database";
-import { MigrationError, NewerDatabaseError, openFile } from "./open";
+import { MigrationError, NewerDatabaseError, openFile, removeUnfinished } from "./open";
 import { storageProblem } from "./problem";
 
 let opened: Promise<Database> | undefined;
@@ -14,6 +14,7 @@ export function database(): Promise<Database> {
 
 async function open(): Promise<Database> {
   try {
+    await removeUnfinished(androidSqlite);
     const data = new Database(await openFile(androidSqlite));
     await data.addSeed(catalogues.movements, catalogues.aliases, new Date().toISOString());
     return data;

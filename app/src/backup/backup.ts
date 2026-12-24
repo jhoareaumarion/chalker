@@ -6,6 +6,7 @@ import {
   COPY,
   DamagedDatabaseError,
   freePath,
+  IMPORTED,
   isSoundCopy,
   NewerDatabaseError,
   openRestored,
@@ -109,6 +110,7 @@ export class Backups {
       await this.#sqlite.remove(COPY);
       await this.#sqlite.remove(SNAPSHOT);
       await this.#sqlite.remove(RESTORED);
+      await this.#sqlite.remove(IMPORTED);
       await this.#files.remove();
     });
   }

@@ -59,7 +59,7 @@ import {
 } from "../rules/run-progress";
 import { runStepView } from "../rules/run-screen";
 import type { Session } from "../rules/session";
-import type { Workout } from "../rules/workout";
+import { type Workout, workoutLink } from "../rules/workout";
 import { sessionInProgress } from "../sessionInProgress";
 import { type Database, remove, save } from "../storage/database";
 import { newId } from "../storage/ids";
@@ -370,6 +370,7 @@ export class OpenRun {
     if (saved.problem) return saved;
     const lifts = new Set([...movements.values()].filter(({ isLift }) => isLift).map(({ id }) => id));
     const prs = automaticPrsApply(saved.session, await allRecords(data), now, lifts, newId);
+    const linked = workout && workoutLink(workout, session.id);
     this.#over = true;
     try {
       await this.#keeper.stop();
@@ -377,7 +378,7 @@ export class OpenRun {
         save(sessions, saved.session),
         ...prs.removed.map(({ id }) => remove(records, id)),
         ...prs.added.map((record) => save(records, record)),
-        ...(workout ? [save(workouts, { ...workout, sessionId: session.id })] : []),
+        ...(linked ? [save(workouts, linked)] : []),
         forgotten(runDraft(session.id)),
         // What was typed of its validation, before it was run.
         forgotten(session.id),
