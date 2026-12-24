@@ -3,7 +3,7 @@ import type { Database } from "../storage/database";
 import { mark } from "../storage/mark";
 import { type Store, store } from "../store";
 import type { Kept } from "../update/offer";
-import type { BackupPhone, BackupState } from "./phone";
+import type { BackupPhone, BackupState, StoredBackup } from "./phone";
 
 /** What the screens show: nothing is known in a browser, nor before the phone has answered. */
 export type Backing = BackupState & {
@@ -132,6 +132,16 @@ export function automaticBackups(
       state.set(off);
       warns.set(false);
     },
+
+    /** « Sauvegarder ce téléphone », in place of another one. */
+    takeOver() {
+      asked = state.get().ended;
+      return ask(phone.takeOver());
+    },
+
+    /** The logbook of a backup is in place: they go on, with the key that was typed or that of this phone. */
+    restored: ({ id, receivedAt, size }: StoredBackup, account: string, key: string | null) =>
+      ask(phone.restored({ id, receivedAt, size, account, ...(key !== null && { key }) })),
 
     /** What the homelab has, or null when it cannot be asked now. */
     list: () =>

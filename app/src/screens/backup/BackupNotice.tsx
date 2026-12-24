@@ -7,10 +7,11 @@ import { focusTitle, open } from "../../navigation";
 import { useStore } from "../../store";
 
 /** What a pause waits for. */
-const BUTTONS: Partial<Record<BackupProblem, "SignIn" | "NoKey.Type" | "Another">> = {
+const BUTTONS: Partial<Record<BackupProblem, "SignIn" | "NoKey.Type" | "Another" | "OtherPhone.See">> = {
   "signed-out": "SignIn",
   "no-key": "NoKey.Type",
   "other-account": "Another",
+  "other-phone": "OtherPhone.See",
 };
 
 /** Too long without a backup, on Accueil (3c of sauvegarde-ecrans.html). Its page tells the rest. */

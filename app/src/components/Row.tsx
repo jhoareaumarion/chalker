@@ -8,6 +8,8 @@ export interface RowProps {
   note?: ReactNode;
   /** The row is then a link. */
   href?: string;
+  /** The row is then a button: it opens a part of the same screen. */
+  onClick?: () => void;
   /** Before the title: an icon, a picture, a state. */
   start?: ReactNode;
   /** At the end: a date, a state. A link ends with a chevron when nothing is given. */
@@ -23,7 +25,18 @@ export interface RowProps {
 
 /** One item of a List. */
 export function Row(props: RowProps) {
-  const { title, note, href, start, end = href && <Icon name="i-chevron" />, locked, busy, action, linkRef } = props;
+  const {
+    title,
+    note,
+    href,
+    onClick,
+    start,
+    end = (href || onClick) && <Icon name="i-chevron" />,
+    locked,
+    busy,
+    action,
+    linkRef,
+  } = props;
   const className = classes("row", locked && "is-locked", busy && "is-busy");
   const content = (
     <>
@@ -46,6 +59,10 @@ export function Row(props: RowProps) {
         <a ref={linkRef} className={className} href={href}>
           {content}
         </a>
+      ) : onClick ? (
+        <button type="button" className={classes(className, "row-button")} onClick={onClick}>
+          {content}
+        </button>
       ) : (
         <div className={className}>{content}</div>
       )}

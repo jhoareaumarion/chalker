@@ -108,6 +108,17 @@ html:has(.cal ~ ul > .session-fold) {
   }
 }
 
+/* A row that is a button: arrivee-ecrans.html. */
+.row-button {
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
 /* A few facts, each with its icon (carnet-du-site-ecrans.html, 2). */
 .facts {
   display: grid;

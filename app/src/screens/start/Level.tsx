@@ -3,6 +3,7 @@ import { ActionBar } from "../../components/ActionBar";
 import { BackTitle } from "../../components/BackTitle";
 import { Button } from "../../components/Button";
 import { Icon } from "../../components/Icon";
+import { Row } from "../../components/Row";
 import { SegmentedChoice } from "../../components/SegmentedChoice";
 import { BACK } from "../../navigation";
 import type { Sex } from "../../rules/sex";
@@ -48,8 +49,8 @@ export function Level(props: LevelProps) {
           {texts("Level.Optional")} <span className="optional">{texts("Level.Optional.Mark")}</span>
         </p>
         <ul className="list card-flat" aria-labelledby="arr-level">
-          <OpenRow title={texts("Level.Skills")} given={skills} onOpen={onSkills} />
-          <OpenRow title={texts("Level.Maxes")} given={maxes} onOpen={onMaxes} />
+          <Row title={texts("Level.Skills")} note={skills ?? texts("Level.Add")} onClick={onSkills} />
+          <Row title={texts("Level.Maxes")} note={maxes ?? texts("Level.Add")} onClick={onMaxes} />
         </ul>
         <p className="muted small">{texts("Level.Later")}</p>
       </div>
@@ -59,23 +60,5 @@ export function Level(props: LevelProps) {
         </Button>
       </ActionBar>
     </div>
-  );
-}
-
-/** A row that opens a part of this screen: a button, where Row is a link. */
-function OpenRow({ title, given, onOpen }: { title: string; given: string | null; onOpen: () => void }) {
-  return (
-    <li>
-      <button type="button" className="row arr-row" onClick={onOpen}>
-        <span className="row-main">
-          <span className="row-title">{title}</span>
-          <br />
-          <span className="muted small">{given ?? texts("Level.Add")}</span>
-        </span>
-        <span className="row-end">
-          <Icon name="i-chevron" />
-        </span>
-      </button>
-    </li>
   );
 }

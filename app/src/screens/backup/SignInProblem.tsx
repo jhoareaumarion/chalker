@@ -3,7 +3,13 @@ import { texts } from "../../backup/words";
 import { Alert } from "../../components/Alert";
 
 /** Why nobody is signed in. Leaving the sign-in page says nothing: the athlete knows. */
-export function SignInProblem({ end, refused }: { end: Unfinished; refused: "Refused.Note" | "Refused.Again" }) {
+export function SignInProblem({
+  end,
+  refused,
+}: {
+  end: Unfinished;
+  refused: "Refused.Note" | "Refused.Again" | "Refused.Restore";
+}) {
   switch (end.end) {
     case "left":
       return null;

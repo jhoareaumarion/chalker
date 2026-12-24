@@ -20,6 +20,7 @@ export function rowNote({ on, last, failed, running, late }: Backing): { note: s
   if (failed === "signed-out") return { note: texts("Row.SignIn"), warns: late };
   if (failed === "no-key") return { note: texts("Row.NoKey"), warns: true };
   if (failed === "other-account") return { note: texts("Row.OtherAccount"), warns: true };
+  if (failed === "other-phone") return { note: texts("Row.OtherPhone"), warns: true };
   if (!last) return { note: texts(running ? "Row.First" : "Row.None"), warns: late };
   return late
     ? { note: texts("Row.Late", dayOf(last.receivedAt)), warns: true }
@@ -46,7 +47,7 @@ const passing: readonly string[] = ["offline", "unavailable", "cut", "no-room", 
 
 /** Nothing is tried until the athlete does something, which the page offers. */
 export const isPaused = (failed: BackupProblem | undefined) =>
-  failed === "signed-out" || failed === "no-key" || failed === "other-account";
+  failed === "signed-out" || failed === "no-key" || failed === "other-account" || failed === "other-phone";
 
 /** Why the last one was not made; null when there is nothing to say, or when the backups are paused. */
 export function failureNote({ failed, last }: Backing): string | null {

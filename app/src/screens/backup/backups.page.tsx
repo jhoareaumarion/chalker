@@ -27,6 +27,7 @@ function Backups() {
   const state = useStore(backing);
   const signIn = useSignIn(() => {});
   const [turningOff, setTurningOff] = useState(false);
+  const [takingOver, setTakingOver] = useState(false);
   const { last, failed, running, late, made } = state;
   const paused = failed === "signed-out";
   const noKey = failed === "no-key";
@@ -77,6 +78,16 @@ function Backups() {
           </div>
         </Alert>
       )}
+      {failed === "other-phone" && !running && (
+        <Alert kind="warn" title={texts("Paused")}>
+          <p>{texts("OtherPhone.Note")}</p>
+          <div className="title-row">
+            <Button small onClick={() => setTakingOver(true)}>
+              {texts("OtherPhone.TakeOver")}
+            </Button>
+          </div>
+        </Alert>
+      )}
       {(paused || others) && signIn.unfinished && <SignInProblem end={signIn.unfinished} refused="Refused.Again" />}
       {noKey && (
         <Alert kind="warn" title={texts("Paused")}>
@@ -113,7 +124,7 @@ function Backups() {
           <p className="muted small">{texts("When")}</p>
         </Card>
       )}
-      {!running && !paused && !noKey && (
+      {!running && !isPaused(failed) && (
         <Button block onClick={() => void backing.now()}>
           {texts("Now")}
         </Button>
@@ -125,6 +136,21 @@ function Backups() {
       <Button block look="danger" onClick={() => setTurningOff(true)}>
         {texts("TurnOff")}
       </Button>
+      <ConfirmDialog
+        open={takingOver}
+        onClose={() => setTakingOver(false)}
+        title={texts("OtherPhone.Ask")}
+        confirm={{
+          text: texts("OtherPhone.TakeOver"),
+          look: "primary",
+          onClick: () => {
+            setTakingOver(false);
+            void backing.takeOver().catch(() => backing.refresh());
+          },
+        }}
+      >
+        <p>{texts("OtherPhone.Ask.Note")}</p>
+      </ConfirmDialog>
       {turningOff && <TurnOff others={others} onClose={() => setTurningOff(false)} />}
     </div>
   );

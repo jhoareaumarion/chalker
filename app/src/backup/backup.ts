@@ -25,11 +25,20 @@ export interface BackupFile {
   readonly format: number;
 }
 
+/** In place of a key: that of this phone, which the page is not given. */
+export const KEPT = Symbol("The key of this phone");
+
+export type OpenOptions = { path: string; newest: number; into: string } & (
+  | { key: string }
+  /** With the key of this phone: refused with "no-key" when it has none. */
+  | { kept: true }
+);
+
 /** The Android side, Backup.java: the file itself, whose format is in docs/reference/backup-file.md. */
 export interface BackupFiles {
   make(options: { database: string; key: string }): Promise<BackupFile>;
   /** `newest`: the last version of the database that is understood. `into`: where to write it. */
-  open(options: { path: string; key: string; newest: number; into: string }): Promise<unknown>;
+  open(options: OpenOptions): Promise<unknown>;
   /** Deletes the backup on the phone, and one that was left unfinished. */
   remove(): Promise<unknown>;
 }
@@ -84,11 +93,16 @@ export class Backups {
    * use, and its copy from before a migration, are not touched. Its movements are those of the seed it was made with.
    * Close it, then `discard` it once it is of no more use. Throws a BackupError, and then nothing is left of it.
    */
-  open(path: string, key: RecoveryKey): Promise<Database> {
+  open(path: string, key: RecoveryKey | typeof KEPT): Promise<Database> {
     return this.#inTurn(async () => {
       const into = await freePath(this.#sqlite, RESTORED);
       try {
-        await this.#files.open({ path, key, newest: this.#migrations.length, into });
+        await this.#files.open({
+          path,
+          newest: this.#migrations.length,
+          into,
+          ...(key === KEPT ? { kept: true } : { key }),
+        });
         return new Database(await openRestored(this.#sqlite, this.#migrations));
       } catch (error) {
         throw backupError(error);

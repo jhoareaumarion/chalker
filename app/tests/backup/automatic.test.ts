@@ -171,3 +171,9 @@ it("the words of each state", () => {
   expect(megabytes({ done: 52_400_000, total: 104_800_000 })).toEqual({ done: "52", total: "105" });
   vi.useRealTimers();
 });
+
+it("a phone that another one replaced says so, and is not tried in vain", () => {
+  const paused = { ...on, made: false, failed: "other-phone" as const, last };
+  expect(rowNote(paused)).toEqual({ note: "En pause\u202f: autre téléphone", warns: true });
+  expect(failureNote(paused)).toBe(null); // the pause says it
+});

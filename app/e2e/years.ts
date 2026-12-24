@@ -25,6 +25,13 @@ function original(today: Day, years: number): Promise<string> {
   return making;
 }
 
+/** A database that holds made-up years, of the test alone. */
+export async function madeUpYears(today: Day = "2026-12-24", years = 3) {
+  const folder = test.info().outputPath("data");
+  cpSync(await original(today, years), folder, { recursive: true });
+  return nodeSqlite(folder);
+}
+
 /**
  * The app on a phone that holds made-up years, on a day that never changes, at noon: before `page.goto`. `sqlite` reads
  * what the app wrote.
@@ -33,9 +40,7 @@ export async function androidWithYears(
   page: Page,
   { today = "2026-12-24", years = 3, version }: { today?: Day; years?: number; version?: Play } = {},
 ) {
-  const folder = test.info().outputPath("data");
-  cpSync(await original(today, years), folder, { recursive: true });
-  const sqlite = nodeSqlite(folder);
+  const sqlite = await madeUpYears(today, years);
   if (years === 0) await begun(sqlite); // a new athlete who has been through the first arrival
   await page.clock.setFixedTime(`${today}T12:00:00+01:00`);
   return { ...(await android(page, version, sqlite)), sqlite };
