@@ -3,6 +3,7 @@ import { ActionMenu } from "../src/components/ActionMenu";
 import { ActionSheet } from "../src/components/ActionSheet";
 import { AmrapResult, type LastRound } from "../src/components/AmrapResult";
 import { AnchorBar } from "../src/components/AnchorBar";
+import { BackTitle } from "../src/components/BackTitle";
 import { Button } from "../src/components/Button";
 import { Computed } from "../src/components/Computed";
 import { ConfirmDialog } from "../src/components/ConfirmDialog";
@@ -17,6 +18,7 @@ import { MovementPicker } from "../src/components/MovementPicker";
 import { MovementReplacer } from "../src/components/MovementReplacer";
 import type { MovementGroup } from "../src/components/MovementSearch";
 import { MovementTile } from "../src/components/MovementTile";
+import { MuscleCard } from "../src/components/MuscleCard";
 import { NumberInput } from "../src/components/NumberInput";
 import { OptionalMeasure } from "../src/components/OptionalMeasure";
 import { PartTabs } from "../src/components/PartTabs";
@@ -30,6 +32,8 @@ import { SessionCard } from "../src/components/SessionCard";
 import { type EditedSet, SetList } from "../src/components/SetList";
 import { SkillsetPicker } from "../src/components/SkillsetPicker";
 import { Stepper } from "../src/components/Stepper";
+import { Tag } from "../src/components/Tag";
+import { TextArea } from "../src/components/TextArea";
 import { TimeField } from "../src/components/TimeField";
 import { ToDoCard } from "../src/components/ToDoCard";
 import { ToDoRow } from "../src/components/ToDoRow";
@@ -464,6 +468,27 @@ function Folds() {
   );
 }
 
+/** What the page of a session asks of the components, in no page of specimens. */
+function SessionPage() {
+  return (
+    <div className="stack">
+      <BackTitle href="#scene/session" title="Force 10′ + Fran · Rx" source="Polar Vantage V3">
+        <Tag look="modified">modifié</Tag>
+      </BackTitle>
+      <TextArea label="Texte de ta séance" rows={3} value="Fran · Rx, en 5:12" readOnly />
+      <MuscleCard
+        bare
+        title="Muscles sollicités"
+        muscles={{ quads: 3, lats: 2 }}
+        levels={[
+          { intensity: 3, name: "Principaux", muscles: "Quadriceps" },
+          { intensity: 2, name: "Secondaires", muscles: "Grand dorsal" },
+        ]}
+      />
+    </div>
+  );
+}
+
 export const scenes: Record<string, ComponentType> = {
   confirm: Confirm,
   sheet: Sheet,
@@ -486,4 +511,5 @@ export const scenes: Record<string, ComponentType> = {
   choices: Choices,
   amrap: Amrap,
   folds: Folds,
+  session: SessionPage,
 };

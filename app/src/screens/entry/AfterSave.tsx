@@ -38,13 +38,20 @@ export function tellSaved(session: Session, added: readonly RepMaxRecord[]) {
   saved = { sessionId: session.id, records: added.map(({ id }) => id), toTry: !session.isPlanned && wod };
 }
 
-/** The PRs that saving this session recorded, and those that it says can be beaten: on the page the save leads to. */
-export function AfterSave({ sessionId }: { sessionId: string }) {
+/** The PRs that saving this session recorded, and those that it says can be beaten: on the page the save leads to. `hidden` keeps
+    it while another tab of the page shows. */
+export function AfterSave({ sessionId, hidden }: { sessionId: string; hidden?: boolean }) {
   const [told] = useState(() => (saved?.sessionId === sessionId ? saved : null));
   useEffect(() => {
     saved = null;
   }, []);
-  return told && <Told {...told} />;
+  return (
+    told && (
+      <div className="stack" hidden={hidden}>
+        <Told {...told} />
+      </div>
+    )
+  );
 }
 
 async function readSaved(data: Database, sessionId: string, ids: readonly string[], toTry: boolean, today: Day) {

@@ -1,0 +1,130 @@
+import { memo } from "react";
+import { ChangedValue } from "../../components/ChangedValue";
+import { MovementTile } from "../../components/MovementTile";
+import { PartTiles } from "../../components/PartTiles";
+import { type Rpe, RpeChip } from "../../components/RpeChip";
+import { SessionCard } from "../../components/SessionCard";
+import { ZoneBar, type ZoneBarProps } from "../../components/ZoneBar";
+import type { Movements } from "../../rules/movement";
+import { movementTilesOf, type MovementTile as Tile } from "../../rules/movement-tiles";
+import { partTextTitle } from "../../rules/part-text";
+import type { SessionPart } from "../../rules/session";
+import { sessionLoadMinutes } from "../../rules/session-load";
+import { sessionPartWritten } from "../../rules/session-part-view";
+import {
+  type SessionRow,
+  sessionRowDifferencesOf,
+  sessionRowIsModified,
+  sessionRowLoad,
+  sessionRowName,
+  sessionRowScores,
+} from "../../rules/session-rows";
+import { type SetEffortView, setEffortViewOf } from "../../rules/set-effort-view";
+import { zoneStackOf } from "../../rules/watch-block";
+import { watchCardLine, watchSource, zoneStackLabel } from "../../rules/watch-texts";
+import { type Workout, workoutCardioDose } from "../../rules/workout";
+import { Scores } from "./Scores";
+import { dateShown, partWords, pillOf, sessionTexts } from "./words";
+
+export interface RowCardProps {
+  row: SessionRow;
+  movements: Movements;
+}
+
+/** A session in the list: _SessionCard.cshtml. */
+export const RowCard = memo(function RowCard({ row, movements }: RowCardProps) {
+  const { session, parts, watch } = row;
+  const scores = sessionRowScores(row, movements, partWords);
+  const band = scores.length > 0 || session.rpe !== null;
+  return (
+    <SessionCard
+      href={`#/sessions/${session.id}`}
+      level="h2"
+      title={sessionRowName(row, movements, partWords)}
+      day={dateShown(session.performedOn)}
+      planned={session.isPlanned}
+      modified={sessionRowIsModified(row)}
+      {...(watch && { source: watchSource(watch.provider, watch.device) })}
+      band={
+        <>
+          {band && <Scores scores={scores}>{session.rpe !== null && <RpeChip rpe={session.rpe as Rpe} />}</Scores>}
+          {watch && <Watched workout={watch} load={sessionRowLoad(row)} />}
+        </>
+      }
+    >
+      {parts.map((part) => (
+        <PartOfCard key={part.id} row={row} part={part} movements={movements} />
+      ))}
+    </SessionCard>
+  );
+});
+
+/** The linked workout, in a line and a bar. */
+function Watched({ workout, load }: { workout: Workout; load: number | null }) {
+  const zones = zoneStackOf(workout);
+  const minutes = sessionLoadMinutes(workout.durationSeconds);
+  return (
+    <div className="stack-sm">
+      <p className="muted small num">{watchCardLine(sessionTexts, minutes, load, workoutCardioDose(workout))}</p>
+      {zones && (
+        <ZoneBar
+          name={zoneStackLabel(sessionTexts, zones)}
+          zones={
+            zones.zones.map(({ number, minutes: spent }) => ({ zone: number, minutes: spent })) as ZoneBarProps["zones"]
+          }
+        />
+      )}
+    </div>
+  );
+}
+
+function PartOfCard({ row, part, movements }: RowCardProps & { part: SessionPart }) {
+  const { maxes } = row;
+  const tiles = movementTilesOf<SetEffortView>(
+    part,
+    movements,
+    ({ movementId, reps, loadKg }) => {
+      const max = maxes[movementId];
+      return max ? setEffortViewOf(reps, loadKg, max.max.loadKg) : null;
+    },
+    partWords,
+    sessionRowDifferencesOf(row, part),
+  );
+  return (
+    <PartTiles title={partTextTitle(partWords, part)} lines={sessionPartWritten(part)}>
+      {tiles.length > 0 &&
+        tiles.map((tile, at) => (
+          <MovementTile
+            // biome-ignore lint/suspicious/noArrayIndexKey: a movement may come twice.
+            key={at}
+            movement={tile.name}
+            name={changed(tile.name, tile.nameChanged)}
+            scheme={<Scheme tile={tile} />}
+            effort={tile.effort ? pillOf(tile.effort) : undefined}
+          />
+        ))}
+    </PartTiles>
+  );
+}
+
+const changed = (value: string, is: boolean) => (is ? <ChangedValue value={value} /> : value);
+
+function Scheme({ tile: { scheme, schemeChanged, side, extra, extraChanged } }: { tile: Tile<unknown> }) {
+  return (
+    <>
+      {changed(scheme, schemeChanged)}
+      {side && (
+        <>
+          <br />
+          {side}
+        </>
+      )}
+      {extra && (
+        <>
+          {" · "}
+          {changed(extra, extraChanged)}
+        </>
+      )}
+    </>
+  );
+}
