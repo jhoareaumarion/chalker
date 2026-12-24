@@ -404,7 +404,7 @@ it("a movement is corrected on the page of its part, a part is added and another
   expect(after.parts.map(({ type }) => type)).toEqual(["strength", "amrap", "emom"]);
   expect(held(after.parts[0] as SessionPart)).toEqual(held(session.parts[0] as SessionPart));
   expect(after.parts[1]).toMatchObject({ rounds: 5, movements: [{ reps: 12 }] });
-}, 30_000);
+});
 
 it("the duration of a session being corrected has a page of its own, which comes back to the date and the scores", async () => {
   const session = await awkward();
@@ -449,7 +449,7 @@ it("sets are added to a lift, and a lift and its sets to a Force part that is ad
   expect(force).toMatchObject({ type: "strength", times: 1 });
   expect((force as Extract<SessionPart, { type: "strength" }>).sets).toHaveLength(11);
   expect(others.map(held)).toEqual(session.parts.slice(1).map(held));
-}, 30_000);
+});
 
 it("a Renfo added to a session says how it goes, and is saved with its sets", async () => {
   const session = await awkward();
@@ -469,7 +469,7 @@ it("a Renfo added to a session says how it goes, and is saved with its sets", as
   const after = await saved(session);
   expect(after.parts.map(({ type }) => type)).toEqual(["strength", "accessory", "amrap", "accessory"]);
   expect(after.parts.slice(0, 3).map(held)).toEqual(session.parts.map(held));
-}, 30_000);
+});
 
 it("what was taken up again can be erased, and the correction goes on from the session as saved", async () => {
   const session = await awkward();
