@@ -1,4 +1,5 @@
 import { catalogues } from "../../catalogues";
+import { theLiftTrainings } from "../../data/lifting";
 import { readOffers } from "../../data/records";
 import { allMovements, allRecords, theAthlete } from "../../data/shared";
 import { addDays, type Day } from "../../rules/days";
@@ -6,7 +7,6 @@ import { liftPageOf } from "../../rules/lift-page";
 import { prAttemptsPageOf } from "../../rules/pr-attempts-page";
 import { prAttemptsReaderLoad } from "../../rules/pr-attempts-reader";
 import { prBoardOf } from "../../rules/pr-board";
-import type { PrRetestsTraining } from "../../rules/pr-retests";
 import { progressPageOf } from "../../rules/progress-page";
 import { PRS_TO_ATTEMPT_WEEKS_READ } from "../../rules/prs-to-attempt";
 import type { Database } from "../../storage/database";
@@ -40,36 +40,6 @@ export async function readBoard(data: Database, today: Day) {
   };
 }
 
-/**
- * What each done session up to a day trained, a row a lift: a lift to retest looks further back than the sets of the
- * estimates, over years, and whole sessions would be slow. As `retestCandidatesTrainings` reads them.
- */
-const trainings = {
-  async read(
-    query: Parameters<typeof sessions.read>[0],
-    where: string,
-    values: Parameters<typeof sessions.read>[2],
-  ): Promise<readonly PrRetestsTraining[]> {
-    const done = `is_planned = 0 and ${where}`;
-    const rows = await query(
-      `select s.id, s.performed_on, x.movement_id as lift, 0 as renfo
-         from (select id, performed_on from sessions where ${done}) s
-         join session_parts p on p.session_id = s.id and p.type = 'strength'
-         join strength_sets x on x.part_id = p.id and x.is_warmup = 0
-       union all
-       select s.id, s.performed_on, j.value, 1
-         from (select id, performed_on, planned_lifts from sessions where ${done}) s, json_each(s.planned_lifts) j`,
-      [...values, ...values],
-    );
-    return rows.map((row) => ({
-      sessionId: String(row.id),
-      on: String(row.performed_on),
-      liftId: String(row.lift),
-      renfo: row.renfo === 1,
-    }));
-  },
-};
-
 export async function readAttempts(data: Database, today: Day) {
   const read = await attemptsData(data, today);
   const plans = await data.all(sessions, "is_planned = 1 and performed_on >= ?", today);
@@ -77,7 +47,8 @@ export async function readAttempts(data: Database, today: Day) {
     {
       ...read,
       sessions: [...read.sessions, ...plans],
-      trainings: await data.all(trainings, "performed_on <= ?", today),
+      // Of every day: a session done after today trains nothing yet.
+      trainings: (await theLiftTrainings(data)).filter((t) => t.on <= today),
     },
     catalogues.movements,
     today,
