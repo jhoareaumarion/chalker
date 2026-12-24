@@ -1,6 +1,6 @@
 # 0067. A backup is encrypted on the phone with Tink, in native code, and its key kept in the Android Keystore
 
-- Status: proposed
+- Status: accepted by the owner on 2026-12-24, the key of #1093 included
 - Date: 2026-12-24
 - Issues: #1091, epic #1083
 - Completes [0066](0066-local-first-app.md), section 4
@@ -20,7 +20,7 @@ A backup leaves the phone and stays for years on a server that must not read it 
 
 ### The key on the phone (for #1093)
 
-Not built yet. Proposed:
+Accepted, built with #1093:
 
 - The recovery key is kept in a file of the app that Android never backs up, encrypted with AES-256-GCM by a key of the **Android Keystore**, which cannot leave the phone. Not the plugin of the database, whose store relies on `security-crypto`, which Google has deprecated.
 - **That key asks for no unlocking**: the backup is made at night, with the phone locked. What protects it is the isolation of the app, as for the database. The key is worth more than the database, though: it also opens the backups that were already made.
