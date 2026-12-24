@@ -101,8 +101,11 @@ test("a new athlete goes through the arrival, closing the app at each part of it
   await button(page, "Commencer un nouveau carnet").click();
 
   // Nothing is written before the end.
-  expect(await held(sqlite)).toEqual({ athletes: [], skills: 0, records: [] });
   await button(page, "Continuer").click();
+  await expect(title(page, "Sauvegarder ton carnet ?")).toBeFocused();
+  await page.reload();
+  expect(await held(sqlite)).toEqual({ athletes: [], skills: 0, records: [] });
+  await button(page, "Continuer sans sauvegarde").click();
   await expect(title(page, "Ton carnet est prêt")).toBeFocused();
   await expect(main(page)).toContainText("5 acquis");
   await expect(main(page)).toContainText("1 enregistré");
@@ -173,6 +176,12 @@ for (const colorScheme of ["light", "dark"] as const) {
     await button(page, "C’est bon").click();
     await main(page).getByRole("radio", { name: "Homme" }).check({ force: true });
     await button(page, "Continuer").click();
+    await expect(title(page, "Sauvegarder ton carnet ?")).toBeVisible();
+    await fits("backups");
+    await button(page, "Activer les sauvegardes").click();
+    await expect(title(page, "Ta clé de récupération")).toBeVisible();
+    await fits("recovery-key");
+    await button(page, "Continuer sans sauvegarde").click();
     await expect(title(page, "Ton carnet est prêt")).toBeVisible();
     await fits("ready");
   });

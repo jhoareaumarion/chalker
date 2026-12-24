@@ -8,7 +8,7 @@ export const SEXES: readonly Sex[] = ["men", "women"];
 
 const KEY = "arrival";
 
-const SCREENS = ["tiles", "choice", "level", "skills", "maxes"] as const;
+const SCREENS = ["tiles", "choice", "level", "skills", "maxes", "backups"] as const;
 
 export type ArrivalScreen = (typeof SCREENS)[number];
 

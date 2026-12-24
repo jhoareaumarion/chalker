@@ -1,5 +1,7 @@
 import { type ReactNode, useEffect, useState } from "react";
 import { account, signIn } from "../../account/account";
+import { backing } from "../../backup/automatically";
+import { texts as backupTexts } from "../../backup/words";
 import { catalogues } from "../../catalogues";
 import { ActionBar } from "../../components/ActionBar";
 import { Alert } from "../../components/Alert";
@@ -34,6 +36,7 @@ import { type SiteCopy, sessions } from "../../storage/tables";
 import { useStore } from "../../store";
 import { partTexts, skillsetName } from "../../texts/texts";
 import { update } from "../../update/update";
+import { TurnOn } from "../backup/TurnOn";
 import { Facts } from "./Facts";
 import { ReplaceDialog } from "./ReplaceDialog";
 
@@ -42,7 +45,8 @@ function Import() {
   const state = useStore(siteCopy);
   const former = useStore(siteCopy.former);
   const [question, setQuestion] = useState<Entries | null>(null);
-  const [ready, setReady] = useState(false);
+  /** What follows the copy. */
+  const [after, setAfter] = useState<"backups" | "ready" | null>(null);
 
   useEffect(() => {
     if (siteCopy.get().at !== "none") return;
@@ -59,15 +63,22 @@ function Import() {
     if (toItsPage) logbookBegun("/profile", "/profile/site-copy");
   }, [toItsPage]);
 
-  const view = ready ? "ready" : state.at === "running" ? "running" : state.at;
+  const view = after ?? (state.at === "running" ? "running" : state.at);
   // biome-ignore lint/correctness/useExhaustiveDependencies: each view has its title.
   useEffect(focusTitle, [view]);
 
   const leaves = state.at === "failed" || state.at === "empty";
-  useBack(!question && state.at !== "none", () => leaves && toTheStart());
+  useBack(!question && state.at !== "none", () => {
+    if (after === "backups") setAfter(null);
+    else if (leaves) toTheStart();
+  });
 
   if (toItsPage) return null;
-  if (ready) return <Ready />;
+  if (after === "ready") return <Ready />;
+  if (after === "backups") {
+    const ready = () => setAfter("ready");
+    return <TurnOn without={backupTexts("Without")} onWithout={ready} onTurnedOn={ready} />;
+  }
   switch (state.at) {
     case "none":
       return (
@@ -97,7 +108,7 @@ function Import() {
     case "difference":
       return <Differs copy={state.copy} placing={state.placing} />;
     case "copied":
-      return <Copied copy={state.copy} onContinue={() => setReady(true)} />;
+      return <Copied copy={state.copy} onContinue={() => setAfter(backing.get().on ? "ready" : "backups")} />;
   }
 }
 
@@ -319,6 +330,7 @@ async function readLastSession(data: Database): Promise<string | null> {
 }
 
 function Ready() {
+  const { on } = useStore(backing);
   /** The app from its first page, or from a session to note. */
   const go = (...pages: string[]) => {
     siteCopy.leave();
@@ -329,7 +341,7 @@ function Ready() {
       <List flat>
         <Row title={texts("Ready.Skills")} note={texts("Ready.Taken")} />
         <Row title={texts("Ready.Maxes")} note={texts("Ready.Taken")} />
-        <Row title={texts("Backups")} note={texts("Backups.Off")} />
+        <Row title={backupTexts("Backups")} note={backupTexts(on ? "Ready.On" : "Ready.Off")} />
       </List>
       <ActionBar>
         <Button look="ghost" onClick={() => go()}>

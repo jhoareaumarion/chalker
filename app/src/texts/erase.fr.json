@@ -30,5 +30,16 @@
   "Unknown": "Chalker ne sait pas si tes données ont été effacées",
   "Unknown.Note": "Ferme l'application et rouvre-la pour le voir.",
   "StillSignedIn": "Ce téléphone est encore connecté à ton compte",
-  "StillSignedIn.Note": "Tes données ont été effacées, mais la déconnexion n'a pas marché. Réessaie."
+  "StillSignedIn.Note": "Tes données ont été effacées, mais la déconnexion n'a pas marché. Réessaie.",
+  "Backups.One": "Effacer aussi ta sauvegarde",
+  "Backups.Other": "Effacer aussi tes {0} sauvegardes",
+  "Backups": "Effacer aussi tes sauvegardes",
+  "Backups.Hint.One": "Sinon elle reste, et la clé que tu as gardée est la seule à pouvoir l'ouvrir.",
+  "Backups.Hint": "Sinon elles restent, et la clé que tu as gardée est la seule à pouvoir les ouvrir.",
+  "Backups.SignedOut": "Tes sauvegardes restent, et la clé que tu as gardée est la seule à pouvoir les ouvrir. Pour les effacer aussi, connecte-toi d'abord.",
+  "Backups.Key": "Ta clé de récupération sur ce téléphone, et les sauvegardes à venir",
+  "NotErased": "Tes données n'ont pas été effacées",
+  "NotErased.Note": "Tes sauvegardes n'ont pas toutes pu être effacées. Réessaie avec du réseau, ou décoche la case.",
+  "KeyKept": "Ta clé de récupération est encore sur ce téléphone",
+  "KeyKept.Note": "Tes données ont été effacées, mais pas ta clé. Réessaie."
 }
