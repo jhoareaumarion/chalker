@@ -38,3 +38,24 @@ body::before {
     background: var(--surface);
   }
 }
+
+/* With a text twice as large, the loads of « PR à tenter » are wider than what is left beside the pictogram: the page
+   then scrolled sideways. The text goes under the pictogram, and the gain under its load. */
+.pr-try-line {
+  container-type: inline-size;
+}
+@container (max-width: 14rem) {
+  .pr-try-line .row {
+    flex-wrap: wrap;
+  }
+  .pr-try-line .row-main {
+    flex-basis: 100%;
+  }
+  .pr-try-counts.pr-try-gains {
+    grid-template-columns: max-content minmax(0, 1fr);
+  }
+  .pr-try-gains .prog-gain {
+    grid-column: 2;
+    text-align: left;
+  }
+}
