@@ -29,10 +29,12 @@ import { dateShown, partWords, pillOf, sessionTexts } from "./words";
 export interface RowCardProps {
   row: SessionRow;
   movements: Movements;
+  /** It holds the best attempt of a version of a benchmark, said in its history. */
+  best?: boolean;
 }
 
 /** A session in the list: _SessionCard.cshtml. */
-export const RowCard = memo(function RowCard({ row, movements }: RowCardProps) {
+export const RowCard = memo(function RowCard({ row, movements, best }: RowCardProps) {
   const { session, parts, watch } = row;
   const scores = sessionRowScores(row, movements, partWords);
   const band = scores.length > 0 || session.rpe !== null;
@@ -44,6 +46,7 @@ export const RowCard = memo(function RowCard({ row, movements }: RowCardProps) {
       day={dateShown(session.performedOn)}
       planned={session.isPlanned}
       modified={sessionRowIsModified(row)}
+      {...(best && { tag: <span className="tag tag-pr">{sessionTexts("Cmp.Best.Tag")}</span> })}
       {...(watch && { source: watchSource(watch.provider, watch.device) })}
       band={
         <>
@@ -78,7 +81,7 @@ function Watched({ workout, load }: { workout: Workout; load: number | null }) {
   );
 }
 
-function PartOfCard({ row, part, movements }: RowCardProps & { part: SessionPart }) {
+function PartOfCard({ row, part, movements }: Omit<RowCardProps, "best"> & { part: SessionPart }) {
   const { maxes } = row;
   const tiles = movementTilesOf<SetEffortView>(
     part,

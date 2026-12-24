@@ -14,6 +14,7 @@ import {
 } from "../../rules/session-rows";
 import { watchSource } from "../../rules/watch-texts";
 import { trainingTexts } from "../../texts/texts";
+import { MarkButton, MarkedNotice } from "../benchmarks/MarkButtons";
 import { ComparisonCard } from "./ComparisonCard";
 import { EffortCard } from "./EffortCard";
 import { PartContent } from "./PartContent";
@@ -75,11 +76,14 @@ export function SessionView({ row, movements, comparisons, muscles, sensors, are
         <Content id={isPlanned ? undefined : shown}>
           {!isPlanned && about && <div className="stack-sm">{about}</div>}
           {scores.length > 0 && <Scores scores={scores} />}
+          <MarkedNotice sessionId={session.id} />
           {comparisons.map((view) => (
             <ComparisonCard key={view.partId} view={view} several={comparisons.length > 1} />
           ))}
           {parts.map((part) => (
-            <PartContent key={part.id} part={part} row={row} movements={movements} />
+            <PartContent key={part.id} part={part} row={row} movements={movements}>
+              <MarkButton session={session} part={part} />
+            </PartContent>
           ))}
         </Content>
       )}
