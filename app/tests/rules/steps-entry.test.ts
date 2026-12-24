@@ -17,7 +17,14 @@ import {
   stepsWithType,
 } from "../../src/rules/steps-flow";
 import { stepsFinds, stepsGroupsOf, stepsNewName, stepsSearchKeysOf } from "../../src/rules/steps-moves";
-import { newStepsBlock, newStepsLine, newStepsPart } from "../../src/rules/steps-rules";
+import {
+  newStepsBlock,
+  newStepsFreeRenfo,
+  newStepsLine,
+  newStepsPart,
+  newStepsSets,
+  stepsWithWay,
+} from "../../src/rules/steps-rules";
 import { movements } from "../comparison/made-up";
 
 // The order of the pages, the draft and the search: only the site's steps.js has them, so no case of the C# can show
@@ -109,6 +116,17 @@ describe("a draft taken up again", () => {
     }
   });
 
+  it("keeps the sets of a Renfo as they are, those not saved yet and those that a change of its way left out", () => {
+    const renfo = newStepsFreeRenfo();
+    const sets = newStepsSets(renfo, named("Back squat"), "", "");
+    const differ = sets.rows?.map((row, i) => ({ ...row, v: ["5", `${50 + i}`] })) ?? null;
+    const part = { ...renfo, blocks: [{ ...newStepsBlock(), lines: [{ ...sets, rows: differ }] }] };
+    const entry = read(entryAt([stepsWithWay(part, false)], { step: "round", part: 0 }));
+    expect(entry?.parts[0]?.blocks[0]).toMatchObject({ rounds: "3", lines: [{ n: "5", value: "50", rows: null }] });
+    const [again] = entry?.parts ?? [];
+    expect(again && stepsWithWay(again, true).blocks).toEqual(part.blocks);
+  });
+
   it("gives a movement that is gone the one of its name, or a new one", () => {
     const part = amrap();
     const [burpee] = part.lines;
@@ -131,7 +149,7 @@ describe("a draft taken up again", () => {
       typed: { at: {}, line: { value: 52 } },
     });
     expect(entry?.parts.map(({ type, duration }) => [type, duration])).toEqual([["amrap", "12"]]);
-    expect(entry?.parts[0]?.lines[0]).toMatchObject({ n: "10", rows: [{ v: [""], was: [""], pair: false }] });
+    expect(entry?.parts[0]?.lines[0]).toMatchObject({ n: "10", rows: [{ v: [""], was: [], pair: false }] });
     expect(entry).toMatchObject({ at: { step: "type" }, date: null, notes: "", rpe: null });
   });
 

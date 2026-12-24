@@ -122,6 +122,11 @@ export interface StepsPart {
   readonly blocks: readonly StepsBlock[];
   /** A Renfo made of sets, not of rounds: each movement has one row per set. */
   readonly bySets: boolean;
+  /**
+   * The block as it was before `bySets` was last changed, and what the change made of it: changed back at once, nothing
+   * is lost.
+   */
+  readonly before?: { readonly block: StepsBlock; readonly made: StepsBlock };
   /** The words beside the movements, or the note of a Force part. */
   readonly words: string | null;
   /** The warm-up mark, null when the part does not offer it. */

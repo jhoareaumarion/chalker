@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { type Athlete, newAthlete } from "../../src/rules/athlete";
 import { type NewSessionData, newSessionRecord, newSessionResolve } from "../../src/rules/new-session";
+import { prAttemptsReaderLoad } from "../../src/rules/pr-attempts-reader";
 import type { RepMaxRecord } from "../../src/rules/rep-max-record";
 import { newPartForm, type PartForm } from "../../src/rules/session-form";
 import { compare } from "../comparison/compare";
@@ -26,15 +27,21 @@ const data: NewSessionData = {
   records: [],
 };
 
-compare("new-sessions", ({ performed, notes, rpe, parts, records, defaults, now, localNow }: Input) =>
-  newSessionRecord(
+compare("new-sessions", ({ performed, notes, rpe, parts, records, defaults, now, localNow }: Input) => {
+  const result = newSessionRecord(
     { performed, notes: notes ?? "", rpe, parts },
     { ...data, records, athlete: { ...data.athlete, ...defaults } },
     now,
     localNow,
     newId,
-  ),
-);
+  );
+  if (!result.recorded) return { ...result, toAttempt: null };
+  // What the board shows after it.
+  const { session, removed, added } = result.recorded;
+  const held = [...records.filter((record) => !removed.includes(record)), ...added];
+  const read = { sessions: [session], records: held, movements: [...movements.values()], dismissals: [] };
+  return { ...result, toAttempt: prAttemptsReaderLoad(read, movementCatalogue, localNow.slice(0, 10)) };
+});
 
 describe("Movements that the catalogue lacks", () => {
   const now = "2026-12-24T10:00:00.000Z";

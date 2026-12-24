@@ -4,6 +4,8 @@ import { newStepsEntry, newStepsFilledEntry, type StepsEntry } from "../../rules
 
 /** Where the entry is; also a link, for one that begins empty. */
 export const ENTRY = "/sessions/new/steps";
+/** « Renfo libre »: the same pages, opened on a Renfo. */
+export const RENFO_ENTRY = "/sessions/new/renfo";
 const FILLED = "/sessions/new/filled";
 
 let filled: StepsEntry | null = null;
