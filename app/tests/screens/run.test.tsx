@@ -907,7 +907,9 @@ describe("with the service of the phone", () => {
       expect(step()[0]).toBe("Récupère");
       await isKept(planned);
       const run = theRun.get();
-      const former = card();
+      const [listener] = timerPhone.presses;
+      const id = ++timerPhone.pressed;
+      const waiting = { run: planned.id, key: card()?.key ?? "", press: "main", at: Date.now(), id } as const;
       expect(timerPhone.shown).not.toBeNull();
 
       await act(() => data.replaceWith(sqlite, name));
@@ -920,7 +922,9 @@ describe("with the service of the phone", () => {
       const given = timerPhone.given;
       const beeps = (Object.keys(sounds) as (keyof typeof sounds)[]).map((sound) => vi.spyOn(sounds, sound));
       await goes(200); // past the rest
-      await pressCard("main", former);
+      // A button that the page hears of late does nothing, and is answered: the notification would wait for it.
+      await act(async () => listener?.(waiting));
+      expect(timerPhone.answered).toContain(id);
       run?.press("pause");
       expect(await run?.save(null)).toEqual({ problem: "gone", scores: [] });
       expect(timerPhone.given).toBe(given);
