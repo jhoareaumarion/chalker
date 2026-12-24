@@ -27,15 +27,16 @@ test("a WOD left halfway goes on where it was, and is saved", async ({ page }) =
   await page.getByRole("link", { name: "AMRAP" }).click();
   await fits();
   await press("Continuer");
-  await page.getByRole("searchbox").fill("burp");
-  await page.getByRole("link", { name: "Burpee", exact: true }).click();
-  await title("Burpee");
+  await page.getByRole("searchbox").fill("back squ");
+  await page.getByRole("link", { name: "Back squat", exact: true }).click();
+  await title("Back squat");
   await page.getByRole("textbox", { name: "Reps" }).fill("12");
+  await page.getByRole("textbox", { name: "Charge" }).fill("152,5");
   await fits();
   await page.waitForTimeout(400); // the last write of the draft
 
   await start();
-  await title("Burpee");
+  await title("Back squat");
   await expect(page.getByText("Saisie reprise")).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Reps" })).toHaveValue("12");
   await press("Ajouter");
@@ -45,7 +46,7 @@ test("a WOD left halfway goes on where it was, and is saved", async ({ page }) =
   await press("Continuer");
   await title("Date et score");
   await page.setViewportSize({ width: 320, height: 400 }); // the keyboard is open
-  const done = page.getByRole("textbox", { name: /^Burpee/ });
+  const done = page.getByRole("textbox", { name: /^Back squat/ });
   await done.fill("5");
   const [field, bar] = [await done.boundingBox(), await page.locator(".actionbar:visible").boundingBox()];
   expect((field?.y ?? 0) + (field?.height ?? 0)).toBeLessThanOrEqual(bar?.y ?? 0);
@@ -53,6 +54,12 @@ test("a WOD left halfway goes on where it was, and is saved", async ({ page }) =
   await press("Passer");
   await title("Ta séance");
   await press("Enregistrer la séance");
+
+  // Its page says what the session changed, once, and back does not return to the questions.
+  await expect(page.getByRole("link", { name: /Nouveau PR à tenter.*Back squat/ })).toContainText("152,5 kg");
+  await fits();
+  await page.getByRole("link", { name: "Retour" }).click();
+  await title("Accueil");
 
   const file = await sqlite.open("chalker");
   const saved = () =>

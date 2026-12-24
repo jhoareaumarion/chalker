@@ -7,7 +7,7 @@ import { expect, it } from "vitest";
 import { type BackupError, Backups } from "../../src/backup/backup";
 import { type RecoveryKey, readRecoveryKey } from "../../src/backup/recovery-key";
 import { remove } from "../../src/storage/database";
-import { NAME, RESTORED } from "../../src/storage/open";
+import { NAME, openFile, RESTORED } from "../../src/storage/open";
 import { nights } from "../../src/storage/tables";
 import { everything } from "../storage/held";
 import { nodeSqlite } from "../storage/node";
@@ -34,7 +34,7 @@ it("the first published backup is read, at the newest version of the database", 
   const same = new DatabaseSync(join(folder, `${NAME}.db`), { enableForeignKeyConstraints: false });
   same.exec(`begin; ${published} commit;`);
   same.close();
-  const [one, other] = [await sqlite.open(RESTORED), await nodeSqlite(folder).open(NAME)];
+  const [one, other] = [await sqlite.open(RESTORED), await openFile(nodeSqlite(folder))];
   expect((await everything(one)).rows).toEqual((await everything(other)).rows);
   await one.close();
   await other.close();

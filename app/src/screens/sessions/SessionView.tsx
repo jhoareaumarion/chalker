@@ -15,6 +15,7 @@ import {
 import { watchSource } from "../../rules/watch-texts";
 import { trainingTexts } from "../../texts/texts";
 import { MarkButton, MarkedNotice } from "../benchmarks/MarkButtons";
+import { AfterSave } from "../entry/AfterSave";
 import { ComparisonCard } from "./ComparisonCard";
 import { EffortCard } from "./EffortCard";
 import { PartContent } from "./PartContent";
@@ -72,6 +73,7 @@ export function SessionView({ row, movements, comparisons, muscles, sensors, are
       >
         {isPlanned && about}
       </SessionHead>
+      <AfterSave sessionId={session.id} hidden={shown !== "seance-contenu"} />
       {shown === "seance-contenu" && (
         <Content id={isPlanned ? undefined : shown}>
           {!isPlanned && about && <div className="stack-sm">{about}</div>}

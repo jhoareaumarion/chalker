@@ -22,7 +22,7 @@ let squat: string;
 
 beforeEach(async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-24T17:30:00Z") });
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-24T18:30:00") });
   data = new Database(await openFile(nodeSqlite()));
   await data.addSeed(catalogues.movements, catalogues.aliases, new Date().toISOString());
   await data.write(save(athletes, newAthlete()));

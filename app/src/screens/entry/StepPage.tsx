@@ -31,7 +31,9 @@ export function StepPage({ title, eyebrow, picture, children, actions, onSubmit 
     >
       <div className="stack-sm">
         <p className="eyebrow">{eyebrow ?? stepsEyebrow(entry, words)}</p>
-        <BackTitle href={BACK} title={title} picture={picture} />
+        <BackTitle href={BACK} title={title}>
+          {picture}
+        </BackTitle>
       </div>
       {children}
       {actions && <ActionBar>{actions}</ActionBar>}

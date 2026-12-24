@@ -7,8 +7,6 @@ export interface BackTitleProps {
   /** Where it leads, for a screen reader; « Retour » when nothing is given. */
   backName?: string;
   title: ReactNode;
-  /** After the title: the figure of a movement. */
-  picture?: ReactNode;
   /** The watch it comes from, under the title: « Polar Vantage V3 ». */
   source?: string | undefined;
   /** At the end of the line: a Tag. */
@@ -16,8 +14,7 @@ export interface BackTitleProps {
 }
 
 /** The title of a page that has a parent, with the way back. */
-export function BackTitle(props: BackTitleProps) {
-  const { href, backName = componentTexts("Back"), title, picture, source, children } = props;
+export function BackTitle({ href, backName = componentTexts("Back"), title, source, children }: BackTitleProps) {
   return (
     <div className="back-title">
       <IconLink href={href} icon="i-back" name={backName} look="ghost" />
@@ -29,7 +26,6 @@ export function BackTitle(props: BackTitleProps) {
       ) : (
         <h1>{title}</h1>
       )}
-      {picture}
       {children}
     </div>
   );
