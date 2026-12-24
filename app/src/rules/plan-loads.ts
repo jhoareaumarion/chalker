@@ -106,7 +106,8 @@ export function planHold(data: PlanData, movement: Movement): PlannedLoad {
 
 /**
  * The barbell load a movement would have, for the area to cap (`AreaFilter.barbellKg`); null for a movement without a
- * barbell or without a load. The site reads the comma of the form as one between thousands: 52,5 kg counts as 525.
+ * barbell or without a load. The site reads the comma of the form as one between thousands, so that 52,5 kg counts there as
+ * 525: the app does not repeat that fault (#1117).
  */
 export function planBarbellKg(data: PlanData, seed: SeedMovement, prescription: Prescription): Decimal | null {
   if (!seed.isLift && !seed.implements?.includes("barbell")) return null;
@@ -114,7 +115,7 @@ export function planBarbellKg(data: PlanData, seed: SeedMovement, prescription: 
   const movement = [...data.movements.values()].find((m) => m.nameKey === key);
   if (!movement) return null;
   const proposed = renfoPlannerIsHeld(seed) ? planHold(data, movement) : planLoad(data, movement, prescription);
-  const digits = proposed?.unit === quantityCode("kg") ? proposed.value.replace(",", "") : "";
+  const digits = proposed?.unit === quantityCode("kg") ? proposed.value.replace(",", ".") : "";
   return digits === "" ? null : Decimal.of(digits);
 }
 

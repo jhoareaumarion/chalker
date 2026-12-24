@@ -11,6 +11,8 @@ namespace Chalker.Comparison.Subjects;
 /// What the page of a proposed Renfo works out by itself: the load of every movement, where that of a hold comes from, its
 /// warm-up, its practices, what its parts say, and what a draw may offer. The page reads the rest from the database as it
 /// goes: putting the parts together and changing a line are in the unit tests of the app.
+/// The site reads a barbell load of 52,5 kg as 525 when an area limits it, and the app does not (#1117): such a load is
+/// written « half », and an athlete it keeps from a movement is left out.
 /// </summary>
 internal sealed class Plans : Subject
 {
@@ -34,7 +36,10 @@ internal sealed class Plans : Subject
         foreach (var number in Enumerable.Range(1, count))
         {
             var athlete = Draw(number);
-            yield return new($"Athlete {number}", athlete, () => Worked(athlete));
+            if (!IsMisread(athlete))
+            {
+                yield return new($"Athlete {number}", athlete, () => Worked(athlete));
+            }
         }
 
         foreach (var (name, records, sex) in new (string, RepMaxRecord[], Sex?)[]
@@ -182,6 +187,25 @@ internal sealed class Plans : Subject
         typeof(PlanModel).GetMethods(Hidden).Single(m => m.Name == method && m.GetParameters().Length == arguments.Length && m.GetParameters().Zip(arguments).All(p => p.Second is null || p.First.ParameterType.IsInstanceOfType(p.Second)))
             .Invoke(page, arguments);
 
+    /// <summary>The barbell loads as the area would cap them, « half » for one the site misreads.</summary>
+    private static IEnumerable<string> Barbells(PlanModel page) =>
+        from movement in AllMovements
+        let seed = Movements.Find(movement.NameKey)
+        where seed is not null && (seed.IsLift || seed.Implements is not null)
+        from prescription in Prescriptions
+        let kg = (decimal?)Call(page, "BarbellKg", seed, prescription)
+        select kg is not null && Proposed(page, movement, seed, prescription).Contains(',', StringComparison.Ordinal) ? "half" : Number(kg);
+
+    private static string Proposed(PlanModel page, Movement movement, SeedMovement seed, Prescription prescription)
+    {
+        object Of(string name) => typeof(PlanModel).GetField(name, Hidden)!.GetValue(page)!;
+        var (movements, records, history) = (Of("_movements"), Of("_records"), Of("_history"));
+        return Text(RenfoPlanner.IsHeld(seed) ? Call(page, "Hold", movement, movements, records, history) : Call(page, "Load", movement, movements, records, history, prescription));
+    }
+
+    /// <summary>The area takes a load of this athlete for a heavier one, over its cap.</summary>
+    private static bool IsMisread(Athlete given) => Places.FindArea(given.Area)?.MaxBarbellKg is not null && Barbells(Page(given)).Contains("half");
+
     private static object Worked(Athlete given)
     {
         var page = Page(given);
@@ -204,7 +228,7 @@ internal sealed class Plans : Subject
             page.ProposedTypes,
             maxes,
             loads = string.Join(" | ", used.Select(m => $"{Loads(m)}; {Text(Call(page, "Hold", m, movements, records, history))}")),
-            barbells = string.Join(' ', used.SelectMany(m => Prescriptions.Select(p => Number((decimal?)Call(page, "BarbellKg", Movements.Find(m.NameKey)!, p))))),
+            barbells = string.Join(' ', Barbells(page)),
             holds = movements.Select((m, i) => (HoldLoad?)Call(page, "HoldOf", form, i)).OfType<HoldLoad>().Select(h => new { h.Value, h.Estimated, h.Hint }),
             lifts = page.Lifts.Select(l => new { lift = l.Lift.Id, seed = l.Seed.Name, l.Max, l.Attempt }),
             prescriptions = string.Concat(movements.Select(m => Short((Prescription)Call(page, "PrescriptionOf", m.Name, null)!))),
