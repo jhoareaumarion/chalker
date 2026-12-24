@@ -41,6 +41,9 @@ function Muscles({ muscles }: { muscles: MuscleLevels }) {
 
 function Attempt({ reps, estimateKg, source, onIgnore, busy }: PrToAttempt & Ignore) {
   const wod = source.part === "amrap" || source.part === "forTime" || source.part === "emom";
+  const day = sourceDay(source.on);
+  // The abbreviated month may end with a dot: one full stop, not two.
+  const stop = day.endsWith(".") ? "" : ".";
   return (
     <PrTryCard
       estimate={`${amount(estimateKg)}\u00a0${texts("Unit.Kg")}`}
@@ -54,10 +57,8 @@ function Attempt({ reps, estimateKg, source, onIgnore, busy }: PrToAttempt & Ign
       }
     >
       {texts("Try.From", String(source.reps), amount(source.loadKg))}{" "}
-      <a href={`#/sessions/${source.sessionId}`}>
-        {`${partName(source.part)} ${texts("Try.Date.Of", sourceDay(source.on))}`}
-      </a>
-      {wod ? `, ${texts("Try.Capped", String(PRS_TO_ATTEMPT_WOD_MAX_REPS))}` : "."} {texts("Try.Estimate")}
+      <a href={`#/sessions/${source.sessionId}`}>{`${partName(source.part)} ${texts("Try.Date.Of", day)}`}</a>
+      {wod ? `, ${texts("Try.Capped", String(PRS_TO_ATTEMPT_WOD_MAX_REPS))}` : stop} {texts("Try.Estimate")}
     </PrTryCard>
   );
 }

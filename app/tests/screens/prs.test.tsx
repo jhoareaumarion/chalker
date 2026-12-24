@@ -106,6 +106,41 @@ it("reads the page of a lift, its chart in words", () => {
   expect(markup).toContain("<title>105 kg, le 14 nov. 2026</title>");
 });
 
+it("ends the sentence of a PR to attempt with one full stop, after an abbreviated month too", () => {
+  const said = (on: string) =>
+    read(
+      renderToStaticMarkup(
+        <LiftView
+          repsHref={(reps) => `#/lifts/l1/${reps}`}
+          page={{
+            liftId: "l1",
+            name: "Back squat",
+            muscles: null,
+            reps: 1,
+            history: [
+              {
+                record: pr,
+                isCurrentPr: true,
+                isPastPr: false,
+                gain: null,
+                weightKg: null,
+                ratio: null,
+                isBestRatio: false,
+              },
+            ],
+            attempt: { ...attempt, source: { ...source, part: "force", on } },
+            curve: [],
+            points: [],
+            withoutWeight: [],
+          }}
+        />,
+      ),
+    );
+
+  expect(said("2026-12-14")).toContain("Force du 14 déc. Une estimation");
+  expect(said("2026-05-14")).toContain("Force du 14 mai . Une estimation");
+});
+
 it("says that a rep count has no record", () => {
   const markup = renderToStaticMarkup(
     <LiftView
