@@ -9,10 +9,16 @@ import { rowsOf } from "../sessions/readSessions";
 import { partWords } from "../sessions/words";
 import { benchmarkTexts } from "./words";
 
+// The sessions with an attempt only: a few of them, read on the index of the parts, never every session of the years.
 const withAnAttempt = "id in (select session_id from session_parts where benchmark_key is not null)";
 
-/** Every attempt of the athlete, oldest first. */
+/** Every attempt of the athlete, for the latest of each benchmark in the list. */
 const allAttempts = shared(async (data) => benchmarkAttemptOf(await data.all(sessions, withAnAttempt)));
+
+const attemptsOf = async (data: Database, key: string) =>
+  benchmarkAttemptOf(
+    await data.all(sessions, "id in (select session_id from session_parts where benchmark_key = ?)", key),
+  ).filter(({ part }) => part.benchmarkKey === key);
 
 export async function readCatalogue(data: Database) {
   return benchmarkGroupsOf(
@@ -33,7 +39,7 @@ export async function readVersions(data: Database, key: string, asked: string | 
     ...benchmarkVersionsOf(
       benchmark,
       asked,
-      await allAttempts(data),
+      await attemptsOf(data, key),
       await allMovements(data),
       partWords,
       benchmarkTexts,
@@ -51,7 +57,7 @@ export async function readHistory(data: Database, key: string) {
     movements: await allMovements(data),
     rows: rows.filter(({ session }) => kept.has(session.id)).map((row) => benchmarkHistoryRow(row, key)),
     best: benchmarkComparisonBestOfEachVersion(
-      (await allAttempts(data)).filter((a) => a.part.benchmarkKey === key),
+      benchmarkAttemptOf(rows.map(({ session }) => session)).filter(({ part }) => part.benchmarkKey === key),
     ),
   };
 }
