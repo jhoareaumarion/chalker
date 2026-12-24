@@ -1,0 +1,75 @@
+import { type Database, remove, save } from "../storage/database";
+import { sessionDrafts } from "../storage/tables";
+
+// What is typed of a session before it is saved, one draft for a new session and one for each that is being corrected.
+// Android may stop the app at any time, and an update stops it too.
+
+/** The draft of a new session; one that is corrected has the id of the session. */
+export const NEW_SESSION = "new";
+
+/** The text of a draft, null when there is none. */
+export const readDraft = async (data: Database, id: string) => (await data.find(sessionDrafts, id))?.content ?? null;
+
+/** What takes a draft away: give it to the `write` that saves the session, so that one never goes without the other. */
+export const forgotten = (id: string) => remove(sessionDrafts, id);
+
+/** The least time between two writes while the athlete types, in milliseconds. */
+export const DRAFT_PAUSE = 300;
+
+export interface DraftKeeper {
+  /** Writes it at once, or with what follows it when one was written just before. Null takes the draft away. */
+  keep(content: string | null): void;
+  /** Writes what waits, now: the page is left, or the app goes to the back. */
+  flush(): void;
+  /** Writes nothing more of what waits, and is done once the last write is: before the session is saved. */
+  stop(): Promise<void>;
+}
+
+/** `exists`: whether the draft is there already. `failed` is told when one could not be written. */
+export function draftKeeper(
+  data: Database,
+  id: string,
+  exists: boolean,
+  failed: (error: unknown) => void,
+): DraftKeeper {
+  let there = exists;
+  let waiting: { readonly content: string | null } | null = null;
+  let pause: ReturnType<typeof setTimeout> | undefined;
+  let last: Promise<void> = Promise.resolve();
+
+  function flush() {
+    clearTimeout(pause);
+    pause = undefined;
+    if (waiting === null) return;
+    const { content } = waiting;
+    waiting = null;
+    last = last
+      .then(async () => {
+        if (content === null) {
+          if (there) await data.write(forgotten(id));
+          there = false;
+          return;
+        }
+        if (there) return data.keepDraft(id, content);
+        await data.write(save(sessionDrafts, { id, content }));
+        there = true;
+      })
+      .catch(failed);
+  }
+
+  return {
+    keep(content) {
+      waiting = { content };
+      if (pause !== undefined) return;
+      flush();
+      pause = setTimeout(flush, DRAFT_PAUSE);
+    },
+    flush,
+    stop() {
+      clearTimeout(pause);
+      pause = undefined;
+      waiting = null;
+      return last;
+    },
+  };
+}
