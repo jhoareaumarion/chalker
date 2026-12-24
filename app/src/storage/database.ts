@@ -2,6 +2,7 @@ import { type Athlete, newAthlete } from "../rules/athlete";
 import type { Movements } from "../rules/movement";
 import type { MovementAliases } from "../rules/movement-aliases";
 import type { MovementCatalogue } from "../rules/movement-catalogue";
+import { type Store, store } from "../store";
 import { seedStatements } from "./seed";
 import { type SqliteFile, type Statement, statement, type Value } from "./sqlite";
 import { athletes, type Kind, movements } from "./tables";
@@ -22,6 +23,10 @@ export const remove = <T>(kind: Kind<T>, id: string): Change => kind.remove(id);
 export class Database {
   readonly #file: SqliteFile;
   #last: Promise<unknown> = Promise.resolve();
+  readonly #changes = store(0);
+
+  /** How many times the data changed since the app opened: a page reads again when it moves (src/data/useData.ts). */
+  readonly changes: Pick<Store<number>, "get" | "subscribe"> = this.#changes;
 
   constructor(file: SqliteFile) {
     this.#file = file;
@@ -51,7 +56,7 @@ export class Database {
    * record or the workout that names it.
    */
   write(...changes: readonly Change[]): Promise<void> {
-    return this.#inTurn(() => this.#file.run(changes.flat()));
+    return this.#change(() => this.#file.run(changes.flat()));
   }
 
   /**
@@ -59,7 +64,7 @@ export class Database {
    * written when nothing changes.
    */
   addSeed(catalogue: MovementCatalogue, aliases: MovementAliases, now: string): Promise<void> {
-    return this.#inTurn(async () => {
+    return this.#change(async () => {
       const statements = await seedStatements(this.#file, catalogue, aliases, now);
       if (statements.length > 0) await this.#file.run(statements);
     });
@@ -72,6 +77,14 @@ export class Database {
 
   close(): Promise<void> {
     return this.#inTurn(() => this.#file.close());
+  }
+
+  /**
+   * All that changes what the database holds goes through here. The number moves before the next query, so that a reading
+   * cut by a change always sees it; also after an error, which may come once the change is made.
+   */
+  #change<T>(work: () => Promise<T>): Promise<T> {
+    return this.#inTurn(() => work().finally(() => this.#changes.set(this.#changes.get() + 1)));
   }
 
   /** A session is read by several queries: no change may come between two of them. */

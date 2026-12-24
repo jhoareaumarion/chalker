@@ -7,6 +7,9 @@
   "Nav.Prs": "Haltéro",
   "Nav.Skills": "Skills",
   "Nav.Profile": "Profil",
+  "Page.Failed": "Erreur inattendue",
+  "Page.Failed.Note": "Quelque chose s’est mal passé. Tes données enregistrées ne sont pas touchées.",
+  "Page.Failed.Retry": "Réessayer",
   "Screen.None": "Rien à afficher",
   "Screen.None.Note": "Cette version de Chalker n’a pas cet écran."
 }

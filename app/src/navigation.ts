@@ -107,10 +107,25 @@ export function followLinks() {
   });
 }
 
+let late: MutationObserver | undefined;
+
 /** To the title of the page: a screen reader says where the athlete is. */
 export function focusTitle() {
-  const title = document.querySelector<HTMLElement>("#contenu h1");
-  if (!title) return;
+  late?.disconnect();
+  // The first one: for a moment, React leaves the same id to the page that it hides, which comes after.
+  const page = document.querySelector("#contenu");
+  if (!page || focused(page)) return;
+  // The title is read with the data, and is there a moment later, unless the athlete has gone on.
+  late = new MutationObserver((_, observer) => {
+    if (page.contains(document.activeElement) || focused(page)) observer.disconnect();
+  });
+  late.observe(page, { childList: true, subtree: true });
+}
+
+function focused(page: Element): boolean {
+  const title = page.querySelector<HTMLElement>("h1");
+  if (!title) return false;
   title.tabIndex = -1;
   title.focus({ preventScroll: true });
+  return true;
 }
