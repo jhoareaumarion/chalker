@@ -55,7 +55,7 @@ test("a WOD left halfway goes on where it was, and is saved", async ({ page }) =
   await expect(page.getByRole("link", { name: /Nouveau PR à tenter.*Back squat/ })).toContainText("152,5 kg");
   await fits();
   await page.getByRole("link", { name: "Retour" }).click();
-  await title("Accueil");
+  await title("Séances");
 
   const file = await sqlite.open("chalker");
   const saved = () =>
