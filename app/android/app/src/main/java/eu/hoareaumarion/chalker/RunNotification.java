@@ -30,6 +30,7 @@ final class RunNotification {
     /** Those of the reminders have a tag. */
     static final int CARD = 11;
     private static final int END = 12;
+    private static final int END_GROUP = 13;
 
     private static final String RUN_CHANNEL = "run";
     private static final String END_CHANNEL = "run-end";
@@ -154,22 +155,24 @@ final class RunNotification {
             sound(context);
             return;
         }
-        notifications.notify(
-            END,
-            new NotificationCompat.Builder(context, END_CHANNEL)
-                .setSmallIcon(R.drawable.ic_notification)
-                .setContentTitle(ring.title)
-                .setContentText(ring.text)
-                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-                .setContentIntent(open(context))
-                .setAutoCancel(true)
-                .setTimeoutAfter(60_000)
-                .build()
-        );
+        // A whole group, though of one: Android groups by itself the notifications that have none, this one with the card of
+        // the run, and leaves an empty one behind when this one goes away.
+        NotificationCompat.Builder drawn = new NotificationCompat.Builder(context, END_CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setContentIntent(open(context))
+            .setAutoCancel(true)
+            .setTimeoutAfter(60_000)
+            .setGroup(END_CHANNEL)
+            .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN);
+        notifications.notify(END_GROUP, drawn.setGroupSummary(true).build());
+        notifications.notify(END, drawn.setGroupSummary(false).setContentTitle(ring.title).setContentText(ring.text).build());
     }
 
     static void clearEnd(Context context) {
-        NotificationManagerCompat.from(context).cancel(END);
+        NotificationManagerCompat notifications = NotificationManagerCompat.from(context);
+        notifications.cancel(END);
+        notifications.cancel(END_GROUP);
     }
 
     /** The beep and the vibration of the channel, as far as the channel and the phone allow them. */
