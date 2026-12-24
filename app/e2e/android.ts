@@ -111,7 +111,8 @@ export async function android(page: Page, version?: Play, sqlite = nodeSqlite(),
               );
             }
             if (plugin === "Account") {
-              phone.calls.push(`${plugin}.${method}`);
+              const another = (options as { another?: boolean } | undefined)?.another === true;
+              phone.calls.push(`${plugin}.${method}${another ? " another" : ""}`);
               return account[method]?.(options as { id: number; path: string });
             }
             phone.calls.push(method);

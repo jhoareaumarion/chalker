@@ -4,6 +4,7 @@ import react from "@vitejs/plugin-react";
 import { type Plugin, runnerImport } from "vite";
 import { defineConfig } from "vitest/config";
 import type * as Seed from "./src/rules/seed-catalogues";
+import type * as Dev from "./tests/data/dev-server";
 
 // Everything ships inside the app: the page may load, call and run nothing else.
 const policy = "default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'";
@@ -45,8 +46,28 @@ const checkCatalogues: Plugin = {
   },
 };
 
+/** `npm run dev` alone: made-up years in the SQLite of Node, in place of the one of the phone (tests/data/). */
+const devDatabase: Plugin = {
+  name: "dev-database",
+  enforce: "pre",
+  apply: (_, { command, isPreview }) => command === "serve" && !isPreview && !process.env.VITEST,
+  async resolveId(source, importer) {
+    if (!source.endsWith("/android")) return null;
+    const found = await this.resolve(source, importer, { skipSelf: true });
+    return found?.id === file("./src/storage/android.ts") ? file("./tests/data/dev-sqlite.ts") : found;
+  },
+  async configureServer(server) {
+    const { module } = await runnerImport<typeof Dev>(file("./tests/data/dev-server.ts"));
+    const database = module.devDatabase();
+    // Ctrl+C would end the process without its `exit`, and leave the folder of the database behind.
+    process.once("SIGINT", () => process.exit());
+    process.once("exit", database.remove);
+    server.middlewares.use("/dev-database", (request, response) => void database.handle(request, response));
+  },
+};
+
 export default defineConfig({
-  plugins: [react(), contentSecurityPolicy, checkCatalogues],
+  plugins: [react(), contentSecurityPolicy, checkCatalogues, devDatabase],
   // The design system is read where it is, outside app/ (src/design.ts).
   // The page of examples also shows the pictures of the mockups. The catalogues are those of seed/ (src/catalogues.ts).
   server: { fs: { allow: [".", "../docs/ui-design", "../seed"] } },
