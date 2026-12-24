@@ -5,10 +5,11 @@ import { List } from "../../components/List";
 import { Row } from "../../components/Row";
 import { SearchField } from "../../components/SearchField";
 import type { LiftList } from "../../rules/lift-list";
+import { AddLift } from "./AddLift";
 import { SectionTabs } from "./SectionTabs";
 import { texts } from "./words";
 
-// « Lifts » (Lifts/Index.cshtml): every lift of the catalogue. Adding one writes: M53.
+// « Lifts » (Lifts/Index.cshtml): every lift of the catalogue, and the form that adds one.
 
 function count({ total, filter, lifts }: LiftList) {
   if (filter === "") return total === 1 ? texts("Count.One") : texts("Count.Other", String(total));
@@ -59,6 +60,7 @@ export function LiftListView({ list, query, onQuery, showsProgress }: LiftListVi
           ))}
         </List>
       )}
+      <AddLift searched={list.lifts.length === 0 ? list.filter : ""} onAdded={() => onQuery("")} />
     </div>
   );
 }
