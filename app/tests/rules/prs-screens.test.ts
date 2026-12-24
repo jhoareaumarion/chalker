@@ -9,6 +9,7 @@ import { prAttemptsPageOf } from "../../src/rules/pr-attempts-page";
 import { prAttemptsReaderLoad } from "../../src/rules/pr-attempts-reader";
 import { prBoardOf } from "../../src/rules/pr-board";
 import { progressPageOf } from "../../src/rules/progress-page";
+import { retestCandidatesTrainings } from "../../src/rules/retest-candidates";
 import { weightChartSummary } from "../../src/rules/weight-chart";
 import {
   amrap,
@@ -116,7 +117,11 @@ describe("the page « PR à tenter »", () => {
     movements: all,
     dismissals: [],
   };
-  const page = prAttemptsPageOf(data, movementCatalogue, TODAY);
+  const page = prAttemptsPageOf(
+    { ...data, trainings: retestCandidatesTrainings(data.sessions, TODAY) },
+    movementCatalogue,
+    TODAY,
+  );
 
   it("has a card per lift with what to attempt, the best rep count and the plan that holds it", () => {
     expect(page.cards.map((c) => [c.name, c.attempts.map((a) => a.reps), c.best.reps, c.planned?.id])).toEqual([

@@ -43,7 +43,7 @@ it("the board and the page of a lift read the PRs to attempt of the last weeks",
   expect(await readLift(data, "nothing", "1", TODAY)).toBeNull();
 });
 
-it("« PR à tenter » reads back to the oldest PR for the lifts to retest", async () => {
+it("« PR à tenter » reads what was trained over the years for the lifts to retest", async () => {
   const page = await readAttempts(data, TODAY);
   expect(page.cards.map((c) => c.name)).toEqual(["Back squat"]);
   expect(page.retests.map((r) => r.name)).toEqual(["Deadlift"]);
