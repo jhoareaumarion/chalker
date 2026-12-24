@@ -1,5 +1,6 @@
 import { Capacitor } from "@capacitor/core";
 import { account } from "../account/account";
+import { isOnScreen } from "../onScreen";
 import { database } from "../storage/storage";
 import { automaticBackups } from "./automatic";
 import { phone } from "./phone";
@@ -18,6 +19,6 @@ export function followBackups() {
   if (!Capacitor.isNativePlatform()) return;
   backing.open(account).catch(() => {});
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") void backing.refresh();
+    if (isOnScreen()) void backing.refresh();
   });
 }

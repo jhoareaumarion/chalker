@@ -12,7 +12,7 @@ public class RunCardsTest {
 
     /** A rest of 90 s of which 30 are done, then a plank of 30 s, then a set that waits. The page's clock says 1,000,000. */
     private static final String REST = """
-        {"run": "s1", "again": true, "channels": {"run": "Séance en cours", "end": "Fin d’un chrono"},
+        {"run": "s1", "again": true, "channels": {"run": "Séance en cours", "end": "Fin d’un chrono"}, "late": "Ouvre Chalker",
          "cards": [
           {"at": 1000000, "key": "a", "title": "Repos, puis Plank", "text": "Plank · 0:30", "chip": null, "isOngoing": true,
            "clock": {"counts": "down", "from": 970000, "to": 1060000}, "bar": {"done": 30000, "total": 90000, "moves": true},
