@@ -10,6 +10,14 @@ h1[tabindex="-1"]:focus {
   outline: none;
 }
 
+/* A page without the tabs keeps no room for them: its bar of actions is at the bottom of the screen. */
+.page-alone {
+  padding-bottom: calc(var(--s6) + env(safe-area-inset-bottom, 0px));
+}
+.page-alone:has(.actionbar) {
+  padding-bottom: 0;
+}
+
 /* The app is drawn under the status bar of Android, which a browser never does: what is scrolled stops below the clock,
    and so does what the stylesheet puts at the very top. */
 :root {

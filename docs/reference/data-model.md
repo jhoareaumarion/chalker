@@ -451,7 +451,9 @@ Primary key: (`athlete_id`, `id`). Rows are kept.
 
 The app keeps the data of its one athlete in SQLite, in the private storage of the phone (#1084, ADR [0066](../explanation/adr/0066-local-first-app.md)). It has the tables above with the same columns and the same checks, except what follows. `app/src/storage/migrations/` makes them, and `app/src/storage/tables.ts` says which type of `app/src/rules/` goes in which table.
 
-Not there: `athlete_id`, `auth_sessions`, `data_protection_keys`, `push_subscriptions`, `applied_operations`; of `athletes`, the sign-in, the name, the time zone and the connections to Open Wearables. `athletes` has one row at most, with an id that is the same on every phone, and none until a setting is chosen. Its `family_order` is called `skillset_order`.
+One table is only there, `site_copies` (#1090): the last copy of the logbook of the site, at most one row, `site`. `copied_at`; `figures`, what the app worked out from its own rows then (`CopyFigures`); `differences`, where that was not what the site gives, `[]` when all matches (`CopyDifference`). It has neither `changed_at` nor a mark in `deletions`: it is no entry of the athlete's.
+
+Not there: `athlete_id`, `auth_sessions`, `data_protection_keys`, `push_subscriptions`, `applied_operations`; of `athletes`, the sign-in, the name, the time zone and the connections to Open Wearables. `athletes` has one row at most, with an id that is the same on every phone, and none until the athlete begins a logbook: that row is what tells that there is one. Beginning a new one writes it, and so does a copy from the site. Its `family_order` is called `skillset_order`.
 
 | In PostgreSQL | In SQLite |
 | --- | --- |
@@ -480,7 +482,9 @@ Triggers keep both (`app/src/storage/changes.ts`), so they also hold for the row
 
 The version of the database is its `user_version`. Before a migration the app keeps a copy, `chalker-before`, until the next one. A migration that fails leaves the data as it was, and the app says so instead of opening; it does the same with a database from a later version of the app. [How to write one](../how-to/write-a-migration-of-the-app.md).
 
-Two other databases exist for a while: `chalker-snapshot`, the copy a [backup](backup-file.md) is made from, deleted once it is made, and `chalker-restored`, what was read from one, until it is put in place or discarded. When Android stops the app in between, they stay in its private storage until the next backup or restore. `chalker-before` is that of the database in use alone: it is not in a backup, and reading one leaves it.
+Three other databases exist for a while: `chalker-snapshot`, the copy a [backup](backup-file.md) is made from, deleted once it is made; `chalker-restored`, what was read from one, and `chalker-imported`, what comes from the site, each until it is put in place or discarded. When Android stops the app in between, the next opening deletes them. `chalker-before` is that of the database in use alone: it is not in a backup, and reading one leaves it.
+
+**Putting another database in place.** `Database.replaceWith(sqlite, name)` puts one that was made aside in place of all that the app holds (`putInPlace` of `open.ts`). The database in use stays the same file, and the same connection: one transaction drops its tables, makes those of the other one and copies their rows. So a phone that is full, a failure, or Android stopping the app leaves what was there, whole. The database aside has to be whole, closed, and at the newest version, as `openImported` and `openRestored` make it. Afterwards it is deleted, and `chalker-before` too: it holds the former logbook, and would come back in a database found empty. The pages read again by themselves.
 
 The history of an athlete comes from the site in these forms: [the export](athlete-export.md). A table or a column added here is added there, or left out by name: a test fails until then.
 

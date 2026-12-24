@@ -23,12 +23,17 @@ import sys
 DESIGN = "docs/ui-design/design-system/"
 ASSETS = DESIGN + "assets/"
 COMPARISON = "comparison/"
+FROM_THE_SITE = "app/tests/site-copy/from-the-server/"
 APP = ("app/", "seed/", COMPARISON, DESIGN + "css/", DESIGN + "specimens/", ASSETS, ".github/")
 
 
 def needs_site(paths):
     """True unless every path is documentation, the app or the comparison cases: those change nothing in the image."""
-    return any(not is_documentation(path) and not path.startswith(("app/", COMPARISON)) for path in paths)
+    return any(
+        path.startswith(FROM_THE_SITE)  # what the site answers, which its own tests compare with it
+        or (not is_documentation(path) and not path.startswith(("app/", COMPARISON)))
+        for path in paths
+    )
 
 
 def needs_app(paths):

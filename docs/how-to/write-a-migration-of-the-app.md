@@ -45,4 +45,4 @@ npm run build:phone-tests
 adb install -r android/app/build/outputs/apk/debug/app-debug.apk   # then open « Chalker test »
 ```
 
-The screen lists the tests, those of the backups too, and ends with « 34 tests, 0 failed ». `npm run build:android` brings the app back. CI does not run them on Android: do it for each migration, and for each new version of `@capacitor-community/sqlite` or of Tink.
+The screen lists the tests, those of the backups and of the copy from the site too, and ends with « N tests, 0 failed ». `npm run build:android` brings the app back. CI does not run them on Android: do it for each migration, and for each new version of `@capacitor-community/sqlite` or of Tink.

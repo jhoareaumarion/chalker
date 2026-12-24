@@ -33,6 +33,7 @@ app/src/components/        the components of the design system, one file each; t
 app/examples/              every component in its states: `npm run dev`, then /examples/; never in the built app
 app/src/storage/           the athlete's data, in SQLite: `database()` reads and writes the types of the rules; docs/how-to/write-a-migration-of-the-app.md
 app/src/backup/            encrypted backups: `backups.make(key)`, `backups.open(path, key)`; the file itself is made in Java; docs/reference/backup-file.md
+app/src/site-copy/         the copy of the logbook of the site: read, checked, then put in place; docs/reference/athlete-export.md
 app/src/texts/             the French texts, one JSON file per area (ADR 0009)
 app/src/design.ts          the design system, read from docs/ui-design/design-system/: never copied into app/
 app/tests/                 unit tests (Vitest), in the folders of src/

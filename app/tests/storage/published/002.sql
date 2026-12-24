@@ -583,7 +583,7 @@ insert into sessions values ('row-0155', '2026-12-11', '18:30:00', NULL, NULL, N
 insert into sessions values ('row-0164', '2026-12-12', '18:30:00', NULL, NULL, NULL, NULL, 1, '[]', 'mvp-floor', '["ef03c61a-5224-c664-e936-e6cc10864752"]', NULL, NULL, '2026-12-12T18:30:00.000Z', '2026-12-12T18:30:00.000Z', '2026-01-05T08:00:00.000Z');
 insert into sessions values ('row-0172', '2026-12-10', '18:30:00', NULL, NULL, NULL, NULL, 0, '["ring-row"]', 'mvp-floor', '[]', NULL, NULL, '2026-12-10T18:30:00.000Z', '2026-12-10T18:30:00.000Z', '2026-01-05T08:00:00.000Z');
 insert into sessions values ('row-0207', '2026-12-01', '18:30:00', NULL, NULL, NULL, NULL, 0, '[]', NULL, '[]', NULL, NULL, '2026-12-01T18:30:00.000Z', '2026-12-01T18:30:00.000Z', '2026-01-05T08:00:00.000Z');
-insert into site_copies values ('site', '2026-01-05T08:00:00.000Z', '{"sessions":2,"records":2,"prs":2,"skills":1,"totalKg":"1234.5","addedMovements":1,"watch":4}', '[{"area":"prs","site":"3","here":"2","missing":["Power clean, 3RM"],"changed":[]}]');
+insert into site_copies values ('site', '2026-01-05T08:00:00.000Z', '{"sessions":2,"records":2,"prs":2,"skills":1,"totalKg":"1234.5","addedMovements":1,"watch":4}', '[{"area":"prs","site":"3","here":"2","unit":null,"missing":["Power clean, 3RM"],"changed":[]}]');
 insert into skill_achievements values ('row-0245', 'pull-up', 3, '2026-11-30', 'L’élastique, « fini »
 Enfin.', '2026-01-05T08:00:00.000Z', '2026-01-05T08:00:00.000Z', '2026-01-05T08:00:00.000Z');
 insert into strength_sets values ('row-0003', 'row-0013', 0, 'ef03c61a-5224-c664-e936-e6cc10864752', 5, '60', 1, 0, 0, NULL, NULL, '2026-01-05T08:00:00.000Z');

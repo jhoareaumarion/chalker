@@ -5,7 +5,7 @@ import { type CopyProblem, type CopySource, type CopyStep, makeCopy } from "../.
 import { followedTables } from "../../src/storage/changes";
 import { Database, save } from "../../src/storage/database";
 import { newId, seededMovementId } from "../../src/storage/ids";
-import { COPY, IMPORTED, NAME, openFile } from "../../src/storage/open";
+import { COPY, IMPORTED, NAME, openFile, openImported, removeUnfinished } from "../../src/storage/open";
 import { type Sqlite, type SqliteFile, statement } from "../../src/storage/sqlite";
 import {
   ATHLETE_ID,
@@ -371,7 +371,7 @@ describe("In place", () => {
     await database.replaceWith(sqlite, IMPORTED);
     expect(await everything(file)).toEqual(copied);
     // The same connection goes on, foreign keys and marks of deletion included.
-    expect(await file.query("pragma foreign_keys")).toEqual([{ foreign_keys: 1 }]);
+    expect((await file.query("pragma foreign_keys"))[0]?.foreign_keys).toBe(1);
     await file.run([statement("delete from nights")]);
     expect((await file.query("select * from deletions")).length).toBe(1);
     await database.close();
@@ -399,7 +399,7 @@ describe("In place", () => {
     await made.close();
     await expect(database.replaceWith(sqlite, IMPORTED)).rejects.toThrow();
     expect(await everything(file)).toEqual(before);
-    expect(await file.query("pragma foreign_keys")).toEqual([{ foreign_keys: 1 }]);
+    expect((await file.query("pragma foreign_keys"))[0]?.foreign_keys).toBe(1);
     // One of another version is not even tried.
     const older = await sqlite.open(IMPORTED);
     await older.run([statement("pragma user_version = 1")]);
@@ -409,6 +409,18 @@ describe("In place", () => {
     await database.close();
     expect((await held(sqlite, NAME)).rows).toEqual(before.rows);
   });
+});
+
+it("what was aside when the app was stopped is deleted at the next opening", async () => {
+  const sqlite = await newSqlite();
+  const file = await openImported(sqlite);
+  const database = new Database(file);
+  await fill(database);
+  await database.close();
+  await removeUnfinished(sqlite);
+  const left = await sqlite.open(IMPORTED);
+  expect((await left.query("select name from sqlite_schema")).length).toBe(0);
+  await left.close();
 });
 
 async function emptied(sqlite: Sqlite, name: string) {

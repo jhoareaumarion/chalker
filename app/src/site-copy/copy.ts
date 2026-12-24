@@ -297,7 +297,7 @@ function before(id: string): string {
     .replace(/^(.{8})(.{4})(.{4})(.{4})/, "$1-$2-$3-$4-");
 }
 
-/** The bytes of a row in the export, measured on the made-up logbook of tests/site-copy: only a guide for the progress. */
+/** The bytes of a row in the export, measured on made-up logbooks: only a guide for the progress. */
 const BYTES: Readonly<Record<string, number>> = {
   sessions: 480,
   session_parts: 500,
@@ -315,7 +315,7 @@ const BYTES: Readonly<Record<string, number>> = {
 };
 
 /** One of the archive of the watches, by itself. */
-const ARCHIVED = 40_000;
+const ARCHIVED = 25_000;
 
 /** What is still to come after the figures: 15 kB for the movements. */
 export const expectedBytes = (counts: Readonly<Record<string, number>>) =>

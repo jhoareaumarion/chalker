@@ -1,5 +1,6 @@
 import { Activity, useLayoutEffect, useRef } from "react";
 import { BackTitle } from "./components/BackTitle";
+import { classes } from "./components/classes";
 import { TopBar } from "./components/TopBar";
 import "./design";
 import "./app.css";
@@ -34,12 +35,13 @@ function Frame({ tabs: begun }: { tabs: boolean }) {
     focusTitle();
   }, [onScreen]);
   const tab = tabOf(open);
+  const alone = !begun || pageAt(onScreen?.address ?? "")?.alone === true;
   return (
     <>
       <a className="skip-link" href="#contenu">
         {common("SkipLink")}
       </a>
-      {begun && !pageAt(onScreen?.address ?? "")?.alone && (
+      {!alone && (
         <TopBar
           tabs={tabs.map(({ address, icon, text }) => ({ href: `#${address}`, icon, text, current: address === tab }))}
         />
@@ -48,7 +50,9 @@ function Frame({ tabs: begun }: { tabs: boolean }) {
           that what they hold changes nothing to it. */}
       {open.toReversed().map((place) => (
         <Activity key={place.key} mode={place === onScreen ? "visible" : "hidden"}>
-          <main {...(place === onScreen && { id: "contenu", className: "page" })}>
+          <main
+            {...(place === onScreen && { id: "contenu", className: classes("page", alone && "page-bare page-alone") })}
+          >
             <PageFailure address={place.address}>
               <Content address={place.address} />
             </PageFailure>
