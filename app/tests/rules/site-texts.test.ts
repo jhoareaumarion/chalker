@@ -1,5 +1,7 @@
 import { expect, it } from "vitest";
+import muscles from "../../src/texts/muscles.fr.json";
 import partText from "../../src/texts/partText.fr.json";
+import skillPages from "../../src/texts/skillPages.fr.json";
 import skillsets from "../../src/texts/skillsets.fr.json";
 import { compare, inputs } from "../comparison/compare";
 
@@ -8,7 +10,7 @@ interface Input {
   keys: string[];
 }
 
-const files: Record<string, Record<string, string>> = { partText, skillsets };
+const files: Record<string, Record<string, string>> = { partText, skillsets, muscles, skillPages };
 
 compare("site-texts", ({ file, keys }: Input) => keys.map((key) => files[file]?.[key]));
 
