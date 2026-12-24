@@ -463,6 +463,14 @@ Not there: `athlete_id`, `auth_sessions`, `data_protection_keys`, `push_subscrip
 
 `movements.created_by_athlete_id` is null or the id of the one athlete, without a foreign key. The id of a movement of the seed is worked out from its name, so it is the same on every phone.
 
+**Completing the movements.** At each opening, one transaction brings `movements` up to the seed of the app (`app/src/rules/movement-seed.ts`, #1085); nothing is written when nothing changes.
+
+- A movement of the seed whose `name_key` is not there is added. One already there by that key is left, but one the athlete added with the same `is_lift` gets `completed_at`, as on the site.
+- A movement whose `name_key` the seed does not hold, but whose name stands for a movement of the seed with the same `is_lift`, is that movement: the athlete's own, or one of a former seed whose old name is now an alias. A name stands for it as on a whiteboard: the same whatever the accents, hyphens, spaces, capitals and plural, or an alias of `seed/movement-aliases.json` with one meaning. The site compares the `name_key` only.
+- Such a movement takes the name of the seed and keeps its id. When another row has that name, the two are merged into that one: `strength_sets`, `part_movements`, `planned_sets`, `rep_max_records`, `pr_attempt_dismissals` and `sessions.planned_lifts` move to it, and the former row goes. Of two dismissals for the same reps, the later stays.
+
+A renamed movement of the seed therefore keeps its history only when its former name is listed as an alias; without one, the former row stays beside the new one.
+
 Two things prepare the synchronisation of several devices, and nothing reads them yet:
 
 - **`changed_at`**, on every table: when the row was last added or changed. It is not `updated_at`, which is what the athlete sees.

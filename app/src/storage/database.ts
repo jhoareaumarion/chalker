@@ -1,8 +1,9 @@
 import { type Athlete, newAthlete } from "../rules/athlete";
-import { type Movements, movementKeyOf } from "../rules/movement";
+import type { Movements } from "../rules/movement";
+import type { MovementAliases } from "../rules/movement-aliases";
 import type { MovementCatalogue } from "../rules/movement-catalogue";
-import { seededMovementId } from "./ids";
-import { type SqliteFile, type Statement, statement, type Value } from "./sqlite";
+import { seedStatements } from "./seed";
+import type { SqliteFile, Statement, Value } from "./sqlite";
 import { athletes, type Kind, movements } from "./tables";
 
 /** What a change does, made by `save` and `remove`. */
@@ -53,25 +54,15 @@ export class Database {
     return this.#inTurn(() => this.#file.run(changes.flat()));
   }
 
-  /** Adds the movements of the seed whose name is not there yet, and changes no other. */
-  async addSeed(catalogue: MovementCatalogue, now: string): Promise<void> {
-    const known = new Set((await this.all(movements)).map((movement) => movement.nameKey));
-    const missing = catalogue.all.filter((movement) => !known.has(movementKeyOf(movement.name)));
-    const rows = await Promise.all(
-      missing.map(async ({ name, isLift }) => {
-        const nameKey = movementKeyOf(name);
-        return statement(
-          `insert into movements (id, name, name_key, is_lift, created_at) values (?, ?, ?, ?, ?)
-          on conflict do nothing`,
-          await seededMovementId(nameKey),
-          name,
-          nameKey,
-          Number(isLift),
-          now,
-        );
-      }),
-    );
-    await this.write(rows);
+  /**
+   * Brings the movements up to the seed of this version of the app (movement-seed.ts), in one transaction. Nothing is
+   * written when nothing changes.
+   */
+  addSeed(catalogue: MovementCatalogue, aliases: MovementAliases, now: string): Promise<void> {
+    return this.#inTurn(async () => {
+      const statements = await seedStatements(this.#file, catalogue, aliases, now);
+      if (statements.length > 0) await this.#file.run(statements);
+    });
   }
 
   close(): Promise<void> {
