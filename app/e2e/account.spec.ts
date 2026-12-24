@@ -133,6 +133,9 @@ for (const colorScheme of ["light", "dark"] as const) {
     await fits("unavailable");
     await phone.homelabIs({ signIn: { result: "signed-in", name } });
     await button(page, "Réessayer").click();
+    // The copy, which has no tabs, and nothing to copy here.
+    await expect(title(page, "La copie s’est arrêtée")).toBeVisible();
+    await phone.back();
     await page.getByRole("navigation").getByRole("link", { name: "Profil" }).click();
     await expect(button(page, "Se déconnecter")).toBeVisible();
     await fits("profile");
