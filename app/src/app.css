@@ -32,6 +32,34 @@ body::before {
   bottom: env(safe-area-inset-bottom, 0px);
   max-height: calc(100% - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 2 * var(--s4));
 }
+/* With a large text, what does not fit on a line goes to the next one, in place of cutting words or widening the page.
+   At the usual size nothing moves. */
+.cal-head,
+.session-head,
+.set-row,
+.zone-legend {
+  flex-wrap: wrap;
+}
+.cal-period {
+  flex: 1 1 5rem;
+}
+.session-head > :is(.item-title, .row-main) {
+  flex: 1 1 6rem;
+}
+.set-row > :first-child {
+  flex: 1 1 6.5rem;
+}
+.tag,
+.score-kind,
+.lift-max,
+.delta-up,
+.delta-down {
+  white-space: normal;
+}
+.zone-list .num {
+  overflow-wrap: normal;
+}
+
 /* The top bar is there, with its own colour. */
 @media (min-width: 50rem) {
   body::before {
