@@ -95,7 +95,11 @@ export function LiftStep() {
         >
           {texts("Steps.Force.Series.Add")}
         </Button>
-        {error && <ErrorMessage id="entry-lift-error">{error}</ErrorMessage>}
+        {error && (
+          <div role="alert">
+            <ErrorMessage id="entry-lift-error">{error}</ErrorMessage>
+          </div>
+        )}
       </div>
     </StepPage>
   );

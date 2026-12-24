@@ -70,7 +70,11 @@ export function PartsStep() {
           />
         ))}
       </ol>
-      {error && <ErrorMessage id="entry-parts-error">{error}</ErrorMessage>}
+      {error && (
+        <div role="alert">
+          <ErrorMessage id="entry-parts-error">{error}</ErrorMessage>
+        </div>
+      )}
     </StepPage>
   );
 }

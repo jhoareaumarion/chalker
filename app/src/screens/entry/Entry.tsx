@@ -28,6 +28,7 @@ import { newId } from "../../storage/ids";
 import { ATHLETE_ID, movements, records, sessions } from "../../storage/tables";
 import { isTab } from "../../tabs";
 import { common } from "../../texts/texts";
+import { tellSaved } from "./AfterSave";
 import { type EntrySource, readEntry, texts } from "./source";
 import { errorText, type Step, StepContext, type StepError } from "./step";
 import { steps } from "./steps";
@@ -51,13 +52,31 @@ function Drafted({ asked, source }: { asked: StepsEntry; source: EntrySource }) 
     source.draft === null ? null : stepsEntryRead(source.draft, source.choices, catalogues.aliases),
   );
   const [taken, setTaken] = useState(false);
+  // The button that was pressed is gone with what it was about.
+  const answered = useRef(false);
+  useEffect(() => {
+    if (!answered.current) return;
+    answered.current = false;
+    focusTitle();
+  });
   const erase = async () => {
     await source.data.write(forgotten(NEW_SESSION));
+    answered.current = true;
     setDraft(null);
   };
   const same = draft !== null && draft.renfo === asked.renfo && draft.title === asked.title;
   if (draft && !same && !taken) {
-    return <Waiting asked={asked} draft={draft} onTakeUp={() => setTaken(true)} onErase={erase} />;
+    return (
+      <Waiting
+        asked={asked}
+        draft={draft}
+        onTakeUp={() => {
+          answered.current = true;
+          setTaken(true);
+        }}
+        onErase={erase}
+      />
+    );
   }
   return (
     <Pages
@@ -177,6 +196,7 @@ function Pages({ start, source, exists, onErase }: PagesProps) {
         ...recorded.added.map((record) => saved(records, record)),
         forgotten(NEW_SESSION),
       );
+      tellSaved(recorded.session, recorded.added);
       openInPlace((address) => !isTab(address), `/sessions/${recorded.session.id}`);
     } catch {
       // Nothing was written: the entry is still there, and its draft too.

@@ -170,7 +170,11 @@ export function MovesStep() {
           <p className="hint">{texts("Steps.Moves.Create.Hint")}</p>
         </div>
       )}
-      {message && <ErrorMessage id="entry-moves-error">{message}</ErrorMessage>}
+      {message && (
+        <div role="alert">
+          <ErrorMessage id="entry-moves-error">{message}</ErrorMessage>
+        </div>
+      )}
       {found.map(
         ({ group, movements }) =>
           movements.length > 0 && (

@@ -214,7 +214,11 @@ export function LinesStep() {
         >
           {texts("Steps.Round.Add")}
         </Button>
-        {listError && <ErrorMessage id="entry-list-error">{listError}</ErrorMessage>}
+        {listError && (
+          <div role="alert">
+            <ErrorMessage id="entry-list-error">{listError}</ErrorMessage>
+          </div>
+        )}
       </div>
     </StepPage>
   );
