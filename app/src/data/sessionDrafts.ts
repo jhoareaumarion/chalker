@@ -2,7 +2,7 @@ import { type Database, remove, save } from "../storage/database";
 import { sessionDrafts } from "../storage/tables";
 
 // What is typed of a session before it is saved, one draft for a new session and one for each that is being corrected.
-// Android may stop the app at any time: each change is written at once, and never waits for a moment that may not come.
+// Android may stop the app at any time, and an update stops it too.
 
 /** The draft of a new session; one that is corrected has the id of the session. */
 export const NEW_SESSION = "new";
@@ -13,35 +13,63 @@ export const readDraft = async (data: Database, id: string) => (await data.find(
 /** What takes a draft away: give it to the `write` that saves the session, so that one never goes without the other. */
 export const forgotten = (id: string) => remove(sessionDrafts, id);
 
+/** The least time between two writes while the athlete types, in milliseconds. */
+export const DRAFT_PAUSE = 300;
+
 export interface DraftKeeper {
-  /** Writes it now, or right after the one being written: what came in between is left out. */
-  keep(content: string): void;
-  /** Once what was given is written. Nothing is, after `stop`. */
+  /** Writes it at once, or with what follows it when one was written just before. Null takes the draft away. */
+  keep(content: string | null): void;
+  /** Writes what waits, now: the page is left, or the app goes to the back. */
+  flush(): void;
+  /** Writes nothing more of what waits, and is done once the last write is: before the session is saved. */
   stop(): Promise<void>;
 }
 
-/** `failed` is told when a draft could not be written: the athlete is not left to think that it is. */
-export function draftKeeper(data: Database, id: string, failed: (error: unknown) => void): DraftKeeper {
-  let waiting: string | null = null;
-  let writing: Promise<void> | null = null;
-  let stopped = false;
-  async function writeAll() {
-    while (waiting !== null) {
-      const content = waiting;
-      waiting = null;
-      await data.write(save(sessionDrafts, { id, content })).catch(failed);
-    }
-    writing = null;
+/** `exists`: whether the draft is there already. `failed` is told when one could not be written. */
+export function draftKeeper(
+  data: Database,
+  id: string,
+  exists: boolean,
+  failed: (error: unknown) => void,
+): DraftKeeper {
+  let there = exists;
+  let waiting: { readonly content: string | null } | null = null;
+  let pause: ReturnType<typeof setTimeout> | undefined;
+  let last: Promise<void> = Promise.resolve();
+
+  function flush() {
+    clearTimeout(pause);
+    pause = undefined;
+    if (waiting === null) return;
+    const { content } = waiting;
+    waiting = null;
+    last = last
+      .then(async () => {
+        if (content === null) {
+          if (there) await data.write(forgotten(id));
+          there = false;
+          return;
+        }
+        if (there) return data.keepDraft(id, content);
+        await data.write(save(sessionDrafts, { id, content }));
+        there = true;
+      })
+      .catch(failed);
   }
+
   return {
     keep(content) {
-      if (stopped) return;
-      waiting = content;
-      writing ??= writeAll();
+      waiting = { content };
+      if (pause !== undefined) return;
+      flush();
+      pause = setTimeout(flush, DRAFT_PAUSE);
     },
+    flush,
     stop() {
-      stopped = true;
-      return writing ?? Promise.resolve();
+      clearTimeout(pause);
+      pause = undefined;
+      waiting = null;
+      return last;
     },
   };
 }

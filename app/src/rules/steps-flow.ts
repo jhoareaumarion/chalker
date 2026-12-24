@@ -1,10 +1,12 @@
 import type { PartType } from "./session";
+import type { SessionError } from "./session-input";
 import type { StepsBlock, StepsLine, StepsPart, StepsSetLine } from "./session-steps";
 import {
   newStepsFreeRenfo,
   newStepsPart,
   stepsInBlocks,
   stepsInTurn,
+  stepsIsCapped,
   stepsIsStarted,
   stepsOnlyRests,
   stepsProblemOf,
@@ -15,23 +17,26 @@ import {
 // wwwroot/assets/steps.js, the order of its pages: which one comes next, which one back leads to, and where a field that
 // was refused is. A new session only: what steps-edit.js adds to correct one is not here.
 
+export const STEPS = [
+  "type",
+  "time",
+  "rest",
+  "text",
+  "buyIn",
+  "round",
+  "moves",
+  "figures",
+  "sets",
+  "lift",
+  "series",
+  "parts",
+  "end",
+  "rpe",
+  "summary",
+] as const;
+
 /** One question of the entry. */
-export type StepsStep =
-  | "type"
-  | "time"
-  | "rest"
-  | "text"
-  | "buyIn"
-  | "round"
-  | "moves"
-  | "figures"
-  | "sets"
-  | "lift"
-  | "series"
-  | "parts"
-  | "end"
-  | "rpe"
-  | "summary";
+export type StepsStep = (typeof STEPS)[number];
 
 /** A page of the entry, and what it is about. */
 export interface StepsPlace {
@@ -51,13 +56,15 @@ export interface StepsPlace {
   /** It was opened from the list it completes, and goes back to it. */
   readonly back?: boolean | undefined;
   /** The page a part is being corrected from: where its last page leads. */
-  readonly from?: "parts" | "summary" | undefined;
+  readonly from?: "parts" | "summary" | "end" | undefined;
 }
 
 /** What is being entered, whole: it is kept as it is until the session is saved. */
 export interface StepsEntry {
   /** « Renfo libre » is the same pages, opened on a Renfo. */
   readonly renfo: boolean;
+  /** « Benchmark · Fran · Rx » for an entry opened with its parts, which begins with its date and its score; else null. */
+  readonly title: string | null;
   readonly parts: readonly StepsPart[];
   /** "2026-12-24T18:30", as chosen; null while the date is left as it was given. */
   readonly date: string | null;
@@ -71,12 +78,21 @@ export interface StepsEntry {
 /** An entry just opened: the type of its first part, or the movements of « Renfo libre ». */
 export const newStepsEntry = (renfo: boolean): StepsEntry => ({
   renfo,
+  title: null,
   parts: renfo ? [newStepsFreeRenfo()] : [],
   date: null,
   rpe: null,
   notes: "",
   at: { step: renfo ? "round" : "type", part: 0 },
   typed: null,
+});
+
+/** An entry opened with its parts: a benchmark, or a session that was proposed. */
+export const newStepsFilledEntry = (parts: readonly StepsPart[], title: string): StepsEntry => ({
+  ...newStepsEntry(false),
+  title,
+  parts,
+  at: { step: "end", part: 0 },
 });
 
 /** Whether there is anything to keep of it. */
@@ -254,6 +270,7 @@ export function stepsBefore(entry: StepsEntry, ahead: boolean): StepsPlace | nul
     case "type":
       return at.part > 0 ? { step: "parts", part: 0 } : null;
     case "end":
+      if (entry.title !== null) return null;
       return stepsIsFreeAlone(entry) ? { step: "round", part: 0 } : { step: "parts", part: 0 };
     case "rpe":
       return { step: "end", part: 0 };
@@ -274,7 +291,7 @@ export function stepsBefore(entry: StepsEntry, ahead: boolean): StepsPlace | nul
       return isAmong(at) ? here(at, { step: "round" }) : { step: "type", part: at.part };
     case "figures":
     case "sets":
-      return here(at, { step: "moves" });
+      return here(at, { step: at.line === undefined ? "moves" : listOf(at) });
     case "moves":
       if (isForce(part)) return has ? here(at, { step: "lift" }) : beforeRound(entry, part);
       return at.buyIn || stepsInBlocks(part) || has ? here(at, { step: listOf(at) }) : beforeRound(entry, part);
@@ -391,6 +408,14 @@ export type StepsField =
   | "reps"
   | "pct"
   | `score-${"rounds" | "extra" | "total" | "tiles" | "time" | "missing"}-${number}`;
+
+/** The field of the score of a part that says what `stepsCheckScore` found. */
+export function stepsScoreField(part: StepsPart, p: number, code: SessionError): StepsField {
+  if (part.type === "for_time") return `score-${stepsIsCapped(part) ? "missing" : "time"}-${p}`;
+  if (stepsUnitOf(part) === "reps") return `score-total-${p}`;
+  if (code === "lastRoundInvalid" || code === "lastRoundOverCount") return `score-tiles-${p}`;
+  return `score-${code === "extraRepsInvalid" || code === "lastRoundOverRound" ? "extra" : "rounds"}-${p}`;
+}
 
 /**
  * Where the entry says an error of `sessionInputValidate`: `field` is the one of `partFormViewFieldOf`, without its part,
