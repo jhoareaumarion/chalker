@@ -182,6 +182,24 @@ it("the date and note are changed, then the level is removed after a question", 
   expect(places.get().map(({ address }) => address)).toEqual(["/", "/skills/ring-row"]);
 });
 
+it("a level that cannot be written leaves the form as it was typed, and says so", async () => {
+  await go("/skills/ring-row");
+  await shows("Disponible");
+  await slide(2);
+  await fill("textarea", "Enfin");
+  const write = vi.spyOn(data, "write").mockRejectedValueOnce(new Error("disk full"));
+  await save();
+
+  await until(() => expect(one('[role="alert"]')).not.toBeNull());
+  expect(one<HTMLTextAreaElement>("textarea").value).toBe("Enfin");
+  expect(one<HTMLInputElement>(".lv-range").value).toBe("2");
+
+  await save();
+  await shows("Nouveau palier");
+  expect(screen().querySelector('[role="alert"]')).toBeNull();
+  write.mockRestore();
+});
+
 it("the page that changes or removes a level that is not there says so", async () => {
   await go("/skills/ring-row/edit");
   await shows("Rien à afficher");

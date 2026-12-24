@@ -17,6 +17,7 @@ import { useAction } from "../prs/useAction";
 import { AchievementFields } from "./AchievementFields";
 import { openSkill } from "./fields";
 import { NoSkill } from "./NoSkill";
+import { SaveFailed } from "./SaveFailed";
 import { skillPageTexts as texts } from "./texts";
 import { useErrorFocus } from "./useErrorFocus";
 
@@ -26,6 +27,7 @@ function Form({ skill, achievement }: { skill: Skill; achievement: SkillAchievem
   const [date, setDate] = useState<string>(achievement.achievedOn);
   const [note, setNote] = useState(achievement.note ?? "");
   const [errors, setErrors] = useState<readonly SkillAchievementError[]>([]);
+  const [failed, setFailed] = useState(false);
   const today = useToday();
   const { busy, run } = useAction();
   const form = useErrorFocus(errors);
@@ -33,10 +35,16 @@ function Form({ skill, achievement }: { skill: Skill; achievement: SkillAchievem
   function send(event: FormEvent) {
     event.preventDefault();
     run(async () => {
-      const data = await database();
-      const refused = await correctSkill(data, skill.key, date || null, note, today, new Date().toISOString());
-      if (refused.length > 0) setErrors(refused);
-      else openSkill(skill.key);
+      setFailed(false);
+      try {
+        const data = await database();
+        const refused = await correctSkill(data, skill.key, date || null, note, today, new Date().toISOString());
+        if (refused.length > 0) setErrors(refused);
+        else openSkill(skill.key);
+      } catch {
+        // Nothing was written: the form stays, with what was typed.
+        setFailed(true);
+      }
     });
   }
 
@@ -46,6 +54,7 @@ function Form({ skill, achievement }: { skill: Skill; achievement: SkillAchievem
         <p className="eyebrow">{skillsetName(skill.skillset)}</p>
         <BackTitle href={BACK} title={skill.name} />
       </div>
+      {failed && <SaveFailed />}
       <AchievementFields date={date} note={note} today={today} errors={errors} onDate={setDate} onNote={setNote} />
       <ActionBar>
         <LinkButton look="ghost" href={BACK}>

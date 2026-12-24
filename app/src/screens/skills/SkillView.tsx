@@ -37,6 +37,7 @@ import {
 import { common, componentTexts, skillsetName } from "../../texts/texts";
 import { useAction } from "../prs/useAction";
 import { AchievementFields } from "./AchievementFields";
+import { SaveFailed } from "./SaveFailed";
 import { drawnState, skillPageTexts as texts } from "./texts";
 import { useErrorFocus } from "./useErrorFocus";
 
@@ -88,11 +89,15 @@ export function SkillView({ catalogue, progress, skill: key, achievement, today,
   const draft = entered.of === saved ? entered : draftOf(saved);
   /** The level that was just raised, and the line drawn for it. */
   const [marked, setMarked] = useState<{ of: string; cheer: number }>();
+  const [failed, setFailed] = useState(false);
   const { busy, run } = useAction();
   const form = useErrorFocus(entered.errors);
   const announced = marked && marked.of === saved ? marked : undefined;
   const confirming = draft.confirming !== null;
-  useBack(confirming, () => setEntered(draftOf(saved)));
+  useBack(confirming, () => {
+    setFailed(false);
+    setEntered(draftOf(saved));
+  });
   // Each of the two is a page of the site: it starts at its top, on its title.
   const step = confirming ? "confirm" : (announced?.of ?? "page");
   const shown = useRef(step);
@@ -116,7 +121,14 @@ export function SkillView({ catalogue, progress, skill: key, achievement, today,
 
   function send(note: string | null, confirmed: boolean) {
     run(async () => {
-      const post = await onSave({ position, date: day || null, note, confirmed });
+      setFailed(false);
+      let post: SkillModelPost;
+      try {
+        post = await onSave({ position, date: day || null, note, confirmed });
+      } catch {
+        // Nothing was written: the form stays, with what was typed.
+        return setFailed(true);
+      }
       if (post.outcome === "errors") return change({ errors: post.errors, confirming: null });
       if (post.outcome === "confirm") return change({ errors: [], confirming: { note: post.note } });
       if (post.outcome === "save") {
@@ -157,6 +169,7 @@ export function SkillView({ catalogue, progress, skill: key, achievement, today,
           href={BACK}
           title={texts("Confirm.Title", skillTextSet(skill, skill.levels[position - 1] ?? 0, texts), skill.name)}
         />
+        {failed && <SaveFailed />}
         <Alert kind="warn" icon="i-lock" title={texts("Confirm.Missing", String(missing.length))}>
           {missingList}
         </Alert>
@@ -250,6 +263,7 @@ export function SkillView({ catalogue, progress, skill: key, achievement, today,
           send(draft.note, false);
         }}
       >
+        {failed && <SaveFailed />}
         {state === "locked" && (
           <Alert kind="warn" icon="i-lock">
             {texts("Mark.Locked", String(missing.length))}
