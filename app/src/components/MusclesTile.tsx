@@ -56,7 +56,7 @@ export function MusclesTile({ href, label, name, tag, priority, text, more, note
           </>
         )}
       </p>
-      <p className="kpi-sub small muted prog-note">{note}</p>
+      {note && <p className="kpi-sub small muted prog-note">{note}</p>}
     </li>
   );
 }
