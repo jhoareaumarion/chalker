@@ -14,6 +14,7 @@ export default defineConfig({
       { find: /^\.\/node$/, replacement: file("tests/storage/phone.ts") },
       { find: /^\.\.\/storage\/node$/, replacement: file("tests/storage/phone.ts") },
       { find: /^\.\/node-files$/, replacement: file("tests/backup/phone-files.ts") },
+      { find: /^\.\.\/backup\/node-files$/, replacement: file("tests/backup/phone-files.ts") },
     ],
   },
   build: { outDir: file("dist"), emptyOutDir: true, target: "es2023" },

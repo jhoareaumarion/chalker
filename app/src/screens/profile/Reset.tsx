@@ -6,7 +6,7 @@ import { Card } from "../../components/Card";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { SectionHead } from "../../components/SectionHead";
 import { TextField } from "../../components/TextField";
-import { eraseEverything, readErasure } from "../../data/erase";
+import { eraseEverything, readErasure, UnknownErasureError } from "../../data/erase";
 import { useData } from "../../data/useData";
 import { startAgain } from "../../logbook";
 import { database } from "../../storage/storage";
@@ -52,17 +52,17 @@ function Question({ onClose }: { onClose: () => void }) {
   const described = useId();
   const counts = useData(readErasure);
   const [word, setWord] = useState("");
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<"Failed" | "Unknown">();
   const { busy, run } = useAction();
   const right = word.trim().toUpperCase() === WORD;
 
   const erase = () =>
     run(async () => {
-      setFailed(false);
+      setFailed(undefined);
       try {
         await eraseEverything(await database(), () => backups.eraseCopies());
-      } catch {
-        setFailed(true);
+      } catch (error) {
+        setFailed(error instanceof UnknownErasureError ? "Unknown" : "Failed");
         setWord("");
         return;
       }
@@ -86,8 +86,8 @@ function Question({ onClose }: { onClose: () => void }) {
       }}
     >
       {failed && (
-        <Alert kind="error" role="alert" title={texts("Failed")}>
-          <p>{texts("Failed.Note")}</p>
+        <Alert kind="error" role="alert" title={texts(failed)}>
+          <p>{texts(`${failed}.Note`)}</p>
         </Alert>
       )}
       <div id={described} className="stack-sm reset-what">

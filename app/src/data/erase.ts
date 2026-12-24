@@ -1,6 +1,6 @@
 import { catalogues } from "../catalogues";
 import type { Database } from "../storage/database";
-import { erasure } from "../storage/erase";
+import { erasedRows, erasure } from "../storage/erase";
 import { theSkillProgress } from "./skills";
 
 /** What erasing everything takes away, counted (ResetCounts of Profile/Reset.cshtml.cs). */
@@ -17,9 +17,24 @@ export async function readErasure(data: Database) {
   };
 }
 
+/** The erasing failed, and the database cannot say whether it was done. */
+export class UnknownErasureError extends Error {
+  constructor(cause: unknown) {
+    super("Whether the data was erased is not known", { cause });
+  }
+}
+
+/** Nothing that the erasing takes away is there. */
+async function isErased(data: Database): Promise<boolean> {
+  for (const { table, where } of erasedRows) {
+    if ((await data.count(table, where)) > 0) return false;
+  }
+  return true;
+}
+
 /**
- * Erases everything of the athlete's on the phone (#1112). Fails only when the data is all still there: what comes after
- * its transaction tidies up, and the app does it again when it can.
+ * Erases everything of the athlete's on the phone (#1112). An UnknownErasureError apart, it fails only when the data is
+ * all still there: what comes after its transaction tidies up, and the app does it again when it can.
  */
 export async function eraseEverything(
   data: Database,
@@ -27,7 +42,13 @@ export async function eraseEverything(
   now = new Date().toISOString(),
 ): Promise<void> {
   await eraseCopies();
-  await data.write(erasure);
+  await data.write(erasure).catch(async (error: unknown) => {
+    // A write can fail once its commit went through (database.ts): only the database knows.
+    const done = await isErased(data).catch(() => {
+      throw new UnknownErasureError(error);
+    });
+    if (!done) throw error;
+  });
   // Deleted already: without room to write the file again, what was deleted stays in its unused parts.
   await data.compact().catch(() => {});
   // A movement the athlete added may be one of the catalogue: back at once, and in any case when the app opens again.

@@ -24,5 +24,7 @@
   "Hint": "Le bouton « Tout effacer » s'active quand le mot est juste.",
   "Submit": "Tout effacer",
   "Failed": "Tes données n'ont pas été effacées",
-  "Failed.Note": "Rien n'a été effacé. Réessaie."
+  "Failed.Note": "Rien n'a été effacé. Réessaie.",
+  "Unknown": "Chalker ne sait pas si tes données ont été effacées",
+  "Unknown.Note": "Ferme l'application et rouvre-la pour le voir."
 }

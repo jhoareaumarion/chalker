@@ -1,55 +1,56 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { expect, it } from "vitest";
 import { Backups } from "../../src/backup/backup";
+import { newRecoveryKey } from "../../src/backup/recovery-key";
 import { catalogues } from "../../src/catalogues";
-import { eraseEverything, readErasure } from "../../src/data/erase";
+import { eraseEverything, readErasure, UnknownErasureError } from "../../src/data/erase";
 import { Database, save } from "../../src/storage/database";
-import { erasedTables } from "../../src/storage/erase";
+import { erasedRows } from "../../src/storage/erase";
 import { COPY, NAME, openFile, RESTORED, SNAPSHOT } from "../../src/storage/open";
-import { type SqliteFile, statement } from "../../src/storage/sqlite";
-import { achievements, sessions } from "../../src/storage/tables";
+import { type Sqlite, type SqliteFile, statement } from "../../src/storage/sqlite";
+import { achievements } from "../../src/storage/tables";
+import { newFiles } from "../backup/node-files";
 import { allSessions, fill, rows as made, someMovements } from "./made-up";
-import { nodeSqlite } from "./node";
+import { newSqlite } from "./node";
 
-// Erasing everything (#1112): all of it or nothing, and nothing comes back when the app is opened again.
+// Erasing everything (#1112): all of it or nothing, and nothing comes back when the app is opened again. Also run on a
+// phone (vite.phone-tests.config.ts).
 
 const now = "2026-12-24T10:00:00.000Z";
 
-async function begun() {
-  const folder = mkdtempSync(join(tmpdir(), "chalker-"));
-  const sqlite = nodeSqlite(folder);
+async function opened(sqlite: Sqlite, change: (file: SqliteFile) => SqliteFile = (file) => file) {
   const file = await openFile(sqlite);
-  const data = new Database(file);
-  await fill(data);
-  await data.addSeed(catalogues.movements, catalogues.aliases, now);
-  const backup = join(folder, "chalker.backup");
-  writeFileSync(backup, "made up");
-  const backups = new Backups(
-    sqlite,
-    { make: async () => never(), open: async () => never(), remove: async () => rmSync(backup, { force: true }) },
-    async () => data,
-  );
-  return { folder, sqlite, file, data, backup, erase: () => eraseEverything(data, () => backups.eraseCopies(), now) };
+  return { file, data: new Database(change(file)) };
 }
 
-const never = (): never => {
-  throw new Error("Not called here");
+async function begun(change?: (file: SqliteFile) => SqliteFile) {
+  const sqlite = await newSqlite();
+  const { file, data } = await opened(sqlite, change);
+  await fill(data);
+  await data.addSeed(catalogues.movements, catalogues.aliases, now);
+  const backups = new Backups(sqlite, newFiles(), async () => data);
+  return { sqlite, file, data, backups, erase: () => eraseEverything(data, () => backups.eraseCopies(), now) };
+}
+
+const tables = erasedRows.map(({ table }) => table);
+
+const rows = async (data: Database) => {
+  const counts: Record<string, number> = {};
+  for (const table of tables) counts[table] = await data.count(table);
+  return counts;
 };
 
-const tablesOf = async (file: SqliteFile) =>
-  (await file.query("select name from sqlite_schema where type = 'table' and name not like 'sqlite_%'"))
-    .map(({ name }) => String(name))
-    .sort();
+const names = async (data: Database) => [...(await data.movements()).values()].map(({ name }) => name).sort();
 
-const rows = async (data: Database) =>
-  Object.fromEntries(await Promise.all(erasedTables.map(async (table) => [table, await data.count(table)])));
+const rejects = (work: Promise<unknown>) => expect(work).rejects.toThrow();
 
 it("says what becomes of every table of the migrations", async () => {
   const { file } = await begun();
+  const found = await file.query(
+    // The last one is Android's own.
+    "select name from sqlite_schema where type = 'table' and name not like 'sqlite_%' and name <> 'android_metadata'",
+  );
   // A table that is not here: decide in src/storage/erase.ts whether it is the athlete's.
-  expect([...erasedTables].sort()).toEqual(await tablesOf(file));
+  expect(found.map(({ name }) => String(name)).sort()).toEqual([...tables].sort());
 });
 
 it("counts what goes", async () => {
@@ -69,57 +70,73 @@ it("counts what goes", async () => {
 });
 
 it("leaves only the catalogue, also once the app is opened again", async () => {
-  const { sqlite, data, erase } = await begun();
-  const before = await rows(data);
-  expect(Object.values(before).filter((count) => count === 0)).toEqual([]);
+  const fresh = (await opened(await newSqlite())).data;
+  await fresh.addSeed(catalogues.movements, catalogues.aliases, now);
+  const expected = { rows: await rows(fresh), names: await names(fresh) };
+  await fresh.close();
 
+  const { sqlite, data, erase } = await begun();
+  expect(Object.values(await rows(data)).filter((count) => count === 0)).toEqual([]);
   await erase();
   await data.close();
-  const again = new Database(await openFile(sqlite));
+  const again = (await opened(sqlite)).data;
 
-  const fresh = new Database(await openFile(nodeSqlite()));
-  await fresh.addSeed(catalogues.movements, catalogues.aliases, now);
-  expect(await rows(again)).toEqual(await rows(fresh));
-  const names = async (of: Database) => [...(await of.movements()).values()].map(({ name }) => name).sort();
-  expect(await names(again)).toEqual(await names(fresh));
-  expect(await names(again)).not.toContain(someMovements.at(-1)?.name);
+  expect(await rows(again)).toEqual(expected.rows);
+  expect(await names(again)).toEqual(expected.names);
 });
 
 it("removes the copies, so that a lost database is not filled from one", async () => {
-  const { folder, sqlite, data, backup, erase } = await begun();
-  for (const name of [COPY, SNAPSHOT, RESTORED]) await data.copyTo(join(folder, `${name}.db`));
+  const { sqlite, data, erase } = await begun();
+  for (const name of [COPY, SNAPSHOT, RESTORED]) {
+    const made = await sqlite.open(name);
+    await made.close();
+    await sqlite.remove(name);
+    await data.copyTo(made.path);
+  }
 
   await erase();
 
-  for (const name of [COPY, SNAPSHOT, RESTORED]) expect(existsSync(join(folder, `${name}.db`))).toBe(false);
-  expect(existsSync(backup)).toBe(false);
+  for (const name of [COPY, SNAPSHOT, RESTORED]) {
+    const file = await sqlite.open(name);
+    // Made again by opening it: nothing was there.
+    expect(Number((await file.query("pragma user_version"))[0]?.user_version)).toBe(0);
+    await file.close();
+    await sqlite.remove(name);
+  }
   await data.close();
   await sqlite.remove(NAME);
-  const again = new Database(await openFile(sqlite));
-  expect(await again.count("sessions")).toBe(0);
+  expect(await (await opened(sqlite)).data.count("sessions")).toBe(0);
 });
 
-it("leaves no text of what was deleted in the file", async () => {
-  const { folder, data, erase } = await begun();
-  const [first] = await data.all(sessions);
-  if (!first) throw new Error("No session");
-  await data.write(save(sessions, { ...first, notes: "genou gauche douloureux" }));
-  const read = () => readFileSync(join(folder, `${NAME}.db`)).includes("genou gauche douloureux");
-  expect(read()).toBe(true);
+it("removes the backup file", async () => {
+  const { backups, erase } = await begun();
+  const key = newRecoveryKey();
+  const { path } = await backups.make(key);
+  await (await backups.open(path, key)).close();
+  await backups.discard();
 
   await erase();
 
-  expect(read()).toBe(false);
+  await rejects(backups.open(path, key));
 });
+
+it("writes the file again, without the pages that were emptied", async () => {
+  const { file, data, erase } = await begun();
+  await erase();
+  const [row] = await file.query("pragma freelist_count");
+  expect(Number(row?.freelist_count)).toBe(0);
+  await data.compact(); // its error is not shown by the erasing
+});
+
+/** A trigger that stops the last statements of the erasing. */
+const refuse = statement("create trigger refuse before delete on athletes begin select raise(abort, 'no room'); end");
 
 it("erases nothing when the database refuses one statement", async () => {
   const { file, data, erase } = await begun();
   const before = await rows(data);
-  await file.run([
-    statement("create trigger refuse before delete on athletes begin select raise(abort, 'no room'); end"),
-  ]);
+  await file.run([refuse]);
 
-  await expect(erase()).rejects.toThrow("no room");
+  await rejects(erase());
 
   expect(await rows(data)).toEqual(before);
 });
@@ -128,7 +145,48 @@ it("erases nothing of the database when a copy cannot be removed", async () => {
   const { data } = await begun();
   const before = await rows(data);
 
-  await expect(eraseEverything(data, async () => never(), now)).rejects.toThrow();
+  await rejects(
+    eraseEverything(data, async () => {
+      throw new Error("No");
+    }),
+  );
 
   expect(await rows(data)).toEqual(before);
+});
+
+/** The write is made, then said to have failed. */
+const lost = { run: false, query: false };
+const unsure = (file: SqliteFile): SqliteFile => ({
+  ...file,
+  query: async (sql, values) => {
+    if (lost.query) throw new Error("No answer");
+    return file.query(sql, values);
+  },
+  run: async (statements) => {
+    await file.run(statements);
+    if (lost.run) throw new Error("No answer");
+  },
+});
+
+it("is done when the write fails after its commit", async () => {
+  const { data, erase } = await begun(unsure);
+  lost.run = true;
+  try {
+    await erase();
+  } finally {
+    lost.run = false;
+  }
+  expect(await data.count("sessions")).toBe(0);
+});
+
+it("says that it does not know when the database answers no more", async () => {
+  const { erase } = await begun(unsure);
+  lost.run = true;
+  lost.query = true;
+  try {
+    await expect(erase()).rejects.toThrow(UnknownErasureError);
+  } finally {
+    lost.run = false;
+    lost.query = false;
+  }
 });

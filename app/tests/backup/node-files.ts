@@ -1,5 +1,5 @@
 import { createCipheriv, createDecipheriv, createHash, hkdfSync, randomBytes } from "node:crypto";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { crc32, deflateSync, inflateSync } from "node:zlib";
@@ -78,13 +78,19 @@ export function unsealed(file: Buffer, key: string, newest: number): Buffer {
   }
 }
 
-export const newFiles = (): BackupFiles => ({
-  async make({ database, key }) {
-    const file = sealed(readFileSync(database), key);
-    const path = join(mkdtempSync(join(tmpdir(), "chalker-")), "chalker.backup");
-    writeFileSync(path, file);
-    return { path, size: file.length, sha256: createHash("sha256").update(file).digest("hex"), format: FORMAT };
-  },
-  open: async ({ path, key, newest, into }) => writeFileSync(into, unsealed(readFileSync(path), key, newest)),
-  remove: async () => {},
-});
+export const newFiles = (): BackupFiles => {
+  const made: string[] = [];
+  return {
+    async make({ database, key }) {
+      const file = sealed(readFileSync(database), key);
+      const path = join(mkdtempSync(join(tmpdir(), "chalker-")), "chalker.backup");
+      writeFileSync(path, file);
+      made.push(path);
+      return { path, size: file.length, sha256: createHash("sha256").update(file).digest("hex"), format: FORMAT };
+    },
+    open: async ({ path, key, newest, into }) => writeFileSync(into, unsealed(readFileSync(path), key, newest)),
+    remove: async () => {
+      for (const path of made.splice(0)) rmSync(path, { force: true });
+    },
+  };
+};
