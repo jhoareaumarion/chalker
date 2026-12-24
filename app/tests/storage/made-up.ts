@@ -15,6 +15,7 @@ import {
   movements,
   nights,
   records,
+  sessionDrafts,
   sessions,
   type WearableRecord,
   wearableRecords,
@@ -227,6 +228,7 @@ export const everything: readonly Change[] = [
   ...rows.wearableRecords.map((row) => save(wearableRecords, row)),
   ...rows.workouts.map((row) => save(workouts, row)),
   ...rows.nights.map((row) => save(nights, row)),
+  save(sessionDrafts, { id: "new", content: '{"parts":[]}' }),
   save(bodyWeights, removed),
   remove(bodyWeights, removed.id),
 ];
