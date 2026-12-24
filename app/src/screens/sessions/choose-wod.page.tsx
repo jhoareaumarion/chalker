@@ -10,9 +10,6 @@ import { ENTRY } from "../entry/openEntry";
 
 const texts = reader(stepsFr);
 
-/** The benchmarks have no page yet (#1104). */
-const BENCHMARKS: string | null = null;
-
 /** « Nouvelle séance », a WOD: a benchmark, or one's own. */
 function ChooseWod() {
   return (
@@ -23,14 +20,12 @@ function ChooseWod() {
       </div>
       <p className="muted">{texts("ChooseWod.Intro")}</p>
       <Picks>
-        {BENCHMARKS && (
-          <PickLink
-            href={BENCHMARKS}
-            name={texts("ChooseWod.Benchmark")}
-            note={texts("ChooseWod.Benchmark.Hint")}
-            picture={<FigurePictogram movement="Thruster" />}
-          />
-        )}
+        <PickLink
+          href="#/sessions/benchmarks"
+          name={texts("ChooseWod.Benchmark")}
+          note={texts("ChooseWod.Benchmark.Hint")}
+          picture={<FigurePictogram movement="Thruster" />}
+        />
         <PickLink
           href={`#${ENTRY}`}
           name={texts("ChooseWod.Free")}
