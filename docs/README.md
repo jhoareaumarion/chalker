@@ -25,6 +25,7 @@ A section's directory is created with its first real page. There are no placehol
 - [The file of a backup](reference/backup-file.md): the recovery key and the encrypted format of the Android app.
 - [Data model](reference/data-model.md): tables, constraints, derived values and the seed file formats.
 - [Configuration and runtime interface](reference/configuration.md): environment variables, ports, endpoints, what the container expects from the cluster, and what the backup job needs.
+- [Export of an athlete's data](reference/athlete-export.md): what the server gives the Android app when an athlete brings their history from the site.
 - [Features](reference/features.md): what Chalker does, screen by screen, with the rules of each feature and the decision behind it.
 - [Bodyweight movements as a fallback support of a skill](reference/bodyweight-fallbacks.md): the movements for training without equipment, and on what research.
 - [Kettlebell movements as support of a skill](reference/kettlebell-support.md): what was added and on what research.

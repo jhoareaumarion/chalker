@@ -77,8 +77,8 @@ export class Backups {
 
   /**
    * The data of a backup, checked and brought to the newest version, in a database of its own, `RESTORED`: the one in
-   * use, and its copy from before a migration, are not touched. Close it, then `discard` it once it is of no more use.
-   * Throws a BackupError, and then nothing is left of it.
+   * use, and its copy from before a migration, are not touched. Its movements are those of the seed it was made with.
+   * Close it, then `discard` it once it is of no more use. Throws a BackupError, and then nothing is left of it.
    */
   open(path: string, key: RecoveryKey): Promise<Database> {
     return this.#inTurn(async () => {

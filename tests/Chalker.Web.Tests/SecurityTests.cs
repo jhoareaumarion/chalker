@@ -34,6 +34,8 @@ public class SecurityTests(PostgresServer postgres) : IAsyncLifetime
     private static readonly HashSet<string> ApiRoutes =
     [
         "/api/v1/me",
+        "/api/v1/export",
+        "/api/v1/export/wearable-records",
         "/api/v1/backups",
         "/api/v1/backups/{id:guid}",
         "/api/{**path}",

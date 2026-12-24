@@ -16,7 +16,7 @@ export function database(): Promise<Database> {
 async function open(): Promise<Database> {
   try {
     const data = new Database(await openFile(androidSqlite));
-    await data.addSeed(catalogues.movements, new Date().toISOString());
+    await data.addSeed(catalogues.movements, catalogues.aliases, new Date().toISOString());
     return data;
   } catch (error) {
     storageProblem.set(
