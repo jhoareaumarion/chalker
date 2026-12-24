@@ -195,6 +195,14 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .row-split { display: flex; align-items: center; gap: var(--tap-gap); padding-right: var(--s3); }
 .row-split > a.row { flex: 1 1 auto; min-width: 0; gap: var(--s2); padding-right: 0; }
 .row-split > .btn { flex: none; }
+/* The same row as a button, in the app (connecter-appli.html). A long state wraps; with large text the cross goes under the row. */
+.row-split:has(> .arr-row) { flex-wrap: wrap; }
+.row-split > .arr-row { flex: 1 1 9rem; flex-wrap: wrap; min-width: 0; gap: var(--s2); padding-right: 0; }
+.row-split > .arr-row > .row-main { flex-basis: 5rem; }
+.row-split > .arr-row .tag { white-space: normal; }
+.app-phone .app-tile-foot { flex-wrap: wrap; }
+.app-phone .app-tile-foot .tag { white-space: normal; }
+.app-nav-gap { margin-bottom: var(--s4); }
 
 /* M38 (#908): before a session. The gauges, the struck values and the band of look A are the product's (#909,
    chalker.css); the title and the two buttons of the mockup stay here. */
