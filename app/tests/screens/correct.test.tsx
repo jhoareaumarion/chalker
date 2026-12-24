@@ -14,6 +14,7 @@ import type { RepMaxRecord } from "../../src/rules/rep-max-record";
 import type { Session, SessionPart } from "../../src/rules/session";
 import { newPartForm, newQuantityForm, newSetForm, type PartForm } from "../../src/rules/session-form";
 import type { Workout } from "../../src/rules/workout";
+import { markPart } from "../../src/screens/benchmarks/markPart";
 import { Database, remove, save } from "../../src/storage/database";
 import { newId } from "../../src/storage/ids";
 import { openFile } from "../../src/storage/open";
@@ -527,4 +528,32 @@ it("what was typed of the correction of a session that is gone goes with it, not
   await says(common("Screen.None"));
   await act(() => vi.waitFor(async () => expect(await readDraft(data, session.id)).toBeNull(), 4_000));
   expect(await readDraft(data, "new")).toBe('{"parts":[]}');
+});
+
+it.each([
+  ["left as it is", false],
+  ["given another score", true],
+])("a part marked as a benchmark while a correction waits keeps its mark, the part %s", async (_, rescored) => {
+  const session = await awkward();
+  await correct(session);
+  await type("Notes", "Plus tard");
+  if (rescored) {
+    await link("Date, scores, RPE et durée");
+    await says("Tours complets");
+    await type("Tours complets", "7");
+    await press("OK");
+  }
+  await act(() => vi.waitFor(async () => expect(await readDraft(data, session.id)).toContain("Plus tard"), 4_000));
+  await close();
+  await markPart(session.id, 2, "cindy", "rx");
+  const marked = (await saved(session)).parts[2];
+  expect(marked).toMatchObject({ benchmarkKey: "cindy" });
+  await draw();
+  await correct(session);
+  await press("Enregistrer");
+  await says("Modifié entre-temps");
+  expect((await saved(session)).notes).toBe("Avant");
+  await press("Enregistrer");
+  await act(() => vi.waitFor(async () => expect((await saved(session)).notes).toBe("Plus tard"), 4_000));
+  expect((await saved(session)).parts[2]).toMatchObject({ benchmarkKey: "cindy", benchmarkVersion: "rx" });
 });

@@ -35,6 +35,17 @@ const SCORE = [
   "lastRound",
 ] as const;
 
+const markOf = ({ benchmarkKey, benchmarkVersion }: PartForm) => ({ benchmarkKey, benchmarkVersion });
+
+/**
+ * `form`, with the benchmark mark that the saved part has now: the page of the session sets and removes it, so that one
+ * made since the part was read stays. Not when the form is no longer of the same type, or has a mark of its own.
+ */
+function withMarkSaved(form: PartForm, read: PartForm, saved: PartForm | null): PartForm {
+  const unchanged = JSON.stringify(markOf(form)) === JSON.stringify(markOf(read));
+  return saved && unchanged && saved.type === form.type ? { ...form, ...markOf(saved) } : form;
+}
+
 const scoreOf = (form: PartForm) => Object.fromEntries(SCORE.map((name) => [name, form[name]]));
 
 function keyOf(part: StepsPart) {
@@ -80,14 +91,17 @@ export function stepsCorrectionForms(
 ): { readonly forms: readonly PartForm[]; readonly kept: readonly (SessionPart | null)[] } {
   const each = parts.map((part) => {
     const { origin } = part;
-    if (!origin || stepsCorrectionIsReshaped(part)) return { form: stepsPartForm(part, ahead), kept: null };
+    if (!origin) return { form: stepsPartForm(part, ahead), kept: null };
+    const read = session.parts.find(({ id }) => id === origin.id);
+    const now = read ? partFormFrom(read, movements) : null;
+    const marked = (form: PartForm) => withMarkSaved(form, origin.form, now);
+    if (stepsCorrectionIsReshaped(part)) return { form: marked(stepsPartForm(part, ahead)), kept: null };
     if ((validating && stepsIsScored(part)) || stepsCorrectionIsRescored(part)) {
-      return { form: { ...origin.form, ...scoreOf(stepsPartForm(part, ahead)) } as PartForm, kept: null };
+      return { form: marked({ ...origin.form, ...scoreOf(stepsPartForm(part, ahead)) } as PartForm), kept: null };
     }
     // Changed elsewhere since it was read, the part saved is no longer the one that was shown: its form says what it was.
-    const read = session.parts.find(({ id }) => id === origin.id);
-    const same = read && JSON.stringify(partFormFrom(read, movements)) === JSON.stringify(origin.form);
-    return { form: origin.form, kept: same ? read : null };
+    const form = marked(origin.form);
+    return { form, kept: read && JSON.stringify(now) === JSON.stringify(form) ? read : null };
   });
   return { forms: each.map(({ form }) => form), kept: each.map(({ kept }) => kept) };
 }
