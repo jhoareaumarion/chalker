@@ -1,10 +1,10 @@
 import { catalogues } from "../../catalogues";
 import { theLiftingSessions } from "../../data/lifting";
 import { readMuscleReview } from "../../data/muscles";
+import { readOffers } from "../../data/records";
 import { allMovements, allRecords, theAthlete } from "../../data/shared";
 import { theSkillProgress } from "../../data/skills";
 import { athleteInMyOrder } from "../../rules/athlete";
-import { automaticPrsOffersOf } from "../../rules/automatic-prs";
 import { addDays, type Day } from "../../rules/days";
 import { formeOf } from "../../rules/forme";
 import { homeMusclesOf, homeSkillOf } from "../../rules/home-progression";
@@ -40,9 +40,8 @@ export async function readHome(data: Database, today: Day) {
   );
   const past = recent.filter((s) => s.performedOn <= today);
   const listed = [...movements.values()];
-  const lifts = new Set(listed.filter((m) => m.isLift).map((m) => m.id));
   const lifting = await theLiftingSessions(data);
-  const offers = lifting.reduce((count, s) => count + automaticPrsOffersOf(s, records, lifts).length, 0);
+  const offers = (await readOffers(data)).length;
 
   // A watch app is known by what it gave: without a night or a workout, only « Séances » and « Charge 7 j » show.
   const recentNights = await data.all(nights, "wake_date > ?", addDays(today, -NIGHTS_READ_DAYS));

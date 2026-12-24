@@ -76,6 +76,8 @@ it("says what to do without a record, a session or a skill left", () => {
     "Skills : 34 sur 34 acquis. Voir les skills",
     "Muscles : Enregistre une première séance pour obtenir un bilan. Voir le bilan musculaire",
   ]);
+  expect(html).toContain('href="#/prs/new"');
+  expect(words(html)).toContain("Enregistrer un max");
 });
 
 it("welcomes the athlete, and tells which of their movements are now complete", () => {

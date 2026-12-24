@@ -121,6 +121,22 @@ html:has(.cal ~ ul > .session-fold) {
   }
 }
 
+/* « PR à cette date » of « PR trouvés » did not fit a small screen with a text twice as large. */
+.lift-head > .lift-max {
+  white-space: normal;
+}
+
+/* With a text twice as large, the date and « Modifier » left no room to the load of a record, written one letter a line:
+   all of it then goes one under the other. */
+.list:has(> .record) {
+  container-type: inline-size;
+}
+@container (max-width: 14rem) {
+  .record {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* The tiles keep their number on a line, but at a large text there is room for fewer: a number stays readable, and a
    word whole. */
 .duration-tiles {

@@ -43,7 +43,7 @@ export function HomeProgression({ force, skills, muscles }: HomeProgressionProps
   );
 }
 
-/** « Prévoir » and « Retester » come with M54, « Enregistrer un max » with M53. */
+/** « Prévoir » and « Retester » come with M54. */
 function Force({ force }: { force: HomeForce | null }) {
   const label = texts("Progression.Force");
   if (!force) {
@@ -54,6 +54,7 @@ function Force({ force }: { force: HomeForce | null }) {
         name={texts("Progression.Force.Aria.None")}
         subject={texts("Progression.Force.None")}
         value={texts("Forme.NoValue")}
+        action={{ text: texts("Progression.Force.Record"), href: "#/prs/new" }}
       />
     );
   }
