@@ -55,6 +55,7 @@ export async function android(page: Page, version?: Play, given?: Sqlite, homela
         answer: -1,
         back: false,
         calls: [] as string[],
+        notifications: { allowed: true, toAsk: false },
         homelab,
         say: (name: string, data: unknown = {}) => listeners[name]?.(data),
       };
@@ -159,6 +160,13 @@ export async function android(page: Page, version?: Play, given?: Sqlite, homela
         },
         start: () => ({ answer: phone.answer }),
         restart: () => {},
+        // The service of a run does not start: the app is alone.
+        show: () => refuse("unavailable"),
+        current: () => ({ run: null }),
+        notifications: () => phone.notifications,
+        goWithout: () => {
+          phone.notifications = { allowed: false, toAsk: false };
+        },
       };
       Object.assign(window, {
         phone,
@@ -172,6 +180,13 @@ export async function android(page: Page, version?: Play, given?: Sqlite, homela
             },
             { name: "DatabaseFile", methods: [promise("remove")] },
             { name: "ScreenOn", methods: [promise("keepOn")] },
+            {
+              name: "RunTimer",
+              methods: [
+                callback,
+                ...["show", "leave", "current", "notifications", "askNotifications", "goWithout"].map(promise),
+              ],
+            },
             { name: "Account", methods: [callback, ...Object.keys(account).map(promise)] },
             { name: "Backup", methods: [callback, ...Object.keys(backup).map(promise)] },
             { name: "PlayUpdate", methods: [callback, promise("check"), promise("start"), promise("restart")] },
@@ -215,6 +230,7 @@ export async function android(page: Page, version?: Play, given?: Sqlite, homela
     answer: number;
     back: boolean;
     calls: string[];
+    notifications: { allowed: boolean; toAsk: boolean };
     homelab: Homelab;
     say: (name: string, data?: unknown) => void;
   };
@@ -232,6 +248,11 @@ export async function android(page: Page, version?: Play, given?: Sqlite, homela
         phone.answer = given;
       }, answer),
     calls: () => inPage((phone) => phone.calls, null),
+    /** Whether Android shows the notifications, and whether it is still to ask. */
+    notificationsAre: (state: { allowed: boolean; toAsk: boolean }) =>
+      inPage((phone, given) => {
+        phone.notifications = given;
+      }, state),
     /** What the homelab answers from now on. */
     homelabIs: (homelab: Homelab) =>
       inPage((phone, given) => {

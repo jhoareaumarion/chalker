@@ -15,7 +15,10 @@ import type { RunRead } from "./readRun";
 import type { RunScreenProps } from "./screen";
 import { texts } from "./words";
 
-/** « Ta séance »: what the run is made of, before it begins and each time the athlete comes back to its parts. */
+/**
+ * « Ta séance »: what the run is made of, before it begins and each time the athlete comes back to its parts. `onNotify`
+ * turns the notifications on, and is null when they are.
+ */
 export function RunStart({
   run,
   state,
@@ -23,7 +26,8 @@ export function RunStart({
   onQuit,
   nights,
   wait,
-}: RunScreenProps & Pick<RunRead, "nights" | "wait">) {
+  onNotify,
+}: RunScreenProps & Pick<RunRead, "nights" | "wait"> & { onNotify: (() => void) | null }) {
   const { plan, progress, adjustment, adjusted, blocks, lost } = state;
   const { movements } = run.source;
   const isBegun = progress.startedAt !== null;
@@ -44,6 +48,16 @@ export function RunStart({
         </Alert>
       )}
       <p className="muted">{texts("Run.Kept")}</p>
+      {isBegun && onNotify && (
+        <Alert>
+          <span className="stack-sm">
+            <span>{texts("Run.Notify.Off")}</span>
+            <Button small onClick={onNotify}>
+              {texts("Run.Notify.Ask")}
+            </Button>
+          </span>
+        </Alert>
+      )}
       <Prep nights={nights} wait={wait} applied={adjustment} onCancel={isBegun ? null : () => run.adjust(null)} />
       {equipment.length > 0 && (
         <div className="card stack-sm">

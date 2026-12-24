@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../../src/App";
 import { catalogues } from "../../src/catalogues";
 import { readDraft, runDraft } from "../../src/data/sessionDrafts";
@@ -12,7 +12,9 @@ import { newAthlete } from "../../src/rules/athlete";
 import { addDays } from "../../src/rules/days";
 import type { Session, SessionPart } from "../../src/rules/session";
 import type { Workout } from "../../src/rules/workout";
+import type { RunCard, RunCards } from "../../src/run/cards";
 import { theRun } from "../../src/run/openRun";
+import type { CardPressed } from "../../src/run/phone";
 import { sessionInProgress } from "../../src/sessionInProgress";
 import { Database, remove, save } from "../../src/storage/database";
 import { newId } from "../../src/storage/ids";
@@ -39,7 +41,44 @@ import { nodeSqlite } from "../storage/node";
 
 const phone = vi.hoisted(() => ({ data: Promise.resolve() as Promise<unknown>, fails: false, screen: false }));
 vi.mock("../../src/storage/storage", () => ({ database: () => phone.data, hasLogbook: async () => true }));
+/** RunTimer.java: the notification of the run, and what Android answers. */
+const timerPhone = vi.hoisted(() => ({
+  shown: null as (Omit<RunCards, "cards"> & { run: string; again: boolean; cards: readonly RunCard[] }) | null,
+  /** Without it, the app is alone, as when Android does not start the service. */
+  starts: false,
+  /** How often it was given cards. */
+  given: 0,
+  allowed: true,
+  toAsk: false,
+  answers: true,
+  asked: 0,
+  presses: new Set<(pressed: CardPressed) => void>(),
+}));
 vi.mock("@capacitor/core", async (original) => {
+  const state = () => ({ allowed: timerPhone.allowed, toAsk: timerPhone.toAsk });
+  const timerPlugin = {
+    show: async (shown: NonNullable<typeof timerPhone.shown>) => {
+      if (!timerPhone.starts) throw new Error("Android does not start the service");
+      timerPhone.given += 1;
+      timerPhone.shown = shown;
+    },
+    leave: async () => {
+      timerPhone.shown = null;
+    },
+    current: async () => ({ run: timerPhone.shown?.run ?? null }),
+    notifications: async () => state(),
+    askNotifications: async () => {
+      Object.assign(timerPhone, { allowed: timerPhone.answers, toAsk: false, asked: timerPhone.asked + 1 });
+      return state();
+    },
+    goWithout: async () => {
+      timerPhone.toAsk = false;
+    },
+    addListener: async (_: string, listener: (pressed: CardPressed) => void) => {
+      timerPhone.presses.add(listener);
+      return { remove: async () => void timerPhone.presses.delete(listener) };
+    },
+  };
   const core = await original<typeof import("@capacitor/core")>();
   const screen = {
     keepOn: async ({ on }: { on: boolean }) => {
@@ -49,7 +88,8 @@ vi.mock("@capacitor/core", async (original) => {
   return {
     ...core,
     Capacitor: { ...core.Capacitor, isNativePlatform: () => true },
-    registerPlugin: (name: string) => (name === "ScreenOn" ? screen : core.registerPlugin(name)),
+    registerPlugin: (name: string) =>
+      name === "ScreenOn" ? screen : name === "RunTimer" ? timerPlugin : core.registerPlugin(name),
   };
 });
 
@@ -122,6 +162,15 @@ beforeEach(async () => {
     await write(...changes);
   };
   phone.data = Promise.resolve(data);
+  Object.assign(timerPhone, {
+    shown: null,
+    given: 0,
+    starts: false,
+    allowed: true,
+    toAsk: false,
+    answers: true,
+    asked: 0,
+  });
   logbook.set(true);
   await draw();
 });
@@ -793,4 +842,164 @@ it("a session that is deleted takes its run away", async () => {
   await act(async () => all(".btn-danger-solid")[0]?.click());
   await wait(async () => expect(await data.find(sessions, planned.id)).toBeNull());
   expect(await data.all(sessionDrafts)).toEqual([]);
+});
+
+/** The card that the phone shows now. */
+const card = () => timerPhone.shown?.cards.findLast(({ at }) => at <= Date.now());
+/** A press of a button of the notification, on the card it shows unless another is given. */
+const pressCard = (press: CardPressed["press"], shown = card(), at = Date.now()) =>
+  act(async () => {
+    const pressed = { run: timerPhone.shown?.run ?? "", key: shown?.key ?? "", press, at };
+    for (const listener of timerPhone.presses) listener(pressed);
+  });
+/** The app goes off screen, or comes back. */
+const hide = (hidden: boolean) =>
+  act(async () => {
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      get: () => (hidden ? "hidden" : "visible"),
+    });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+/** Android stops the app, its service with it or not, and it is opened again `after` seconds. */
+async function stopped(after: number, service: boolean) {
+  const { shown } = timerPhone;
+  await act(async () => root.unmount());
+  timerPhone.shown = service ? shown : null;
+  vi.setSystemTime(Date.now() + after * 1000);
+  logbook.set(null);
+  while (places.get().length > 1) back();
+  await draw();
+  await act(() => followLogbook());
+}
+
+describe("with the service of the phone", () => {
+  beforeEach(() => {
+    timerPhone.starts = true;
+  });
+
+  it("the notification follows the run, and its buttons do what those of the screen do", async () => {
+    const planned = await plan([rows()]);
+    await openRun(planned);
+    expect(timerPhone.shown).toBeNull();
+    await press("Commencer");
+    expect(card()?.title).toBe("Pendlay row · série 1 sur 2");
+    await pressCard("main");
+    expect(step()[0]).toBe("Récupère");
+    expect(card()?.buttons.map(({ text }) => text)).toEqual(["Pause", "+ 15 s", "Passer"]);
+    await pressCard("more");
+    expect(timer()).toBe("2:15");
+    await pressCard("pause");
+    await goes(600);
+    expect(timer()).toBe("2:15");
+    expect(card()?.title).toBe("En pause · reste 2:15");
+    await pressCard("pause");
+    await goes(5);
+    expect(timer()).toBe("2:10");
+    expect(card()?.clock?.to).toBe(Date.now() + 130_000);
+  });
+
+  it("a button pressed on a card that is no longer that of the run does nothing", async () => {
+    await openRun(await plan([rows()]));
+    await press("Commencer");
+    const set = card();
+    await pressCard("main");
+    await pressCard("main", set);
+    expect(step()[0]).toBe("Récupère");
+    // Pressed as the rest had 1 s left, and told once the row was there: it is that rest that is paused.
+    await goes(119);
+    const [rest, pressedAt] = [card(), Date.now()];
+    vi.setSystemTime(Date.now() + 3_000);
+    await pressCard("pause", rest, pressedAt);
+    expect(timer()).toBe("0:01");
+    expect(card()?.title).toBe("En pause · reste 0:01");
+  });
+
+  it("the app that wakes up is where its phone is, and says nothing", async () => {
+    await openRun(await plan([superset()]));
+    await press("Commencer");
+    await press("Série terminée");
+    await press("Lancer le chrono");
+    await hide(true);
+    // 3 s to get ready, 30 s of plank, and 20 s of the rest.
+    vi.setSystemTime(Date.now() + 53_000);
+    await hide(false);
+    expect(step()[0]).toBe("Récupère");
+    expect(timer()).toBe("1:10");
+    expect(all(".alert")).toHaveLength(0);
+  });
+
+  it("the app swiped away while its phone goes on opens at the same place; stopped with it, it says so", async () => {
+    await openRun(await plan([superset()]));
+    await press("Commencer");
+    await press("Série terminée");
+    await press("Lancer le chrono");
+    await stopped(53, true);
+    await wait(() => expect(step()[0]).toBe("Récupère"));
+    expect(timer()).toBe("1:10");
+    expect(all(".alert")).toHaveLength(0);
+    await stopped(200, false);
+    await wait(() => expect(all(".alert")).toHaveLength(1));
+    // It goes on from there with a service of its own.
+    expect(timerPhone.shown).not.toBeNull();
+  });
+
+  it("no notification outlives its run", async () => {
+    const left = await plan([rows()]);
+    await openRun(left);
+    await press("Commencer");
+    expect(timerPhone.shown?.run).toBe(left.id);
+    await act(async () => back());
+    await tap("Quitter sans enregistrer");
+    await wait(() => expect(timerPhone.shown).toBeNull());
+
+    const done = await plan([force()]);
+    await toRecap(done);
+    expect(card()).toMatchObject({ title: "Séance à valider", isOngoing: false, buttons: [] });
+    await press("Valider la séance");
+    await wait(async () => expect((await saved(done)).isPlanned).toBe(false));
+    await wait(() => expect(timerPhone.shown).toBeNull());
+
+    // Its service was left by a run that is not opened again.
+    timerPhone.shown = { run: "gone", again: false, cards: [], rings: [] };
+    await act(() => followLogbook());
+    expect(timerPhone.shown).toBeNull();
+  });
+
+  it("the notifications are explained once, before the run begins, and both answers begin it", async () => {
+    Object.assign(timerPhone, { allowed: false, toAsk: true });
+    await openRun(await plan([force(), rows()]));
+    await press("Commencer");
+    expect(title()).toBe("Suis ta séance sans rouvrir Chalker");
+    // Back is not an answer.
+    await act(async () => back());
+    await shows("Ta séance");
+    await press("Commencer");
+    await press("Activer les notifications");
+    await shows("Force A");
+    expect(timerPhone).toMatchObject({ asked: 1, allowed: true });
+    expect(card()?.title).toBe("Back squat · série 1 sur 2");
+  });
+
+  it("without the notifications the run works, « Ta séance » says it, and turning them on shows the run", async () => {
+    Object.assign(timerPhone, { allowed: false, toAsk: true, answers: false });
+    await openRun(await plan([rows()]));
+    await press("Commencer");
+    await press("Continuer sans notification");
+    await shows("2× Renfo A");
+    expect(timerPhone.asked).toBe(0);
+    await press("Série terminée");
+    await goes(120);
+    await press("Série terminée");
+    await press("Revenir aux parties");
+    await says("Les notifications sont désactivées");
+    await press("Activer les notifications");
+    await says("Les notifications sont désactivées");
+    timerPhone.answers = true;
+    const { given } = timerPhone;
+    await press("Activer les notifications");
+    await wait(() => expect(textOf(page())).not.toContain("Les notifications sont désactivées"));
+    expect(timerPhone.given).toBe(given + 1);
+    expect(timerPhone.shown?.again).toBe(true);
+  });
 });

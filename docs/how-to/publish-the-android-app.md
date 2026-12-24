@@ -75,6 +75,31 @@ Needs the Play developer account, validated (#1034).
 
 The GitHub releases `app-v0.1.0` to `app-v0.1.7` also hold an APK, signed with `chalker.p12`. A phone that installed one cannot update from Play: make a backup in the app, uninstall it, install it from Play, restore.
 
+### Declare the notification of a run
+
+A run goes on in a notification with the phone locked (#1122). The app needs a [foreground service of the type `specialUse`](https://developer.android.com/develop/background-work/services/fgs/service-types#special-use) for it, as no other type is a timer, and Google reads why before it accepts the app. In the Play Console, open Monitor and improve > App content > Foreground service permissions once a bundle with the service is uploaded. Paste these answers under « Special use »:
+
+- **Use case** (« Other »):
+
+  > Workout timer started by the user
+
+- **Description**:
+
+  > Chalker guides a strength or CrossFit session step by step. When the user taps "Commencer" (Start), a foreground service shows the current step in an ongoing notification: the set to do, or the rest or workout interval with its countdown. It alerts the user by sound and vibration when the countdown ends. The notification has buttons to pause, resume, add 15 seconds, skip a rest, or mark a set as done, which work from the lock screen. The phone is usually locked on the gym floor between two sets. The service only starts from this tap while the app is open. It stops when the user saves or leaves the session. It uses no network and collects nothing.
+
+- **Impact if the task is deferred or interrupted by the system**:
+
+  > Rests last from 30 seconds to 10 minutes and must end on time. If the start is deferred, the user locks the phone and sees no countdown. If the service is interrupted, the end of the rest is not signalled: the user rests too long, or misses the start of an interval in the middle of a workout. WorkManager and inexact alarms can be several minutes late in Doze, and cannot keep a countdown and its buttons up to date. No other foreground service type covers a timer.
+
+- **Video**: a link that anyone can open, such as an unlisted video on YouTube. Record it on a phone, with a made-up session and no personal notification on screen:
+  1. Open Chalker, a planned session, then « Lancer », « Commencer ». Accept the notifications if they are asked for.
+  2. Tap « Série terminée »: the rest begins. Go to the home screen, open the notifications, and show the countdown.
+  3. Lock the phone, wake it, and press « Pause », « Reprendre » and « + 15 s » on the lock screen.
+  4. Let the rest end with the phone locked: the sound must be heard.
+  5. Open Chalker from the notification, which shows the same step, then leave the session: the notification goes.
+
+The other permissions of the run (`POST_NOTIFICATIONS`, `WAKE_LOCK`, `POST_PROMOTED_NOTIFICATIONS`) have no form. If Google refuses the type, tell it in an issue before changing anything: the type `health` is the one to look at next, and it asks for a permission of its own.
+
 ### Let CI upload
 
 GitHub proves to Google which job is running ([Workload Identity Federation](https://github.com/google-github-actions/auth#indirect-wif)), so there is no password to store or renew. In [Cloud Shell](https://shell.cloud.google.com), with the Google account of the Play Console:

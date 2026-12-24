@@ -9,10 +9,12 @@ import { page } from "../../page";
 import { runMinutes, runScoredParts } from "../../rules/run-progress";
 import { isRunOffered } from "../../run/offered";
 import { OpenRun, type RunPress } from "../../run/openRun";
+import { type NotificationState, notifications } from "../../run/phone";
 import { common } from "../../texts/texts";
 import { tellSaved } from "../entry/AfterSave";
 import { NoScreen } from "../NoScreen";
 import { RunDuration } from "./RunDuration";
+import { RunNotifications } from "./RunNotifications";
 import { RunRecap, type RunRefusal } from "./RunRecap";
 import { RunScores } from "./RunScores";
 import { RunStart } from "./RunStart";
@@ -48,8 +50,27 @@ function Opened({ read: { source, nights, wait } }: { read: RunRead }) {
     return () => run.stop();
   }, [run]);
 
+  const [allowance, setAllowance] = useState<NotificationState | null>(null);
+  useEffect(() => {
+    // They may be turned on or off in the settings of Android meanwhile.
+    const read = () => {
+      if (document.visibilityState === "visible") void notifications.state().then(setAllowance);
+    };
+    read();
+    document.addEventListener("visibilitychange", read);
+    return () => document.removeEventListener("visibilitychange", read);
+  }, []);
+  const isRefused = allowance?.allowed === false;
+  useEffect(() => {
+    if (!isRefused) return;
+    // Turned on meanwhile: the run that goes on is shown.
+    return () => run.show();
+  }, [run, isRefused]);
+  /** What was pressed to begin, while the notifications are explained; null otherwise. */
+  const [waiting, setWaiting] = useState<RunPress | null>(null);
+
   // A step after another keeps the place and the focus: it is told by its card. Another screen or part starts at its top.
-  const view = screen === "step" ? `step ${progress.part}` : screen;
+  const view = waiting ? "notifications" : screen === "step" ? `step ${progress.part}` : screen;
   const drawn = useRef(view);
   useEffect(() => {
     if (drawn.current === view) return;
@@ -67,8 +88,23 @@ function Opened({ read: { source, nights, wait } }: { read: RunRead }) {
 
   const press = (pressed: RunPress) => {
     setRefusal(null);
+    const begins = !isBegun && (pressed === "begin" || (typeof pressed === "object" && "open" in pressed));
+    if (begins && !waiting && allowance?.toAsk) {
+      setWaiting(pressed);
+      return;
+    }
     run.press(pressed);
   };
+  /** Both answers lead to the session. */
+  const begin = () => {
+    if (waiting) run.press(waiting);
+    setWaiting(null);
+  };
+  const ask = async () => {
+    setAllowance(await notifications.ask());
+    begin();
+  };
+  useBack(waiting !== null, () => setWaiting(null));
   const quit = () => (isBegun ? setAsked(true) : back());
   useBack(!leaving && isBegun, () => {
     if (saving) return;
@@ -117,7 +153,25 @@ function Opened({ read: { source, nights, wait } }: { read: RunRead }) {
   const screens = { run, state, press, onQuit: quit };
   return (
     <div id="run">
-      {screen === "start" && <RunStart {...screens} nights={nights} wait={wait} />}
+      {waiting !== null && (
+        <RunNotifications
+          onAsk={() => void ask()}
+          onWithout={() => {
+            notifications.goWithout();
+            if (allowance) setAllowance({ ...allowance, toAsk: false });
+            begin();
+          }}
+          onQuit={() => setWaiting(null)}
+        />
+      )}
+      {screen === "start" && waiting === null && (
+        <RunStart
+          {...screens}
+          nights={nights}
+          wait={wait}
+          onNotify={isRefused ? () => void notifications.ask().then(setAllowance) : null}
+        />
+      )}
       {screen === "step" && <RunStep {...screens} />}
       {screen === "score" && <RunScores {...screens} />}
       {screen === "end" && (

@@ -14,6 +14,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(Account.class);
         registerPlugin(Reminders.class);
         registerPlugin(ScreenOn.class);
+        registerPlugin(RunTimer.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
     }
