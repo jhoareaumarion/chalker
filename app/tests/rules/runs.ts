@@ -136,7 +136,10 @@ export class Runner {
     if (kind === "rest" && seconds) this.wait(seconds);
     else {
       this.main();
-      if (kind === "timed") {
+      if (kind === "wod") {
+        this.wait(this.plan.settings.countdownSeconds);
+        this.main();
+      } else if (kind === "timed") {
         this.wait(this.plan.settings.countdownSeconds);
         this.wait(maxSeconds ?? seconds ?? 0);
       }

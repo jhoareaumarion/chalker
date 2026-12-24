@@ -17,6 +17,7 @@ import {
 } from "./run-progress";
 import { runNumber, runRepsWord } from "./run-text";
 import type { RunWords } from "./run-words";
+import { wodClockAt, wodClockShown } from "./wod-clock";
 
 // assets/run.js, `renderStep`: what the screen of a step says and offers. The drawings, the bar and its plates included
 // (`runLoading`), are for the screen.
@@ -76,8 +77,9 @@ export interface RunRound {
 export function runRounds({ run }: RunWords, plan: RunPlan, progress: RunProgress) {
   const sets = runSets(plan, progress);
   const at = progress.parts[progress.part]?.step ?? 0;
-  const { round = 0, rounds } = sets[at]?.step ?? {};
-  if (!rounds) return null;
+  const { round = 0, rounds, clock } = sets[at]?.step ?? {};
+  // A WOD done several times is one step: `runInterval`.
+  if (!rounds || clock) return null;
   return {
     label: run("Run.RoundOf", String(round), String(rounds)),
     rounds: Array.from({ length: rounds }, (_, r): RunRound => {
@@ -163,7 +165,9 @@ export interface RunStepView {
   /** The main button; `isTimer` when it starts a timer. */
   readonly main: { readonly text: string; readonly isTimer: boolean } | null;
   readonly canFail: boolean;
-  /** Null for a WOD, which is timed by the clock of the box and is only said done. */
+  /** For a WOD whose clock was launched, its only control: whether it is paused. */
+  readonly clock: { readonly isPaused: boolean } | null;
+  /** Null for a WOD. */
   readonly controls: {
     readonly isPaused: boolean;
     readonly canUndo: boolean;
@@ -183,6 +187,10 @@ export function runStepView(words: RunWords, plan: RunPlan, progress: RunProgres
   const { asks, paused, preparing } = part;
   const isRest = step.kind === "rest";
   const isWod = step.kind === "wod";
+  const isLaunched = part.leftSeconds !== null;
+  // Its clock ran out, and its part was opened again to go back to its score.
+  const isOver = isWod && isLaunched && part.endsAt === null && Math.ceil(part.leftSeconds ?? 0) === 0;
+  const isTimed = step.kind === "timed" || isWod;
   const isCorrectable = !isRest && asks === null;
   const side = step.reps === null ? null : current.side;
   const following = runNextPart(progress);
@@ -190,12 +198,14 @@ export function runStepView(words: RunWords, plan: RunPlan, progress: RunProgres
   const phase = () => {
     if (asks === "advice") return run("Run.Failed");
     if (asks === "reserve") return run("Run.SetDone");
+    if (isOver) return run("Run.State.Done");
     if (paused) return run("Run.Phase.Paused");
     if (preparing) return run("Run.Phase.Ready");
     return run(isRest ? "Run.Phase.Rest" : "Run.Phase.Go");
   };
   const target = () => {
-    if (isRest) return "";
+    // Once a WOD is launched, the room is for its time.
+    if (isRest || (isWod && isLaunched)) return "";
     if (side !== null) return unbroken(asDone(words, current));
     if (isVariant) return boxCm ? `${runNumber(boxCm)} cm` : "";
     return step.detail;
@@ -203,8 +213,9 @@ export function runStepView(words: RunWords, plan: RunPlan, progress: RunProgres
   const main = () => {
     if (preparing) return run("Run.Now");
     if (isRest) return run("Run.Continue");
-    if (step.kind === "timed") return run(part.leftSeconds === null ? "Run.Start" : "Run.Finished");
-    return run(isWod ? "Run.WodDone" : "Run.SetDone");
+    if (isTimed && !isLaunched) return run("Run.Start");
+    if (isTimed) return run(isWod ? "Run.WodDone" : "Run.Finished");
+    return run("Run.SetDone");
   };
   const next = () => {
     // The rest between two parts already says what follows it.
@@ -267,11 +278,9 @@ export function runStepView(words: RunWords, plan: RunPlan, progress: RunProgres
     canStopSearch: searches && asks === null && (step.searchAdds !== null || (isRest && step.added !== null)),
     setUp: setUp(),
     next: next(),
-    main:
-      asks === null
-        ? { text: main(), isTimer: !isRest && (preparing || (step.kind === "timed" && part.leftSeconds === null)) }
-        : null,
+    main: asks === null ? { text: main(), isTimer: !isRest && (preparing || (isTimed && !isLaunched)) } : null,
     canFail: step.isForce && asks === null,
+    clock: isWod && isLaunched && !isOver ? { isPaused: paused } : null,
     controls: isWod
       ? null
       : {
@@ -325,5 +334,29 @@ export function runTimerText(plan: RunPlan, progress: RunProgress, now: number):
   const step = runSteps(plan, progress)[part.step];
   if (!step?.seconds) return null;
   const left = runSecondsLeft(part, now) ?? step.maxSeconds ?? step.seconds;
-  return part.preparing ? String(left) : partTextDuration(left);
+  if (part.preparing) return String(left);
+  return partTextDuration(step.clock ? wodClockShown(step.clock, left) : left);
+}
+
+/** « Intervalle 4 sur 10 », or « Tour 2 sur 3 » of an AMRAP done several times. */
+export interface RunInterval {
+  readonly what: "interval" | "round";
+  /** From 1. */
+  readonly at: number;
+  readonly of: number;
+}
+
+/** Where the clock of the step is; null for a step without intervals. */
+export function runInterval(plan: RunPlan, progress: RunProgress, now: number): RunInterval | null {
+  const part = progress.parts[progress.part];
+  if (!part) return null;
+  const clock = runSteps(plan, progress)[part.step]?.clock;
+  if (!clock?.intervals) return null;
+  const left = part.preparing ? null : runSecondsLeft(part, now);
+  const isEmom = plan.parts[progress.part]?.part.type === "emom";
+  return {
+    what: isEmom ? "interval" : "round",
+    at: wodClockAt(clock, left ?? clock.seconds).interval,
+    of: clock.intervals.length,
+  };
 }
