@@ -504,7 +504,8 @@ it("deleting leaves the watch workout of the session, no longer linked", async (
     heartRateSource: null,
     device: "",
     sessionId: session.id,
-  } as unknown as Workout;
+    dismissedSessionId: null,
+  };
   await data.write(save(workouts, workout));
   await act(async () => open(`/sessions/${session.id}/delete`));
   await shows("Supprimer cette séance ?");

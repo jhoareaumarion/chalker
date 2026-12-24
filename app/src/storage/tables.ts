@@ -55,10 +55,12 @@ const unit: Column<QuantityUnit> = {
   },
 };
 
-const list = <T extends string | number | null>(): Column<readonly T[]> => ({
+const json = <T>(): Column<T> => ({
   write: (value) => JSON.stringify(value),
   read: (value) => JSON.parse(String(value)),
 });
+
+const list = <T extends string | number | null>() => json<readonly T[]>();
 
 const orNull = <T>({ write, read }: Column<T>): Column<T | null> => ({
   write: (value) => (value === null ? null : write(value)),
@@ -76,7 +78,11 @@ function rowsOf<T>(table: string, columns: Columns<T>, parent?: string) {
   const insert = `insert into ${table} (${names.join(", ")}) values (${names.map(() => "?").join(", ")})`;
   const update = names.filter((name) => name !== "id").map((name) => `${name} = excluded.${name}`);
   const write = (value: T, parentId?: string) => [
-    ...all.map(([key, column]) => column.write(value[key])),
+    ...all.map(([key, column]) => {
+      // The plugin would keep a null: a property that a document from elsewhere lacks would be lost without a word.
+      if (value[key] === undefined) throw new Error(`${table} has no ${key}`);
+      return column.write(value[key]);
+    }),
     ...(parentId === undefined ? [] : [parentId]),
   ];
   return {
@@ -284,6 +290,68 @@ export const nights = kind<Night>(
   },
   "wake_date, provider",
 );
+
+/** The figures that a copy of the site shows: src/site-copy/check.ts counts them in the database of the app. */
+export interface CopyFigures {
+  readonly sessions: number;
+  readonly records: number;
+  readonly prs: number;
+  /** The skills at their goal. */
+  readonly skills: number;
+  /** Reps × load of the sets of the Force parts, warm-ups and failed sets included; an exact decimal. */
+  readonly totalKg: string;
+  readonly addedMovements: number;
+  /** Nights and workouts. */
+  readonly watch: number;
+}
+
+/** What a copy of the site can differ by, in the order of the screen. */
+export const COPY_AREAS = [
+  "sessions",
+  "content",
+  "records",
+  "prs",
+  "skills",
+  "loads",
+  "weights",
+  "watch",
+  "archive",
+  "dismissals",
+] as const;
+
+/** One thing that is not the same on the site and here. */
+export interface CopyDifference {
+  readonly area: (typeof COPY_AREAS)[number];
+  /** The two figures: numbers of rows, or exact decimals when they are loads. */
+  readonly site: string;
+  readonly here: string;
+  readonly unit: "kg" | null;
+  /** What is on the site and not here, then what is on both but not the same, by name, when the site tells. */
+  readonly missing: readonly string[];
+  readonly changed: readonly string[];
+}
+
+/** The last copy of the history from the site. */
+export interface SiteCopy {
+  /** By the clock of the phone, as `changed_at` is: what was changed since is later. */
+  readonly copiedAt: string;
+  readonly figures: CopyFigures;
+  /** Those the athlete kept the copy with; none when everything matched. */
+  readonly differences: readonly CopyDifference[];
+}
+
+const copies = kind<SiteCopy & { readonly id: string }>(
+  "site_copies",
+  { id: plain(), copiedAt: plain(), figures: json(), differences: json() },
+  "id",
+);
+
+/** One row at most, none without a copy. */
+export const siteCopies: Kind<SiteCopy> = {
+  ...copies,
+  save: (copy) => copies.save({ ...copy, id: "site" }),
+  read: async (query, where, values) => (await copies.read(query, where, values)).map(({ id: _, ...copy }) => copy),
+};
 
 // A session and what it is made of.
 

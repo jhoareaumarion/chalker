@@ -170,26 +170,26 @@ const kept = (planned: Session) => readDraft(data, runDraft(planned.id));
 /** The progress is on the disk. */
 const isKept = (planned: Session) => wait(async () => expect(await kept(planned)).not.toBeNull());
 
-const workout = (startsAt: number, minutes: number): Workout =>
-  ({
-    id: "watch",
-    provider: "polar",
-    sourceId: "1",
-    sport: "strength_training",
-    startsAt: new Date(startsAt).toISOString(),
-    endsAt: new Date(startsAt + minutes * 60_000).toISOString(),
-    durationSeconds: minutes * 60,
-    averageHeartRate: 128,
-    maximumHeartRate: 160,
-    distanceMeters: null,
-    zoneSeconds: null,
-    zoneLowerLimits: null,
-    zoneUpperLimits: null,
-    heartRateSamples: null,
-    sessionId: null,
-    ignored: false,
-    createdAt: new Date(startsAt).toISOString(),
-  }) as unknown as Workout;
+const workout = (startsAt: number, minutes: number): Workout => ({
+  id: "watch",
+  provider: "polar",
+  sourceId: "1",
+  sport: "strength_training",
+  startsAt: new Date(startsAt).toISOString(),
+  endsAt: new Date(startsAt + minutes * 60_000).toISOString(),
+  durationSeconds: minutes * 60,
+  averageHeartRate: 128,
+  maximumHeartRate: 160,
+  distanceMeters: null,
+  zoneSeconds: null,
+  zoneLowerLimits: null,
+  zoneUpperLimits: null,
+  heartRate: null,
+  heartRateSource: null,
+  device: null,
+  sessionId: null,
+  dismissedSessionId: null,
+});
 
 /** Passes what comes before the set at this load. */
 async function skipTo(load: string) {
