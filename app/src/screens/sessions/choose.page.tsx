@@ -38,8 +38,8 @@ function Choose() {
         </Picks>
       </section>
       {proposed.length > 0 && (
-        <section className="stack-sm" aria-labelledby="made-h">
-          <h2 id="made-h">{texts("Choose.Made")}</h2>
+        <section className="stack-sm" aria-labelledby="proposed-h">
+          <h2 id="proposed-h">{texts("Choose.Made")}</h2>
           <p className="muted">{texts("Choose.Made.Text")}</p>
           <Picks>
             {proposed.map((kind) => (

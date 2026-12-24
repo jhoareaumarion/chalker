@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { Backups } from "../../src/backup/backup";
 import { newRecoveryKey } from "../../src/backup/recovery-key";
 import { catalogues } from "../../src/catalogues";
-import { eraseEverything, readErasure, UnknownErasureError } from "../../src/data/erase";
+import { eraseEverything, readErasure, StillSignedInError, UnknownErasureError } from "../../src/data/erase";
 import { Database, save } from "../../src/storage/database";
 import { erasedRows } from "../../src/storage/erase";
 import { COPY, NAME, openFile, RESTORED, SNAPSHOT } from "../../src/storage/open";
@@ -28,7 +28,14 @@ async function begun(change?: (file: SqliteFile) => SqliteFile) {
   await fill(data);
   await data.addSeed(catalogues.movements, catalogues.aliases, now);
   const backups = new Backups(sqlite, newFiles(), async () => data);
-  return { sqlite, file, data, backups, erase: () => eraseEverything(data, () => backups.eraseCopies(), now) };
+  /** The phone, signed in to the homelab. */
+  const phone = { signedIn: true, refuses: false };
+  const signOut = async () => {
+    if (phone.refuses) throw new Error("No");
+    phone.signedIn = false;
+  };
+  const erase = () => eraseEverything(data, () => backups.eraseCopies(), signOut, now);
+  return { sqlite, file, data, backups, phone, signOut, erase };
 }
 
 const tables = erasedRows.map(({ table }) => table);
@@ -132,26 +139,44 @@ it("writes the file again, without the pages that were emptied", async () => {
 const refuse = statement("create trigger refuse before delete on athletes begin select raise(abort, 'no room'); end");
 
 it("erases nothing when the database refuses one statement", async () => {
-  const { file, data, erase } = await begun();
+  const { file, data, phone, erase } = await begun();
   const before = await rows(data);
   await file.run([refuse]);
 
   await rejects(erase());
 
   expect(await rows(data)).toEqual(before);
+  expect(phone.signedIn).toBe(true);
 });
 
 it("erases nothing of the database when a copy cannot be removed", async () => {
-  const { data } = await begun();
+  const { data, phone, signOut } = await begun();
   const before = await rows(data);
 
   await rejects(
-    eraseEverything(data, async () => {
-      throw new Error("No");
-    }),
+    eraseEverything(
+      data,
+      async () => {
+        throw new Error("No");
+      },
+      signOut,
+    ),
   );
 
   expect(await rows(data)).toEqual(before);
+  expect(phone.signedIn).toBe(true);
+});
+
+it("signs out, and is not done while the phone is still signed in", async () => {
+  const { data, phone, erase } = await begun();
+  phone.refuses = true;
+  await expect(erase()).rejects.toThrow(StillSignedInError);
+  expect(await data.count("sessions")).toBe(0);
+  expect((await names(data)).length).toBeGreaterThan(0); // the catalogue is back all the same
+
+  phone.refuses = false;
+  await erase();
+  expect(phone.signedIn).toBe(false);
 });
 
 /** The write is made, then said to have failed. */
@@ -169,7 +194,7 @@ const unsure = (file: SqliteFile): SqliteFile => ({
 });
 
 it("is done when the write fails after its commit", async () => {
-  const { data, erase } = await begun(unsure);
+  const { data, phone, erase } = await begun(unsure);
   lost.run = true;
   try {
     await erase();
@@ -177,6 +202,7 @@ it("is done when the write fails after its commit", async () => {
     lost.run = false;
   }
   expect(await data.count("sessions")).toBe(0);
+  expect(phone.signedIn).toBe(false);
 });
 
 it("says that it does not know when the database answers no more", async () => {

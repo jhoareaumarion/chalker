@@ -19,6 +19,7 @@
   "Draft": "La séance que tu étais en train de saisir",
   "Body": "Ta taille et tes poids",
   "Settings": "Tes réglages : séance, standards, objectif",
+  "SignIn": "Ta connexion à ton compte sur ce téléphone",
   "After": "Chalker recommence ensuite avec l'accueil des nouveaux. Les catalogues de mouvements, de skills et de benchmarks restent.",
   "Label": "Pour confirmer, tape {0}",
   "Hint": "Le bouton « Tout effacer » s'active quand le mot est juste.",
@@ -26,5 +27,7 @@
   "Failed": "Tes données n'ont pas été effacées",
   "Failed.Note": "Rien n'a été effacé. Réessaie.",
   "Unknown": "Chalker ne sait pas si tes données ont été effacées",
-  "Unknown.Note": "Ferme l'application et rouvre-la pour le voir."
+  "Unknown.Note": "Ferme l'application et rouvre-la pour le voir.",
+  "StillSignedIn": "Ce téléphone est encore connecté à ton compte",
+  "StillSignedIn.Note": "Tes données ont été effacées, mais la déconnexion n'a pas marché. Réessaie."
 }
