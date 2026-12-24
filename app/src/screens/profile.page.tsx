@@ -10,32 +10,51 @@ import { focusTitle, useBack } from "../navigation";
 import { page } from "../page";
 import { useStore } from "../store";
 import { common } from "../texts/texts";
+import { ChangelogLink } from "./changelog/ChangelogLink";
+import { useNotice } from "./profile/notice";
+import { ProfileSections } from "./profile/ProfileSections";
+import { Reset } from "./profile/Reset";
 
 function Profile() {
+  const notice = useNotice("/profile");
   const signedIn = useStore(account);
-  const [signedOut, setSignedOut] = useState(false);
+  const [signOutEnd, setSignOutEnd] = useState<"done" | "failed" | null>(null);
   const { busy, unfinished, start, forget } = useSignIn(() => {});
   useBack(unfinished?.end === "refused", forget);
   if (unfinished?.end === "refused") {
     return <AccountRefused account={unfinished} busy={busy} onBack={forget} onAnother={() => void start(true)} />;
   }
   const leave = async () => {
-    await signOut();
-    setSignedOut(true);
-    // The button that was pressed has gone.
+    setSignOutEnd(
+      await signOut().then(
+        () => "done",
+        () => "failed",
+      ),
+    );
+    // What is said is at the top, and the button that was pressed has gone.
     scrollTo(0, 0);
     focusTitle();
   };
   const enter = () => {
-    setSignedOut(false);
+    setSignOutEnd(null);
     void start();
   };
   return (
-    <div className="stack">
+    <div className="stack-lg">
       <h1>{common("Nav.Profile")}</h1>
-      {signedOut && signedIn.state === "signed-out" && (
+      {notice && (
+        <Alert kind="success" role="status">
+          {notice}
+        </Alert>
+      )}
+      {signOutEnd === "done" && signedIn.state === "signed-out" && (
         <Alert role="status" title={texts("SignedOut")}>
           <p>{texts("SignedOut.Note")}</p>
+        </Alert>
+      )}
+      {signOutEnd === "failed" && signedIn.state === "signed-in" && (
+        <Alert kind="error" role="alert" title={texts("NotSignedOut")}>
+          <p>{texts("NotSignedOut.Note")}</p>
         </Alert>
       )}
       {unfinished && signedIn.state === "signed-out" && <SignInAlert end={unfinished.end} />}
@@ -62,6 +81,9 @@ function Profile() {
           </Card>
         </section>
       )}
+      <ProfileSections />
+      <ChangelogLink />
+      <Reset />
     </div>
   );
 }

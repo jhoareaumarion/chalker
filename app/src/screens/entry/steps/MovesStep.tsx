@@ -1,39 +1,58 @@
 import { memo, useDeferredValue, useMemo, useRef, useState } from "react";
+import { catalogues } from "../../../catalogues";
+import { useToday } from "../../../clock";
 import { Button } from "../../../components/Button";
 import { ErrorMessage } from "../../../components/ErrorMessage";
 import { FigurePictogram } from "../../../components/FigurePictogram";
 import { PickLink } from "../../../components/PickLink";
 import { Picks } from "../../../components/Picks";
 import { SearchField } from "../../../components/SearchField";
-import type { MovementChoice } from "../../../rules/movement-choices";
+import { readLiftMaxes } from "../../../data/liftMaxes";
+import { useData } from "../../../data/useData";
+import { type MovementChoice, movementChoicesSearchKey, movementMatcherFind } from "../../../rules/movement-choices";
 import { MOVEMENT_NAME_MAX_LENGTH, MOVEMENT_NAME_MIN_LENGTH } from "../../../rules/movement-rules";
 import { NEW_MOVEMENT_PREFIX } from "../../../rules/new-session";
 import { PART_MOVEMENT_MAX_PER_PART } from "../../../rules/session";
-import { type StepsPlace, stepsMovementsAt } from "../../../rules/steps-flow";
+import { type StepsPlace, stepsMovementsAt, stepsWithPart } from "../../../rules/steps-flow";
+import { stepsFormModelIsEstimated, stepsFormModelMaxOf } from "../../../rules/steps-form-model";
 import { stepsFinds, stepsNewName } from "../../../rules/steps-moves";
-import { stepsInBlocks, stepsLineCount } from "../../../rules/steps-rules";
-import { stepsLineSaid } from "../../../rules/steps-text";
+import { stepsInBlocks, stepsLineCount, stepsWithLift } from "../../../rules/steps-rules";
+import { stepsLineSaid, stepsNameOf, stepsTypeName } from "../../../rules/steps-text";
 import { StepLink } from "../StepLink";
 import { StepPage } from "../StepPage";
 import { texts, words } from "../source";
 import { errorOf, errorText, usePart, useStep } from "../step";
 
-/** The choice of a movement: what is already there, then the whole catalogue by group, filtered while typing. */
+const REST = stepsTypeName("rest", words);
+
+/**
+ * The choice of a movement: what is already there, then the whole catalogue by group, filtered while typing. A Force part
+ * takes lifts only, and a Renfo a rest too.
+ */
 export function MovesStep() {
   const step = useStep();
-  const { at, source, error, fail, go, next } = step;
+  const { entry, at, source, error, fail, go, next } = step;
   const part = usePart();
+  const isForce = part.type === "strength";
+  const today = useToday();
+  const maxes = useData(readLiftMaxes, isForce ? today : null);
   const [asked, setAsked] = useState("");
   // The field follows the keys, and the list comes right after.
   const searched = useDeferredValue(asked.trim());
   const found = useMemo(() => {
     const fits = stepsFinds(searched);
+    // Another spelling of a movement that the search misses, a plural: it shows rather than being added again.
+    const meant = movementMatcherFind(searched, source.choices, catalogues.aliases)?.id;
     return source.groups.map(({ group, movements }) => ({
       group,
-      movements: movements.filter(({ id }) => fits(source.keys.get(id) ?? "")),
+      movements: movements.filter(
+        ({ id, isLift }) => (fits(source.keys.get(id) ?? "") || id === meant) && (isLift || !isForce),
+      ),
     }));
-  }, [searched, source]);
-  const count = found.reduce((sum, { movements }) => sum + movements.length, 0);
+  }, [searched, source, isForce]);
+  const pause = part.type === "accessory" ? source.choices.all.find(({ isRest }) => isRest) : undefined;
+  const rest = pause && stepsFinds(searched)(movementChoicesSearchKey(REST)) ? pause : null;
+  const count = found.reduce((sum, { movements }) => sum + movements.length, rest ? 1 : 0);
   const lines = stepsMovementsAt(part, at);
   const headings = useRef(new Map<string, HTMLElement>());
 
@@ -43,11 +62,23 @@ export function MovesStep() {
     block: at.block,
     ...to,
   });
+  const pickLift = (id: string) => {
+    const lift = source.choices.byId.get(id);
+    if (!lift || !maxes) return;
+    const [max, estimated] = [stepsFormModelMaxOf(maxes[id]), stepsFormModelIsEstimated(maxes[id])];
+    const chosen = stepsWithLift(part, at.block ?? 0, { id, name: lift.name, figure: "", max, estimated });
+    // Its sets come next, or those that it has already.
+    go(
+      { step: "lift", part: at.part, block: chosen.block, from: at.from },
+      stepsWithPart(entry, at.part, () => chosen.part),
+    );
+  };
   const add = (movement: string) => {
+    if (isForce) return pickLift(movement);
     if (stepsLineCount(part) >= PART_MOVEMENT_MAX_PER_PART) {
       return fail({ field: "list", message: errorText("movementCountInvalid") });
     }
-    go(place({ step: "figures", movement }));
+    go(place({ step: "figures", movement, ...(movement === pause?.id && { rest: true }) }));
   };
   const create = () => {
     const name = stepsNewName(asked);
@@ -71,7 +102,7 @@ export function MovesStep() {
   const message = errorOf(step, "list");
   return (
     <StepPage
-      title={texts("Steps.Moves.Title")}
+      title={texts(isForce ? "Steps.Force.Lift.Title" : "Steps.Moves.Title")}
       actions={
         lines.length > 0 && (
           <Button look="primary" onClick={() => next()}>
@@ -89,7 +120,7 @@ export function MovesStep() {
           setAsked(typed);
         }}
       />
-      {searched === "" && (
+      {searched === "" && !isForce && (
         <nav aria-label={texts("Steps.Moves.Groups")}>
           <ul className="chip-row">
             {found.map(({ group }) => (
@@ -118,7 +149,7 @@ export function MovesStep() {
               <PickLink
                 // biome-ignore lint/suspicious/noArrayIndexKey: a movement may be there twice.
                 key={i}
-                name={line.name}
+                name={stepsNameOf(line, words)}
                 note={stepsLineSaid(part, line, words)}
                 picture={<FigurePictogram movement={line.name} />}
                 onClick={() => go(place({ step: "figures", line: i }))}
@@ -136,7 +167,7 @@ export function MovesStep() {
               ? texts("Steps.Moves.One")
               : texts("Steps.Moves.Other", String(count))}
       </p>
-      {searched !== "" && count === 0 && (
+      {searched !== "" && count === 0 && !isForce && (
         <div className="stack-sm">
           <Button block icon="i-plus" onClick={create}>
             {texts("Steps.Moves.Create", searched)}
@@ -170,6 +201,16 @@ export function MovesStep() {
               </Picks>
             </section>
           ),
+      )}
+      {rest && (
+        <section className="stack-sm" aria-labelledby="entry-group-rest">
+          <h2 className="part-label" id="entry-group-rest">
+            {REST}
+          </h2>
+          <Picks look="movements">
+            <PickLink name={REST} picture={<FigurePictogram movement={rest.name} />} onClick={() => add(rest.id)} />
+          </Picks>
+        </section>
       )}
     </StepPage>
   );

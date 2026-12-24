@@ -1,0 +1,101 @@
+/* The first arrival: the classes of its mockup (docs/ui-design/mockups/assets/mockup.css). */
+
+/* A line that goes to two at a large text, in place of cutting « Passer » and « Suivant ». */
+.arr-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3);
+  min-height: var(--tap);
+}
+.arr-top > .btn {
+  white-space: nowrap;
+}
+.arr-top .gauge {
+  flex: 1 1 5rem;
+  --family: var(--ink);
+  height: 0.375rem;
+  align-self: center;
+}
+/* Higher than the screen at a large text, it is the page that scrolls, not the row. */
+.arr-tiles {
+  flex: 1 0 auto;
+  display: flex;
+  margin: 0 calc(-1 * var(--pad-r)) 0 calc(-1 * var(--pad-l));
+  padding: 0;
+  list-style: none;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.arr-tiles:focus-visible {
+  outline-offset: -3px;
+}
+.arr-tile {
+  flex: 0 0 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  padding-inline: var(--pad-l) var(--pad-r);
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  overflow-wrap: break-word;
+}
+.arr-tile > h2 {
+  font-size: var(--text-2xl);
+}
+.arr-tile > p {
+  font-size: var(--text-lg);
+}
+.arr-demo {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  padding-block: var(--s3);
+}
+.arr-progress {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.arr-progress > .prog-force {
+  grid-column: 1 / -1;
+}
+.arr-progress .prog-map {
+  max-width: 5rem;
+}
+.arr-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tap-gap);
+}
+.arr-nav > .btn-icon {
+  flex: none;
+  width: var(--tap-lg);
+}
+.arr-nav > .btn-primary {
+  flex: 1 1 8rem;
+}
+.arr-row {
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+/* The padding and the drawing grow with the text: at twice the size they cut « Continuer » on a small phone. */
+.page-alone .actionbar {
+  container-type: inline-size;
+}
+@container (max-width: 12rem) {
+  .page-alone .actionbar .btn {
+    padding-inline: var(--s1);
+  }
+  .page-alone .actionbar .btn-primary > .icon {
+    display: none;
+  }
+}

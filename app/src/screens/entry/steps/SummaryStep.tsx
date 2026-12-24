@@ -1,12 +1,15 @@
+import { catalogues } from "../../../catalogues";
 import { Button } from "../../../components/Button";
 import { Icon } from "../../../components/Icon";
 import type { Rpe } from "../../../components/RpeChip";
 import { rpeWords } from "../../../components/RpeChip";
 import { TextArea } from "../../../components/TextArea";
 import { SESSION_NOTES_MAX_LENGTH } from "../../../rules/session-rules";
+import { stepsBenchmarkChanges } from "../../../rules/steps-benchmark";
 import { type StepsStep, stepsFirstOf } from "../../../rules/steps-flow";
 import { stepsIsScored } from "../../../rules/steps-rules";
 import { stepsDaySaid, stepsScoreSaid } from "../../../rules/steps-text";
+import { BenchmarkChanges } from "../BenchmarkChanges";
 import { StepLink } from "../StepLink";
 import { StepPage } from "../StepPage";
 import { texts, words } from "../source";
@@ -16,7 +19,8 @@ import { PartEntry } from "./PartEntry";
 /** All that was entered, each thing leading to its page, and the button that saves. */
 export function SummaryStep() {
   const step = useStep();
-  const { entry, ahead, performed, saving, change, go, save } = step;
+  const { entry, ahead, performed, saving, source, change, go, save } = step;
+  const data = { ...source, catalogue: catalogues.movements, benchmarks: catalogues.benchmarks };
   const { parts, rpe } = entry;
   // A run counts a rest down between two parts only.
   const passed = ahead && [parts.at(0), parts.at(-1)].some((part) => part?.type === "rest");
@@ -45,6 +49,7 @@ export function SummaryStep() {
             key={p}
             part={part}
             onOpen={() => go(stepsFirstOf(entry, p, "summary"))}
+            changes={<BenchmarkChanges differences={stepsBenchmarkChanges(part, data)} />}
             end={
               <span className="row-end session-head-chev num">
                 <strong>{!ahead && stepsIsScored(part) && stepsScoreSaid(part, words)}</strong>

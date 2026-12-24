@@ -77,6 +77,7 @@ internal sealed class AutomaticPrs : Subject
     {
         withLifts = Told(sessions, records, Lifts),
         without = Told(sessions, records, null),
+        addedAll = AddAll(sessions, records),
         declined = Decline(sessions, records),
     });
 
@@ -90,6 +91,24 @@ internal sealed class AutomaticPrs : Subject
         }).ToList(),
         marked = sessions.Select(s => Domain.AutomaticPrs.Marked(s, records, lifts)).ToList(),
     };
+
+    /// <summary>« Add all » of the page of the offers: the oldest session first, a record added being the PR of the next ones.</summary>
+    private static List<RepMaxRecord> AddAll(Session[] sessions, RepMaxRecord[] records)
+    {
+        var all = records.ToList();
+        foreach (var session in sessions.Where(s => !s.IsPlanned).OrderBy(s => s.PerformedOn).ThenBy(s => s.PerformedAt))
+        {
+            foreach (var offer in Domain.AutomaticPrs.OffersOf(session, all, Lifts).ToList())
+            {
+                if (Domain.AutomaticPrs.Create(session, offer.Set, Now) is { } record)
+                {
+                    all.Add(record);
+                }
+            }
+        }
+
+        return all[records.Length..];
+    }
 
     private static object[] Offers(Session[] sessions, RepMaxRecord[] records, HashSet<Guid>? lifts) =>
         [.. Domain.AutomaticPrs.Offers(sessions, records, lifts).Select(o => new

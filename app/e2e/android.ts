@@ -1,6 +1,9 @@
 import type { Page } from "@playwright/test";
 import type { Problem } from "../src/account/phone";
+import { Database, save } from "../src/storage/database";
+import { openFile } from "../src/storage/open";
 import type { Sqlite, SqliteFile } from "../src/storage/sqlite";
+import { athletes } from "../src/storage/tables";
 import { nodeSqlite } from "../tests/storage/node";
 
 /** What Google Play answers, in the numbers of src/update/googlePlay.ts. */
@@ -14,15 +17,18 @@ export interface Play {
 export interface Homelab {
   name?: string | undefined;
   signIn?: { result: "signed-in" | "left" | "refused"; name?: string } | { problem: Problem };
+  /** Why a sign-out fails. */
+  signOut?: { problem: Problem };
   answers?: Record<string, { problem: Problem } | { status?: number; pieces: string[]; cut?: Problem }>;
 }
 
 /**
  * Stands in for the Android side of Capacitor: the app believes it is on a phone. Google Play has `version`, or nothing
  * at all, as for an app installed from an APK. The data is in `sqlite`: open it there to fill it or to read it, with
- * `openFile` and `Database` of src/storage/.
+ * `openFile` and `Database` of src/storage/. Without one, a logbook has begun and has nothing in it yet.
  */
-export async function android(page: Page, version?: Play, sqlite = nodeSqlite(), homelab: Homelab = {}) {
+export async function android(page: Page, version?: Play, given?: Sqlite, homelab: Homelab = {}) {
+  const sqlite = given ?? (await begun(nodeSqlite()));
   await page.exposeFunction("sqlitePlugin", sqlitePlugin(sqlite));
   await page.addInitScript(
     ({ given, homelab }) => {
@@ -51,7 +57,7 @@ export async function android(page: Page, version?: Play, sqlite = nodeSqlite(),
           if (end.result === "signed-in") changed(end.name);
           return end;
         },
-        signOut: () => changed(),
+        signOut: () => (phone.homelab.signOut ? refuse(phone.homelab.signOut.problem) : changed()),
         openSite: () => {},
         request: ({ id, path }) => {
           const answer = phone.homelab.answers?.[path] ?? { problem: "unavailable" };
@@ -100,6 +106,7 @@ export async function android(page: Page, version?: Play, sqlite = nodeSqlite(),
               methods: ["createConnection", "closeConnection", "open", "getUrl", "query", "executeSet"].map(promise),
             },
             { name: "DatabaseFile", methods: [promise("remove")] },
+            { name: "Backup", methods: [promise("remove")] },
             { name: "Account", methods: [callback, ...Object.keys(account).map(promise)] },
             { name: "PlayUpdate", methods: [callback, promise("check"), promise("start"), promise("restart")] },
           ],
@@ -163,6 +170,13 @@ export async function android(page: Page, version?: Play, sqlite = nodeSqlite(),
     /** The app goes behind, then comes back to the front. */
     leaveAndReturn: () => page.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))),
   };
+}
+
+export async function begun(sqlite: Sqlite) {
+  const database = new Database(await openFile(sqlite));
+  await database.write(save(athletes, await database.athlete()));
+  await database.close();
+  return sqlite;
 }
 
 /** The plugins of the database, as src/storage/android.ts calls it, on the SQLite of Node. */

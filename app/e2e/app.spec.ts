@@ -2,6 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { android } from "./android";
 import { androidWithYears } from "./years";
 
+const main = (page: Page) => page.getByRole("main");
 const title = (page: Page, name: string) => page.getByRole("heading", { level: 1, name, exact: true });
 const tab = (page: Page, name: string) =>
   page.getByRole("navigation", { name: "Navigation principale" }).getByRole("link", { name, exact: true });
@@ -92,6 +93,8 @@ test("back goes from a page to its tab, from a tab to Accueil, then is left to A
   await tab(page, "Séances").click();
   await tab(page, "Profil").click();
   await expect.poll(phone.backIsOurs).toBe(true);
+  // Profil is read: what came after the scroll, above it, would move it.
+  await expect(main(page).getByRole("heading", { name: "Sexe" })).toBeVisible();
   await scrolled(page, 500);
   await follow(page, "#/profile/later");
   await follow(page, "#/profile/later/still");

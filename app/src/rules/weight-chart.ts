@@ -80,3 +80,19 @@ export function weightChartMonths(from: Day, to: Day): readonly MonthMark[] {
     })
     .map((month, i) => ({ month, withYear: i === 0 || month.slice(5, 7) === "01" }));
 }
+
+/** What the chart of a curve that is not empty says in words: its span, and the weights it goes through. */
+export function weightChartSummary(curve: readonly DayWeight[]) {
+  const [first, ...others] = curve;
+  if (!first) return null;
+  const last = others.at(-1) ?? first;
+  const kilos = curve.map((c) => c.kg).sort((a, b) => a.compare(b));
+  return {
+    from: first.day,
+    to: last.day,
+    lowest: kilos[0] ?? first.kg,
+    highest: kilos.at(-1) ?? first.kg,
+    first: first.kg,
+    last: last.kg,
+  };
+}

@@ -18,7 +18,21 @@ Athletes want to see what each version changed. A version is computed when a pul
 
 - A forgotten line leaves a change out of the list until someone adds its entry to the file. The file wins over the descriptions for a version it names.
 - A local build shows the history of the file only.
-- An image build calls the GitHub API once per pull request merged after `through`. Moving `through` forward, with the entries up to it written in the file, keeps that short.
+- An image build reads the descriptions of the closed pull requests a hundred a call (#1225), to stay within the calls an hour of a workflow token.
+
+## The Android app (#1113)
+
+The app shows « Nouveautés » without a network: its texts are in the built app. A release runs `changelog.py app` before the build, which writes the versions of the app (tags `app-vX.Y.Z`, [0066](0066-local-first-app.md)), then the history of the site.
+
+A pull request writes the same `Changelog:` line as before. The files it changes say whom the line is for:
+
+| The pull request changes | The line is in |
+| --- | --- |
+| something the app ships (`app/` without its tests, `seed/`, the design system) | the version of the app |
+| `app/`, and nothing of `src/`, `seed/` or the design system | not in the history of the site |
+| anything else | the history of the site |
+
+The page « Nouveautés » of the site and the history that the app shows follow the same rule: the site does not speak of an app that its athletes are not offered yet (owner, 2026-12-24, [#1225](https://github.com/jhoareaumarion/chalker/issues/1225); the app is offered from M56). A build that is no release, such as « Chalker test », shows the history of the site as far as `changelog.json` holds it.
 
 ## Rejected
 

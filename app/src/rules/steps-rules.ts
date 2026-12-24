@@ -24,7 +24,7 @@ import {
 } from "./session-form";
 import { SESSION_INPUT_MAX_TIME_SECONDS, type SessionError, sessionInputRoundCountsOf } from "./session-input";
 import { STRENGTH_SET_MAX_PERCENT, STRENGTH_SET_MIN_PERCENT } from "./session-rules";
-import type { StepsBlock, StepsLine, StepsPart, StepsRow, StepsScore, StepsSetLine } from "./session-steps";
+import type { StepsBlock, StepsLift, StepsLine, StepsPart, StepsRow, StepsScore, StepsSetLine } from "./session-steps";
 import type { Sex } from "./sex";
 import { type StepsLoad, type StepsMovement, stepsFormModelCountOf, stepsFormModelLoadOf } from "./steps-form-model";
 
@@ -323,11 +323,71 @@ export function stepsSetsFromLine(line: StepsLine, count: number): StepsLine {
   return { ...line, cols, rows: Array.from({ length: count }, () => row) };
 }
 
+/**
+ * A Renfo done by sets, each movement saying its own, or in rounds of them all. What the change leaves out, such as sets
+ * that differ, comes back with the choice before it as long as nothing was touched since.
+ */
+export function stepsWithWay(part: StepsPart, bySets: boolean): StepsPart {
+  const [block] = part.blocks;
+  if (!block || part.bySets === bySets) return part;
+  const { before } = part;
+  const same = before && JSON.stringify(before.made) === JSON.stringify(block);
+  const made = same ? before.block : bySets ? blockInSets(block) : blockInRounds(block);
+  return { ...part, bySets, blocks: [made], before: { block, made } };
+}
+
+function blockInSets(block: StepsBlock): StepsBlock {
+  const count = Math.min(whole(block.rounds, 1, SESSION_PART_MAX_BLOCK_ROUNDS) ?? 1, PART_MOVEMENT_MAX_SETS);
+  const lines = blockLines(block).map((line) =>
+    line.rests
+      ? { ...line, rests: Array.from({ length: count }, () => line.rests?.[0] ?? "") }
+      : stepsSetsFromLine(line, count),
+  );
+  return { ...block, rounds: "1", lines };
+}
+
+function blockInRounds(block: StepsBlock): StepsBlock {
+  const before = blockLines(block);
+  const count = Math.max(1, ...before.map((line) => line.rows?.length ?? 0));
+  const lines = before.map((line) =>
+    line.rests ? { ...line, rests: [line.rests[0] ?? ""] } : stepsLineFromSets(line),
+  );
+  return { ...block, rounds: String(count), lines };
+}
+
+// --- The lifts of a Force part ---
+
+/** The part whose lift of this place was chosen, and where its sets are: a lift already entered is not entered twice. */
+export function stepsWithLift(part: StepsPart, place: number, lift: StepsLift): { part: StepsPart; block: number } {
+  const other = part.blocks.findIndex((block, b) => b !== place && block.lift?.id === lift.id);
+  if (other >= 0) return { part, block: other };
+  return {
+    part: { ...part, blocks: part.blocks.map((block, b) => (b === place ? { ...block, lift } : block)) },
+    block: place,
+  };
+}
+
 // --- Loads ---
 
 /** The load a % of a 1RM gives, to the nearest 2.5 kg. */
 export const stepsLoadFrom = (max: Decimal, percent: number): Decimal =>
   max.times(percent).dividedBy(250).round(0, "awayFromZero").times(Decimal.of("2.5"));
+
+/** The 1RM of a lift of a Force part, in kg; null without one. */
+export const stepsMaxOf = ({ max }: StepsLift): Decimal | null => partFormParseNumber(max);
+
+/** A % of the 1RM as typed; null when it is not one. */
+export const stepsPercentOf = (pct: string) => whole(pct, STRENGTH_SET_MIN_PERCENT, STRENGTH_SET_MAX_PERCENT);
+
+/** Sets with another %: their load follows it, and stays as it is without a 1RM or while the % is wrong. */
+export function stepsWithPercent(line: StepsSetLine, lift: StepsLift, pct: string): StepsSetLine {
+  const [max, percent] = [stepsMaxOf(lift), stepsPercentOf(pct)];
+  return { ...line, pct, ...(max && percent !== null && { load: partFormNumber(stepsLoadFrom(max, percent)) }) };
+}
+
+/** Sets just added to a lift: 5 × 5 à 75 %, with their load. */
+export const newStepsSetLine = (lift: StepsLift): StepsSetLine =>
+  stepsWithPercent({ sets: "5", reps: "5", pct: "", load: "", failed: false, reserve: null, warm: false }, lift, "75");
 
 /** A number as typed, with a comma, when it has these digits at most and is over 0, up to `most`; null otherwise. */
 function measure(value: string, digits: number, most: number): string | null {
@@ -543,7 +603,7 @@ export function stepsKeepSets(
   if (sets === null) return { line: null, wrong: "sets" };
   const reps = whole(line.reps, 1, STRENGTH_SET_MAX_REPS);
   if (reps === null) return { line: null, wrong: "reps" };
-  const pct = isBlank(line.pct) ? "" : whole(line.pct, STRENGTH_SET_MIN_PERCENT, STRENGTH_SET_MAX_PERCENT);
+  const pct = isBlank(line.pct) ? "" : stepsPercentOf(line.pct);
   if (pct === null) return { line: null, wrong: "pct" };
   if (isBlank(line.load)) return { line: null, wrong: "loadRequired" };
   // A bar may be said to weigh 0.
