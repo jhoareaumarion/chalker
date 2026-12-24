@@ -1,16 +1,23 @@
 import { useId } from "react";
 import { BackTitle } from "../../components/BackTitle";
+import { Button } from "../../components/Button";
 import { PrTryCounts } from "../../components/PrTryCounts";
 import { PrTryLine } from "../../components/PrTryLine";
 import { BACK } from "../../navigation";
 import { frenchNumber } from "../../rules/french";
 import type { PrAttemptsCard, PrAttemptsPage, PrRetestCard } from "../../rules/pr-attempts-page";
 import { prToAttemptGain } from "../../rules/prs-to-attempt";
+import { recordTexts } from "./recordTexts";
 import { amount, load, repsName, sourceText, texts } from "./words";
 
-// « PR à tenter » (Prs/Attempts.cshtml). « Prévoir » and « Retester » plan a session (M54), « Ignorer » writes (M53).
+// « PR à tenter » (Prs/Attempts.cshtml). « Prévoir » and « Retester » plan a session (M54), « Ignorer » hides the lift.
 
-function Card({ liftId, name, attempts, source }: PrAttemptsCard) {
+interface Ignore {
+  onIgnore?: ((liftId: string) => void) | undefined;
+  busy?: boolean | undefined;
+}
+
+function Card({ liftId, name, attempts, source, onIgnore, busy }: PrAttemptsCard & Ignore) {
   const text = sourceText(source);
   return (
     <PrTryLine
@@ -19,6 +26,13 @@ function Card({ liftId, name, attempts, source }: PrAttemptsCard) {
       // The abbreviated month may end with a dot: one full stop, not two.
       source={text.endsWith(".") ? text : `${text}.`}
       sourceHref={`#/sessions/${source.sessionId}`}
+      actions={
+        onIgnore && (
+          <Button small look="ghost" disabled={busy} onClick={() => onIgnore(liftId)}>
+            {recordTexts("Try.Ignore")}
+          </Button>
+        )
+      }
     >
       <PrTryCounts
         tries={attempts.map((attempt) => ({
@@ -40,7 +54,7 @@ function Retest({ liftId, name, reps, loadKg, months }: PrRetestCard) {
   );
 }
 
-export function AttemptsView({ cards, retests }: PrAttemptsPage) {
+export function AttemptsView({ cards, retests, onIgnore, busy }: PrAttemptsPage & Ignore) {
   const toTry = useId();
   const toRetest = useId();
   return (
@@ -55,7 +69,7 @@ export function AttemptsView({ cards, retests }: PrAttemptsPage) {
             <p className="muted small">{texts("Try.Page.Intro")}</p>
             <ul className="stack-sm">
               {cards.map((card) => (
-                <Card key={card.liftId} {...card} />
+                <Card key={card.liftId} {...card} onIgnore={onIgnore} busy={busy} />
               ))}
             </ul>
           </section>
