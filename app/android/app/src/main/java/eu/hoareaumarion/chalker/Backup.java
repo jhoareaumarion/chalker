@@ -52,6 +52,8 @@ public class Backup extends Plugin {
     private volatile CompletableFuture<Boolean> copying;
     /** The recovery key, as long as the page shows it. */
     private volatile String shown;
+    /** A key is being typed. */
+    private volatile boolean typed;
 
     private interface Work {
         JSObject run() throws Exception;
@@ -69,6 +71,7 @@ public class Backup extends Plugin {
     @Override
     protected void handleOnStart() {
         onScreen = true;
+        if (shown == null && !typed) secret(false, () -> {});
     }
 
     @Override
@@ -181,6 +184,7 @@ public class Backup extends Plugin {
     private JSObject state() {
         Backups.View view = backups().view();
         JSObject state = new JSObject().put("on", view.on()).put("late", view.late()).put("ended", view.ended());
+        if (view.owner() != null) state.put("owner", view.owner());
         if (view.last() != null) state.put("last", described(view.last()));
         if (view.failed() != null) state.put("failed", view.failed().code);
         if (view.running()) state.put("running", new JSObject().put("done", view.done()).put("total", view.total()));
@@ -195,7 +199,7 @@ public class Backup extends Plugin {
     public void turnOn(PluginCall call) {
         run(threads, call, () -> {
             if (RecoveryKey.read(getContext()) == null) throw new Backups.Refused(Backups.Problem.NO_KEY);
-            backups().turnOn();
+            backups().turnOn(Boolean.TRUE.equals(call.getBoolean("again", false)));
             BackupWorker.everyNight(getContext());
             BackupWorker.now(getContext());
             return state();
@@ -220,8 +224,9 @@ public class Backup extends Plugin {
         run(threads, call, () -> {
             if (backups().isOn()) throw new IllegalStateException("They are on");
             hide();
-            backups().forget();
+            // First: a key that is still there must go on asking to unlock the phone.
             if (!RecoveryKey.forget(getContext())) throw new IOException("The key could not be forgotten");
+            backups().forget();
             return new JSObject();
         });
     }
@@ -299,6 +304,7 @@ public class Backup extends Plugin {
     /** What is typed in the page is a key: Android keeps no picture of it, nor the keyboard any memory. */
     @PluginMethod
     public void typeKey(PluginCall call) {
+        typed = true;
         secret(true, call::resolve);
     }
 
@@ -388,7 +394,9 @@ public class Backup extends Plugin {
 
     private void hide() {
         shown = null;
-        secret(false, () -> {});
+        typed = false;
+        // Behind, Android may still take its picture for the recent apps: it is allowed again when the app comes back.
+        if (onScreen) secret(false, () -> {});
     }
 
     private void secret(boolean secret, Runnable then) {

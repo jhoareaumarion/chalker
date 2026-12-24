@@ -32,6 +32,8 @@ final class Backups {
         SIGNED_OUT("signed-out", false),
         /** The account is not in the group, or has no logbook on the site. */
         REFUSED("refused", false),
+        /** They go to the account that turned them on, and another one is signed in. */
+        OTHER_ACCOUNT("other-account", false),
         UNAVAILABLE("unavailable", true),
         /** It began to leave, and the homelab does not have all of it. */
         CUT("cut", true),
@@ -110,7 +112,7 @@ final class Backups {
     }
 
     /** What a page shows. */
-    record View(boolean on, Stored last, Problem failed, boolean running, long done, long total, long ended, boolean late) {}
+    record View(boolean on, String owner, Stored last, Problem failed, boolean running, long done, long total, long ended, boolean late) {}
 
     private static final long DAY = TimeUnit.DAYS.toMillis(1);
     /** Between two figures of the progress, in milliseconds. */
@@ -124,6 +126,8 @@ final class Backups {
     // What is kept, under the lock of this object.
     private boolean on;
     private long onSince;
+    /** The account that turned them on: the logbook goes to no other, whoever signs in on this phone. */
+    private String owner;
     /** The recovery key has made a backup: showing it again asks to unlock the phone. */
     private boolean keyUsed;
     private String markSql;
@@ -151,6 +155,7 @@ final class Backups {
             JSONObject all = new JSONObject(text);
             on = all.optBoolean("on");
             onSince = all.optLong("onSince");
+            owner = all.optString("owner", null);
             keyUsed = all.optBoolean("keyUsed");
             markSql = all.optString("markSql", null);
             changedSince = all.optLong("changedSince");
@@ -172,6 +177,7 @@ final class Backups {
             JSONObject all = new JSONObject()
                 .put("on", on)
                 .put("onSince", onSince)
+                .put("owner", owner)
                 .put("keyUsed", keyUsed)
                 .put("markSql", markSql)
                 .put("changedSince", changedSince)
@@ -218,9 +224,11 @@ final class Backups {
         keep();
     }
 
-    void turnOn() {
+    /** `again`: as they were before {@link #turnOff}, for the same account. */
+    void turnOn(boolean again) {
         synchronized (this) {
             if (!on) {
+                if (!again || owner == null) owner = phone.account();
                 on = true;
                 onSince = phone.now();
                 changedSince = onSince;
@@ -262,7 +270,10 @@ final class Backups {
         on = false;
         failed = null;
         changedSince = 0;
-        if (erased) last = null;
+        if (erased) {
+            last = null;
+            owner = null; // nothing of theirs is left there
+        }
         keep();
     }
 
@@ -276,6 +287,7 @@ final class Backups {
             new File(sealed.getPath() + ".partial").delete();
             synchronized (this) {
                 onSince = 0;
+                owner = null;
                 last = null;
                 lastMark = null;
                 lastAccount = null;
@@ -325,18 +337,25 @@ final class Backups {
         return true;
     }
 
-    /** The last one of the account that is signed in; of the last account when the sign-in has ended. */
+    /** The last one of the account that they go to. */
     private synchronized Stored mine() {
-        String account = phone.account();
-        return last != null && (account == null || account.equals(lastAccount)) ? last : null;
+        return last != null && lastAccount.equals(owner) ? last : null;
+    }
+
+    private synchronized boolean isOthers(String account) {
+        return account != null && owner != null && !account.equals(owner);
     }
 
     View view() {
         boolean late = isLate();
         boolean keyLost = isOn() && phone.key() == null;
         synchronized (this) {
-            Problem problem = on && keyLost ? Problem.NO_KEY : on && phone.account() == null ? Problem.SIGNED_OUT : failed;
-            return new View(on, mine(), problem, running, done, total, ended, late);
+            String account = phone.account();
+            Problem paused = keyLost ? Problem.NO_KEY : account == null ? Problem.SIGNED_OUT : isOthers(account) ? Problem.OTHER_ACCOUNT : null;
+            // Over once the right account is back: the next try says the rest.
+            Problem before = failed == Problem.OTHER_ACCOUNT ? null : failed;
+            Problem problem = on && paused != null ? paused : before;
+            return new View(on, owner, mine(), problem, running, done, total, ended, late);
         }
     }
 
@@ -421,6 +440,7 @@ final class Backups {
     private void make(long asked, BooleanSupplier over) throws Exception {
         String account = phone.account();
         if (account == null) throw new Refused(Problem.SIGNED_OUT);
+        if (isOthers(account)) throw new Refused(Problem.OTHER_ACCOUNT);
         String sql;
         synchronized (this) {
             sql = markSql;
@@ -451,7 +471,10 @@ final class Backups {
             }
             if (over.getAsBoolean()) throw new Refused(Problem.CUT);
             Stored stored = send(sealed, hexadecimal(sha256), over);
+            // Someone signed in meanwhile: nothing says whose it became.
+            if (!account.equals(phone.account())) throw new Refused(Problem.UNAVAILABLE);
             synchronized (this) {
+                if (owner == null) owner = account;
                 last = stored;
                 lastMark = copy.mark;
                 lastAccount = account;
@@ -545,6 +568,8 @@ final class Backups {
     }
 
     private Answer sent(String method, String path, Map<String, String> headers, Homelab.Body body) throws Refused {
+        // Another account may have signed in since the backup began; and what it has is not ours to delete.
+        if ((isOn() || method.equals("DELETE")) && isOthers(phone.account())) throw new Refused(Problem.OTHER_ACCOUNT);
         try {
             return phone.send(method, path, headers, body);
         } catch (IOException cut) {

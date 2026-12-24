@@ -12,6 +12,8 @@ export type BackupProblem =
   | "signed-out"
   /** The account is not in the group, or has no logbook on the site. */
   | "refused"
+  /** They go to the account that turned them on, `owner`, and another one is signed in. */
+  | "other-account"
   /** The homelab does not answer as it should. */
   | "unavailable"
   /** It began to leave, and the homelab does not have all of it. */
@@ -40,6 +42,8 @@ export interface Progress {
 
 export interface BackupState {
   readonly on: boolean;
+  /** The account that turned them on: they go to no other. */
+  readonly owner?: string;
   /** The last one that the homelab confirmed. */
   readonly last?: StoredBackup;
   /** Why the one that was tried after it was not made. */
@@ -55,8 +59,8 @@ export interface BackupPhone {
   /** Once, when the page opens. `mark`: src/storage/mark.ts. */
   follow(options: { mark: string }): Promise<BackupState>;
   state(): Promise<BackupState>;
-  /** With the key that was shown. The first backup starts. */
-  turnOn(): Promise<BackupState>;
+  /** With the key that was shown. The first backup starts. `again`: after a turnOff, for the account they went to. */
+  turnOn(options: { again: boolean }): Promise<BackupState>;
   /** `erase`: those that were made go first; refused with a BackupProblem, and nothing is turned off. */
   turnOff(options: { erase: boolean }): Promise<BackupState>;
   /** Once they are off: the recovery key goes, and all that they keep on the phone. Fails when the key stays. */

@@ -57,7 +57,7 @@ public class BackupsTest {
 
     @Test
     public void oneIsMadeWhenSomethingChangedAndNotOtherwise() {
-        backups.turnOn();
+        backups.turnOn(false);
         assertFalse(night());
         assertEquals(1, phone.stored.size());
         assertEquals("the logbook 1", phone.sent());
@@ -75,7 +75,7 @@ public class BackupsTest {
 
     @Test
     public void theAthleteGetsOneEvenWithoutAChange() {
-        backups.turnOn();
+        backups.turnOn(false);
         night();
         backups.run(phone.now + 1, () -> false);
         assertEquals(2, phone.stored.size());
@@ -86,7 +86,7 @@ public class BackupsTest {
 
     @Test
     public void whatWasConfirmedIsStillThereAfterARestartOfThePhone() {
-        backups.turnOn();
+        backups.turnOn(false);
         night();
         Backups again = new Backups(phone);
         assertTrue(again.isOn());
@@ -98,7 +98,7 @@ public class BackupsTest {
 
     @Test
     public void aBackupIsNeverSaidToBeThereWhenItIsNot() {
-        backups.turnOn();
+        backups.turnOn(false);
         night();
         String first = backups.view().last().id();
         phone.mark = "2";
@@ -139,7 +139,7 @@ public class BackupsTest {
 
     @Test
     public void aFullPhoneAndACopyThatFails() {
-        backups.turnOn();
+        backups.turnOn(false);
         phone.breaks = new IOException("write failed: ENOSPC (No space left on device)");
         night();
         assertEquals(Problem.NO_ROOM, backups.view().failed());
@@ -152,7 +152,7 @@ public class BackupsTest {
 
     @Test
     public void anEmptyLogbookIsNotSent() {
-        backups.turnOn();
+        backups.turnOn(false);
         phone.mark = null;
         assertFalse(night());
         assertEquals(List.of(), phone.calls);
@@ -161,7 +161,7 @@ public class BackupsTest {
 
     @Test
     public void withoutItsKeyThePhoneSendsNothing() {
-        backups.turnOn();
+        backups.turnOn(false);
         phone.key = null;
         assertFalse(night());
         assertEquals(List.of(), phone.calls);
@@ -173,7 +173,7 @@ public class BackupsTest {
 
     @Test
     public void sevenDaysCountOnlyWhenSomethingChanged() {
-        backups.turnOn();
+        backups.turnOn(false);
         night();
         phone.now += 30 * DAY;
         assertFalse(backups.view().late());
@@ -190,7 +190,7 @@ public class BackupsTest {
 
     @Test
     public void theFirstOneIsLateToo() {
-        backups.turnOn();
+        backups.turnOn(false);
         phone.refuses = Problem.OFFLINE;
         night();
         phone.now += 6 * DAY + DAY / 2;
@@ -202,7 +202,7 @@ public class BackupsTest {
 
     @Test
     public void aClockThatMovesNeitherHidesAChangeNorStopsTheBackups() {
-        backups.turnOn();
+        backups.turnOn(false);
         night();
         phone.now -= 400 * DAY;
         assertTrue(backups.isOverdue());
@@ -217,7 +217,7 @@ public class BackupsTest {
 
     @Test
     public void oneThatWentFromTheHomelabIsMadeAgain() throws Exception {
-        backups.turnOn();
+        backups.turnOn(false);
         night();
         phone.stored.clear();
         backups.list();
@@ -231,31 +231,68 @@ public class BackupsTest {
     }
 
     @Test
-    public void whatAnotherAccountHasIsNotOurs() {
-        backups.turnOn();
+    public void theyGoToNoOtherAccount() throws Exception {
+        backups.turnOn(false);
         night();
         phone.account = "other@exemple.fr";
-        assertNull(backups.view().last());
-        phone.stored.clear();
+        phone.mark = "2";
+        phone.calls.clear();
+        assertFalse(night());
+        assertFalse(backups.run(phone.now, () -> false)); // asked, or right after the sign-in
+        assertEquals(Problem.OTHER_ACCOUNT, backups.view().failed());
+        assertNotNull(backups.view().last()); // that of the first account is still there
+        assertThrows(Backups.Refused.class, () -> backups.turnOff(true));
+        assertThrows(Backups.Refused.class, () -> backups.list());
+        assertEquals(List.of(), phone.calls);
+        assertTrue(backups.isOn());
+
+        phone.account = "athlete@exemple.fr";
+        assertNull(backups.view().failed());
         night();
-        assertEquals(1, phone.stored.size());
-        assertNotNull(backups.view().last());
+        assertNull(backups.view().failed());
 
         phone.account = null; // the sign-in has ended: it is still there
         assertNotNull(backups.view().last());
         assertEquals(Problem.SIGNED_OUT, backups.view().failed());
+
+        // Off, then on: the choice of another account, unless it is only to undo.
+        phone.account = "other@exemple.fr";
+        backups.turnOff(false);
+        assertThrows(Backups.Refused.class, () -> backups.turnOff(true));
+        backups.turnOn(true);
+        assertEquals("athlete@exemple.fr", backups.view().owner());
+        backups.turnOff(false);
+        backups.turnOn(false);
+        assertEquals("other@exemple.fr", new Backups(phone).view().owner());
+        assertNull(backups.view().last());
+        night();
+        assertNotNull(backups.view().last());
+        assertNull(backups.view().failed());
+
+        backups.turnOff(true);
+        assertNull(backups.view().owner()); // nothing is left there
+    }
+
+    @Test
+    public void anAccountThatChangesMeanwhileGetsNothing() {
+        backups.turnOn(false);
+        phone.whileCopying = () -> phone.account = "other@exemple.fr";
+        night();
+        assertEquals(0, phone.stored.size());
+        assertEquals(Problem.OTHER_ACCOUNT, backups.view().failed());
+        assertNothingLeft();
     }
 
     @Test
     public void turningOffLeavesThemOrErasesAll() throws Exception {
-        backups.turnOn();
+        backups.turnOn(false);
         night();
         backups.turnOff(false);
         assertFalse(backups.view().on());
         assertEquals(1, phone.stored.size());
         assertFalse(night());
 
-        backups.turnOn();
+        backups.turnOn(false);
         phone.refuses = Problem.OFFLINE;
         assertThrows(Backups.Refused.class, () -> backups.turnOff(true));
         assertTrue(backups.view().on());
@@ -270,7 +307,7 @@ public class BackupsTest {
 
     @Test
     public void nothingIsLeftOnceForgotten() throws Exception {
-        backups.turnOn();
+        backups.turnOn(false);
         night();
         Files.write(phone.sealed().toPath(), new byte[1]);
         Files.write(new File(phone.sealed().getPath() + ".partial").toPath(), new byte[1]);
@@ -286,7 +323,7 @@ public class BackupsTest {
 
     @Test
     public void erasingStopsTheOneThatIsBeingMade() throws Exception {
-        backups.turnOn();
+        backups.turnOn(false);
         CountDownLatch copying = new CountDownLatch(1);
         phone.whileCopying = () -> {
             copying.countDown();
@@ -306,7 +343,7 @@ public class BackupsTest {
 
     @Test
     public void twoAtTheSameTimeMakeOne() throws Exception {
-        backups.turnOn();
+        backups.turnOn(false);
         List<Integer> together = new ArrayList<>();
         int[] making = { 0 };
         phone.whileCopying = () -> {
@@ -330,7 +367,7 @@ public class BackupsTest {
 
     @Test
     public void whatAndroidStopsIsNotSent() {
-        backups.turnOn();
+        backups.turnOn(false);
         boolean[] stopped = { false };
         phone.whileCopying = () -> stopped[0] = true;
         backups.run(0, () -> stopped[0]);
@@ -341,7 +378,7 @@ public class BackupsTest {
 
     @Test
     public void aStrangeAnswerNamesNoOtherAddress() {
-        backups.turnOn();
+        backups.turnOn(false);
         phone.list = "{\"backups\":[{\"id\":\"../account\",\"receivedAt\":\"2026-12-23T02:12:00Z\",\"size\":1}]}";
         assertThrows(Backups.Refused.class, () -> backups.turnOff(true));
         assertEquals(List.of("GET /api/v1/backups"), phone.calls);

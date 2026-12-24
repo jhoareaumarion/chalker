@@ -12,6 +12,7 @@ Facts about the daily backups of the Android app (#1093, ADR [0066](../explanati
 
 - They are works of WorkManager, which keeps them over a restart of the phone and an update of the app. The app plans the night again each time it opens and after each run, so that a clock that moved does not shift it for long. Android counts the time that passes, not the clock: a night planned with a wrong clock keeps its delay until the app opens. One planned more than 26 hours ahead is cancelled first, since WorkManager never plans before the last time that it planned.
 - **Nothing changed, nothing sent.** The app compares a mark: for each table that is followed ([data model](data-model.md)), how many rows there are and the sum of their `changed_at`, and the same of the deletions. The movements of the catalogue do not count. « Sauvegarder maintenant » always makes one. A night without a change only asks the homelab whether the last backup is still there; that also keeps the sign-in, which ends after 30 days without use.
+- **One account.** They go to the account that turned them on, and to no other: the logbook of one athlete never pushes out the backups of another who signs in on the same phone, nor erases them. To change account, turn them off, then on.
 - **One at a time.** The one that waits makes nothing when the one before it began after it was asked for.
 
 ## What Android does to them
@@ -41,6 +42,7 @@ The codes of `BackupProblem` (`src/backup/phone.ts`). Those marked are tried aga
 | `offline` | no network, or nothing leaves for 30 seconds | yes |
 | `signed-out` | nobody is signed in, or the sign-in has ended | no |
 | `refused` | the account is not in the group, or has never opened the site | no |
+| `other-account` | another account than the one that turned them on is signed in | no |
 | `unavailable` | the homelab answers something else, or the backups are not set up there | yes |
 | `cut` | the upload did not arrive whole (408, 422), or Android stopped it | yes |
 | `full` | the share of the athlete is full (409) | no |

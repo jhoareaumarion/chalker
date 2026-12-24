@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useSignIn } from "../../account/useSignIn";
 import { backing } from "../../backup/automatically";
 import type { Progress } from "../../backup/phone";
-import { eraseText, failureNote, lateText, megabytes, texts } from "../../backup/words";
+import { eraseText, failureNote, isPaused, lateText, megabytes, texts } from "../../backup/words";
 import { Alert } from "../../components/Alert";
 import { BackTitle } from "../../components/BackTitle";
 import { Button } from "../../components/Button";
@@ -30,8 +30,9 @@ function Backups() {
   const { last, failed, running, late, made } = state;
   const paused = failed === "signed-out";
   const noKey = failed === "no-key";
+  const others = failed === "other-account";
   const failure = running ? null : failureNote(state);
-  const warning = late && !running && !paused && !noKey ? lateText(state) : null;
+  const warning = late && !running && !isPaused(failed) ? lateText(state) : null;
 
   useEffect(() => {
     void backing.list(); // what is shown as the last one follows it
@@ -66,7 +67,17 @@ function Backups() {
           </div>
         </Alert>
       )}
-      {paused && signIn.unfinished && <SignInProblem end={signIn.unfinished} refused="Refused.Again" />}
+      {others && (
+        <Alert kind="warn" title={texts("Paused")}>
+          <p>{texts("OtherAccount.Note", state.owner ?? "")}</p>
+          <div className="title-row">
+            <Button small busy={signIn.busy} onClick={() => void signIn.start(true)}>
+              {texts("Another")}
+            </Button>
+          </div>
+        </Alert>
+      )}
+      {(paused || others) && signIn.unfinished && <SignInProblem end={signIn.unfinished} refused="Refused.Again" />}
       {noKey && (
         <Alert kind="warn" title={texts("Paused")}>
           <p>{texts("NoKey.Note")}</p>
@@ -114,7 +125,7 @@ function Backups() {
       <Button block look="danger" onClick={() => setTurningOff(true)}>
         {texts("TurnOff")}
       </Button>
-      {turningOff && <TurnOff onClose={() => setTurningOff(false)} />}
+      {turningOff && <TurnOff others={others} onClose={() => setTurningOff(false)} />}
     </div>
   );
 }
@@ -140,7 +151,8 @@ function Running({ step }: { step: Progress }) {
   );
 }
 
-function TurnOff({ onClose }: { onClose: () => void }) {
+/** `others`: another account is signed in, which cannot erase them. */
+function TurnOff({ others, onClose }: { others: boolean; onClose: () => void }) {
   const [count, setCount] = useState<number | null>(null);
   const [erase, setErase] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -168,7 +180,7 @@ function TurnOff({ onClose }: { onClose: () => void }) {
       confirm={{ text: texts("TurnOff.Do"), look: "danger-solid", busy, onClick: () => void turnOff() }}
     >
       <p>{texts("TurnOff.Note")}</p>
-      {count !== 0 && (
+      {!others && count !== 0 && (
         <Check
           checked={erase}
           onChange={setErase}

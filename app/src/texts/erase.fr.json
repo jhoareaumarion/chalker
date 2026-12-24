@@ -37,6 +37,7 @@
   "Backups.Hint.One": "Sinon elle reste, et la clé que tu as gardée est la seule à pouvoir l'ouvrir.",
   "Backups.Hint": "Sinon elles restent, et la clé que tu as gardée est la seule à pouvoir les ouvrir.",
   "Backups.SignedOut": "Tes sauvegardes restent, et la clé que tu as gardée est la seule à pouvoir les ouvrir. Pour les effacer aussi, connecte-toi d'abord.",
+  "Backups.OtherAccount": "Tes sauvegardes du compte {0} restent, et la clé que tu as gardée est la seule à pouvoir les ouvrir. Pour les effacer aussi, connecte-toi d'abord avec ce compte.",
   "Backups.Key": "Ta clé de récupération sur ce téléphone, et les sauvegardes à venir",
   "NotErased": "Tes données n'ont pas été effacées",
   "NotErased.Note": "Tes sauvegardes n'ont pas toutes pu être effacées. Réessaie avec du réseau, ou décoche la case.",

@@ -152,6 +152,9 @@ it("the words of each state", () => {
   expect(rowNote(shown({ running: { done: 0, total: 0 } })).note).toBe("Première sauvegarde en cours");
   expect(rowNote(shown({}))).toEqual({ note: "Aucune pour l’instant", warns: false });
   expect(rowNote(shown({ failed: "signed-out", last })).note).toBe("En pause\u202f: connecte-toi");
+  const others = shown({ failed: "other-account", last });
+  expect(rowNote(others)).toEqual({ note: "En pause\u202f: autre compte connecté", warns: true });
+  expect(failureNote(others)).toBe(null); // the pause says it
   expect(noticeText(shown({ last })).title).toBe("Aucune sauvegarde depuis le 14 déc. 2026");
   expect(lateText(shown({ last }))).toEqual({
     title: "Aucune depuis 9 jours",

@@ -106,7 +106,7 @@ export function automaticBackups(
     /** With the key that the athlete has just checked. */
     turnOn() {
       asked = state.get().ended;
-      return ask(phone.turnOn());
+      return ask(phone.turnOn({ again: false }));
     },
 
     /** Fails with the code of a BackupProblem, and the backups stay on. */
@@ -117,10 +117,11 @@ export function automaticBackups(
      * Fails before anything of the phone has changed. Gives what turns them on again, if the rest cannot be erased.
      */
     async stop(erase: boolean): Promise<() => Promise<void>> {
-      const { on } = state.get();
+      // The phone knows, even when the page has not heard yet.
+      const { on } = await phone.state().catch(() => state.get());
       if (on || erase) await ask(phone.turnOff({ erase }));
       return async () => {
-        if (on) await ask(phone.turnOn());
+        if (on) await ask(phone.turnOn({ again: true }));
       };
     },
 

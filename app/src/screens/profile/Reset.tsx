@@ -62,9 +62,12 @@ function counted(count: number, one: "Sessions" | "Records" | "Skills" | "Workou
 function Question({ onClose }: { onClose: () => void }) {
   const described = useId();
   const counts = useData(readErasure);
-  const signedIn = useStore(account).state === "signed-in";
+  const who = useStore(account);
+  const signedIn = who.state === "signed-in";
   const [word, setWord] = useState("");
-  const { on } = useStore(backing);
+  const { on, owner } = useStore(backing);
+  /** They are of an account that is not the one signed in, which cannot erase them. */
+  const others = who.state === "signed-in" && owner !== undefined && owner !== who.name;
   /** How many backups the homelab has; null as long as it has not said. */
   const [made, setMade] = useState<number | null>(null);
   const [eraseBackups, setEraseBackups] = useState(false);
@@ -72,7 +75,7 @@ function Question({ onClose }: { onClose: () => void }) {
     if (signedIn) void backing.list().then((all) => setMade(all?.length ?? null));
   }, [signedIn]);
   const [failed, setFailed] = useState<"Failed" | "Unknown" | "StillSignedIn" | "KeyKept" | "NotErased">();
-  const erasable = signedIn && (made === null ? on : made > 0);
+  const erasable = signedIn && !others && (made === null ? on : made > 0);
   const { busy, run } = useAction();
   const right = word.trim().toUpperCase() === WORD;
 
@@ -155,6 +158,7 @@ function Question({ onClose }: { onClose: () => void }) {
           {made === null ? texts("Backups") : texts(made === 1 ? "Backups.One" : "Backups.Other", String(made))}
         </Check>
       )}
+      {others && <p>{texts("Backups.OtherAccount", owner)}</p>}
       {on && !signedIn && <p>{texts("Backups.SignedOut")}</p>}
       <TextField label={texts("Label", WORD)} hint={texts("Hint")} value={word} onChange={setWord} disabled={busy} />
     </ConfirmDialog>

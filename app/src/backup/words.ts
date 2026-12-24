@@ -5,7 +5,7 @@ import { moment } from "../site-copy/words";
 import backupFr from "../texts/backup.fr.json";
 import { reader } from "../texts/texts";
 import type { Backing } from "./automatic";
-import type { Progress } from "./phone";
+import type { BackupProblem, Progress } from "./phone";
 
 export const texts = reader(backupFr);
 
@@ -19,6 +19,7 @@ export function rowNote({ on, last, failed, running, late }: Backing): { note: s
   if (!on) return { note: texts("Row.Off"), warns: false };
   if (failed === "signed-out") return { note: texts("Row.SignIn"), warns: late };
   if (failed === "no-key") return { note: texts("Row.NoKey"), warns: true };
+  if (failed === "other-account") return { note: texts("Row.OtherAccount"), warns: true };
   if (!last) return { note: texts(running ? "Row.First" : "Row.None"), warns: late };
   return late
     ? { note: texts("Row.Late", dayOf(last.receivedAt)), warns: true }
@@ -43,9 +44,13 @@ export function lateText({ last }: Backing, now = Date.now()): { title: string; 
 /** Those that pass without the athlete; the others are tried again too, and would only end in the same way. */
 const passing: readonly string[] = ["offline", "unavailable", "cut", "no-room", "failed"];
 
+/** Nothing is tried until the athlete does something, which the page offers. */
+export const isPaused = (failed: BackupProblem | undefined) =>
+  failed === "signed-out" || failed === "no-key" || failed === "other-account";
+
 /** Why the last one was not made; null when there is nothing to say, or when the backups are paused. */
 export function failureNote({ failed, last }: Backing): string | null {
-  if (!failed || failed === "signed-out" || failed === "no-key") return null;
+  if (!failed || isPaused(failed)) return null;
   return [
     texts(`NotMade.${failed}`),
     last && texts("NotMade.There", moment(last.receivedAt)),
