@@ -34,9 +34,15 @@ export type OpenOptions = { path: string; newest: number; into: string } & (
   | { kept: true }
 );
 
+export type MakeOptions = { database: string } & (
+  | { key: string }
+  /** With the key of this phone, for a file that the athlete keeps: refused when it has none. */
+  | { kept: true }
+);
+
 /** The Android side, Backup.java: the file itself, whose format is in docs/reference/backup-file.md. */
 export interface BackupFiles {
-  make(options: { database: string; key: string }): Promise<BackupFile>;
+  make(options: MakeOptions): Promise<BackupFile>;
   /** `newest`: the last version of the database that is understood. `into`: where to write it. */
   open(options: OpenOptions): Promise<unknown>;
   /** Deletes the backup on the phone, and one that was left unfinished. */
@@ -73,7 +79,7 @@ export class Backups {
    * Makes the backup of the data as it is now, in place of the former file. A change made meanwhile waits for the copy
    * of the database, not for the rest, and is not in it.
    */
-  make(key: RecoveryKey): Promise<BackupFile> {
+  make(key: RecoveryKey | typeof KEPT): Promise<BackupFile> {
     return this.#inTurn(async () => {
       const data = await this.#data();
       const path = await freePath(this.#sqlite, SNAPSHOT);
@@ -81,7 +87,7 @@ export class Backups {
         await data.copyTo(path);
         // Sent, a damaged one would take the place of a good one.
         if (!(await isSoundCopy(this.#sqlite, SNAPSHOT))) throw new DamagedDatabaseError();
-        return await this.#files.make({ database: path, key });
+        return await this.#files.make({ database: path, ...(key === KEPT ? { kept: true } : { key }) });
       } finally {
         await this.#sqlite.remove(SNAPSHOT);
       }

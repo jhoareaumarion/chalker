@@ -11,6 +11,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(PlayUpdate.class);
         registerPlugin(Backup.class);
         registerPlugin(DatabaseFile.class);
+        registerPlugin(LogbookFiles.class);
         registerPlugin(Account.class);
         registerPlugin(Reminders.class);
         registerPlugin(ScreenOn.class);

@@ -1,0 +1,24 @@
+# The readable copy of the Android app
+
+« Fichier lisible », in Profil (#1095): the athlete's data in one JSON file, `chalker-<day>.json`, for reading it elsewhere. **It is not protected**, the app says so before it is made, and the app does not read it back: to restore a logbook, save a « Fichier protégé », which is [the file of a backup](backup-file.md). `app/src/files/readable.ts` makes it.
+
+It is UTF-8, one object. The names inside the lists are those of the types of `app/src/rules/`; days are `2026-12-24`, times of day `18:30:00`, instants ISO 8601 in UTC. Loads and other decimals are numbers.
+
+| Key | Content |
+| --- | --- |
+| `format`, `version` | `"chalker"` and `1` |
+| `exportedAt` | when the file was made |
+| `athlete` | the settings: sex, height, default loads, weekly target, timers, sensors |
+| `movements` | every movement, of the catalogue (`createdByAthleteId` null) or added; the other lists name them by `id` |
+| `sessions` | each session whole: its parts, their sets, lines and quantities, its planned sets, its notes |
+| `records` | rep-max records |
+| `prAttemptDismissals` | PR attempts put aside |
+| `skillAchievements` | skills marked |
+| `bodyWeights` | weights typed or received; a received one that was deleted has no value |
+| `workouts` | workouts of the watches, with their heart rate |
+| `nights` | nights of the watches |
+| `watchData` | what the watches sent, as it arrived, in `data` |
+
+## What it does not hold
+
+No token of the sign-in, no recovery key, nothing of a session that is being typed or run, nothing of the copy from the site, nor of what was deleted (`session_drafts`, `site_copies`, `deletions`). A table that a later migration adds has to be named in `app/tests/files/readable.test.ts`, which fails otherwise.

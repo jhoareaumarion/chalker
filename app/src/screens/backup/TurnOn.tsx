@@ -9,11 +9,10 @@ import { ActionBar } from "../../components/ActionBar";
 import { Alert } from "../../components/Alert";
 import { BackTitle } from "../../components/BackTitle";
 import { Button } from "../../components/Button";
-import { Check } from "../../components/Check";
 import { Icon, type IconName } from "../../components/Icon";
 import { BACK, focusTitle, useBack } from "../../navigation";
 import { CheckKey } from "./CheckKey";
-import { RecoveryKeyCard } from "./RecoveryKeyCard";
+import { KeyToKeep } from "./KeyToKeep";
 import { SignInProblem } from "./SignInProblem";
 
 export interface TurnOnProps {
@@ -30,7 +29,6 @@ export function TurnOn({ without, onWithout, prepare, onTurnedOn }: TurnOnProps)
   const [step, setStep] = useState<"offer" | "key" | "check">("offer");
   const [key, setKey] = useState<RecoveryKey | null>(null);
   const [kept, setKept] = useState(false);
-  const [unkept, setUnkept] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const signIn = useSignIn(() => void showKey());
@@ -56,7 +54,6 @@ export function TurnOn({ without, onWithout, prepare, onTurnedOn }: TurnOnProps)
   const toTheOffer = () => {
     setKey(null);
     setKept(false);
-    setUnkept(false);
     void phone.hideKey();
     go("offer");
   };
@@ -86,31 +83,7 @@ export function TurnOn({ without, onWithout, prepare, onTurnedOn }: TurnOnProps)
     return <CheckKey groups={groupsOf(key)} busy={busy} onBack={() => go("key")} onChecked={() => void turnOn()} />;
   }
   if (key && step === "key") {
-    return (
-      <div className="stack">
-        <div className="stack-sm">
-          <BackTitle href={BACK} title={texts("Key")} />
-          <p>{texts("Key.Note")}</p>
-        </div>
-        <RecoveryKeyCard recoveryKey={key} />
-        <Check
-          checked={kept}
-          onChange={(checked) => {
-            setKept(checked);
-            setUnkept(false);
-          }}
-          error={unkept ? texts("Key.NotKept") : undefined}
-        >
-          {texts("Key.Kept")}
-        </Check>
-        <ActionBar>
-          {wayOut}
-          <Button look="primary" onClick={() => (kept ? go("check") : setUnkept(true))}>
-            {texts("Continue")}
-          </Button>
-        </ActionBar>
-      </div>
-    );
+    return <KeyToKeep recoveryKey={key} kept={kept} onKept={setKept} wayOut={wayOut} onContinue={() => go("check")} />;
   }
 
   const { unfinished } = signIn;

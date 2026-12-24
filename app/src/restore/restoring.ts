@@ -13,10 +13,12 @@ import type { CopyFigures } from "../storage/tables";
 import { store } from "../store";
 import { type Lost, lostBy, type Summary, summaryOf } from "./lost";
 
-/** A backup to restore, wherever its file comes from: the homelab here, one that the athlete kept for #1095. */
+/** A backup to restore, wherever its file comes from: the homelab, or a file that the athlete kept (src/files/). */
 export interface Picked {
   /** When the homelab received it; null when nobody knows. */
   readonly receivedAt: string | null;
+  /** Its file is on the phone already: nothing is downloaded. */
+  readonly local?: true;
   /** Brings its file, once: another key is tried on the same one. Fails with a code of `problems`. */
   file(onProgress: (done: number, total: number) => void, signal: AbortSignal): Promise<string>;
   /** Deletes what `file` brought. */
@@ -186,7 +188,8 @@ export function restoring(
       if (state.get().at === "running") return;
       stopping = new AbortController();
       const { signal } = stopping;
-      running(picked === from && path !== null ? { step: "open" } : { step: "download", done: 0, total: 0 });
+      const here = from.local || (picked === from && path !== null);
+      running(here ? { step: "open" } : { step: "download", done: 0, total: 0 });
       await inTurn(async () => {
         if (signal.aborted) return;
         if (picked !== from) await forget();

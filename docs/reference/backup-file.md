@@ -1,6 +1,6 @@
 # The file of a backup
 
-What the Android app makes of the athlete's data before it leaves the phone (#1091, ADR [0067](../explanation/adr/0067-encrypted-backups.md)): one file, that only the recovery key opens. `BackupFile.java` writes and reads it, and `app/tests/backup/node-files.ts` does the same without Android nor its library. The homelab keeps it as it is ([configuration](configuration.md)).
+What the Android app makes of the athlete's data before it leaves the phone (#1091, ADR [0067](../explanation/adr/0067-encrypted-backups.md)): one file, that only the recovery key opens. `BackupFile.java` writes and reads it, and `app/tests/backup/node-files.ts` does the same without Android nor its library. The homelab keeps it as it is ([configuration](configuration.md)), and the athlete can keep one themselves: see [A file of the athlete's own](#a-file-of-the-athletes-own).
 
 A format that was published never changes and stays readable: `app/tests/backup/published/` holds one file of each. Another way of doing is another format, with its own number.
 
@@ -44,6 +44,16 @@ Nothing is kept of a file that is refused.
 | `wrong-key` | the header is whole, and its check is not that of the key |
 
 An older version of the database goes through the migrations of the app, as the database in use does. At any version, the triggers are made again and the foreign keys checked.
+
+## A file of the athlete's own
+
+« Fichier protégé », in Profil (#1095): the same file, made with the key of the phone and saved where Android's own window says, as `chalker-<day>.sauvegarde`. A phone that never made a backup first gets its key, which the athlete keeps and types two groups of; the backups stay off. « Restaurer depuis un fichier » reads it, without an account. [What is not protected](readable-copy.md) is another file.
+
+`LogbookFiles.java` does what touches the files, with no permission of Android:
+
+- **Saving.** The window makes an empty document. The backup is made in `no_backup/chalker.backup`, copied there, synced, then read back: only the same bytes are announced as saved. Otherwise the document is deleted, when its application allows it, and `chalker.backup` is deleted in every case, or when the app opens again.
+- **Restoring.** A file that does not start as a backup is refused before anything is copied. It is then copied to `no_backup/chalker.received` and goes the way of a downloaded one ([Restoring one](backups-of-the-app.md#restoring-one)), except that the backups of the phone stay as they are: off or on, with the same key.
+- **An app stopped in the middle** leaves the logbook whole. A document that was half written may stay where the athlete put it: it was never announced, and restoring it says that it is damaged.
 
 ## What it does not promise
 
