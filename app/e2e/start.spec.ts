@@ -35,27 +35,27 @@ test("a new athlete goes through the arrival, closing the app at each part of it
 
   await expect(title(page, "Première arrivée dans Chalker")).toBeFocused();
   await expect(page.getByRole("navigation")).toHaveCount(0);
-  await expect(count(page)).toHaveText("1 / 3");
+  await expect(count(page)).toHaveText("1 / 4");
   expect(await phone.backIsOurs()).toBe(false); // back leaves the app
   await button(page, "Suivant").click();
-  await expect(count(page)).toHaveText("2 / 3");
+  await expect(count(page)).toHaveText("2 / 4");
   await phone.back();
-  await expect(count(page)).toHaveText("1 / 3");
+  await expect(count(page)).toHaveText("1 / 4");
   await expect(tile(page, "Note ta séance en salle")).toBeInViewport();
   // A swipe: the row scrolls by itself, and snaps to the next tile.
   await main(page)
-    .getByRole("list", { name: "Présentation de Chalker, 3 tuiles" })
+    .getByRole("list", { name: "Présentation de Chalker, 4 tuiles" })
     .evaluate((row) => row.scrollBy(row.clientWidth, 0));
-  await expect(count(page)).toHaveText("2 / 3");
+  await expect(count(page)).toHaveText("2 / 4");
 
   // « Passer » stops on where the data is, not past it.
   await button(page, "Passer").click();
   await expect(tile(page, "Tes données restent sur ton téléphone")).toBeInViewport();
-  await expect(count(page)).toHaveText("3 / 3");
+  await expect(count(page)).toHaveText("4 / 4");
   await expect(button(page, "Passer")).toHaveCount(0);
-  await expect(main(page).getByRole("list", { name: "Présentation de Chalker, 3 tuiles" })).toBeFocused();
+  await expect(main(page).getByRole("list", { name: "Présentation de Chalker, 4 tuiles" })).toBeFocused();
   await page.reload();
-  await expect(count(page)).toHaveText("3 / 3");
+  await expect(count(page)).toHaveText("4 / 4");
   await expect(tile(page, "Tes données restent sur ton téléphone")).toBeInViewport();
 
   await button(page, "Commencer").click();
@@ -96,7 +96,7 @@ test("a new athlete goes through the arrival, closing the app at each part of it
   await phone.back();
   await expect(title(page, "Par où commencer ?")).toBeFocused();
   await phone.back();
-  await expect(count(page)).toHaveText("3 / 3");
+  await expect(count(page)).toHaveText("4 / 4");
   await button(page, "Commencer").click();
   await button(page, "Commencer un nouveau carnet").click();
 
@@ -154,11 +154,14 @@ for (const colorScheme of ["light", "dark"] as const) {
     await expect(title(page, "Première arrivée dans Chalker")).toBeAttached();
     await fits("tile-1");
     await button(page, "Suivant").click();
-    await expect(count(page)).toHaveText("2 / 3");
+    await expect(count(page)).toHaveText("2 / 4");
     await fits("tile-2");
     await button(page, "Suivant").click();
-    await expect(count(page)).toHaveText("3 / 3");
+    await expect(count(page)).toHaveText("3 / 4");
     await fits("tile-3");
+    await button(page, "Suivant").click();
+    await expect(count(page)).toHaveText("4 / 4");
+    await fits("tile-4");
     await button(page, "Commencer").click();
     await fits("choice");
     await button(page, "Commencer un nouveau carnet").click();

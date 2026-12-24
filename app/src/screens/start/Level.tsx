@@ -44,13 +44,23 @@ export function Level(props: LevelProps) {
           onChange={onSex}
         />
       </div>
-      <div className="stack-sm">
+      <div className="stack-sm arr-rows">
         <p className="label" id="arr-level">
           {texts("Level.Optional")} <span className="optional">{texts("Level.Optional.Mark")}</span>
         </p>
         <ul className="list card-flat" aria-labelledby="arr-level">
-          <Row title={texts("Level.Skills")} note={skills ?? texts("Level.Add")} onClick={onSkills} />
-          <Row title={texts("Level.Maxes")} note={maxes ?? texts("Level.Add")} onClick={onMaxes} />
+          <Row
+            start={<Icon name="i-skills" />}
+            title={texts("Level.Skills")}
+            note={skills ?? texts("Level.Add")}
+            onClick={onSkills}
+          />
+          <Row
+            start={<Icon name="i-prs" />}
+            title={texts("Level.Maxes")}
+            note={maxes ?? texts("Level.Add")}
+            onClick={onMaxes}
+          />
         </ul>
         <p className="muted small">{texts("Level.Later")}</p>
       </div>

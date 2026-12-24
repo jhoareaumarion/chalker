@@ -57,14 +57,36 @@
   align-content: center;
   padding-block: var(--s3);
 }
+.arr-run {
+  display: grid;
+  align-content: center;
+}
+/* Two beside each other, one under the other when a large text would cut their words. */
 .arr-progress {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(8rem, 40%)), 1fr));
 }
 .arr-progress > .prog-force {
   grid-column: 1 / -1;
 }
 .arr-progress .prog-map {
   max-width: 5rem;
+}
+/* The end of a row goes under its words in place of squeezing them. */
+.arr-demo .row {
+  flex-wrap: wrap;
+  padding-inline: min(var(--s3), 3vw);
+}
+.arr-demo .row-main {
+  flex: 1 1 5rem;
+}
+/* At a large text on a small phone, the drawing before a row leaves its words one syllable a line. */
+.arr-rows {
+  container-type: inline-size;
+}
+@container (max-width: 12rem) {
+  .arr-rows .row > .icon {
+    display: none;
+  }
 }
 .arr-nav {
   display: flex;
