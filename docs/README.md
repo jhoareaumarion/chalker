@@ -54,7 +54,7 @@ A section's directory is created with its first real page. There are no placehol
 - [Let the Android app sign in](how-to/let-the-app-sign-in.md): the public client, its audience, and the setting that turns `/api` on.
 - [Invite an athlete](how-to/invite-an-athlete.md): send an invitation, add an existing account, remove someone.
 - [Add or change interface text](how-to/change-interface-text.md): resource files, keys, plural forms.
-- [Publish the Android app](how-to/publish-the-android-app.md): the signing key, Google Play, versions, a lost key.
+- [Publish the Android app](how-to/publish-the-android-app.md): the upload key, Google Play, versions, a lost key.
 - [Let Dependabot merge its updates](how-to/let-dependabot-merge.md): the token, what is merged, what stays for the owner.
 - [Port a rule to the app](how-to/port-a-rule-to-the-app.md): the module, its comparison cases with the C#, decimals and rounding.
 - [Add a screen to the app](how-to/add-a-screen-to-the-app.md): one file per screen or page, back, a session in progress.

@@ -288,7 +288,7 @@ jobs:
           python3 "$GITHUB_WORKSPACE/.github/scripts/app_package.py" "$aapt2" apk/release/app-release-unsigned.apk
           python3 "$GITHUB_WORKSPACE/.github/scripts/app_package.py" "$aapt2" apk/debug/app-debug.apk --test
           mkdir release
-          mv apk/release/app-release-unsigned.apk bundle/release/app-release.aab release
+          mv bundle/release/app-release.aab release # for Google Play: the release APK is built to be checked, no more
           if [ -n "$PR" ]; then mv apk/debug/app-debug.apk "chalker-test-pr-$PR.apk"; fi
       - name: APK to try
         if: github.event_name == 'pull_request'
@@ -497,7 +497,7 @@ jobs:
         run: gh workflow run bump-chalker.yml --repo jhoareaumarion/homelab-kubernetes-apps --ref main -f version="$VERSION"
 
   app-release:
-    # Signs the app, tags the commit app-vX.Y.Z and publishes a GitHub release with the APK (#1069). The only job with
+    # Signs the app, tags the commit app-vX.Y.Z and publishes a GitHub release with the bundle for Google Play (#1069). The only job with
     # the signing key: it runs the scripts of main and the tools of the runner, nothing that was downloaded.
     needs: [changes, test, app-android]
     if: ${{ !cancelled() && needs.changes.outputs.app_version != '' && needs.changes.outputs.app_signing == 'true' && needs.test.result == 'success' && needs.app-android.result == 'success' }}
@@ -522,7 +522,7 @@ jobs:
           ANDROID_CERT_SHA256: ${{ vars.ANDROID_CERT_SHA256 }}
           VERSION: ${{ needs.changes.outputs.app_version }}
         run: |
-          .github/scripts/app_sign.sh unsigned/app-release-unsigned.apk unsigned/app-release.aab signed "$VERSION" >> "$GITHUB_OUTPUT"
+          .github/scripts/app_sign.sh unsigned/app-release.aab signed "$VERSION" >> "$GITHUB_OUTPUT"
       - name: Tag and publish
         if: steps.sign.outputs.signed == 'true'
         env:
