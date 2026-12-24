@@ -49,15 +49,32 @@ body::before {
 .set-row > :first-child {
   flex: 1 1 6.5rem;
 }
+.set-row > .effort {
+  flex-shrink: 1;
+}
 .tag,
 .score-kind,
 .lift-max,
 .delta-up,
-.delta-down {
+.delta-down,
+.zone-name {
   white-space: normal;
 }
 .zone-list .num {
   overflow-wrap: normal;
+}
+
+/* A list of years: only the cards near the screen are laid out, the others have the height of an ordinary one, then their
+   own. What takes its height above the screen does not move what is read. */
+.cal ~ ul > .session-fold {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 26rem;
+}
+html:has(.cal ~ ul > .session-fold) {
+  overflow-anchor: auto;
+}
+.cal {
+  overflow-anchor: none;
 }
 
 /* The top bar is there, with its own colour. */
