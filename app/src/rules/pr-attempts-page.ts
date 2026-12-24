@@ -2,8 +2,9 @@ import type { Day } from "./days";
 import type { Decimal } from "./decimal";
 import type { MovementCatalogue } from "./movement-catalogue";
 import { type PrAttemptsData, prAttemptsReaderLoad, prAttemptsReaderPlanHolding } from "./pr-attempts-reader";
+import type { PrRetestsTraining } from "./pr-retests";
 import { liftPrsToAttemptBest, type PrSourceSet, type PrToAttempt } from "./prs-to-attempt";
-import { retestCandidatesLoad, retestCandidatesMonths } from "./retest-candidates";
+import { retestCandidatesMonths, retestCandidatesOf } from "./retest-candidates";
 import type { Session } from "./session";
 import { compareText } from "./strings";
 
@@ -36,8 +37,13 @@ export interface PrAttemptsPage {
   readonly retests: readonly PrRetestCard[];
 }
 
+export interface PrAttemptsPageData extends PrAttemptsData {
+  /** What every done session up to today trained; `sessions` holds those of the last weeks and the plans. */
+  readonly trainings: readonly PrRetestsTraining[];
+}
+
 /** With nothing in either list, the site sends back to the home page. */
-export function prAttemptsPageOf(data: PrAttemptsData, catalogue: MovementCatalogue, today: Day): PrAttemptsPage {
+export function prAttemptsPageOf(data: PrAttemptsPageData, catalogue: MovementCatalogue, today: Day): PrAttemptsPage {
   const nameOf = (liftId: string) => data.movements.find((m) => m.id === liftId)?.name ?? "";
   const cards = prAttemptsReaderLoad(data, catalogue, today).map((lift) => {
     const [newest] = lift.attempts.toSorted((a, b) => compareText(b.source.on, a.source.on));
@@ -51,7 +57,7 @@ export function prAttemptsPageOf(data: PrAttemptsData, catalogue: MovementCatalo
       planned: prAttemptsReaderPlanHolding(data.sessions, today, lift.liftId, lift.attempts),
     };
   });
-  const retests = retestCandidatesLoad(data.sessions, data.records, data.movements, catalogue, today).map(
+  const retests = retestCandidatesOf(data.trainings, data.records, data.movements, catalogue, today).map(
     (candidate) => ({
       liftId: candidate.liftId,
       name: nameOf(candidate.liftId),
