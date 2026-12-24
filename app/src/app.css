@@ -186,3 +186,17 @@ html:has(#contenu .actionbar) {
 h4.eyebrow {
   margin: 0;
 }
+
+/* At a text twice as large, a list of terms in two columns leaves a letter a line to its values: each under its term. A
+   wide table scrolls alone. */
+.reflow {
+  container-type: inline-size;
+}
+@container (max-width: 14rem) {
+  .reflow .dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.table-scroll {
+  overflow-x: auto;
+}
