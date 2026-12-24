@@ -13,7 +13,7 @@ export function Choice({ onNew }: { onNew: () => void }) {
   return (
     <div className="stack">
       <BackTitle href={BACK} title={texts("Start.Title")} />
-      <div className="stack-sm">
+      <div className="stack-sm arr-rows">
         <p className="label">{siteTexts("Start.Have")}</p>
         <List flat name={siteTexts("Start.Have")}>
           <Row

@@ -1,4 +1,5 @@
 import { type ReactNode, useLayoutEffect, useRef } from "react";
+import { texts as backupTexts } from "../../backup/words";
 import { ActionBar } from "../../components/ActionBar";
 import { Alert } from "../../components/Alert";
 import { Button } from "../../components/Button";
@@ -8,6 +9,7 @@ import { Icon } from "../../components/Icon";
 import { IconButton } from "../../components/IconButton";
 import { LiftPictogram } from "../../components/LiftPictogram";
 import { MuscleMap } from "../../components/MuscleMap";
+import { Row } from "../../components/Row";
 import { Tag } from "../../components/Tag";
 import { useBack } from "../../navigation";
 import { startTexts as texts } from "./words";
@@ -30,6 +32,16 @@ const log = (
       {part(texts("Log.Demo.Amrap"), texts("Log.Demo.Amrap.Score"))}
     </ul>
   </Card>
+);
+
+const run = (
+  // Card takes no class, and the look of a run comes from one.
+  <div className="card stack-sm run-card arr-run">
+    <p className="eyebrow">{texts("Run.Demo.Rest")}</p>
+    <p className="run-timer">{texts("Run.Demo.Time")}</p>
+    <p className="muted">{texts("Run.Demo.Next")}</p>
+    <p className="run-target">{texts("Run.Demo.Target")}</p>
+  </div>
 );
 
 const progress = (
@@ -74,25 +86,15 @@ const progress = (
 
 const logbook = (
   <ul className="list card-flat">
-    <li>
-      <div className="row">
-        <span className="row-main">
-          <span className="row-title">{texts("Data.Demo.Logbook")}</span>
-          <br />
-          <span className="muted small">{texts("Data.Demo.Where")}</span>
-        </span>
-        <span className="row-end">
-          <Icon name="i-check" />
-        </span>
-      </div>
-    </li>
+    <Row title={texts("Data.Demo.Logbook")} note={texts("Data.Demo.Where")} end={<Icon name="i-lock" />} />
+    <Row title={backupTexts("Backups")} note={backupTexts("Row.Off")} end={<Tag>{texts("Data.Demo.Optional")}</Tag>} />
   </ul>
 );
 
 /** In the order they are shown; the last one says where the data is, and « Passer » stops there. */
 const TILES: readonly { title: string; text: string; said: string; shown: ReactNode }[] = [
   { title: texts("Log.Title"), text: texts("Log.Text"), said: texts("Log.Demo"), shown: log },
-  // « Laisse-toi guider » of the mockup comes here, once the app runs a session (M54).
+  { title: texts("Run.Title"), text: texts("Run.Text"), said: texts("Run.Demo"), shown: run },
   { title: texts("Progress.Title"), text: texts("Progress.Text"), said: texts("Progress.Demo"), shown: progress },
   { title: texts("Data.Title"), text: texts("Data.Text"), said: texts("Data.Demo"), shown: logbook },
 ];
