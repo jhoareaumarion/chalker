@@ -10,6 +10,8 @@ export interface ConfirmDialogProps {
   onClose: () => void;
   /** The question: « Supprimer cette séance ? ». */
   title: string;
+  /** The id of what a screen reader says when it opens, after the title. */
+  describedBy?: string;
   /** What it does, and an error when it failed. */
   children: ReactNode;
   /** The button that does it: « Supprimer », "danger-solid", `i-trash`. */
@@ -17,12 +19,12 @@ export interface ConfirmDialogProps {
 }
 
 /** A question before something that cannot be taken back. Opens on « Annuler ». */
-export function ConfirmDialog({ open, onClose, title, children, confirm }: ConfirmDialogProps) {
+export function ConfirmDialog({ open, onClose, title, describedBy, children, confirm }: ConfirmDialogProps) {
   const id = useId();
   const cancel = useRef<HTMLButtonElement>(null);
   const { text, ...button } = confirm;
   return (
-    <Modal open={open} onClose={onClose} labelledBy={id} focus={cancel}>
+    <Modal open={open} onClose={onClose} labelledBy={id} describedBy={describedBy} focus={cancel}>
       <h2 id={id}>{title}</h2>
       {children}
       <ButtonRow>

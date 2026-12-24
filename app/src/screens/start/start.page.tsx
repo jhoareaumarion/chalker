@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { useToday } from "../../clock";
 import { type Begun, beginLogbook, declaredSkills, maxError, START_LIFTS } from "../../data/start";
-import { logbookBegun, START } from "../../logbook";
+import { erased, logbookBegun, START } from "../../logbook";
 import { focusTitle, useBack } from "../../navigation";
 import { page } from "../../page";
 import { database } from "../../storage/storage";
+import { useStore } from "../../store";
 import { useAction } from "../prs/useAction";
 import { Choice } from "./Choice";
 import { type Arrival, forgetArrival, keepArrival, readArrival } from "./draft";
@@ -27,6 +28,7 @@ function Start() {
   const [missed, setMissed] = useState(0);
   const [refused, setRefused] = useState(0);
   const { busy, run } = useAction();
+  const afterErasing = useStore(erased);
   const { screen, tile, sex, skills, maxes } = arrival;
 
   const keep = (changed: Partial<Arrival>) =>
@@ -79,7 +81,14 @@ function Start() {
   }
   switch (screen) {
     case "tiles":
-      return <Tiles tile={tile} onTile={(to) => keep({ tile: to })} onDone={() => keep({ screen: "choice" })} />;
+      return (
+        <Tiles
+          said={afterErasing ? texts("Erased") : undefined}
+          tile={tile}
+          onTile={(to) => keep({ tile: to })}
+          onDone={() => keep({ screen: "choice" })}
+        />
+      );
     case "choice":
       return <Choice onNew={toLevel} />;
     case "level": {

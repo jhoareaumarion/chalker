@@ -1,5 +1,6 @@
 import { type ReactNode, useLayoutEffect, useRef } from "react";
 import { ActionBar } from "../../components/ActionBar";
+import { Alert } from "../../components/Alert";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { Gauge } from "../../components/Gauge";
@@ -97,6 +98,8 @@ const TILES: readonly { title: string; text: string; said: string; shown: ReactN
 ];
 
 export interface TilesProps {
+  /** A message above them: that everything was erased. */
+  said?: string | undefined;
   /** The one on screen, from 0. */
   tile: number;
   onTile: (tile: number) => void;
@@ -105,7 +108,7 @@ export interface TilesProps {
 }
 
 /** One tile at a time, swiped or with the buttons. */
-export function Tiles({ tile, onTile, onDone }: TilesProps) {
+export function Tiles({ said, tile, onTile, onDone }: TilesProps) {
   const row = useRef<HTMLUListElement>(null);
   const next = useRef<HTMLButtonElement>(null);
   const at = Math.min(Math.max(tile, 0), TILES.length - 1);
@@ -132,6 +135,11 @@ export function Tiles({ tile, onTile, onDone }: TilesProps) {
   return (
     <div className="stack">
       <h1 className="visually-hidden">{texts("Arrival")}</h1>
+      {said && (
+        <Alert kind="success" role="status">
+          {said}
+        </Alert>
+      )}
       <div className="arr-top">
         <Gauge cells={TILES.map((_, index) => (index <= at ? "done" : "empty"))} />
         <span className="small muted num">{texts("Tiles.Count", String(at + 1), String(TILES.length))}</span>

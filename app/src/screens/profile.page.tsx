@@ -4,6 +4,7 @@ import { common } from "../texts/texts";
 import { ChangelogLink } from "./changelog/ChangelogLink";
 import { useNotice } from "./profile/notice";
 import { ProfileSections } from "./profile/ProfileSections";
+import { Reset } from "./profile/Reset";
 
 function Profile() {
   const notice = useNotice("/profile");
@@ -17,6 +18,7 @@ function Profile() {
       )}
       <ProfileSections />
       <ChangelogLink />
+      <Reset />
     </div>
   );
 }

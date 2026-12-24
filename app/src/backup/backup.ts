@@ -3,6 +3,7 @@ import { androidSqlite } from "../storage/android";
 import { Database } from "../storage/database";
 import { migrations as published } from "../storage/migrations/migrations";
 import {
+  COPY,
   DamagedDatabaseError,
   freePath,
   isSoundCopy,
@@ -28,6 +29,8 @@ export interface BackupFiles {
   make(options: { database: string; key: string }): Promise<BackupFile>;
   /** `newest`: the last version of the database that is understood. `into`: where to write it. */
   open(options: { path: string; key: string; newest: number; into: string }): Promise<unknown>;
+  /** Deletes the backup on the phone, and one that was left unfinished. */
+  remove(): Promise<unknown>;
 }
 
 const problems = ["not-a-backup", "newer", "damaged", "wrong-key"] as const;
@@ -97,6 +100,19 @@ export class Backups {
     return this.#inTurn(() => this.#sqlite.remove(RESTORED));
   }
 
+  /**
+   * Deletes every copy of the data that is on the phone besides the database in use, for erasing everything (#1112).
+   * The one from before a migration first: an empty database is filled again from it (storage/open.ts).
+   */
+  eraseCopies(): Promise<void> {
+    return this.#inTurn(async () => {
+      await this.#sqlite.remove(COPY);
+      await this.#sqlite.remove(SNAPSHOT);
+      await this.#sqlite.remove(RESTORED);
+      await this.#files.remove();
+    });
+  }
+
   /** Two at once would share the same databases. */
   #inTurn<T>(work: () => Promise<T>): Promise<T> {
     const done = this.#last.then(work);
@@ -112,5 +128,8 @@ function backupError(error: unknown): unknown {
   return problem ? new BackupError(problem) : error;
 }
 
+/** In a browser, `npm run dev` alone, there is no file of a backup to delete. */
+const files = registerPlugin<BackupFiles>("Backup", { web: { remove: async () => {} } });
+
 /** Those of the athlete: `await backups.make(key)`, `await backups.open(path, key)`. */
-export const backups = new Backups(androidSqlite, registerPlugin<BackupFiles>("Backup"), database);
+export const backups = new Backups(androidSqlite, files, database);

@@ -41,5 +41,9 @@ const anything = {
  * used before the app had a first arrival may have none, and still holds sessions, records or skills.
  */
 export async function hasLogbook(): Promise<boolean> {
-  return (await (await database()).all(anything)).length > 0;
+  const data = await database();
+  const has = (await data.all(anything)).length > 0;
+  // An app stopped just after erasing everything (data/erase.ts) left what was deleted readable in the file.
+  if (!has) await data.compact().catch(() => {});
+  return has;
 }

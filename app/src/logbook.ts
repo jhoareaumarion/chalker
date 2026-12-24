@@ -14,9 +14,13 @@ export const logbook = store<boolean | null>(Capacitor.isNativePlatform() ? null
 /** Where one is begun, copied or restored. */
 export const START = "/start";
 
+/** The athlete has just erased everything: the first arrival says it. */
+export const erased = store(false);
+
 /** There is one now: the app opens on `others`, over Accueil. */
 export function logbookBegun(...others: readonly string[]) {
   logbook.set(true);
+  erased.set(false);
   restart("/", ...others);
 }
 
@@ -26,6 +30,7 @@ export function logbookBegun(...others: readonly string[]) {
  */
 export function startAgain() {
   forgetArrival();
+  erased.set(true);
   logbook.set(false);
   restart(START);
 }

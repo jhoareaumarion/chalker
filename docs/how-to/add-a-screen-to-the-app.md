@@ -79,7 +79,7 @@ A phone that holds nothing of the athlete's opens on the first arrival (`/start`
 
 - **A browser test** with `android(page)` has a logbook already, with nothing in it, as with `androidWithYears`. To see the arrival: `android(page, undefined, nodeSqlite())`.
 - **`npm run dev`** never shows it: a browser is taken to have a logbook.
-- **Erasing everything** ends with `startAgain()` of `src/logbook.ts`, once the database holds nothing of the athlete's.
+- **Erasing everything** ends with `startAgain()` of `src/logbook.ts`, once the database holds nothing of the athlete's (`eraseEverything` of `src/data/erase.ts`). Something of the athlete's kept outside the database, in `localStorage`, another database or a file, is removed there or in `startAgain()`.
 
 ## Back
 

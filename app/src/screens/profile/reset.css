@@ -1,0 +1,15 @@
+/* At a large text on a small phone, the padding and the drawing of a button left its words no room. */
+.reset .card,
+.dialog:has(.reset-what) .btn-row {
+  container-type: inline-size;
+}
+@container (max-width: 12rem) {
+  .reset .btn,
+  .dialog:has(.reset-what) .btn {
+    padding-inline: var(--s1);
+  }
+  .reset .btn > .icon,
+  .dialog:has(.reset-what) .btn > .icon {
+    display: none;
+  }
+}
