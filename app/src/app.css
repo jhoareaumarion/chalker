@@ -181,3 +181,17 @@ html:has(.cal ~ ul > .session-fold) {
 html:has(#contenu .actionbar) {
   scroll-padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px) + 6rem);
 }
+
+/* At a text twice as large, a list of terms in two columns leaves a letter a line to its values: each under its term. A
+   wide table scrolls alone. */
+.reflow {
+  container-type: inline-size;
+}
+@container (max-width: 14rem) {
+  .reflow .dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.table-scroll {
+  overflow-x: auto;
+}
