@@ -1,4 +1,5 @@
 import { Capacitor } from "@capacitor/core";
+import { isOnScreen } from "../onScreen";
 import { sessionInProgress } from "../sessionInProgress";
 import { googlePlay } from "./googlePlay";
 import { updateOffer } from "./offer";
@@ -15,7 +16,7 @@ export const update = updateOffer(googlePlay, {
 export function followUpdates() {
   if (!Capacitor.isNativePlatform()) return;
   const ask = () => {
-    if (document.visibilityState === "visible" && !sessionInProgress.get()) void update.refresh();
+    if (isOnScreen() && !sessionInProgress.get()) void update.refresh();
   };
   void googlePlay.addListener("progress", update.progress);
   document.addEventListener("visibilitychange", ask);

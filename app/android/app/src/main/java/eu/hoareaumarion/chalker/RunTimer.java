@@ -1,11 +1,14 @@
 package eu.hoareaumarion.chalker;
 
 import android.Manifest;
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Build;
 import android.provider.Settings;
+import android.view.View;
+import android.webkit.JavascriptInterface;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.PermissionState;
 import com.getcapacitor.Plugin;
@@ -24,9 +27,12 @@ public class RunTimer extends Plugin {
 
     static final String PRESS = "eu.hoareaumarion.chalker.PRESS";
     private static final String ASKED = "asked";
+    private boolean isWoken;
 
     @Override
+    @SuppressLint("AddJavascriptInterface") // one question, answered by yes or no
     public void load() {
+        getBridge().getWebView().addJavascriptInterface(new Screen(), "ChalkerScreen");
         RunService.setPage(this);
         opened(getActivity().getIntent());
     }
@@ -38,6 +44,8 @@ public class RunTimer extends Plugin {
 
     @Override
     protected void handleOnStart() {
+        // The page is then told that it is visible, as it would not be if it thought so already.
+        rest();
         RunService.setVisible(getContext(), true);
     }
 
@@ -55,18 +63,47 @@ public class RunTimer extends Plugin {
     /** A button that had to open the app, told once: reopened from the recent apps, the activity has its intent again. */
     private void opened(Intent intent) {
         if (intent == null || !PRESS.equals(intent.getAction()) || !intent.hasExtra("press")) return;
-        if ((intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) pressed(intent);
+        if ((intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) RunService.press(intent);
         intent.removeExtra("press");
     }
 
-    void pressed(Intent intent) {
-        JSObject pressed = new JSObject()
-            .put("run", intent.getStringExtra("run"))
-            .put("key", intent.getStringExtra("key"))
-            .put("press", intent.getStringExtra("press"))
-            .put("at", System.currentTimeMillis());
+    void tell(JSObject pressed) {
         // Kept for a page that does not listen yet.
         notifyListeners("pressed", pressed, true);
+    }
+
+    /**
+     * The WebView freezes a page that is off screen for 5 minutes: what it is told waits until the app opens. Nothing is
+     * documented to wake it but being visible, so it is told so for a moment. `ChalkerScreen` says the truth.
+     */
+    void wake() {
+        if (isWoken) return;
+        isWoken = true;
+        getBridge().getWebView().dispatchWindowVisibilityChanged(View.VISIBLE);
+    }
+
+    void rest() {
+        if (!isWoken) return;
+        isWoken = false;
+        getBridge().getWebView().dispatchWindowVisibilityChanged(View.GONE);
+    }
+
+    /** For src/onScreen.ts. */
+    private static final class Screen {
+
+        @JavascriptInterface
+        public boolean isInFront() {
+            return RunService.isVisible();
+        }
+    }
+
+    @PluginMethod
+    public void answered(PluginCall call) {
+        long id = call.getData().optLong("id");
+        onMain(() -> {
+            RunService.answered(id);
+            call.resolve();
+        });
     }
 
     @PluginMethod
@@ -124,7 +161,7 @@ public class RunTimer extends Plugin {
     public void askNotifications(PluginCall call) {
         if (Build.VERSION.SDK_INT >= 33 && getPermissionState("notifications") != PermissionState.GRANTED) {
             call.getData().put("couldAsk", mayAskAgain());
-            requestPermissionForAlias("notifications", call, "answered");
+            requestPermissionForAlias("notifications", call, "permitted");
         } else {
             if (!RunNotification.allowed(getContext())) openSettings();
             call.resolve(state());
@@ -136,11 +173,14 @@ public class RunTimer extends Plugin {
      * refusals alone. Closed without an answer the first time, it is asked again at the next session.
      */
     @PermissionCallback
-    private void answered(PluginCall call) {
+    private void permitted(PluginCall call) {
         boolean isGranted = getPermissionState("notifications") == PermissionState.GRANTED;
         boolean wasNotShown = !isGranted && !mayAskAgain() && !call.getData().optBoolean("couldAsk");
         if (wasNotShown && asked()) openSettings();
-        else if (!wasNotShown) markAsked();
+        else if (!wasNotShown) {
+            markAsked();
+            ReminderCenter.markAsked(getContext());
+        }
         call.resolve(state());
     }
 
@@ -158,8 +198,9 @@ public class RunTimer extends Plugin {
         return getContext().getSharedPreferences("run", Context.MODE_PRIVATE);
     }
 
+    /** The reminders ask Android for the same permission: its answer counts for both. */
     private boolean asked() {
-        return kept().getBoolean(ASKED, false);
+        return kept().getBoolean(ASKED, false) || ReminderCenter.asked(getContext());
     }
 
     private void markAsked() {

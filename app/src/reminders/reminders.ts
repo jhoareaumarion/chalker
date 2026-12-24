@@ -1,6 +1,7 @@
 import { Capacitor } from "@capacitor/core";
 import { logbook } from "../logbook";
 import { open, restart } from "../navigation";
+import { isOnScreen } from "../onScreen";
 import { sessionInProgress } from "../sessionInProgress";
 import type { Database } from "../storage/database";
 import { database } from "../storage/storage";
@@ -31,7 +32,8 @@ export async function giveReminders(data: Database) {
   await phone.set(reminderList(await data.all(plans), sessionInProgress.get()));
 }
 
-const readState = async () => reminderState.set((await phone.state()).state);
+/** Again once Android was asked somewhere else: the notification of a run asks for the same permission. */
+export const readState = async () => reminderState.set((await phone.state()).state);
 
 export async function turnRemindersOn() {
   reminderState.set((await phone.turnOn({ channel: texts("Channel") })).state);
@@ -83,7 +85,7 @@ export function followReminders() {
     });
   };
   const look = () => {
-    if (document.visibilityState !== "visible") return;
+    if (!isOnScreen()) return;
     give();
     void readState().catch(() => {});
   };

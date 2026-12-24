@@ -58,6 +58,9 @@ export interface RunCards {
   readonly rings: readonly RunRing[];
 }
 
+/** What the card says once a button was pressed and the page does not answer. */
+export const lateText = texts("Late");
+
 export const channels = { run: texts("Channel.Run"), end: texts("Channel.End") };
 
 /** What the notification shows and when it rings from now on, if nobody touches anything. */

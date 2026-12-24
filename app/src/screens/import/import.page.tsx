@@ -17,6 +17,7 @@ import { allMovements } from "../../data/shared";
 import { useData } from "../../data/useData";
 import { logbook, logbookBegun, START } from "../../logbook";
 import { close, focusTitle, open, restart, useBack } from "../../navigation";
+import { isOnScreen } from "../../onScreen";
 import { page } from "../../page";
 import type { Entries } from "../../site-copy/check";
 import { type CopyState, megabytes } from "../../site-copy/copying";
@@ -152,7 +153,7 @@ function useScreenOn() {
     let copying = true;
     let held: WakeLockSentinel | undefined;
     const hold = async () => {
-      if (document.visibilityState !== "visible") return;
+      if (!isOnScreen()) return;
       // Refused with a low battery, and absent from an old WebView: the athlete keeps the screen on.
       const lock = await navigator.wakeLock?.request("screen").catch(() => undefined);
       if (!copying) return void lock?.release();

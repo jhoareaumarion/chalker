@@ -106,7 +106,7 @@ final class ReminderSchedule {
 
         /** To show now: not shown yet, and not held. */
         final List<Reminder> due = new ArrayList<>();
-        /** The first instant from which another one is due; null when none is. */
+        /** The first instant from which another one is due, held or not: its session may be over by then; null when none is. */
         Long next;
     }
 
@@ -126,11 +126,11 @@ final class ReminderSchedule {
     static Plan plan(List<Reminder> reminders, Set<String> shown, String held, long now, ZoneId zone) {
         Plan plan = new Plan();
         for (Reminder reminder : reminders) {
-            if (shown.contains(reminder.key) || reminder.session.equals(held)) continue;
+            if (shown.contains(reminder.key)) continue;
             long start = start(reminder.date, reminder.time, zone);
             long from = start + reminder.from;
             if (now >= from) {
-                if (now < start + reminder.until) plan.due.add(reminder);
+                if (now < start + reminder.until && !reminder.session.equals(held)) plan.due.add(reminder);
             } else if (plan.next == null || from < plan.next) {
                 plan.next = from;
             }
