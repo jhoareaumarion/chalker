@@ -58,7 +58,7 @@ const devDatabase: Plugin = {
   },
   async configureServer(server) {
     const { module } = await runnerImport<typeof Dev>(file("./tests/data/dev-server.ts"));
-    const database = module.devDatabase();
+    const database = await module.devDatabase();
     // Ctrl+C would end the process without its `exit`, and leave the folder of the database behind.
     process.once("SIGINT", () => process.exit());
     process.once("exit", database.remove);

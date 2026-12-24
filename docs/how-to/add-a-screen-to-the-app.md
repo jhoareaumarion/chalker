@@ -25,6 +25,7 @@ export default page("/profile/time-zone", TimeZone);
 
 - **The screen of a tab** is already there: replace the content of `home`, `sessions`, `prs`, `skills` or `profile.page.tsx`. Accueil keeps `<UpdateNotice />` under its title.
 - **An address with a part that changes**: `page("/sessions/:id", Session)`, where `Session` receives `{ id }`, a text.
+- **Without the tabs**, for a step to finish before anything else, as the first arrival: `page("/start", Start, { alone: true })`.
 - **To open it**: a link, `href="#/sessions/12"`, in any component; or `open("/sessions/12")` of `navigation.ts` after an action. A link to a page that no file has yet opens « Rien à afficher », so two pages can be written in any order.
 - **The title is an `<h1>`**: it takes the focus when the page opens, or a moment later when it comes with the data.
 - **The page underneath stays as it was**, with its fields and its scroll position. In a browser test, look inside `page.getByRole("main")`, which is the page on screen.
@@ -71,6 +72,14 @@ function Lift({ id }: { id: string }) {
 ### Measure
 
 `tests/data/speed.test.ts` reads 5 years in several ways. On a computer it says little: on a phone, each query crosses the bridge of Capacitor. [Run the tests on Android](write-a-migration-of-the-app.md#3-run-the-tests-on-android): the lines « Speed » give the time of each reading. They use databases of their own; those of « Chalker test » stay.
+
+### The first arrival
+
+A phone that holds nothing of the athlete's opens on the first arrival (`/start`), not on Accueil (`src/logbook.ts`).
+
+- **A browser test** with `android(page)` has a logbook already, with nothing in it, as with `androidWithYears`. To see the arrival: `android(page, undefined, nodeSqlite())`.
+- **`npm run dev`** never shows it: a browser is taken to have a logbook.
+- **Erasing everything** ends with `startAgain()` of `src/logbook.ts`, once the database holds nothing of the athlete's.
 
 ## Back
 

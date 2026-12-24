@@ -65,6 +65,14 @@ export function open(address: string) {
   go(opened(current.get(), address));
 }
 
+/**
+ * Leaves every page that is open, for these: the first one is what back leaves the app from, « / » unless the logbook
+ * has not begun. All of them are drawn anew.
+ */
+export function restart(first: string, ...others: readonly string[]) {
+  current.set([place(first), ...others.map(place)]);
+}
+
 /** « replaced » on what is open: once a form is saved, back does not return to it. */
 export const openInPlace = (old: (address: string) => boolean, address: string) =>
   go(replaced(current.get(), old, address));

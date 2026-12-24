@@ -1,5 +1,8 @@
 import type { Page } from "@playwright/test";
+import { Database, save } from "../src/storage/database";
+import { openFile } from "../src/storage/open";
 import type { Sqlite, SqliteFile } from "../src/storage/sqlite";
+import { athletes } from "../src/storage/tables";
 import { nodeSqlite } from "../tests/storage/node";
 
 /** What Google Play answers, in the numbers of src/update/googlePlay.ts. */
@@ -12,9 +15,10 @@ export interface Play {
 /**
  * Stands in for the Android side of Capacitor: the app believes it is on a phone. Google Play has `version`, or nothing
  * at all, as for an app installed from an APK. The data is in `sqlite`: open it there to fill it or to read it, with
- * `openFile` and `Database` of src/storage/.
+ * `openFile` and `Database` of src/storage/. Without one, a logbook has begun and has nothing in it yet.
  */
-export async function android(page: Page, version?: Play, sqlite = nodeSqlite()) {
+export async function android(page: Page, version?: Play, given?: Sqlite) {
+  const sqlite = given ?? (await begun(nodeSqlite()));
   await page.exposeFunction("sqlitePlugin", sqlitePlugin(sqlite));
   await page.addInitScript((given) => {
     const listeners: Record<string, (data: unknown) => void> = {};
@@ -107,6 +111,13 @@ export async function android(page: Page, version?: Play, sqlite = nodeSqlite())
     /** The app goes behind, then comes back to the front. */
     leaveAndReturn: () => page.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))),
   };
+}
+
+export async function begun(sqlite: Sqlite) {
+  const database = new Database(await openFile(sqlite));
+  await database.write(save(athletes, await database.athlete()));
+  await database.close();
+  return sqlite;
 }
 
 /** The plugins of the database, as src/storage/android.ts calls it, on the SQLite of Node. */
