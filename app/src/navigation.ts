@@ -100,7 +100,12 @@ export function useBack(active: boolean, onBack: () => void) {
 export function back() {
   const taker = takers.get().at(-1);
   if (taker) taker();
-  else if (current.get().length > 1) go(left(current.get()));
+  else close();
+}
+
+/** Closes the page on screen, also from its dialog, which would take `back`. */
+export function close() {
+  if (current.get().length > 1) go(left(current.get()));
 }
 
 /** False on Accueil alone: back is then for Android, which leaves the app with its own animation. */
