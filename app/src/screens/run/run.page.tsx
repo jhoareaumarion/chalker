@@ -6,7 +6,7 @@ import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { useData } from "../../data/useData";
 import { BACK, back, focusTitle, openInPlace, useBack } from "../../navigation";
 import { page } from "../../page";
-import { runMinutes } from "../../rules/run-progress";
+import { runMinutes, runScoredParts } from "../../rules/run-progress";
 import { isRunOffered } from "../../run/offered";
 import { OpenRun, type RunPress } from "../../run/openRun";
 import { common } from "../../texts/texts";
@@ -14,6 +14,7 @@ import { tellSaved } from "../entry/AfterSave";
 import { NoScreen } from "../NoScreen";
 import { RunDuration } from "./RunDuration";
 import { RunRecap, type RunRefusal } from "./RunRecap";
+import { RunScores } from "./RunScores";
 import { RunStart } from "./RunStart";
 import { RunStep } from "./RunStep";
 import { type RunRead, readRun, readRunWorkout } from "./readRun";
@@ -72,7 +73,8 @@ function Opened({ read: { source, nights, wait } }: { read: RunRead }) {
   useBack(!leaving && isBegun, () => {
     if (saving) return;
     if (screen === "duration") press("summary");
-    else if (screen === "end") press("home");
+    else if (screen === "end") press(runScoredParts(state.plan, progress).length > 0 ? "score" : "home");
+    else if (screen === "score") press("home");
     else setAsked(true);
   });
   // Once nothing takes back any more, it leaves.
@@ -91,6 +93,8 @@ function Opened({ read: { source, nights, wait } }: { read: RunRead }) {
   };
 
   const save = async () => {
+    // The button is where « Continuer » and « Série terminée » were.
+    if (run.isBouncing()) return;
     setSaving(true);
     setRefusal(null);
     try {
@@ -115,6 +119,7 @@ function Opened({ read: { source, nights, wait } }: { read: RunRead }) {
     <div id="run">
       {screen === "start" && <RunStart {...screens} nights={nights} wait={wait} />}
       {screen === "step" && <RunStep {...screens} />}
+      {screen === "score" && <RunScores {...screens} />}
       {screen === "end" && (
         <RunRecap
           {...screens}

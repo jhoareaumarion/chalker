@@ -18,10 +18,11 @@ import { Decimal } from "../../rules/decimal";
 import { localTime } from "../../rules/local-time";
 import { partTextDuration } from "../../rules/part-text";
 import { runPlates } from "../../rules/run-model";
-import { type RunStopped, runBarKg, runCurrent, runGauge } from "../../rules/run-progress";
+import { runBarKg, runCurrent, runGauge } from "../../rules/run-progress";
 import {
   type RunAdvice,
   type RunStepView,
+  runInterval,
   runPartTabs,
   runRounds,
   runStepView,
@@ -31,10 +32,12 @@ import { runLoading } from "../../rules/run-text";
 import { runWords } from "../../run/words";
 import { Gears } from "./Gears";
 import { RunTitle } from "./RunTitle";
+import { Stopped } from "./Stopped";
 import { type RunScreenProps, useTime } from "./screen";
+import { WodLines } from "./WodLines";
 import { texts } from "./words";
 
-/** The step being done: a set, a hold or a rest. #1120 adds the lines of a WOD and its clock. */
+/** The step being done: a set, a hold, a rest or a WOD. */
 export function RunStep({ run, state, press, onQuit }: RunScreenProps) {
   const { plan, progress, stopped } = state;
   const view = runStepView(runWords, plan, progress);
@@ -57,12 +60,9 @@ export function RunStep({ run, state, press, onQuit }: RunScreenProps) {
       <div className="run-head">
         <RunTitle onQuit={onQuit}>{view.title}</RunTitle>
         {rounds && <RoundBubbles name={rounds.label} rounds={rounds.rounds} />}
+        <Interval run={run} state={state} />
       </div>
-      {stopped && (
-        <Alert role="status" title={texts("Run.Stopped")}>
-          <p>{stoppedText(stopped)}</p>
-        </Alert>
-      )}
+      {stopped && <Stopped stopped={stopped} />}
       <div className="card stack-sm run-card" aria-live="polite">
         <p className="eyebrow">{view.phase}</p>
         {view.name !== null && <p className="run-name">{view.name}</p>}
@@ -110,10 +110,18 @@ export function RunStep({ run, state, press, onQuit }: RunScreenProps) {
           </Button>
         )}
       </div>
+      {kind === "wod" && <WodLines run={run} part={plan.parts[progress.part]?.part} />}
       {view.next && <RunNext title={texts("Run.Next")} {...view.next} />}
       <RunBar
         main={main && { text: main.text, timer: main.isTimer, onPress: () => press("main") }}
         fail={view.canFail ? { text: runWords.run("Run.Failed"), onPress: () => press("fail") } : null}
+        pause={
+          view.clock && {
+            text: texts(view.clock.isPaused ? "Run.Resume" : "Run.Pause"),
+            paused: view.clock.isPaused,
+            onPress: () => press("pause"),
+          }
+        }
         controls={
           controls && {
             undo: { text: texts("Run.Undo"), disabled: !controls.canUndo, onPress: () => press("undo") },
@@ -130,8 +138,6 @@ export function RunStep({ run, state, press, onQuit }: RunScreenProps) {
     </section>
   );
 }
-
-const stoppedText = ({ what, name }: RunStopped) => texts(`Run.Stopped.${what}`, ...(name === null ? [] : [name]));
 
 /** « 18:00/45:00 », and when it should end. */
 function Gauge({ run, state: { plan, progress } }: Pick<RunScreenProps, "run" | "state">) {
@@ -152,6 +158,21 @@ function Gauge({ run, state: { plan, progress } }: Pick<RunScreenProps, "run" | 
     >
       {total === null ? partTextDuration(spent) : `${partTextDuration(spent)}/${partTextDuration(total)}`}
     </RunTime>
+  );
+}
+
+/** « Intervalle 4 sur 10 ». */
+function Interval({ run, state: { plan, progress } }: Pick<RunScreenProps, "run" | "state">) {
+  const text = useTime(run, () => {
+    const place = runInterval(plan, progress, Date.now());
+    return place && texts(`Run.Clock.${place.what}`, String(place.at), String(place.of));
+  });
+  return (
+    text !== null && (
+      <span className="tag" role="status">
+        {text}
+      </span>
+    )
   );
 }
 

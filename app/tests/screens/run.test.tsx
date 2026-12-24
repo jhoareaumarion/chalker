@@ -21,6 +21,8 @@ import { athletes, nights, records, sessionDrafts, sessions, workouts } from "..
 import {
   accessory,
   amrap,
+  emom,
+  forTime,
   line,
   movements as madeUp,
   quantity,
@@ -458,13 +460,196 @@ it("a run of another day is not opened again, « Lancer » leads to it; one of a
   expect(await data.all(sessionDrafts)).toEqual([]);
 });
 
-it("a session with a WOD is not offered, nor run by its address, until #1120", async () => {
-  const planned = await plan([force(), amrap(600, [line("Burpee", [10])])]);
-  await act(async () => open(`/sessions/${planned.id}`));
-  await says("Valider");
-  expect(all("a.run-chip")).toHaveLength(0);
-  await act(async () => open(`/sessions/${planned.id}/run`));
-  await wait(() => expect(all(".empty")).toHaveLength(1));
+/** Types in the field with this name, as React hears it. */
+async function type(name: string, value: string) {
+  const labelled = all("label")
+    .find((label) => textOf(label) === name)
+    ?.getAttribute("for");
+  const input = labelled ? document.getElementById(labelled) : page().querySelector(`input[aria-label="${name}"]`);
+  if (!(input instanceof HTMLInputElement))
+    throw new Error(`No field « ${name} » on « ${title()} »: ${textOf(page())}`);
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, value);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+}
+const choose = (name: string) =>
+  act(async () => (all("label").find((label) => textOf(label) === name) as HTMLLabelElement).click());
+const field = (name: string) => {
+  const labelled = all("label")
+    .find((label) => textOf(label) === name)
+    ?.getAttribute("for");
+  return (document.getElementById(labelled ?? "") as HTMLInputElement | null)?.value;
+};
+
+it("a Force, an AMRAP and a Renfo are run together, and the AMRAP keeps its score", async () => {
+  const wod = amrap(600, [line("Wall ball", [15], [quantity("kg", 9)]), line("Burpee", [10])]);
+  const planned = await plan([force(), wod, rows()]);
+  await openRun(planned);
+  await press("Commencer");
+  await press("Série terminée");
+  await press("Série terminée");
+  expect(textOf(page())).toContain("Puis AMRAP B");
+  await goes(120);
+  expect([title(), ...step(), timer()]).toEqual([
+    "AMRAP B",
+    "À toi",
+    "AMRAP 10 min",
+    "Le plus de tours possible",
+    "10:00",
+  ]);
+  expect(textOf(page())).toContain("Un tour15 Wall ball – 9 kg10 Burpee");
+  expect(all(".run-row")).toHaveLength(0);
+  await press("Lancer le chrono");
+  expect([...step(), timer()]).toEqual(["Prêt ?", "AMRAP 10 min", "", "3"]);
+  // A tap meant for « Partir maintenant » as the countdown ends does not end the WOD.
+  await goes(3);
+  await tap("Terminé");
+  expect([step()[0], timer()]).toEqual(["À toi", "10:00"]);
+  await goes(200);
+  await press("Pause");
+  expect([step()[0], timer()]).toEqual(["En pause", "6:39"]);
+  await goes(100);
+  // The second tap of a finger that bounced does not pause again.
+  await tap("Reprendre");
+  await tap("Pause");
+  expect(step()[0]).toBe("À toi");
+  await goes(399);
+  // The rest before the last part, and the score after it.
+  expect([title(), step()[0], timer()]).toEqual(["AMRAP B", "Récupère", "2:00"]);
+  await goes(120);
+  await press("Série terminée");
+  await goes(120);
+  await press("Série terminée");
+  await shows("Ton score");
+  await press("Continuer");
+  expect(textOf(page().querySelector("[role=alert]"))).toBe(
+    "Il manque 1 score.AMRAP B · 10 min : Indique au moins un tour complet ou une rep.",
+  );
+  expect(document.activeElement?.getAttribute("role")).toBe("alert");
+  await act(async () => all("[role=alert] a")[0]?.click());
+  expect(document.activeElement?.getAttribute("aria-label")).toBe("Tours complets");
+  await type("Tours complets", "6");
+  await type("Burpee", "11");
+  await press("Continuer");
+  expect(textOf(page())).toContain("Burpee : un nombre entier de 0 à 10.");
+  await type("Burpee", "7");
+  expect(textOf(page().querySelector("output"))).toBe("7");
+  await press("Continuer");
+  await shows("Récapitulatif");
+  // Corrected before it is saved.
+  await press("Revenir au score");
+  await type("Tours complets", "5");
+  await press("Continuer");
+  expect(textOf(page())).toContain("5t + 7");
+  await press("Valider la séance");
+  await wait(async () => expect((await saved(planned)).isPlanned).toBe(false));
+  expect((await saved(planned)).parts[1]).toMatchObject({
+    type: "amrap",
+    rounds: 5,
+    extraReps: 7,
+    lastRoundReps: [0, 7],
+  });
+});
+
+it("a For Time notes its time, which can be corrected, and its cap the reps that are missing", async () => {
+  const planned = await plan([forTime(720, [line("Burpee", [50])]), forTime(60, [line("Burpee", [30])])]);
+  await openRun(planned);
+  await press("Commencer");
+  await press("Lancer le chrono");
+  await press("Partir maintenant");
+  await goes(401);
+  await press("Terminé");
+  expect(step()[0]).toBe("Récupère");
+  await goes(120);
+  await press("Lancer le chrono");
+  await goes(3);
+  await goes(60);
+  await shows("Ton score");
+  expect(field("Temps")).toBe("6:42");
+  expect(textOf(page())).toContain("Ton chrono s'est arrêté à 6:42. Corrige-le si besoin.");
+  await type("Temps", "1750");
+  expect(field("Temps")).toBe("17:50");
+  await press("Continuer");
+  expect(textOf(page())).toContain("Il manque 2 scores.");
+  await type("Temps", "640");
+  await type("Reps manquantes", "12");
+  await isKept(planned);
+  await reopen(30);
+  await shows("Ton score");
+  expect([field("Temps"), field("Reps manquantes")]).toEqual(["6:40", "12"]);
+  await press("Continuer");
+  // The second tap of a finger that bounced does not save.
+  await tap("Valider la séance");
+  expect(title()).toBe("Récapitulatif");
+  await goes(1);
+  await act(async () => back());
+  await shows("Ton score");
+  await act(async () => back());
+  await shows("Ta séance");
+  await press("Reprendre");
+  await press("Continuer");
+  await press("Valider la séance");
+  await wait(async () => expect((await saved(planned)).isPlanned).toBe(false));
+  expect((await saved(planned)).parts).toMatchObject([
+    { outcome: "finished", timeSeconds: 400, repsMissing: null },
+    { outcome: "capped", timeSeconds: null, repsMissing: 12 },
+  ]);
+});
+
+it("the phone locked, then the app stopped, during an EMOM: its interval and its end are right", async () => {
+  const planned = await plan([emom(60, 10, [line("Russian kettlebell swing", [12])])]);
+  await openRun(planned);
+  await press("Commencer");
+  await press("Lancer le chrono");
+  // Locked during the countdown: it has begun without the athlete looking.
+  await goes(3 + 202);
+  expect([textOf(page().querySelector(".run-head .tag")), timer()]).toEqual(["Intervalle 4 sur 10", "0:38"]);
+  expect(textOf(page())).toContain("Ton EMOM a continué.");
+  await isKept(planned);
+  await reopen(60);
+  await shows("EMOM A");
+  expect([textOf(page().querySelector(".run-head .tag")), timer()]).toEqual(["Intervalle 5 sur 10", "0:38"]);
+  await reopen(3600);
+  await shows("Ton score");
+  expect(textOf(page())).toContain("Chalker s'était arrêtéTon EMOM est terminé. Note ton score.");
+  // The sum of its sets, which is of one interval.
+  expect(field("Résultat")).toBe("12");
+  await type("Résultat", "118");
+  expect(textOf(page())).toContain("Chalker s'était arrêté");
+  await press("Continuer");
+  await press("Valider la séance");
+  await wait(async () => expect((await saved(planned)).isPlanned).toBe(false));
+  expect((await saved(planned)).parts[0]).toMatchObject({ totalReps: 118 });
+});
+
+it("an AMRAP in words, one whose rounds are its sets, and one in max reps ask their own score", async () => {
+  const planned = await plan([
+    amrap(60, [], { description: "10 burpees\n200 m run" }),
+    amrap(60, [line("Burpee", [5, 5, 5])]),
+    amrap(60, [line("Burpee", [null])]),
+  ]);
+  await openRun(planned);
+  await press("Commencer");
+  expect(textOf(page())).toContain("10 burpees200 m run");
+  for (const last of [false, false, true]) {
+    await press("Lancer le chrono");
+    await goes(3);
+    await goes(60);
+    if (!last) await goes(120);
+  }
+  await shows("Ton score");
+  await type("Reps en plus", "4");
+  await choose("Tour complet");
+  await type("Reps en tout", "31");
+  await press("Continuer");
+  await press("Valider la séance");
+  await wait(async () => expect((await saved(planned)).isPlanned).toBe(false));
+  expect((await saved(planned)).parts).toMatchObject([
+    { rounds: 0, extraReps: 4 },
+    { rounds: 3, extraReps: 0 },
+    { rounds: 0, extraReps: 31 },
+  ]);
 });
 
 it("a failed attempt is told, and a lighter one is offered", async () => {

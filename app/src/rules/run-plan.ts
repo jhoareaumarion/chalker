@@ -28,6 +28,7 @@ import type { Session, SessionPart } from "./session";
 import { sessionEquipmentUsesBar } from "./session-equipment";
 import { type RunStepKind, sessionRunIsWod } from "./session-run";
 import { sessionRunRounds } from "./session-run-rules";
+import { type WodClock, wodClockOf } from "./wod-clock";
 
 // Pages/Sessions/Run.cshtml: the `data-` attributes the page gives run.js, all that a run needs of its plan. Nothing here
 // changes during the run: what does is in run-progress.ts.
@@ -56,7 +57,10 @@ export interface PlayedStep {
   readonly isAttempt: boolean;
   /** For a set of the search of a first max, the kg to add after it by the reps in reserve. */
   readonly searchAdds: readonly Decimal[] | null;
+  /** For a WOD, until its clock stops by itself. */
   readonly seconds: number | null;
+  /** The clock of a WOD; null for any other step. */
+  readonly clock: WodClock | null;
   /** The longest a loaded hold is timed for. */
   readonly maxSeconds: number | null;
   /** The seconds it is planned to take. */
@@ -146,6 +150,7 @@ function stepsOf(
   return steps.map((step): PlayedStep => {
     const { kind, movement, force } = step;
     const wod = kind === "wod" && sessionRunIsWod(part) ? part : null;
+    const clock = wod && wodClockOf(wod);
     const rungs = runRungs(words, step);
     const own = movementKeyOf(movement ?? "");
     const name =
@@ -170,7 +175,8 @@ function stepsOf(
       isWarmup: force?.isWarmup === true,
       isAttempt: isAttempt && force?.isWarmup === false,
       searchAdds: runSearchAdds(step, movements, words.movements),
-      seconds: step.seconds,
+      seconds: clock?.seconds ?? step.seconds,
+      clock,
       maxSeconds: step.maxSeconds,
       cost: step.cost,
       betweenParts: step.betweenParts,
