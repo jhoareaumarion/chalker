@@ -32,8 +32,11 @@ export class Database {
     this.#file = file;
   }
 
-  /** Those for which `where` is true, SQL on the columns of the table, or all, in the order of the kind. */
-  all<T>(kind: Kind<T>, where = "true", ...values: readonly Value[]): Promise<readonly T[]> {
+  /**
+   * Those for which `where` is true, SQL on the columns of the table, or all, in the order of the kind. A kind that is
+   * only read will do: a list over all the years takes what it shows, not whole sessions.
+   */
+  all<T>(kind: Pick<Kind<T>, "read">, where = "true", ...values: readonly Value[]): Promise<readonly T[]> {
     return this.#inTurn(() => kind.read((sql, given) => this.#file.query(sql, given), where, values));
   }
 
