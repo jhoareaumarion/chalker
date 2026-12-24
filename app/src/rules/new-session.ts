@@ -86,6 +86,23 @@ export function newSessionResolve(
   return { parts: parts.map((part) => ({ ...part, movements: part.movements.map(idOf) })), added };
 }
 
+/** What the forms post, once their new movements are added: `Submit` of SessionFormModel.cs, up to the check. */
+export function newSessionFields(
+  forms: readonly PartForm[],
+  data: NewSessionData,
+  now: string,
+  newId: () => string,
+) {
+  const { parts, added } = newSessionResolve(forms, data.movements, data.athleteId, now, newId);
+  const movements = [...data.movements.values(), ...added];
+  const choices = newMovementChoices(movements, data.catalogue);
+  const fields = parts
+    .map(partFormShareUnits)
+    .map((part) => partFormOneQuantityPerLine(part, choices, (kind) => athleteDefaultFor(data.athlete, kind)))
+    .map((part) => partFormToFields(part, choices));
+  return { fields, movements, added };
+}
+
 /**
  * Checks a new session and says all that recording it changes. A date to come makes a plan, which has neither an RPE nor
  * records. `now` is the instant, `localNow` the same one in the time zone of the phone: "2026-12-24T18:30:00".
@@ -97,13 +114,7 @@ export function newSessionRecord(
   localNow: string,
   newId: () => string,
 ): RecordedOrNot {
-  const { parts, added } = newSessionResolve(typed.parts, data.movements, data.athleteId, now, newId);
-  const movements = [...data.movements.values(), ...added];
-  const choices = newMovementChoices(movements, data.catalogue);
-  const fields = parts
-    .map(partFormShareUnits)
-    .map((part) => partFormOneQuantityPerLine(part, choices, (kind) => athleteDefaultFor(data.athlete, kind)))
-    .map((part) => partFormToFields(part, choices));
+  const { fields, movements, added } = newSessionFields(typed.parts, data, now, newId);
   const { value, errors } = sessionInputValidate(
     typed.performed,
     typed.notes,
