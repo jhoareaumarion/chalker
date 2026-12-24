@@ -61,7 +61,9 @@ function Restore() {
   }, []);
   const signIn = useSignIn(() => void list());
   useEffect(() => {
-    restore.leave(); // what a former visit ended with
+    // One that ended while this page was not on screen is told now.
+    if (restore.get().at === "restored") return restore.leave;
+    restore.leave();
     if (account.get().state === "signed-in") void list();
     return restore.leave;
   }, [list]);

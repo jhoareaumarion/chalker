@@ -15,6 +15,12 @@ export const save = <T>(kind: Kind<T>, value: T): Change => kind.save(value);
 
 export const remove = <T>(kind: Kind<T>, id: string): Change => kind.remove(id);
 
+/** Which logbook the data is, compared by identity: the one that was there at the opening, or put in place since. */
+export interface Logbook {
+  /** The database aside that it came from, `IMPORTED` or `RESTORED`; null for the first one. */
+  readonly from: string | null;
+}
+
 /**
  * The data of the athlete. The kinds are those of tables.ts:
  *
@@ -22,6 +28,11 @@ export const remove = <T>(kind: Kind<T>, id: string): Change => kind.remove(id);
  *   await database.write(save(sessions, done), save(records, record), save(workouts, linked));
  */
 export class Database {
+  readonly #logbook = store<Logbook>({ from: null });
+
+  /** Moves when the logbook is replaced by another one: what was open of the former one closes (src/logbook.ts). */
+  readonly logbook: Pick<Store<Logbook>, "get" | "subscribe"> = this.#logbook;
+
   readonly #file: SqliteFile;
   #last: Promise<unknown> = Promise.resolve();
   readonly #changes = store(0);
@@ -64,13 +75,27 @@ export class Database {
   }
 
   /**
-   * What is typed of a session, in place of what its draft held: nothing when there is no such draft. The only write that
+   * The same, for what stays open while the athlete works, a run or a form: only in the logbook that it was opened from.
+   * False, and nothing is written, when another one was put in place since.
+   */
+  writeIn(logbook: Logbook, ...changes: readonly Change[]): Promise<boolean> {
+    return this.#change(async () => {
+      if (this.#logbook.get() !== logbook) return false;
+      await this.#file.run(changes.flat());
+      return true;
+    });
+  }
+
+  /**
+   * What is typed of a session, in place of what its draft held: nothing when there is no such draft, or in
+   * another logbook. The only write that
    * `changes` does not count, or each key would have the pages read again. A draft is made and taken away by `write`.
    */
-  keepDraft(id: string, content: string): Promise<void> {
-    return this.#inTurn(() =>
-      this.#file.run([statement("update session_drafts set content = ? where id = ?", content, id)]),
-    );
+  keepDraft(id: string, content: string, logbook: Logbook = this.#logbook.get()): Promise<void> {
+    return this.#inTurn(async () => {
+      if (this.#logbook.get() !== logbook) return;
+      await this.#file.run([statement("update session_drafts set content = ? where id = ?", content, id)]);
+    });
   }
 
   /**
@@ -110,7 +135,10 @@ export class Database {
    * error. This Database goes on with the new data.
    */
   replaceWith(sqlite: Sqlite, name: string): Promise<void> {
-    return this.#change(() => putInPlace(sqlite, this.#file, name));
+    return this.#change(async () => {
+      await putInPlace(sqlite, this.#file, name);
+      this.#logbook.set({ from: name });
+    });
   }
 
   /** Figures that no kind gives, a count or a sum, asked in SQL. */
