@@ -1,9 +1,9 @@
-import { Capacitor } from "@capacitor/core";
 import { catalogues } from "../catalogues";
 import { androidSqlite } from "./android";
 import { Database } from "./database";
 import { MigrationError, NewerDatabaseError, openFile, removeUnfinished } from "./open";
 import { storageProblem } from "./problem";
+import { athletes } from "./tables";
 
 let opened: Promise<Database> | undefined;
 
@@ -27,7 +27,7 @@ async function open(): Promise<Database> {
   }
 }
 
-/** Opens the data with the app, so that a problem is said at once. */
-export function openStorage() {
-  if (Capacitor.isNativePlatform()) database().catch(() => {}); // said by storageProblem
+/** Whether there is a logbook on this phone: begun, copied from the site or restored, it has its settings. */
+export async function hasLogbook(): Promise<boolean> {
+  return (await (await database()).all(athletes)).length > 0;
 }

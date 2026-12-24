@@ -20,10 +20,11 @@ import {
 } from "./site-rows";
 
 /**
- * Why there is no copy. "network", "unavailable", "signedOut" and "refused" are of the connection; "full": the phone;
- * "version": the site no longer speaks to this version; "unreadable": anything else it may have answered.
+ * Why there is no copy. "network", "unavailable", "signedOut", "refused" and "noLogbook" are of the connection; "full":
+ * the phone; "version": the site no longer speaks to this version; "unreadable": anything else it may have answered.
  */
-export type CopyProblem = "network" | "unavailable" | "signedOut" | "refused" | "full" | "version" | "unreadable";
+export type CopyProblem =
+  "network" | "unavailable" | "signedOut" | "refused" | "noLogbook" | "full" | "version" | "unreadable";
 
 export class CopyError extends Error {
   readonly problem: CopyProblem;

@@ -58,6 +58,14 @@ export function open(address: string) {
   go(opened(current.get(), address));
 }
 
+/**
+ * Leaves every page that is open, for these: the first one is what back leaves the app from, « / » unless the logbook
+ * has not begun. All of them are drawn anew.
+ */
+export function restart(first: string, ...others: readonly string[]) {
+  current.set([place(first), ...others.map(place)]);
+}
+
 /** The address of a link that does what the back button of Android does: `<BackTitle href={BACK} … />`. */
 export const BACK = "#back";
 

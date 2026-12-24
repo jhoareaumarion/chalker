@@ -1,0 +1,116 @@
+import { useEffect, useState } from "react";
+import { account, openSite } from "../../account/account";
+import { ActionBar } from "../../components/ActionBar";
+import { Alert } from "../../components/Alert";
+import { BackTitle } from "../../components/BackTitle";
+import { Button } from "../../components/Button";
+import { Card } from "../../components/Card";
+import { BACK, open } from "../../navigation";
+import { page } from "../../page";
+import type { Entries } from "../../site-copy/check";
+import { siteCopy } from "../../site-copy/site-copy";
+import { checkText, failureText, figureLines, freshText, moment, texts } from "../../site-copy/words";
+import type { SiteCopy } from "../../storage/tables";
+import { useStore } from "../../store";
+import { Facts } from "../import/Facts";
+import { ReplaceDialog } from "../import/ReplaceDialog";
+
+/** The copy of the site, and how to make it again (6a to 6e of carnet-du-site-ecrans.html). */
+function SiteCopyPage() {
+  const [copy, setCopy] = useState<SiteCopy | null>(null);
+  const [asking, setAsking] = useState(false);
+  const [entries, setEntries] = useState<Entries | null>(null);
+  useEffect(() => {
+    siteCopy.lastCopy().then(setCopy, () => {});
+    return () => {
+      // What it told is read; a copy that has just begun goes on.
+      const { at } = siteCopy.get();
+      if (at === "copied" || at === "failed") siteCopy.leave();
+    };
+  }, []);
+
+  const ask = async () => {
+    setEntries(await siteCopy.toErase());
+    setAsking(true);
+  };
+  const replace = () => {
+    setAsking(false);
+    siteCopy.leave();
+    siteCopy.confirm();
+    open(account.get().state === "signed-in" ? "/import" : "/import/sign-in");
+  };
+
+  return (
+    <div className="stack">
+      <BackTitle href={BACK} title={texts("Copy")} />
+      {copy && (
+        <>
+          <News copy={copy} />
+          <p>{texts("Copy.About")}</p>
+          <Card gap="sm">
+            <Facts
+              items={[
+                { term: texts("Copy.Date"), value: moment(copy.copiedAt) },
+                ...figureLines(copy.figures, ["sessions", "prs", "skills"]),
+                { term: texts("Copy.Check"), value: checkText(copy.differences) },
+              ]}
+            />
+          </Card>
+          <p className="muted">{texts("Copy.Before")}</p>
+          <ActionBar>
+            <Button onClick={() => void openSite()}>{texts("OpenSite")}</Button>
+            <Button look="primary" onClick={() => void ask()}>
+              {texts("Import")}
+            </Button>
+          </ActionBar>
+          <ReplaceDialog
+            open={asking}
+            entries={entries}
+            copiedAt={copy.copiedAt}
+            onClose={() => setAsking(false)}
+            onConfirm={replace}
+          />
+        </>
+      )}
+    </div>
+  );
+}
+
+/** How the copy that was just asked for ended. One kept with a difference has said it on its own screen. */
+function News({ copy }: { copy: SiteCopy }) {
+  const state = useStore(siteCopy);
+  const former = useStore(siteCopy.former);
+  if (state.at === "copied" && former && state.copy.differences.length === 0) {
+    return (
+      <Alert kind="success" role="status" title={texts("Fresh")}>
+        <p>{freshText(state.copy.figures, former.figures)}</p>
+      </Alert>
+    );
+  }
+  if (state.at !== "failed") return null;
+  const when = moment(copy.copiedAt);
+  if (state.problem === "network" && state.done === 0) {
+    return (
+      <Alert kind="error" role="alert" icon="i-offline" title={texts("Offline")}>
+        <p>{texts("Offline.Note", when)}</p>
+      </Alert>
+    );
+  }
+  const { title, note } = failureText(state);
+  return (
+    <Alert
+      kind="error"
+      role="alert"
+      title={texts("Failed")}
+      {...(state.problem === "network" && { icon: "i-offline" })}
+    >
+      <p>
+        {[`${title}.`, state.problem === "network" ? null : note, texts("Failed.Whole", when)]
+          .filter(Boolean)
+          .join(" ")}
+      </p>
+    </Alert>
+  );
+}
+
+export default page("/profile/site-copy", SiteCopyPage);

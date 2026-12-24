@@ -9,6 +9,8 @@ export type Slots<Address extends string> = Address extends `${string}:${infer N
 
 export interface Page {
   address: string;
+  /** Without the tabs: a step to finish or to leave before anything else. */
+  alone: boolean;
   Content: ComponentType<Record<string, string>>;
 }
 
@@ -17,6 +19,10 @@ export interface Page {
  *
  *     export default page("/sessions/:id", Session); // function Session({ id }: { id: string })
  */
-export function page<const Address extends string>(address: Address, Content: ComponentType<Slots<Address>>): Page {
-  return { address, Content: Content as ComponentType<Record<string, string>> };
+export function page<const Address extends string>(
+  address: Address,
+  Content: ComponentType<Slots<Address>>,
+  { alone = false } = {},
+): Page {
+  return { address, alone, Content: Content as ComponentType<Record<string, string>> };
 }
