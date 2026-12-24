@@ -1,5 +1,6 @@
 import { LENGTH, readRecoveryKey, typedSymbols } from "../backup/recovery-key";
-import { frenchDay } from "../rules/french";
+import { Decimal } from "../rules/decimal";
+import { frenchDay, frenchNumber } from "../rules/french";
 import restoreFr from "../texts/restore.fr.json";
 import { reader } from "../texts/texts";
 import type { Summary } from "./lost";
@@ -18,9 +19,9 @@ export function keyError(typed: string): string | null {
 
 const day = (last: string | null) => (last === null ? texts("Last.None") : frenchDay(last, "d MMM yyyy"));
 
-/** « Séances 216 », « Dernière 23 déc. 2026 ». */
+/** « Séances 1 216 », « Dernière 23 déc. 2026 ». */
 export const summaryLines = ({ sessions, last }: Summary) => [
-  { term: texts("Sessions"), value: String(sessions) },
+  { term: texts("Sessions"), value: frenchNumber(Decimal.of(sessions), "N0") },
   { term: texts("Last"), value: day(last) },
 ];
 
