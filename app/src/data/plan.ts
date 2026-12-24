@@ -7,6 +7,7 @@ import { type Plan, type PlanSetup, planForLifts, planForSkills } from "../rules
 import type { Session } from "../rules/session";
 import type { StepsProposal } from "../rules/steps-flow";
 import type { Database } from "../storage/database";
+import type { Kind } from "../storage/tables";
 import { sessions } from "../storage/tables";
 import { planTexts } from "../texts/texts";
 import { allMovements, allRecords, shared, theAthlete } from "./shared";
@@ -17,14 +18,24 @@ export const theMovementChoices: (data: Database) => Promise<MovementChoices> = 
   newMovementChoices((await allMovements(data)).values(), catalogues.movements),
 );
 
-/** The last plans done, `planHistory` of every session: the database chooses them, the others are not read. */
+const doneFromPlans: Pick<Kind<string>, "read"> = {
+  read: async (query) =>
+    (
+      await query(
+        `select id from sessions where is_planned = 0 and id in (select session_id from planned_sets)
+          order by performed_on desc, performed_at desc, created_at desc limit ${PLAN_HISTORY_SESSIONS}`,
+        [],
+      )
+    ).map(({ id }) => String(id)),
+};
+
+/**
+ * The last plans done, `planHistory` of every session: the database chooses them, the others are not read. Their ids are
+ * read first: SQLite would choose them again for each table of a session.
+ */
 export const thePlanHistory: (data: Database) => Promise<readonly Session[]> = shared(async (data) =>
   planHistory(
-    await data.all(
-      sessions,
-      `id in (select id from sessions where is_planned = 0 and id in (select session_id from planned_sets)
-        order by performed_on desc, performed_at desc, created_at desc limit ${PLAN_HISTORY_SESSIONS})`,
-    ),
+    await data.all(sessions, "id in (select value from json_each(?))", JSON.stringify(await data.all(doneFromPlans))),
   ),
 );
 
