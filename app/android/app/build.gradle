@@ -14,6 +14,12 @@ android {
         // Given by CI (.github/scripts/app_release.py): ./gradlew -PappVersion=0.1.0 -PappCode=10000 ...
         versionName = providers.gradleProperty("appVersion").getOrElse("0.0.0")
         versionCode = providers.gradleProperty("appCode").getOrElse("1").toInteger()
+        // Where the app signs in, and the only server that receives its token (Homelab.java). Public addresses.
+        buildConfigField "String", "ISSUER", '"https://auth.hoareau-marion.eu/realms/milkyway"'
+        buildConfigField "String", "SITE", '"https://chalker.hoareau-marion.eu"'
+    }
+    buildFeatures {
+        buildConfig = true
     }
     androidResources {
         // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -25,6 +31,11 @@ android {
         // Chalker, nor is updated by it.
         debug {
             applicationIdSuffix = ".test"
+            // Another Keycloak and another Chalker, on localhost: docs/how-to/let-the-app-sign-in.md.
+            def issuer = providers.gradleProperty("testIssuer")
+            def site = providers.gradleProperty("testSite")
+            if (issuer.present) buildConfigField "String", "ISSUER", "\"${issuer.get()}\""
+            if (site.present) buildConfigField "String", "SITE", "\"${site.get()}\""
         }
         // Left unsigned: CI signs it in a job of its own, which runs no code of a dependency (ci.yml).
         release {
@@ -36,6 +47,7 @@ android {
 }
 
 dependencies {
+    implementation "androidx.browser:browser:$androidxBrowserVersion"
     implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
@@ -43,6 +55,7 @@ dependencies {
     implementation "com.google.crypto.tink:tink-android:$tinkVersion"
     implementation project(':capacitor-android')
     testImplementation "junit:junit:$junitVersion"
+    testImplementation "org.json:json:$jsonVersion" // Android has it, its library for the tests does not
 }
 
 apply from: 'capacitor.build.gradle'

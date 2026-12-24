@@ -32,6 +32,7 @@ app/src/rules/             the rules, ported from the C#: they import only each 
 app/src/components/        the components of the design system, one file each; they show what they are given
 app/examples/              every component in its states: `npm run dev`, then /examples/; never in the built app
 app/src/storage/           the athlete's data, in SQLite: `database()` reads and writes the types of the rules; docs/how-to/write-a-migration-of-the-app.md
+app/src/account/           signing in to the homelab and `apiFetch`, its addresses under /api/v1; the tokens stay in Java (Homelab.java); docs/explanation/adr/0068-sign-in-from-the-app.md
 app/src/data/              `useData`: how a screen reads the data and follows its changes; what several screens read
 app/src/backup/            encrypted backups: `backups.make(key)`, `backups.open(path, key)`; the file itself is made in Java; docs/reference/backup-file.md
 app/src/site-copy/         the copy of the logbook of the site: read, checked, then put in place; docs/reference/athlete-export.md

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- « Chalker test » alone, to try it with a Keycloak and a Chalker of one's own (docs/how-to/let-the-app-sign-in.md):
+     localhost is the phone itself. -->
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain>localhost</domain>
+    </domain-config>
+</network-security-config>

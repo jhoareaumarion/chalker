@@ -10,7 +10,7 @@ import subprocess
 import sys
 
 APP = "eu.hoareaumarion.chalker"
-PERMISSIONS = set()  # none today
+PERMISSIONS = {"android.permission.INTERNET"}  # to sign in and to call Chalker (#1088)
 
 
 def problems(badging, manifest, test):

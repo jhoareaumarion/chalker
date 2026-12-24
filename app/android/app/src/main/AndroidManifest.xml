@@ -29,9 +29,27 @@
             </intent-filter>
 
         </activity>
+
+        <!-- The end of a sign-in, from a browser without Auth Tab. Any application can send it: it is checked. -->
+        <activity
+            android:name=".SignInReturnActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="${applicationId}" />
+            </intent-filter>
+        </activity>
     </application>
 
-    <!-- The app asks for no permission. Those that a library brings for a feature Chalker does not use are removed;
+    <!-- To sign in and to call Chalker (Homelab.java); the page itself may call nothing. Android does not ask for it. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- The app asks for no other permission. Those that a library brings for a feature Chalker does not use are removed;
          CI fails when a new one appears (app_package.py). -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" tools:node="remove" />
     <uses-permission android:name="android.permission.USE_FINGERPRINT" tools:node="remove" />
