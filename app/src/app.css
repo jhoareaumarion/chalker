@@ -105,6 +105,22 @@ html:has(.cal ~ ul > .session-fold) {
   }
 }
 
+/* The same for « Force » on the home page: its button does not break, and was wider than the tile. */
+.prog-force {
+  container-type: inline-size;
+}
+@container (max-width: 14rem) {
+  .prog-foot {
+    flex-wrap: wrap;
+  }
+  .prog-foot > * {
+    flex: 1 1 100%;
+  }
+  .prog-action {
+    white-space: normal;
+  }
+}
+
 /* The tiles keep their number on a line, but at a large text there is room for fewer: a number stays readable, and a
    word whole. */
 .duration-tiles {
