@@ -12,6 +12,8 @@ export interface MiniTreeSkill {
   /** Its best set, once it is started: « 5 ». */
   level?: string;
   skillset: Skillset;
+  /** The word of its state, when the skill has its own: « 1er palier » for a hold. */
+  word?: string;
 }
 
 export interface MiniTreeLink extends MiniTreeSkill {
@@ -74,7 +76,7 @@ export function MiniTree({ skill, requires, leadsTo }: MiniTreeProps) {
 }
 
 function Node({ link, pending }: { link: MiniTreeLink; pending: boolean }) {
-  const { href, name, state, level, skillset, from } = link;
+  const { href, name, state, level, skillset, from, word = componentTexts(`Skill.State.${state}`) } = link;
   return (
     <li className={classes(skillsetClass(skillset), pending && "is-pending")}>
       <span className="mt-v" />
@@ -82,7 +84,7 @@ function Node({ link, pending }: { link: MiniTreeLink; pending: boolean }) {
         <SkillBadge state={state} {...(level && { level })} />
         <span className="mt-name">{name}</span>
         {from && <span className="mt-fam">{from}</span>}
-        <span className="visually-hidden">{`, ${componentTexts(`Skill.State.${state}`)}`}</span>
+        <span className="visually-hidden">{`, ${word}`}</span>
       </a>
     </li>
   );

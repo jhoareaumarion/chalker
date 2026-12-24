@@ -1,14 +1,8 @@
 import { page } from "../page";
-import { common } from "../texts/texts";
-import { NoScreen } from "./NoScreen";
+import { SkillsPage } from "./skills/SkillsPage";
 
 function Skills() {
-  return (
-    <div className="stack">
-      <h1>{common("Nav.Skills")}</h1>
-      <NoScreen icon="i-skills" />
-    </div>
-  );
+  return <SkillsPage />;
 }
 
 export default page("/skills", Skills);
