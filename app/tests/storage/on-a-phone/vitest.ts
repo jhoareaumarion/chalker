@@ -36,13 +36,17 @@ export function expect(actual: unknown) {
   return {
     toBe: (expected: unknown) => check(Object.is(actual, expected), expected),
     toEqual: (expected: unknown) => check(same(actual, expected), expected),
+    toBeGreaterThan: (than: number) => check((actual as number) > than, `more than ${than}`),
+    resolves: { toBe: async (expected: unknown) => expect(await actual).toBe(expected) },
     rejects: {
-      async toThrow(kind: new (...values: never[]) => Error = Error) {
+      /** An error of this class, or whose message has these words. */
+      async toThrow(sought: string | (new (...values: never[]) => Error) = Error) {
         const error = await (actual as Promise<unknown>).then(
           () => null,
           (reason: unknown) => reason,
         );
-        if (!(error instanceof kind)) throw new Error(`Expected ${kind.name}, got ${error}`);
+        const found = typeof sought === "string" ? String(error).includes(sought) : error instanceof sought;
+        if (!found) throw new Error(`Expected ${typeof sought === "string" ? sought : sought.name}, got ${error}`);
       },
     },
   };

@@ -59,3 +59,35 @@ test("a migration that fails says so", async ({ page }) => {
   await problem(page, "Il est resté comme avant");
   expect(await versionOf(sqlite)).toBe(0);
 });
+
+test("a database that opens but cannot be read says so", async ({ page }) => {
+  const sqlite = nodeSqlite();
+  await android(page, undefined, {
+    ...sqlite,
+    async open(name) {
+      const file = await sqlite.open(name);
+      const query: typeof file.query = async (sql, values) => {
+        if (/from athletes/.test(sql)) throw new Error("disk I/O error");
+        return file.query(sql, values);
+      };
+      return { ...file, query };
+    },
+  });
+  await page.goto("/");
+  await problem(page, "Ton carnet n’a pas pu être ouvert");
+});
+
+test("an opening that does not end is said, and the app comes when it does", async ({ page }) => {
+  const sqlite = nodeSqlite();
+  let end = () => {};
+  const held = new Promise<void>((resolve) => {
+    end = resolve;
+  });
+  await android(page, undefined, { ...sqlite, open: (name) => held.then(() => sqlite.open(name)) });
+  await page.goto("/");
+  await expect(page.getByRole("status")).toContainText("Ton carnet s’ouvre");
+  await expect(page.getByRole("status")).toContainText("ferme Chalker");
+  end();
+  await expect(page.getByRole("heading", { level: 1, name: "Première arrivée dans Chalker" })).toBeAttached();
+  await expect(page.getByRole("status")).toHaveCount(0);
+});

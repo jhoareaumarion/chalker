@@ -19,7 +19,11 @@ export interface Homelab {
   signIn?: { result: "signed-in" | "left" | "refused"; name?: string } | { problem: Problem };
   /** Why a sign-out fails. */
   signOut?: { problem: Problem };
-  answers?: Record<string, { problem: Problem } | { status?: number; pieces: string[]; cut?: Problem }>;
+  /** After its pieces, an answer ends, is cut by a problem, or says nothing more (`waits`). */
+  answers?: Record<
+    string,
+    { problem: Problem } | { status?: number; pieces: string[]; cut?: Problem; waits?: boolean }
+  >;
 }
 
 /**
@@ -48,7 +52,7 @@ export async function android(page: Page, version?: Play, given?: Sqlite, homela
         phone.homelab.name = name;
         phone.say("changed", name === undefined ? {} : { name });
       };
-      const bodies = new Map<number, { pieces: string[]; cut?: string }>();
+      const bodies = new Map<number, { pieces: string[]; cut?: string; waits?: boolean }>();
       const account: Record<string, (options: { id: number; path: string }) => unknown> = {
         open: () => (phone.homelab.name === undefined ? {} : { name: phone.homelab.name }),
         signIn: () => {
@@ -62,13 +66,14 @@ export async function android(page: Page, version?: Play, given?: Sqlite, homela
         request: ({ id, path }) => {
           const answer = phone.homelab.answers?.[path] ?? { problem: "unavailable" };
           if ("problem" in answer) return refuse(answer.problem);
-          bodies.set(id, { pieces: [...answer.pieces], ...(answer.cut && { cut: answer.cut }) });
+          bodies.set(id, { ...answer, pieces: [...answer.pieces] });
           return { id, status: answer.status ?? 200, type: "application/json" };
         },
         read: ({ id }) => {
           const body = bodies.get(id);
           const piece = body?.pieces.shift();
           if (piece !== undefined) return { piece: btoa(String.fromCharCode(...new TextEncoder().encode(piece))) };
+          if (body?.waits) return new Promise(() => {});
           return body?.cut ? refuse(body.cut) : {};
         },
         close: ({ id }) => void bodies.delete(id),
@@ -172,6 +177,7 @@ export async function android(page: Page, version?: Play, given?: Sqlite, homela
   };
 }
 
+/** With the settings of an athlete who chose « Commencer un nouveau carnet ». */
 export async function begun(sqlite: Sqlite) {
   const database = new Database(await openFile(sqlite));
   await database.write(save(athletes, await database.athlete()));

@@ -5,7 +5,7 @@ import type { Sqlite, SqliteFile } from "../../src/storage/sqlite";
 /** The version, the schema and every row. */
 export async function everything(file: SqliteFile) {
   const rows: Record<string, unknown> = {};
-  for (const table of [...followedTables, "deletions"]) {
+  for (const table of [...followedTables, "site_copies", "deletions"]) {
     rows[table] = await file.query(`select * from ${table} order by rowid`);
   }
   return {
