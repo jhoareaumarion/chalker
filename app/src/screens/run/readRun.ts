@@ -10,6 +10,7 @@ import {
   nightBandsWait,
 } from "../../rules/night-bands";
 import { workoutQueriesRun, workoutQueriesWindow } from "../../rules/workout-queries";
+import { isFollowed } from "../../run/phone";
 import type { Database } from "../../storage/database";
 import { nights, sessions, workouts } from "../../storage/tables";
 import { idsIn } from "../sessions/readSessions";
@@ -30,6 +31,7 @@ export async function readRun(data: Database, id: string, today: Day) {
       movements: await allMovements(data),
       athlete: await theAthlete(data),
       draft: await readDraft(data, runDraft(id)),
+      isFollowed: await isFollowed(id),
     },
     nights: reading,
     wait: reading ? null : nightBandsWait(recent, today),

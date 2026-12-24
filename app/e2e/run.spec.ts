@@ -114,7 +114,7 @@ async function planned(sqlite: Sqlite): Promise<Session> {
 // a small phone, at a large text too. The rest of a run is in tests/screens/run.test.tsx.
 test("a run whose page is lost opens again on its rest, and fits a phone of 320 px", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 });
-  const { sqlite, calls } = await androidWithYears(page);
+  const { sqlite, calls, notificationsAre } = await androidWithYears(page);
   await planned(sqlite);
   const start = Date.parse("2026-12-24T12:00:00+01:00");
   const at = (seconds: number) => page.clock.setFixedTime(start + seconds * 1000);
@@ -127,6 +127,7 @@ test("a run whose page is lost opens again on its rest, and fits a phone of 320 
     }
   };
   await page.goto("/");
+  await notificationsAre({ allowed: false, toAsk: true });
   const main = page.getByRole("main");
   await main
     .getByRole("link", { name: /^Faire la séance/ })
@@ -135,6 +136,9 @@ test("a run whose page is lost opens again on its rest, and fits a phone of 320 
   await expect(main.getByRole("heading", { level: 1, name: "Ta séance" })).toBeVisible();
   await fits();
   await main.getByRole("button", { name: "Commencer" }).click();
+  await expect(main.getByRole("heading", { level: 1, name: "Suis ta séance sans rouvrir Chalker" })).toBeVisible();
+  await fits();
+  await main.getByRole("button", { name: "Continuer sans notification" }).click();
   await expect(main.getByText("Back squat", { exact: true })).toBeVisible();
   await fits();
   await at(10);
