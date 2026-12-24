@@ -1,4 +1,12 @@
-"""Completes the changelog from the pull request descriptions (ADR 0033) and the minor versions (ADR 0050)."""
+"""Completes the changelog from the pull request descriptions (ADR 0033) and the minor versions (ADR 0050).
+
+  build  the file of the site, before its image is built.
+  app    what the app shows, before it is built for a release (#1113): its own versions, tagged app-vX.Y.Z, then the
+         history of the site. The files a pull request changes say whom its line is for: it is the app's when they
+         include something the app ships (app_release.py), and it is left out of the site's history when they include
+         app/ and nothing the site is made of.
+  check  the lines of one pull request.
+"""
 import argparse
 import json
 import pathlib
@@ -6,7 +14,13 @@ import re
 import subprocess
 import sys
 
+import app_release
+from changes import DESIGN, newest_tag
+
 FILE = pathlib.Path("src/Chalker.Web/Changelog/changelog.json")
+APP_FILE = pathlib.Path("app/src/changelog/built.json")
+# What the site is made of, for athletes: its sources, and what it shares with the app.
+OF_THE_SITE = ("src/", "seed/", DESIGN)
 PAGES = ("Accueil", "Séances", "Haltéro", "Skills", "Profil", "Application")
 # The former names of pages (ADR 0063): the descriptions already merged are read at every build.
 FORMER = {"PRs": "Haltéro"}
@@ -84,23 +98,99 @@ def version_tags():
     return tags
 
 
-def build(repo, current, message=""):
+MERGE = re.compile(r"^Merge pull request #(\d+) ")
+
+
+def merges(commits):
+    """(number, commit) of every pull request merged in a range."""
+    found = []
+    for line in run("git", "log", "--format=%H %s", commits).splitlines():
+        commit, _, subject = line.partition(" ")
+        match = MERGE.match(subject)
+        if match:
+            found.append((match.group(1), commit))
+    return found
+
+
+def files(commit):
+    """The paths a merged pull request changed."""
+    return run("git", "diff", "--name-only", "--no-renames", f"{commit}^1", commit).splitlines()
+
+
+def of_the_app_alone(paths):
+    return any(p.startswith("app/") for p in paths) and not any(p.startswith(OF_THE_SITE) for p in paths)
+
+
+def date_of(commit):
+    return run("git", "log", "-1", "--format=%cs", commit).strip()
+
+
+def lines(number, body, version, date):
+    """The entries of one pull request; its malformed lines are skipped with a warning."""
+    entries, errors = parse(body)
+    for error in errors:
+        print(f"::warning::Pull request #{number}, line skipped: {error}")
+    for area, text in entries:
+        print(f"{version}  {area} | {text}")
+    return [{"version": version, "date": date, "area": area, "text": text} for area, text in entries]
+
+
+def site_history(current, head, description_of, kept=lambda commit: True):
+    """The file of the site, completed up to `current`. head: what is being built, for its minor, or None."""
     changelog = json.loads(FILE.read_text(encoding="utf-8"))
-    head = (current, run("git", "log", "-1", "--format=%cs", "HEAD").strip(), message) if message else None
     changelog["minors"] = minors(version_tags(), head)
     written = {entry["version"] for entry in changelog["entries"]}
     for version, commits, commit in versions_after(changelog["through"], current):
         if version in written:
             continue
-        date = run("git", "log", "-1", "--format=%cs", commit).strip()
-        for number in re.findall(r"^Merge pull request #(\d+) ", run("git", "log", "--format=%s", commits), flags=re.MULTILINE):
-            entries, errors = parse(description(repo, number))
-            for error in errors:
-                print(f"::warning::Pull request #{number}, line skipped: {error}")
-            for area, text in entries:
-                print(f"{version}  {area} | {text}")
-                changelog["entries"].append({"version": version, "date": date, "area": area, "text": text})
+        date = date_of(commit)
+        for number, merge in merges(commits):
+            if kept(merge):
+                changelog["entries"] += lines(number, description_of(number), version, date)
+    return changelog
+
+
+def build(repo, current, message=""):
+    head = (current, date_of("HEAD"), message) if message else None
+    changelog = site_history(current, head, lambda number: description(repo, number))
     FILE.write_text(json.dumps(changelog, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def descriptions(repo):
+    """The description of every closed pull request, by number. A hundred a call: one by one, the history of the site
+    would take most of the calls an hour that GitHub gives a run, which the image already uses twice."""
+    out = run("gh", "api", "--paginate", f"repos/{repo}/pulls?state=closed&per_page=100",
+              "--jq", ".[] | {number, body}")
+    return {str(pull["number"]): pull["body"] for pull in map(json.loads, out.splitlines())}
+
+
+def app_versions(current, description_of):
+    """The entries of each version of the app up to `current`, the one being built; newest first."""
+    # The pull requests from before the app existed are none of its versions, though some changed what it ships now.
+    start = run("git", "log", "--diff-filter=A", "--format=%H", "--", "app/package.json").split()[-1]
+    tagged = [v for v in reversed(app_release.versions("--merged", "HEAD")) if key(v) < key(current)]
+    found, previous = [], f"{start}^"
+    for version, commit in [*((v, f"app-v{v}") for v in tagged), (current, "HEAD")]:
+        # A run repeated on a commit already tagged builds that version again.
+        if commit == "HEAD" and current in app_release.versions():
+            commit = f"app-v{current}"
+        date = date_of(commit)
+        for number, merge in merges(f"{previous}..{commit}"):
+            if app_release.ships(files(merge)):
+                found += lines(number, description_of(number), version, date)
+        previous = commit
+    return sorted(found, key=lambda entry: key(entry["version"]), reverse=True)
+
+
+def build_app(repo, current):
+    body = descriptions(repo).get
+    latest = newest_tag()
+    built = {
+        "installed": current,
+        "versions": app_versions(current, body),
+        "site": site_history(latest, None, body, lambda merge: not of_the_app_alone(files(merge))) if latest else None,
+    }
+    APP_FILE.write_text(json.dumps(built, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
 def check(repo, number):
@@ -115,7 +205,7 @@ def check(repo, number):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("mode", choices=["build", "check"])
+    parser.add_argument("mode", choices=["build", "app", "check"])
     parser.add_argument("--repo", required=True)
     parser.add_argument("--version")
     parser.add_argument("--message", default="", help="the tag message of the version being built (a minor)")
@@ -123,6 +213,9 @@ def main():
     args = parser.parse_args()
     if args.mode == "check":
         return check(args.repo, args.pr)
+    if args.mode == "app":
+        build_app(args.repo, args.version)
+        return 0
     build(args.repo, args.version, args.message)
     return 0
 

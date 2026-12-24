@@ -233,11 +233,23 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      pull-requests: read # the changelog
     defaults:
       run:
         working-directory: app
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the changelog reads the history and the tags
+      # For a release alone: the page Nouveautés holds its texts, so that it needs no network. Before anything is
+      # downloaded, as this step has a token.
+      - name: Changelog of the app
+        if: needs.changes.outputs.app_version != ''
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.changes.outputs.app_version }}
+        run: python3 .github/scripts/changelog.py app --repo "$GITHUB_REPOSITORY" --version "$VERSION"
       - uses: actions/setup-node@v7
         with:
           node-version-file: app/.node-version
