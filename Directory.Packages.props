@@ -17,7 +17,7 @@
     <!-- Pinned: OpenIdConnect still pulls 10.0.2, which has GHSA-jhxf-6qff-p2jg (CVE-2026-128145). -->
     <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
     <!-- Tests -->
-    <PackageVersion Include="AngleSharp" Version="1.11.2" />
+    <PackageVersion Include="AngleSharp" Version="1.11.3" />
     <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="11.0.1" />
     <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.1.0" />
     <PackageVersion Include="Microsoft.Playwright" Version="1.66.1" />

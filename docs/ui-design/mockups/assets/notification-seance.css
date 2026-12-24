@@ -1,4 +1,4 @@
-/* Mockup of the notification of a run (#1037). Mockup only: Android draws the notification, so nothing here goes into
+/* Mockups of the notification of a run (#1037, #1121). Mockup only: Android draws the notification, so nothing here goes into
    the design system or the app. The colours stand for a phone's own; the pieces are hooked by data-an attributes. */
 :root, [data-theme="light"] {
   --an-shade: #e4e2e8; --an-card: #fdfbff; --an-ink: #1b1b1f; --an-ink-2: #46464f; --an-tint: #7a6400; --an-on-tint: #ffffff;
@@ -48,9 +48,9 @@
 [data-an="bar"] rect[data-on] { fill: var(--an-tint); }
 [data-an="old"] [data-an="bar"] { height: 0.25rem; }
 [data-an="actions"] { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s3); }
-[data-an="actions"] span { padding: 0.5rem 0.75rem; border-radius: 1.25rem; background: var(--an-pill); color: var(--an-ink); font-weight: 500; line-height: 1.25rem; white-space: nowrap; }
+[data-an="actions"] :is(span, button) { padding: 0.5rem 0.75rem; border-radius: 1.25rem; background: var(--an-pill); color: var(--an-ink); font-weight: 500; line-height: 1.25rem; white-space: nowrap; }
 [data-an="old"] [data-an="actions"] { gap: var(--s5); }
-[data-an="old"] [data-an="actions"] span { padding: 0.5rem 0; background: none; color: var(--an-tint); }
+[data-an="old"] [data-an="actions"] :is(span, button) { padding: 0.5rem 0; background: none; color: var(--an-tint); }
 
 /* The status bar and the locked phone. */
 [data-an="status"] { display: flex; align-items: center; gap: var(--s2); min-height: 2.25rem; padding: 0 var(--s4); color: var(--an-ink);
@@ -67,3 +67,16 @@
 [data-an="phone"] [data-an="clock"] { margin: var(--s5) 0 0; font-size: 4rem; font-weight: 300; line-height: 1; }
 [data-an="phone"] [data-an="date"] { margin: var(--s2) 0 var(--s5); }
 [data-an="phone"] [data-an="card"] { margin: 0 var(--s1); padding-inline: var(--s3); }
+
+/* seance-appli.html and seance-appli-ecrans.html (#1121): a button to press, a locked phone that fills the screen, the
+   large figures of Android 17. */
+[data-an="actions"] button { border: 0; font: inherit; font-weight: 500; line-height: 1.25rem; min-height: 2.75rem; cursor: pointer; }
+.app-view > [data-an="phone"] { flex: 1 0 auto; border: 0; border-radius: 0; }
+.app-live:has([data-screen]:not([hidden]) [data-an="phone"]) > .app-status { display: none; }
+[data-an="phone"] [data-an="clock"] { font-size: min(4rem, 20vw); white-space: nowrap; }
+[data-an="phone"] [data-an="clock"]:focus { outline: none; }
+[data-an="metrics"] { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); margin-top: var(--s2); }
+[data-an="metrics"] strong { display: block; font-size: 1.75rem; font-weight: 500; line-height: 1.2; font-variant-numeric: tabular-nums; }
+[data-an="metrics"] span { color: var(--an-ink-2); }
+[data-an="phone"] [data-an="card"] + [data-an="card"] { margin-top: var(--s1); }
+[data-an="actions"] :is(span, button) { max-width: 100%; white-space: normal; }
