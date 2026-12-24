@@ -20,6 +20,13 @@ internal sealed class SkillProgresses : Subject
         yield return Of("Below the first level, above the goal", new() { ["ring-row"] = 0, ["push-up"] = 1000, ["air-squat"] = 19 });
         yield return Of("A skill no longer in the tree", new() { ["gone"] = 3, ["constructor"] = 1, ["ring-row"] = 5 });
 
+        // Marking or removing a skill writes that one alone: these show where its prerequisites and dependants stand then.
+        var muscleUp = Tree.Get("ring-muscle-up");
+        yield return Of("A locked skill marked: its prerequisites stay as they were", new() { [muscleUp.Key] = muscleUp.Full });
+        yield return Of("A skill marked, and the one after it started", new() { ["ring-row"] = 10, ["box-pull-up"] = 3 });
+        yield return Of("The same, the first one removed: what was started keeps its level", new() { ["box-pull-up"] = 3 });
+        yield return Of("The same, the second one achieved and the first removed", new() { ["box-pull-up"] = Tree.Get("box-pull-up").Full });
+
         // Every level of a skill, one below and one above.
         var skill = Tree.Get("ring-row");
         yield return new("Each level of a skill", new { key = skill.Key, reached = Enumerable.Range(0, skill.Full + 2) },

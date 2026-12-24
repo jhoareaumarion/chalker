@@ -36,8 +36,16 @@ const DIFFERENCES = {
   removed: "Diff.Removed",
 } as const;
 
+export interface PartContentProps {
+  part: SessionPart;
+  row: SessionRow;
+  movements: Movements;
+  /** What can be done with the part, under its lines. */
+  children?: ReactNode;
+}
+
 /** A part on the page of its session: _CardPart.cshtml. */
-export function PartContent({ part, row, movements }: { part: SessionPart; row: SessionRow; movements: Movements }) {
+export function PartContent({ part, row, movements, children }: PartContentProps) {
   const title = partTextTitle(partWords, part);
   const differences = sessionRowDifferencesOf(row, part);
   const { lifts, written, groups, removed } = sessionPartViewOf(
@@ -99,6 +107,7 @@ export function PartContent({ part, row, movements }: { part: SessionPart; row: 
             ))}
         </Group>
       ))}
+      {children}
       {note !== null && <p className="muted prewrap">{sessionTexts("Detail.PartNote", note)}</p>}
     </section>
   );
