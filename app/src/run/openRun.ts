@@ -2,6 +2,7 @@ import { catalogues } from "../catalogues";
 import { timeZone } from "../clock";
 import { type DraftKeeper, draftKeeper, forgotten, runDraft } from "../data/sessionDrafts";
 import { allRecords } from "../data/shared";
+import { isOnScreen } from "../onScreen";
 import type { Athlete } from "../rules/athlete";
 import { automaticPrsApply } from "../rules/automatic-prs";
 import type { Decimal } from "../rules/decimal";
@@ -189,6 +190,8 @@ export class OpenRun {
   #endedAt: number | null = null;
   /** The phone plays the cards of the run. */
   #followed: boolean;
+  /** The run as the athlete last left it, and when: what came by itself since is worked out again from there. */
+  #acted: { progress: RunProgress; at: number };
   #shown = "";
   #unlisten = () => {};
 
@@ -196,7 +199,9 @@ export class OpenRun {
     this.source = source;
     this.#logbook = source.data.logbook.get();
     this.#followed = source.isFollowed;
-    this.#state = store(opened(source, Date.now()));
+    const { state, acted } = opened(source, Date.now());
+    this.#state = store(state);
+    this.#acted = acted;
     this.state = this.#state;
     this.ticks = this.#ticks;
     // A progress that could not be written is written with the next step.
@@ -269,17 +274,22 @@ export class OpenRun {
     leaveCards();
   }
 
-  /** A button of the notification: the press of the screen, at its instant, if its card is still the one of the run. */
+  /**
+   * A button of the notification: the press of the screen, at its instant, if its card was then the one of the run. The
+   * page may hear of it late, after it caught up with what followed: a pause pressed in a rest is still a pause.
+   */
   readonly #pressCard = ({ run, key, press, at }: CardPressed) => {
     if (this.#isOver() || run !== this.source.session.id) return;
     this.#followClock();
     const now = this.#clock;
     const when = Math.min(at, now);
-    const { plan, progress } = this.#state.get();
+    const { plan } = this.#state.get();
+    const { progress, at: since } = this.#acted;
     const caught = runCatchUp(plan, progress, when);
-    if (cardKey(caught) === key) {
+    if (when >= since && cardKey(caught) === key) {
       const pressed = press === "main" ? runMain(plan, caught, when).progress : after(press, plan, caught, when);
-      this.#go(runCatchUp(plan, pressed, now));
+      this.#acted = { progress: pressed, at: when };
+      this.#pass(runCatchUp(plan, pressed, now));
       // The app opens on it: the finger that pressed it is not for the button that is there.
       this.#moved = now;
     } else this.#look();
@@ -289,7 +299,9 @@ export class OpenRun {
   adjust(kind: RunAdjustment | null) {
     if (this.#state.get().progress.startedAt !== null) return;
     const setup = setupOf(this.source, kind);
-    this.#state.set({ ...this.#state.get(), ...setup, progress: newRunProgress(setup.plan) });
+    const progress = newRunProgress(setup.plan);
+    this.#acted = { progress, at: this.#clock };
+    this.#state.set({ ...this.#state.get(), ...setup, progress });
   }
 
   rate(rpe: number | null) {
@@ -329,7 +341,14 @@ export class OpenRun {
     return since >= 0 && since < BOUNCE;
   }
 
+  /** What the athlete did. */
   #go(progress: RunProgress, stopped: RunStopped | null = null) {
+    this.#acted = { progress, at: this.#clock };
+    this.#pass(progress, stopped);
+  }
+
+  /** What came by itself. */
+  #pass(progress: RunProgress, stopped: RunStopped | null = null) {
     if (progress === this.#state.get().progress) return;
     this.#endedAt = null;
     this.#state.set({ ...this.#state.get(), progress, stopped, lost: null });
@@ -355,6 +374,7 @@ export class OpenRun {
     this.#moved += back;
     const state = this.#state.get();
     this.#state.set({ ...state, progress: runMoveClock(state.progress, back) });
+    this.#acted = { progress: runMoveClock(this.#acted.progress, back), at: this.#acted.at + back };
     this.#keep();
     this.#show();
   }
@@ -371,7 +391,7 @@ export class OpenRun {
           vibrate();
           sounds.go();
         }
-        this.#go(runCatchUp(plan, progress, now));
+        this.#pass(runCatchUp(plan, progress, now));
         this.#moved = now;
       } else if (now - timer.endsAt > LATE) {
         const { progress: next, stopped } = runResume(plan, progress, now, true);
@@ -394,7 +414,7 @@ export class OpenRun {
 
   /** Whether the page sounds what came so many ms ago. The phone does when the app is not on screen, never both. */
   #isHeard(late: number): boolean {
-    return !this.#followed || (document.visibilityState === "visible" && late < RUNG);
+    return !this.#followed || (isOnScreen() && late < RUNG);
   }
 
   /** Each second once. The end has its own, with what it starts. */
@@ -496,11 +516,12 @@ function setupOf({ session, movements, athlete }: RunSource, adjustment: RunAdju
   };
 }
 
-function opened(source: RunSource, now: number): RunState {
+function opened(source: RunSource, now: number): { state: RunState; acted: { progress: RunProgress; at: number } } {
   const kept = readRun(source.draft);
-  const fresh = (lost: RunState["lost"]): RunState => {
+  const fresh = (lost: RunState["lost"]) => {
     const setup = setupOf(source, null);
-    return { ...setup, progress: newRunProgress(setup.plan), stopped: null, lost, rpe: null };
+    const progress = newRunProgress(setup.plan);
+    return { state: { ...setup, progress, stopped: null, lost, rpe: null }, acted: { progress, at: now } };
   };
   if (!kept) return fresh(source.draft === null ? null : "unreadable");
   if (kept.plannedAt !== source.session.updatedAt) return fresh("changed");
@@ -519,7 +540,10 @@ function opened(source: RunSource, now: number): RunState {
     ? { progress: runCatchUp(setup.plan, at, now), stopped: null }
     : runResume(setup.plan, at, now);
   const old = isOld(at, now) && { progress: runHome(resumed.progress, now), stopped: null };
-  return { ...setup, ...resumed, ...old, lost: null, rpe: kept.rpe };
+  const state: RunState = { ...setup, ...resumed, ...old, lost: null, rpe: kept.rpe };
+  const acted =
+    source.isFollowed && !old ? { progress: at, at: Math.min(kept.at, now) } : { progress: state.progress, at: now };
+  return { state, acted };
 }
 
 type Followed = Exclude<RunPress, "main" | { readonly score: unknown }>;

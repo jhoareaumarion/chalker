@@ -95,7 +95,8 @@ public class ReminderScheduleTest {
     @Test
     public void theSessionBeingDoneIsNotReminded() {
         assertEquals(List.of(), due("2026-12-24T10:00:00Z", Set.of(), "a"));
-        assertNull(next("2026-12-24T09:00:00Z", Set.of(), "a"));
+        // Android may have stopped the app by then, and the run with it.
+        assertEquals(Long.valueOf(at("2026-12-24T10:00:00Z")), next("2026-12-24T09:00:00Z", Set.of(), "a"));
         assertEquals(List.of("a|before"), due("2026-12-24T10:00:00Z", Set.of(), "b"));
     }
 

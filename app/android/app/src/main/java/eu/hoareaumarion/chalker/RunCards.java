@@ -57,6 +57,8 @@ final class RunCards {
     final String run;
     final String runChannel;
     final String endChannel;
+    /** What a card says when the page does not answer a button. */
+    final String late;
     private final List<Card> cards = new ArrayList<>();
     private final List<Ring> rings = new ArrayList<>();
     private int rung = 0;
@@ -65,6 +67,7 @@ final class RunCards {
         run = shown.getString("run");
         runChannel = shown.getJSONObject("channels").getString("run");
         endChannel = shown.getJSONObject("channels").getString("end");
+        late = shown.getString("late");
         JSONArray given = shown.getJSONArray("cards");
         for (int i = 0; i < given.length(); i++) cards.add(card(given.getJSONObject(i), shift));
         if (cards.isEmpty()) throw new JSONException("No card");
