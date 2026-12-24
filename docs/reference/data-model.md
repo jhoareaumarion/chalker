@@ -480,6 +480,8 @@ Triggers keep both (`app/src/storage/changes.ts`), so they also hold for the row
 
 The version of the database is its `user_version`. Before a migration the app keeps a copy, `chalker-before`, until the next one. A migration that fails leaves the data as it was, and the app says so instead of opening; it does the same with a database from a later version of the app. [How to write one](../how-to/write-a-migration-of-the-app.md).
 
+The history of an athlete comes from the site in these forms: [the export](athlete-export.md). A table or a column added here is added there, or left out by name: a test fails until then.
+
 ## Derived values
 
 None of these is stored.

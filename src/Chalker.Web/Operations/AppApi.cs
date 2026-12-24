@@ -45,6 +45,7 @@ internal static class AppApi
             {
                 var routes = e.MapGroup("/api").RequireAuthorization(AppTokens.Policy);
                 routes.MapGet("/v1/me", Me);
+                routes.MapExport();
                 if (settings.Backups is not null)
                 {
                     routes.MapBackups();
