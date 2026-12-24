@@ -102,7 +102,7 @@
   "Steps.Moves.Other": "{0} mouvements",
   "Steps.Moves.None": "Aucun mouvement ne contient « {0} ».",
   "Steps.Moves.Create": "Ajouter « {0} » au catalogue",
-  "Steps.Moves.Create.Hint": "Il sera proposé à tout le groupe.",
+  "Steps.Moves.Create.Hint": "Il restera sur ce téléphone.",
   "Steps.Figures.Add": "Ajouter",
   "Steps.Figures.Save": "Enregistrer",
   "Steps.Figures.CountIn": "Compter en",
