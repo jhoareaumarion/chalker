@@ -1,4 +1,6 @@
+import type { ReactElement } from "react";
 import { ActionMenu, type MenuAction } from "../../../components/ActionMenu";
+import { classes } from "../../../components/classes";
 import { FigurePictogram } from "../../../components/FigurePictogram";
 import { StepLink } from "../StepLink";
 import { texts } from "../source";
@@ -25,12 +27,14 @@ export interface LineItemProps {
   figure?: string;
   onOpen: () => void;
   actions: readonly MenuAction[];
+  /** A DieButton, for a movement that was proposed. */
+  die?: ReactElement | undefined;
 }
 
 /** A movement, or sets, already entered: a tap changes it, its menu moves or removes it. */
-export function LineItem({ title, note, figure, onOpen, actions }: LineItemProps) {
+export function LineItem({ title, note, figure, onOpen, actions, die }: LineItemProps) {
   return (
-    <li className="mv-item">
+    <li className={classes("mv-item", die !== undefined && "has-die")}>
       <StepLink
         className="row mv-head"
         onOpen={() => {
@@ -42,6 +46,7 @@ export function LineItem({ title, note, figure, onOpen, actions }: LineItemProps
           <span className="row-title">{title}</span> <span className="mv-sum num">{note}</span>
         </span>
       </StepLink>
+      {die}
       <ActionMenu name={texts("Movements.Actions", title)} actions={actions} />
     </li>
   );

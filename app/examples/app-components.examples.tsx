@@ -3,6 +3,7 @@ import { Button } from "../src/components/Button";
 import { ButtonRow } from "../src/components/ButtonRow";
 import { DateField } from "../src/components/DateField";
 import { DayHeading } from "../src/components/DayHeading";
+import { DieButton } from "../src/components/DieButton";
 import type { EffortPillProps } from "../src/components/EffortPill";
 import { ForceTile } from "../src/components/ForceTile";
 import { Gauge } from "../src/components/Gauge";
@@ -61,7 +62,6 @@ const toStrengthen = { muscles: { hamstrings: 3, calves: 3, pecs: 3, glutes: 1 }
 export default {
   specimen: "app-components",
   leftOut: {
-    "s-mv": longForm,
     "s-types": longForm,
     "s-fold 2": "replaced by the session card that leads to its page: SessionCard",
     "s-tiles": gone,
@@ -70,6 +70,22 @@ export default {
     "s-run": "the run is its own issue",
   },
   examples: [
+    {
+      section: "s-mv",
+      without: { "li > .mv-fold": longForm, "li > .mv-change": longForm, "li > .line-menu": longForm },
+      render: () => (
+        <ul className="list">
+          <li className="mv-item has-die">
+            <DieButton
+              name="Changer au hasard le mouvement Barbell row"
+              title="Au hasard"
+              onRoll={() => {}}
+              rolls={1}
+            />
+          </li>
+        </ul>
+      ),
+    },
     {
       section: "s-step",
       render: () => (

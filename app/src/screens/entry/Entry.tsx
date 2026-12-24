@@ -17,6 +17,8 @@ import {
   type StepsPlace,
   stepsArrive,
   stepsBefore,
+  stepsEntryIsChanged,
+  stepsEntryIsPast,
   stepsEntryIsSame,
   stepsEntryIsStarted,
   stepsFirstRefused,
@@ -49,9 +51,12 @@ export function Entry({ asked }: { asked: StepsEntry }) {
 
 /** The draft goes on where it was left; one of another kind of entry is never dropped without a tap. */
 function Drafted({ asked, source }: { asked: StepsEntry; source: EntrySource }) {
-  const [draft, setDraft] = useState(() =>
-    source.draft === null ? null : stepsEntryRead(source.draft, source.choices, catalogues.aliases),
-  );
+  const [draft, setDraft] = useState(() => {
+    const read = source.draft === null ? null : stepsEntryRead(source.draft, source.choices, catalogues.aliases);
+    return read && stepsEntryIsPast(read, localNow().day) ? null : read;
+  });
+  // One that is not taken up is still there, until another takes its place.
+  const [there, setThere] = useState(source.draft !== null);
   const [taken, setTaken] = useState(false);
   // The button that was pressed is gone with what it was about.
   const answered = useRef(false);
@@ -63,6 +68,7 @@ function Drafted({ asked, source }: { asked: StepsEntry; source: EntrySource }) 
   const erase = async () => {
     await source.data.write(forgotten(NEW_SESSION));
     answered.current = true;
+    setThere(false);
     setDraft(null);
   };
   if (draft && !stepsEntryIsSame(draft, asked) && !taken) {
@@ -82,8 +88,9 @@ function Drafted({ asked, source }: { asked: StepsEntry; source: EntrySource }) 
     <Pages
       key={draft ? "draft" : "new"}
       start={draft ?? asked}
+      asked={asked}
       source={source}
-      exists={draft !== null}
+      exists={there}
       onErase={draft && !taken ? erase : null}
     />
   );
@@ -100,6 +107,8 @@ interface Shown {
 
 interface PagesProps {
   start: StepsEntry;
+  /** What was asked for, before anything was entered. */
+  asked: StepsEntry;
   source: EntrySource;
   /** A draft is there already. */
   exists: boolean;
@@ -107,7 +116,7 @@ interface PagesProps {
   onErase: (() => void) | null;
 }
 
-function Pages({ start, source, exists, onErase }: PagesProps) {
+function Pages({ start, asked, source, exists, onErase }: PagesProps) {
   const [shown, setShown] = useState<Shown>({ entry: start, trail: [], error: null, visit: 0 });
   const [opened] = useState(minuteNow);
   const [saving, setSaving] = useState(false);
@@ -117,15 +126,17 @@ function Pages({ start, source, exists, onErase }: PagesProps) {
   const { entry, trail, error, visit } = shown;
   const performed = entry.date ?? opened;
   useToday(); // drawn again at midnight, which makes the plan of a day the session of that day
-  const ahead = stepsIsAhead(performed, minuteNow());
+  const { proposal } = entry;
+  const ahead = proposal !== null || stepsIsAhead(performed, minuteNow());
 
   const [keeper] = useState(() => draftKeeper(source.data, NEW_SESSION, exists, () => setFailed(true)));
   const kept = useRef(start);
   useEffect(() => {
     if (kept.current === entry) return;
     kept.current = entry;
-    keeper.keep(stepsEntryIsStarted(entry) ? JSON.stringify(entry) : null);
-  }, [entry, keeper]);
+    const worth = entry.proposal ? stepsEntryIsChanged(entry, asked) : stepsEntryIsStarted(entry);
+    keeper.keep(worth ? JSON.stringify(entry) : null);
+  }, [entry, asked, keeper]);
   useEffect(() => {
     const flush = () => keeper.flush();
     document.addEventListener("visibilitychange", flush);
@@ -171,7 +182,7 @@ function Pages({ start, source, exists, onErase }: PagesProps) {
 
   async function save() {
     // Its time has come since the page was drawn: it is no plan any more, and its score and its RPE are asked.
-    if (ahead && !stepsIsAhead(performed, minuteNow())) {
+    if (ahead && !proposal && !stepsIsAhead(performed, minuteNow())) {
       return setShown((now) => arrive(now, now.entry, { step: "end", part: 0 }, [...now.trail, now.entry.at]));
     }
     if (pressed.current) return;
@@ -182,7 +193,7 @@ function Pages({ start, source, exists, onErase }: PagesProps) {
       const { data } = source;
       const [all, athlete, held] = [await allMovements(data), await theAthlete(data), await allRecords(data)];
       const { recorded, errors } = newSessionRecord(
-        { performed, notes: entry.notes, rpe: entry.rpe, parts: stepsPartForms(entry.parts, ahead) },
+        { performed, notes: entry.notes, rpe: entry.rpe, parts: stepsPartForms(entry.parts, ahead), proposal },
         {
           movements: all,
           catalogue: catalogues.movements,
@@ -253,6 +264,16 @@ function Pages({ start, source, exists, onErase }: PagesProps) {
       }),
     restart: (from) => setShown((now) => arrive(now, from, from.at, [])),
     save: () => void save(),
+    ...(proposal && {
+      proposal: {
+        changed: stepsEntryIsChanged(entry, asked),
+        forget: async () => {
+          keeper.keep(null);
+          keeper.flush();
+          await keeper.stop();
+        },
+      },
+    }),
   };
   const Content = steps[entry.at.step];
   return (

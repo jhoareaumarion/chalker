@@ -39,6 +39,10 @@ export const skillTextSet = (skill: Skill, level: number, text: SkillWords) =>
 export const skillTextFraction = (skill: Skill, level: number, text: SkillWords) =>
   `${level}/${skillTextSet(skill, skillFull(skill), text)}`;
 
+/** Where the athlete stands on a skill, in a choice: « En progrès · 5/10 ». */
+export const skillTextStanding = (skill: Skill, state: SkillState, level: number | null, text: SkillWords) =>
+  `${skillTextState(skill, state, text)}${level === null ? "" : ` · ${level}/${skillFull(skill)}`}`;
+
 /** What the slider of a skill says at each of its positions, « Pas encore » first. */
 export const skillTextSliderWords = (skill: Skill, text: SkillWords): string[] => [
   text("Level.None"),
