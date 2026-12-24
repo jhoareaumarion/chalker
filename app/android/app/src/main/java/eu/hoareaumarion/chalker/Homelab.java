@@ -64,8 +64,12 @@ final class Homelab {
         /** Null when there is none, or when it can no longer be read. */
         String read();
 
-        /** Null forgets it. Never fails: what could not be kept is asked again at the next opening. */
-        void write(String text);
+        /**
+         * Null forgets it. Never throws: what could not be kept is asked again at the next opening.
+         *
+         * @return false when it was not kept, or not forgotten
+         */
+        boolean write(String text);
     }
 
     /** What a request sends. It is written again when the first token was no longer taken. */
@@ -244,7 +248,7 @@ final class Homelab {
     }
 
     /**
-     * Forgets the account at once, with or without a network.
+     * Forgets the account at once, with or without a network. Fails, and nothing changes, when the phone cannot.
      *
      * @return what tells Keycloak, when it can be reached; to run apart
      */
@@ -252,10 +256,11 @@ final class Homelab {
         Session former;
         synchronized (this) {
             open();
+            // First: what stays on the phone would be signed in again at the next opening.
+            if (!kept.write(null)) throw new IllegalStateException("The account is still kept");
             former = session;
             session = null;
             asked = null;
-            kept.write(null);
         }
         changed.run();
         return () -> {

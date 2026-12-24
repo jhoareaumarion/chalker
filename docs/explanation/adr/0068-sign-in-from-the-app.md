@@ -1,6 +1,6 @@
 # 0068. The app signs in through the browser, in native code, and comes back by its own scheme
 
-- Status: proposed
+- Status: accepted by the owner on 2026-12-24, with the password asked at every sign-in (decision 8), and the risk of a hostile application until the Play account exists
 - Date: 2026-12-24
 - Issues: #1088, epic #1083
 - Completes [0066](0066-local-first-app.md), section 3; access stays that of [0051](0051-access-by-keycloak-organization.md)
@@ -16,7 +16,7 @@ The app needs an account of Keycloak to bring the logbook from the site and to b
 3. **The tokens never reach the page.** `Homelab.java` signs in, renews and calls Chalker; the page asks for an address under `/api/v1` and receives the answer. The token goes to that one server and follows no redirect. The policy of the page lets it call nothing by itself; decision 9 bounds what it can ask of a plugin.
 4. **Only the refresh token is kept**, with the address of the account, in a file that Android never backs up, encrypted by a key of the Android Keystore through Tink, as in [0067](0067-encrypted-backups.md). The access token stays in memory. If the phone loses the key, the athlete signs in again; the logbook is not concerned.
 5. **`offline_access`**, so that a backup made at night needs no sign-in.
-6. **Signing out** forgets the tokens and their key first, then ends the session at Keycloak with a request that needs no page. Without a network that request is lost, not kept for later: keeping it would mean keeping the token.
+6. **Signing out** forgets the tokens and their key first, then ends the session at Keycloak with a request that needs no page. Without a network that request is lost, not kept for later: keeping it would mean keeping the token. When the phone cannot remove what it keeps, the sign-out fails, and the app says so. Erasing everything (#1112) signs out as well, once the data is erased.
 7. **The clock of the phone is not used.** The life of a token is counted from when it was received, by a time that only goes forward, and a 401 renews it once more. The ID token comes straight from Keycloak over TLS; the nonce says that it is not an old one.
 8. **Keycloak asks for the password at every sign-in of this client**, by a flow of its own without the step « Cookie » ([how-to](../../how-to/let-the-app-sign-in.md)). Otherwise a hostile application would get, from a session left in the browser and without a word, a token that reads the whole logbook and lasts as long as it is used. `prompt=login` in our request does not do this: the other application would not send it.
 9. **The app trusts two servers, Keycloak and Chalker, whatever asks.** `network_security_config.xml` trusts no authority for any other name, and allows no request without encryption. It holds for our code, for libraries and for the page through a plugin: `getFromHTTPRequest` of the SQLite plugin opens any address it is given. `CapacitorHttp` and `CapacitorCookies`, there by default, are disabled besides. CI refuses an APK without this configuration (`app_package.py`).

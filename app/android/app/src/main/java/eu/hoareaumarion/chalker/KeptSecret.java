@@ -45,15 +45,13 @@ final class KeptSecret implements Homelab.Kept {
     }
 
     @Override
-    public synchronized void write(String text) {
-        if (text == null) {
-            forget();
-            return;
-        }
+    public synchronized boolean write(String text) {
+        if (text == null) return forget();
         byte[] clear = text.getBytes(StandardCharsets.UTF_8);
         try {
             if (!AndroidKeystore.hasKey(name)) AndroidKeystore.generateNewAes256GcmKey(name);
             save(AndroidKeystore.getAead(name).encrypt(clear, purpose()));
+            return true;
         } catch (IOException | GeneralSecurityException | RuntimeException lost) {
             // A key that no longer works: with a new one. Otherwise nothing is kept, rather than kept readable.
             forget();
@@ -61,8 +59,10 @@ final class KeptSecret implements Homelab.Kept {
                 AndroidKeystore.generateNewAes256GcmKey(name);
                 Aead key = AndroidKeystore.getAead(name);
                 save(key.encrypt(clear, purpose()));
+                return true;
             } catch (IOException | GeneralSecurityException | RuntimeException broken) {
                 forget();
+                return false;
             }
         }
     }
@@ -79,12 +79,19 @@ final class KeptSecret implements Homelab.Kept {
     }
 
     /** The key goes too: what the storage of the phone may still hold of the file cannot be read any more. */
-    private void forget() {
+    /** Whether nothing can be read any more: without its key, a file that stays says nothing. */
+    private boolean forget() {
         file.delete();
         try {
             AndroidKeystore.deleteKey(name);
         } catch (GeneralSecurityException | RuntimeException none) {
-            // there was none
+            // there was none, or it stays: what follows tells
+        }
+        if (!file.getBaseFile().exists()) return true;
+        try {
+            return !AndroidKeystore.hasKey(name);
+        } catch (GeneralSecurityException | RuntimeException unknown) {
+            return false;
         }
     }
 
