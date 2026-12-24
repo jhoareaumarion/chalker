@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Tags the commit app-v<version> and publishes a GitHub release with the signed files (#1069).
+# Tags the commit app-v<version> and publishes a GitHub release with the signed bundle (#1069).
 # Usage: app_publish.sh <version> <commit> <folder of the files>
 #
 # Can be repeated: a published release is left as it is, and one that was interrupted is made again. The release is
-# published last, once it holds its files and the tag exists.
+# published last, once it holds its file and the tag exists.
 set -euo pipefail
 version=$1 commit=$2 folder=$3
 tag="app-v$version"
@@ -18,9 +18,9 @@ if [ "$state" = false ]; then
 fi
 [ "$state" = missing ] || gh release delete "$tag" --yes
 
-notes="The Android app, signed with Chalker's own key. On a phone: download and open the .apk. The .aab is for Google Play."
+notes="The Android app, as sent to Google Play: install Chalker from Google Play. The .aab cannot be installed on a phone."
 gh release create "$tag" --draft --target "$commit" --title "App $version" --notes "$notes" \
-  "$folder"/chalker-"$version".*
+  "$folder/chalker-$version.aab"
 git tag "$tag" "$commit" 2>/dev/null || [ "$(git rev-parse "$tag^{commit}")" = "$commit" ]
 git push origin "refs/tags/$tag"
 gh release edit "$tag" --draft=false
