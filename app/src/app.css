@@ -139,3 +139,8 @@ html:has(.cal ~ ul > .session-fold) {
 html:has(#contenu .actionbar) {
   scroll-padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px) + 6rem);
 }
+
+/* « Nouveautés » names its pages one level down under « Le site »: the design system styles h1 to h3 alone. */
+h4.eyebrow {
+  margin: 0;
+}
