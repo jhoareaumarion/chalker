@@ -6,6 +6,8 @@ from app_package import LOCALHOST, SERVERS, problems, servers
 def badging(app="eu.hoareaumarion.chalker", name="Chalker", more=""):
     return (f"package: name='{app}' versionCode='10000' versionName='0.1.0'\n"
             f"uses-permission: name='android.permission.INTERNET'\n"
+            f"uses-permission: name='android.permission.POST_NOTIFICATIONS'\n"
+            f"uses-permission: name='android.permission.RECEIVE_BOOT_COMPLETED'\n"
             f"uses-permission: name='{app}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'\n"
             f"application-label:'{name}'\n{more}")
 

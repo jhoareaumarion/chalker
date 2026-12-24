@@ -10,7 +10,11 @@ import subprocess
 import sys
 
 APP = "eu.hoareaumarion.chalker"
-PERMISSIONS = {"android.permission.INTERNET"}  # to sign in and to call Chalker (#1088)
+PERMISSIONS = {
+    "android.permission.INTERNET",  # to sign in and to call Chalker (#1088)
+    "android.permission.POST_NOTIFICATIONS",  # the reminders of the planned sessions, once turned on (#1123)
+    "android.permission.RECEIVE_BOOT_COMPLETED",  # to set their alarm again after a restart (#1123)
+}
 
 # The servers the app may speak to (ADR 0068): no authority is trusted for any other, whatever asks.
 SERVERS = """

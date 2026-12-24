@@ -11,6 +11,7 @@ import { page } from "../page";
 import { useStore } from "../store";
 import { common } from "../texts/texts";
 import { ChangelogLink } from "./changelog/ChangelogLink";
+import { DeviceSection } from "./profile/DeviceSection";
 import { useNotice } from "./profile/notice";
 import { ProfileSections } from "./profile/ProfileSections";
 import { Reset } from "./profile/Reset";
@@ -82,6 +83,7 @@ function Profile() {
         </section>
       )}
       <ProfileSections />
+      <DeviceSection />
       <ChangelogLink />
       <Reset />
     </div>

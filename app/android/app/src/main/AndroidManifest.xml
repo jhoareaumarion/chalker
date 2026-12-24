@@ -46,11 +46,27 @@
                 <data android:scheme="${applicationId}" />
             </intent-filter>
         </activity>
+
+        <!-- The alarms of the reminders (ReminderCenter.java), and what takes them away or moves their instants. Android
+             alone sends the latter. -->
+        <receiver android:name=".ReminderReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
     </application>
 
     <!-- To sign in and to call Chalker (Homelab.java), and no other server (network_security_config.xml). Android does not
          ask for it. -->
     <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- The reminders of the planned sessions (#1123): to show them, asked when the athlete turns them on, and to set
+         their alarm again after a restart of the phone, which forgets it. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <!-- The app asks for no other permission. Those that a library brings for a feature Chalker does not use are removed;
          CI fails when a new one appears (app_package.py). -->

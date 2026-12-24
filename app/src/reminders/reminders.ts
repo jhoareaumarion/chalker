@@ -1,0 +1,95 @@
+import { Capacitor } from "@capacitor/core";
+import { logbook } from "../logbook";
+import { open, restart } from "../navigation";
+import { sessionInProgress } from "../sessionInProgress";
+import type { Database } from "../storage/database";
+import { database } from "../storage/storage";
+import { store } from "../store";
+import { type Plan, reminderList } from "./list";
+import { phone, type ReminderState } from "./phone";
+import { texts } from "./texts";
+
+/** null until the phone has said, and where there is no phone. */
+export const reminderState = store<ReminderState | null>(null);
+
+const held = store<string | null>(null);
+
+/** The session being done is not reminded of itself; null once it is saved or left. The run says it (#1119). */
+export const holdReminders = (session: string | null) => held.set(session);
+
+/** The plans alone, without their parts. */
+const plans = {
+  async read(query: (sql: string, values: readonly never[]) => Promise<readonly Record<string, unknown>[]>) {
+    const rows = await query("select id, performed_on, performed_at from sessions where is_planned = 1", []);
+    return rows.map(
+      (row): Plan => ({
+        id: String(row.id),
+        performedOn: String(row.performed_on),
+        performedAt: String(row.performed_at),
+      }),
+    );
+  },
+};
+
+/** Gives the phone the reminders of what the database holds now. */
+export async function giveReminders(data: Database) {
+  await phone.set(reminderList(await data.all(plans), held.get()));
+}
+
+const readState = async () => reminderState.set((await phone.state()).state);
+
+export async function turnRemindersOn() {
+  reminderState.set((await phone.turnOn({ channel: texts("Channel") })).state);
+}
+
+export async function turnRemindersOff() {
+  reminderState.set((await phone.turnOff()).state);
+}
+
+/** A notification as a reminder, whose tap opens Profil. */
+export const testReminders = () =>
+  phone.test({ title: texts("Push.Test.Title"), body: texts("Push.Test.Body"), address: "/profile" });
+
+/** Any application can start the app with an address: only those of a notification are followed. */
+const ADDRESS = /^\/(profile|sessions\/[0-9a-zA-Z-]+(\/edit)?)$/;
+
+/** A tap on a notification: its page, with Accueil behind it. */
+export function openReminder(address: string) {
+  if (!ADDRESS.test(address) || logbook.get() === false) return;
+  // Over the session being done, which stays.
+  if (sessionInProgress.get()) open(address);
+  else restart("/", address);
+}
+
+/**
+ * Keeps the reminders of the phone as the data says: after every write (`changes`, which does not count what is typed in
+ * a draft), when the app comes back to the front, and when it opens. A boot, an update or a change of clock are for the
+ * phone alone, which keeps the list.
+ */
+export function followReminders() {
+  if (!Capacitor.isNativePlatform()) return;
+  phone.addListener("opened", ({ address }) => openReminder(address)).catch(() => {});
+  let last: Promise<unknown> = Promise.resolve();
+  let waiting = false;
+  // A phone that fails here is tried again at the next change.
+  const give = () => {
+    if (waiting) return;
+    waiting = true;
+    last = last.then(async () => {
+      waiting = false;
+      await giveReminders(await database()).catch(() => {});
+    });
+  };
+  const look = () => {
+    if (document.visibilityState !== "visible") return;
+    give();
+    void readState().catch(() => {});
+  };
+  look();
+  held.subscribe(give);
+  document.addEventListener("visibilitychange", look);
+  void database().then(
+    (data) => data.changes.subscribe(give),
+    () => {}, // said already
+  );
+}
