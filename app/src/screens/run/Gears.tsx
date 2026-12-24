@@ -47,8 +47,8 @@ export function Gears({ run, state: { blocks, plan, progress }, equipment, steps
             />
           )}
           {bar.alone && <p className="muted">{bar.alone}</p>}
-          {bar.unmade.map((line) => (
-            <ErrorMessage key={line} id={`unmade-${line}`}>
+          {bar.unmade.map((line, i) => (
+            <ErrorMessage key={line} id={`no-plates-${i}`}>
               {line}
             </ErrorMessage>
           ))}
