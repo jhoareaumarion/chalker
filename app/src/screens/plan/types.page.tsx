@@ -21,6 +21,7 @@ import { skillTextStanding } from "../../rules/skill-text";
 import type { Database } from "../../storage/database";
 import { proposalTexts as texts } from "../entry/proposal";
 import { typeName } from "../entry/steps/ProposalBasis";
+import { useAction } from "../prs/useAction";
 import { skillPageTexts } from "../skills/texts";
 import { askedBy, proposalAddress, TYPES } from "./addresses";
 
@@ -46,6 +47,7 @@ function PlanTypes({ skills, area, types }: { skills: string; area: string; type
 
 function Choice({ plan, data }: { plan: Plan; data: Database }) {
   const [types, setTypes] = useState<Plan["types"]>(plan.types);
+  const { busy, run } = useAction();
   const again = async () => {
     await data.write(forgotten(NEW_SESSION));
     const address = proposalAddress({
@@ -60,7 +62,7 @@ function Choice({ plan, data }: { plan: Plan; data: Database }) {
       className="stack"
       onSubmit={(event) => {
         event.preventDefault();
-        void again();
+        run(again);
       }}
     >
       <p className="eyebrow">{texts("Plan.Types.Eyebrow")}</p>
@@ -84,7 +86,7 @@ function Choice({ plan, data }: { plan: Plan; data: Database }) {
         ))}
       </details>
       <p className="hint">{texts("Plan.Types.Lost")}</p>
-      <Button type="submit" look="primary" block>
+      <Button type="submit" look="primary" block busy={busy}>
         {texts("Plan.Types.Submit")}
       </Button>
       <LinkButton href={BACK} block>

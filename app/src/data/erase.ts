@@ -1,6 +1,7 @@
 import { catalogues } from "../catalogues";
 import type { Database } from "../storage/database";
 import { erasedRows, erasure } from "../storage/erase";
+import { draftKinds } from "./sessionDrafts";
 import { theSkillProgress } from "./skills";
 
 /** What erasing everything takes away, counted (ResetCounts of Profile/Reset.cshtml.cs). */
@@ -12,8 +13,8 @@ export async function readErasure(data: Database) {
     workouts: await data.count("workouts"),
     nights: await data.count("nights"),
     movements: await data.count("movements", "created_by_athlete_id is not null"),
-    /** A session is half typed. */
-    draft: (await data.count("session_drafts")) > 0,
+    /** A session is half typed, or half done. */
+    drafts: await draftKinds(data),
   };
 }
 

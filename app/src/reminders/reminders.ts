@@ -12,11 +12,6 @@ import { texts } from "./texts";
 /** null until the phone has said, and where there is no phone. */
 export const reminderState = store<ReminderState | null>(null);
 
-const held = store<string | null>(null);
-
-/** The session being done is not reminded of itself; null once it is saved or left. The run says it (#1119). */
-export const holdReminders = (session: string | null) => held.set(session);
-
 /** The plans alone, without their parts. */
 const plans = {
   async read(query: (sql: string, values: readonly never[]) => Promise<readonly Record<string, unknown>[]>) {
@@ -31,9 +26,9 @@ const plans = {
   },
 };
 
-/** Gives the phone the reminders of what the database holds now. */
+/** Gives the phone the reminders of what the database holds now. The session being done is not reminded of itself. */
 export async function giveReminders(data: Database) {
-  await phone.set(reminderList(await data.all(plans), held.get()));
+  await phone.set(reminderList(await data.all(plans), sessionInProgress.get()));
 }
 
 const readState = async () => reminderState.set((await phone.state()).state);
@@ -69,8 +64,8 @@ export function openReminder(address: string) {
 
 /**
  * Keeps the reminders of the phone as the data says: after every write (`changes`, which does not count what is typed in
- * a draft), when the app comes back to the front, and when it opens. A boot, an update or a change of clock are for the
- * phone alone, which keeps the list.
+ * a draft), when a run begins or is left, when the app comes back to the front, and when it opens. A boot, an update or
+ * a change of clock are for the phone alone, which keeps the list.
  */
 export function followReminders() {
   if (!Capacitor.isNativePlatform()) return;
@@ -79,7 +74,8 @@ export function followReminders() {
   let waiting = false;
   // A phone that fails here is tried again at the next change.
   const give = () => {
-    if (waiting) return;
+    // Not before the opening has said whether a run goes on (logbook.ts).
+    if (waiting || logbook.get() === null) return;
     waiting = true;
     last = last.then(async () => {
       waiting = false;
@@ -92,7 +88,8 @@ export function followReminders() {
     void readState().catch(() => {});
   };
   look();
-  held.subscribe(give);
+  logbook.subscribe(give);
+  sessionInProgress.subscribe(give);
   document.addEventListener("visibilitychange", look);
   void database().then(
     (data) => data.changes.subscribe(give),

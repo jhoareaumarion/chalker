@@ -3,15 +3,10 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { eraseEverything } from "../../src/data/erase";
+import { logbook } from "../../src/logbook";
 import { places, restart } from "../../src/navigation";
 import type { ReminderList } from "../../src/reminders/list";
-import {
-  followReminders,
-  forgetReminders,
-  holdReminders,
-  openReminder,
-  reminderState,
-} from "../../src/reminders/reminders";
+import { followReminders, forgetReminders, openReminder, reminderState } from "../../src/reminders/reminders";
 import type { Session } from "../../src/rules/session";
 import Notifications from "../../src/screens/profile/notifications.page";
 import { sessionInProgress } from "../../src/sessionInProgress";
@@ -71,14 +66,17 @@ beforeEach(async () => {
 afterEach(async () => {
   act(() => root?.unmount());
   root = undefined;
-  holdReminders(null);
-  sessionInProgress.set(false);
+  sessionInProgress.set(null);
   restart("/");
   await data.close();
 });
 
 it("gives the phone the reminders after each change, down to none once everything is erased", async () => {
   followReminders();
+  // Nothing is given before the opening has said whether a run goes on.
+  await new Promise((done) => setTimeout(done, 100));
+  expect(phone.set).not.toHaveBeenCalled();
+  logbook.set(true);
   await becomes([]);
 
   await data.write(save(sessions, plan));
@@ -100,7 +98,7 @@ it("gives the phone the reminders after each change, down to none once everythin
   await data.replaceWith(sqlite, RESTORED);
   await becomes(both());
 
-  holdReminders("plan");
+  sessionInProgress.set("plan");
   await vi.waitFor(() => expect(given()?.held).toBe("plan"));
 
   await eraseEverything(
@@ -121,7 +119,7 @@ it("opens the page of a notification over Accueil, and no other address", () => 
   openReminder("/records/offers");
   expect(places.get().at(-1)?.address).toBe("/sessions/12/edit");
 
-  sessionInProgress.set(true);
+  sessionInProgress.set("another");
   openReminder("/sessions/13");
   expect(places.get().map(({ address }) => address)).toEqual(["/", "/sessions/12/edit", "/sessions/13"]);
 });

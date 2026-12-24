@@ -13,6 +13,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(DatabaseFile.class);
         registerPlugin(Account.class);
         registerPlugin(Reminders.class);
+        registerPlugin(ScreenOn.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
     }

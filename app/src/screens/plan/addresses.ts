@@ -29,3 +29,30 @@ export function askedBy(slots: { skills: string; area: string; types: string }):
   });
   return { skills, types: Object.fromEntries(typed), lifts: [], area: slots.area === NONE ? null : slots.area };
 }
+
+// The addresses of what is planned around lifts. The lifts travel in them, in the order of the tiles.
+
+/** The picker of a PR session; « /prs/session/<lift>/<reps> » opens with a lift ticked. */
+export const PR_CHOICE = "/prs/session";
+export const PR_CHOICE_OF = "/prs/session/:lift/:reps";
+export const LIFTS_CHOICE = "/prs/renfo";
+
+export const PR_PROPOSAL = "/sessions/plan/pr/:picks";
+export const LIFTS_PROPOSAL = "/sessions/plan/lifts/:ids";
+
+export const prChoiceAddress = (liftId: string, reps: number) => `${PR_CHOICE}/${liftId}/${reps}`;
+
+export interface LiftPicked {
+  readonly movementId: string;
+  readonly reps: number;
+}
+
+export const picksText = (picks: readonly LiftPicked[]) => picks.map((p) => `${p.movementId}.${p.reps}`);
+export const picksOf = (texts: readonly string[]): readonly LiftPicked[] =>
+  texts.map((text) => {
+    const [movementId = "", reps] = text.split(".");
+    return { movementId, reps: Number(reps) };
+  });
+
+export const prProposalAddress = (picks: readonly LiftPicked[]) => `/sessions/plan/pr/${picksText(picks).join(",")}`;
+export const liftsProposalAddress = (ids: readonly string[]) => `/sessions/plan/lifts/${ids.join(",")}`;

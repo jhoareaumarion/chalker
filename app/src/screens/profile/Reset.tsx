@@ -110,7 +110,8 @@ function Question({ onClose }: { onClose: () => void }) {
               {counts.workouts > 0 && counted(counts.workouts, "Workouts")}
               {counts.nights > 0 && counted(counts.nights, "Nights")}
               {counts.movements > 0 && counted(counts.movements, "Movements")}
-              {counts.draft && <li>{texts("Draft")}</li>}
+              {counts.drafts.typed && <li>{texts("Draft")}</li>}
+              {counts.drafts.run && <li>{texts("Run")}</li>}
               <li>{texts("Body")}</li>
               <li>{texts("Settings")}</li>
               {signedIn && <li>{texts("SignIn")}</li>}

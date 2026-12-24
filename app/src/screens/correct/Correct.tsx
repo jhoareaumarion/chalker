@@ -8,7 +8,7 @@ import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { EditingBand } from "../../components/EditingBand";
 import type { Rpe } from "../../components/RpeChip";
 import { RpeField } from "../../components/RpeField";
-import { draftKeeper, forgotten } from "../../data/sessionDrafts";
+import { draftKeeper, forgotten, runDraft } from "../../data/sessionDrafts";
 import { allMovements, allRecords, theAthlete } from "../../data/shared";
 import { useData } from "../../data/useData";
 import { BACK, back, focusTitle, openInPlace, useBack } from "../../navigation";
@@ -424,6 +424,8 @@ function Pages({ read, opensParts }: { read: CorrectionRead; opensParts: boolean
         ...recorded.removed.map(({ id }) => remove(records, id)),
         ...recorded.added.map((record) => saved(records, record)),
         forgotten(session.id),
+        // Validated by hand: there is nothing left to run. A plan that stays one says that it has changed.
+        ...(recorded.session.isPlanned ? [] : [forgotten(runDraft(session.id))]),
       );
       tellSaved(recorded.session, recorded.added);
       openInPlace((address) => address.startsWith(`/sessions/${session.id}`), `/sessions/${session.id}`);

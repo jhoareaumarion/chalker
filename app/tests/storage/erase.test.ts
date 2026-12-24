@@ -76,7 +76,7 @@ it("counts what goes", async () => {
     workouts: 2,
     nights: 2,
     movements: someMovements.filter(({ createdByAthleteId }) => createdByAthleteId !== null).length,
-    draft: true,
+    drafts: { typed: true, run: false },
   });
 });
 

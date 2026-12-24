@@ -99,4 +99,4 @@ No screen says anything about them: `src/reminders/` reads the plans after every
 
 ## During a session
 
-The run says so in one place, `sessionInProgress.set(true)`, then `false` when the session is saved or left. No update is offered in between. `holdReminders(id)` of `src/reminders/reminders.ts`, then `holdReminders(null)`, keeps the session being done from being reminded of itself.
+The run says so in one place, `sessionInProgress.set(id)` with the id of the session, then `null` when the session is saved or left. No update is offered in between. Its reminders wait meanwhile: a session being done is not reminded of itself.

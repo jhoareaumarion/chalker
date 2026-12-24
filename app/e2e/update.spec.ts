@@ -86,22 +86,22 @@ test("nothing shows without Google Play, or for an app installed from an APK", a
 });
 
 test("nothing shows during a session, and the offer waits for its end", async ({ page, baseURL }) => {
-  // The run does not exist yet (#1081): the page of the development server gives its one switch.
+  // The page of the development server gives the switch of the run (#1119).
   const phone = await android(page, important);
   await page.goto(`${baseURL}/`.replace("4173", "4174"));
-  const session = (now: boolean) =>
+  const session = (now: string | null) =>
     page.evaluate(
       async ([file, value]) => (await import(String(file))).sessionInProgress.set(value),
       ["/src/sessionInProgress.ts", now],
     );
   await expect(page.getByRole("status")).toBeVisible();
-  await session(true);
+  await session("made-up");
   await expect(page.locator(".alert")).toHaveCount(0);
   const asked = (await phone.calls()).length;
   await phone.leaveAndReturn();
   await phone.progress({ status: 11 });
   await expect(page.locator(".alert")).toHaveCount(0);
   expect(await phone.calls()).toHaveLength(asked);
-  await session(false);
+  await session(null);
   await expect(page.getByRole("status")).toBeVisible();
 });

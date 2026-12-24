@@ -9,6 +9,7 @@ def badging(app="eu.hoareaumarion.chalker", name="Chalker", more=""):
             f"uses-permission: name='android.permission.POST_NOTIFICATIONS'\n"
             f"uses-permission: name='android.permission.RECEIVE_BOOT_COMPLETED'\n"
             f"uses-permission: name='{app}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'\n"
+            "uses-permission: name='android.permission.VIBRATE'\n"
             f"application-label:'{name}'\n{more}")
 
 

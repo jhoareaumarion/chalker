@@ -1,11 +1,32 @@
 import { type Database, remove, save } from "../storage/database";
 import { sessionDrafts } from "../storage/tables";
 
-// What is typed of a session before it is saved, one draft for a new session and one for each that is being corrected.
-// Android may stop the app at any time, and an update stops it too.
+// What is typed of a session before it is saved, one draft for a new session and one for each that is being corrected;
+// and the progress of a run, one for each session that is being done. Android may stop the app at any time, and an
+// update stops it too.
 
 /** The draft of a new session; one that is corrected has the id of the session. */
 export const NEW_SESSION = "new";
+
+const RUN = "run:";
+
+/** The draft that holds the progress of the run of a session (src/run/). */
+export const runDraft = (sessionId: string) => `${RUN}${sessionId}`;
+
+/** A session half typed, or one half done: the only place that tells a draft from another. */
+export const draftKind = (id: string): "typed" | "run" => (id.startsWith(RUN) ? "run" : "typed");
+
+/** The runs begun and neither saved nor left, by the id of their session. */
+export const allRuns = async (data: Database) =>
+  (await data.all(sessionDrafts))
+    .filter(({ id }) => draftKind(id) === "run")
+    .map(({ id, content }) => ({ sessionId: id.slice(RUN.length), content }));
+
+/** Which kinds of drafts there are. */
+export async function draftKinds(data: Database) {
+  const kinds = (await data.all(sessionDrafts)).map(({ id }) => draftKind(id));
+  return { typed: kinds.includes("typed"), run: kinds.includes("run") };
+}
 
 /** The text of a draft, null when there is none. */
 export const readDraft = async (data: Database, id: string) => (await data.find(sessionDrafts, id))?.content ?? null;

@@ -14,16 +14,15 @@ const words = (html: string) =>
     .replace(/\|+/g, "|");
 const names = (html: string) => [...html.matchAll(/aria-label="([^"]*)"/g)].map(([, name = ""]) => plain(name));
 
-it("writes the cards of « À faire », with « RPE » and « Valider », not yet « Lancer »", () => {
+it("writes the cards of « À faire », with « Lancer », « RPE » and « Valider »", () => {
   const html = renderToStaticMarkup(<HomeToDo {...toDo} />);
   expect(words(html)).toContain("Prévue aujourd’hui|");
   expect(words(html)).toContain("Back squat, Pull-up, Push-up |+1|");
   expect(words(html)).toContain("Hier · 9t + 12|");
   expect(words(html)).toContain("Prévue dim. 20 déc., à valider|");
   expect(words(html)).toContain("3 PR trouvés|Dans tes anciennes séances, plus lourds que ton PR.|Voir les PR|");
-  expect(words(html)).not.toContain("Lancer");
-  // The links alone: in CI the address of the icons holds « /run ».
-  expect(html).not.toMatch(/href="#\/sessions\/[^"]*\/run/);
+  // The plan of today alone: one of a day gone by is validated.
+  expect(html.match(/href="#\/sessions\/[^"]*\/run"/g)).toEqual([`href="#/sessions/${toDo.toDo.shown?.id}/run"`]);
   const [, yesterday, past] = [
     ...(toDo.toDo.shown ? [toDo.toDo.shown] : []),
     ...toDo.toDo.toRate,
@@ -73,7 +72,8 @@ it("writes the three tiles of « Progression » as the site", () => {
   expect(words(html)).toContain("Ischio-jambiers, mollets |+1|");
   expect(words(html)).toContain("Une suggestion, pas une mesure. Sur 9 jours d’historique.");
   expect(words(html)).toContain(`18 / ${progression.skills.total}`);
-  expect(html).not.toMatch(/Prévoir|Retester|Enregistrer/);
+  expect(names(html)).toContain("Prévoir une séance PR de Back squat");
+  expect(html).not.toMatch(/Enregistrer/);
 });
 
 it("says what to do without a record, a session or a skill left", () => {

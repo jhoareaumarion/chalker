@@ -12,6 +12,8 @@ export interface ConfirmDialogProps {
   title: string;
   /** The id of what a screen reader says when it opens, after the title. */
   describedBy?: string;
+  /** In place of « Annuler », when it says more: « Continuer la séance ». */
+  stay?: string;
   /** What it does, and an error when it failed. */
   children: ReactNode;
   /** The button that does it: « Supprimer », "danger-solid", `i-trash`. */
@@ -19,7 +21,7 @@ export interface ConfirmDialogProps {
 }
 
 /** A question before something that cannot be taken back. Opens on « Annuler ». */
-export function ConfirmDialog({ open, onClose, title, describedBy, children, confirm }: ConfirmDialogProps) {
+export function ConfirmDialog({ open, onClose, title, describedBy, stay, children, confirm }: ConfirmDialogProps) {
   const id = useId();
   const cancel = useRef<HTMLButtonElement>(null);
   const { text, ...button } = confirm;
@@ -29,7 +31,7 @@ export function ConfirmDialog({ open, onClose, title, describedBy, children, con
       {children}
       <ButtonRow>
         <Button look="ghost" onClick={onClose} ref={cancel}>
-          {componentTexts("Cancel")}
+          {stay ?? componentTexts("Cancel")}
         </Button>
         <Button {...button}>{text}</Button>
       </ButtonRow>

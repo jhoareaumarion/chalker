@@ -1,0 +1,186 @@
+import type { ReactNode } from "react";
+import { AdviceDone } from "../../components/AdviceDone";
+import { AdviceFinding } from "../../components/AdviceFinding";
+import { AdviceNote } from "../../components/AdviceNote";
+import { Button } from "../../components/Button";
+import { ButtonRow } from "../../components/ButtonRow";
+import { SessionAdvice } from "../../components/SessionAdvice";
+import type { LastNight, NightReading, NightSuggestion, NightWait } from "../../rules/night-bands";
+import { nightMiniBars } from "../../rules/night-mini";
+import {
+  type NightPrepReason,
+  nightPrepFindings,
+  nightPrepGap,
+  nightPrepHours,
+  nightPrepMs,
+  nightPrepPlace,
+  nightPrepReason,
+} from "../../rules/night-prep";
+import type { RunAdjustment } from "../../rules/run-model";
+import { SESSION_ADJUSTMENT_RECOVERY_MINUTES, SESSION_ADJUSTMENT_SHARE } from "../../rules/session-adjustment";
+import { watchSource } from "../../rules/watch-texts";
+import { BandChart, BarsChart, clockText } from "./NightCharts";
+import { texts } from "./words";
+
+const SHARE = String(SESSION_ADJUSTMENT_SHARE.times(100).toInteger());
+
+/** The words of the site for each suggestion: `Prep.Head.Lighten`. */
+export const KINDS = { none: "None", lighten: "Lighten", recover: "Recover", lightenWod: "LightenWod" } as const;
+
+const PLACES = { far: "Far", below: "Below", within: "Within", above: "Above" } as const;
+
+const REASONS: Readonly<Record<NightPrepReason, Parameters<typeof texts>[0]>> = {
+  recover: "Prep.Reason.Recover",
+  lighten: "Prep.Reason.Lighten",
+  lightenShort: "Prep.Reason.LightenShort",
+  lightenWod: "Prep.Reason.LightenWod",
+  noneAbove: "Prep.Reason.None.Above",
+  noneWithin: "Prep.Reason.None.Within",
+  noneAboveNoSleep: "Prep.Reason.None.AboveNoSleep",
+  noneWithinNoSleep: "Prep.Reason.None.WithinNoSleep",
+};
+
+export interface PrepProps {
+  nights: NightReading | null;
+  wait: NightWait | null;
+  applied: RunAdjustment | null;
+  /** Null once the run is begun: it keeps its plan. */
+  onCancel: (() => void) | null;
+}
+
+/** « Avant ta séance » (_Prep.cshtml): what the nights say before a session of today. */
+export function Prep({ nights, wait, applied, onCancel }: PrepProps) {
+  if (!nights && !applied) {
+    if (!wait || !onCancel) return null;
+    const count = String(wait.nights);
+    return (
+      <AdviceNote alone source={watchSource(wait.provider, null)}>
+        {wait.nights === 1 ? texts("Prep.Few.One") : texts("Prep.Few.Other", count)}
+      </AdviceNote>
+    );
+  }
+  const suggestion: NightSuggestion = nights?.suggestion ?? "none";
+  const suggests = !applied && suggestion !== "none";
+  // A run that is begun without an adjustment has nothing more to choose.
+  if (!applied && !onCancel) return null;
+  return (
+    <SessionAdvice
+      key={applied}
+      lighter={suggests}
+      title={applied ? texts(`Prep.Headed.${KINDS[applied]}`) : texts(`Prep.Head.${KINDS[suggestion]}`)}
+      {...(nights && {
+        reason: texts(REASONS[nightPrepReason(nights)]),
+        source: watchSource(nights.provider, null),
+      })}
+    >
+      {nights && <Findings reading={nights} />}
+      {applied && (
+        <>
+          <Section>{texts("Prep.Section.Changed")}</Section>
+          <AdviceDone>
+            {texts(`Prep.Why.Done.${KINDS[applied]}`, SHARE, String(SESSION_ADJUSTMENT_RECOVERY_MINUTES))}
+          </AdviceDone>
+          {onCancel && (
+            <ButtonRow>
+              <Button small icon="i-x" onClick={onCancel}>
+                {texts("Prep.Cancel")}
+              </Button>
+            </ButtonRow>
+          )}
+        </>
+      )}
+      {suggests && (
+        <>
+          <Section>{texts("Prep.Section.Does")}</Section>
+          <p>{texts(`Prep.Does.${KINDS[suggestion]}`, SHARE)}</p>
+        </>
+      )}
+      {nights && <AdviceNote>{texts("Prep.Note")}</AdviceNote>}
+    </SessionAdvice>
+  );
+}
+
+const Section = ({ children }: { children: ReactNode }) => <h3 className="prep-section">{children}</h3>;
+
+function hoursText(seconds: number) {
+  const { hours, minutes } = nightPrepHours(seconds);
+  return texts("Prep.Hours", String(hours), String(minutes).padStart(2, "0"));
+}
+
+function Findings({ reading }: { reading: NightReading }) {
+  const { rmssd, sleep } = reading;
+  return (
+    <>
+      <Section>{texts("Prep.Section.Why")}</Section>
+      <ul className="prep-findings">
+        {nightPrepFindings(reading).map(({ measure, isDown, place }) => {
+          if (measure === "sleep") {
+            return sleep && <Sleep key={measure} night={sleep} drives={isDown} isShort={place === "short"} />;
+          }
+          const [value, low, high] = [rmssd.value, rmssd.low, rmssd.high].map((ms) => String(nightPrepMs(ms))) as [
+            string,
+            string,
+            string,
+          ];
+          const where = PLACES[nightPrepPlace(rmssd)];
+          return (
+            <AdviceFinding
+              key={measure}
+              measure="nights"
+              drives={isDown}
+              title={texts(`Prep.Finding.Rmssd.${where}`)}
+              facts={[
+                texts("Prep.Rmssd.Figures", value, nightPrepGap(rmssd.gap)),
+                texts("Prep.Rmssd.Usual", low, high),
+              ]}
+            >
+              <BandChart
+                band={rmssd}
+                name={texts("Prep.Rmssd.Aria", value, texts(`Prep.Status.${where}`), low, high)}
+              />
+            </AdviceFinding>
+          );
+        })}
+      </ul>
+    </>
+  );
+}
+
+function Sleep({ night, drives, isShort }: { night: LastNight; drives: boolean; isShort: boolean }) {
+  const { week, seconds, usualSeconds, usualBed, usualWake } = night;
+  const place = isShort ? "Short" : "Within";
+  const last = week.at(-1);
+  const others = week
+    .slice(0, -1)
+    .map((span) =>
+      span ? texts("Prep.Night.Span", clockText(span.bed), clockText(span.wake)) : texts("Prep.Night.None"),
+    )
+    .join(", ");
+  const name = texts(
+    "Prep.Sleep.Aria",
+    hoursText(seconds),
+    texts(`Prep.Status.${place}`),
+    last ? clockText(last.bed) : "",
+    last ? clockText(last.wake) : "",
+    hoursText(usualSeconds),
+    clockText(usualBed),
+    clockText(usualWake),
+    others,
+  );
+  return (
+    <AdviceFinding
+      measure="sleep"
+      drives={drives}
+      title={texts(`Prep.Finding.Sleep.${place}`)}
+      facts={[texts("Prep.Sleep.Figures", hoursText(seconds), hoursText(usualSeconds))]}
+    >
+      <BarsChart bars={nightMiniBars(night)} name={name} />
+      <span className="prep-legend" aria-hidden="true">
+        <span className="prep-legend-item">
+          <span className="prep-swatch" />
+          {texts("Prep.Sleep.Legend", clockText(usualBed), clockText(usualWake))}
+        </span>
+      </span>
+    </AdviceFinding>
+  );
+}
