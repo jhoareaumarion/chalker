@@ -14,6 +14,8 @@ export interface PickProps {
   count?: string;
   /** « 5 sur 12 acquis ». */
   note?: ReactNode;
+  /** A lift worth testing again: « 1RM · 5 mois », and the same in words for a screen reader. */
+  mark?: { short: string; name: string } | undefined;
   /** What choosing it with the others causes: « Gêne Deadlift ». */
   warning?: string;
   /** Gives it the colour of its skillset. */
@@ -29,7 +31,8 @@ export interface PickProps {
 
 /** A box to tick drawn as a tile: an item of Picks. */
 export function Pick(props: PickProps) {
-  const { name, picture, gauge, count, note, warning, skillset, achieved, checked, onChange, disabled, oneOf } = props;
+  const { name, picture, gauge, count, note, mark, warning, skillset, achieved, checked, onChange, disabled, oneOf } =
+    props;
   return (
     <li className={classes(skillsetClass(skillset), achieved && "is-achieved") || undefined}>
       <label className="pick">
@@ -48,6 +51,15 @@ export function Pick(props: PickProps) {
         {gauge}
         {count && <span className="count">{count}</span>}
         {note && <span className="pick-note num">{note}</span>}
+        {mark && (
+          <span data-retest="">
+            <Icon name="i-target" />
+            <span>
+              <span className="visually-hidden">{mark.name} </span>
+              <span aria-hidden="true">{mark.short}</span>
+            </span>
+          </span>
+        )}
         {warning && (
           <span className="pick-warn">
             <Icon name="i-warn" />
