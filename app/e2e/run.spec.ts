@@ -9,7 +9,7 @@ import type { Sqlite } from "../src/storage/sqlite";
 import { sessions } from "../src/storage/tables";
 import { androidWithYears } from "./years";
 
-/** A Force part and a Renfo with a hold and a rest, planned for the day. */
+/** A Force part, a Renfo with a hold and a rest, and an AMRAP, planned for the day. */
 async function planned(sqlite: Sqlite): Promise<Session> {
   const data = new Database(await openFile(sqlite));
   const byName = new Map([...(await allMovements(data)).values()].map(({ name, id }) => [name, id]));
@@ -92,6 +92,17 @@ async function planned(sqlite: Sqlite): Promise<Session> {
           line(3, "Rest", null),
         ],
       },
+      {
+        ...part,
+        id: newId(),
+        position: 2,
+        type: "amrap",
+        durationSeconds: 840,
+        rounds: null,
+        extraReps: null,
+        lastRoundReps: null,
+        movements: [line(0, "Wall ball", 15, "kg", 9), line(1, "Burpee", 10), line(2, "Kipping handstand push-up", 5)],
+      },
     ],
   };
   await data.write(save(sessions, plan));
@@ -135,5 +146,17 @@ test("a run whose page is lost opens again on its rest, and fits a phone of 320 
   await page.reload();
   await expect(main.getByRole("timer")).toHaveText("3:00");
   await expect(main.getByText("Ton repos a continué.")).toBeVisible();
+  await fits();
+
+  await main.getByRole("button", { name: "AMRAP C" }).click();
+  await main.getByRole("button", { name: "Lancer le chrono" }).click();
+  await at(73 + 288);
+  await expect(main.getByRole("timer")).toHaveText("9:12");
+  await fits();
+  await at(74 + 288);
+  await main.getByRole("button", { name: "Terminé", exact: true }).click();
+  await expect(main.getByRole("heading", { level: 1, name: "Ton score" })).toBeVisible();
+  await main.getByRole("button", { name: "Continuer" }).click();
+  await expect(main.getByRole("alert")).toBeFocused();
   await fits();
 });

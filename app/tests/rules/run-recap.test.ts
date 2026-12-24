@@ -213,7 +213,7 @@ it("a WOD has its score once it is valid, one skipped or not reached says it on 
     ["Thruster", ["1 non faite"]],
     ["Burpee", ["1 non faite"]],
   ]);
-  run.main();
+  run.toTheEnd();
   expect(recap(run)[0]?.score).toBeNull();
   run.do((_, progress) => runTypeScore(progress, 0, runScoreTime("8:20")));
   expect(recap(run)[0]?.score).toMatch(/8:20/);

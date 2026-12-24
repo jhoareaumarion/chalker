@@ -173,10 +173,11 @@ it("a pause keeps what is left of the timer", () => {
   const run = begin(superset()).to(2);
   run.wait(30.4);
   run.do((_, progress, now) => runPause(progress, now));
-  expect(run.part).toMatchObject({ leftSeconds: 60, endsAt: null, paused: true });
+  expect(run.part).toMatchObject({ leftSeconds: 59.6, endsAt: null, paused: true });
+  expect(runSecondsLeft(run.part, run.now)).toBe(60);
   expect(run.wait(1000)).toBe(false);
   run.do((_, progress, now) => runPause(progress, now));
-  expect(run.part).toMatchObject({ endsAt: run.now + 60_000, paused: false });
+  expect(run.part).toMatchObject({ endsAt: run.now + 59_600, paused: false });
 });
 
 it("a pause during a set only says that the athlete is away, and the set ends it", () => {
@@ -206,17 +207,18 @@ it("the timer in the background is told its end and its sounds", () => {
     seconds: 3,
     countdownSeconds: 3,
     bonusAt: null,
+    clock: null,
   });
   run.wait(3);
   const timer = runTimer(run.plan, run.progress);
-  expect(timer).toEqual({ endsAt: run.now + 30_000, seconds: 30, countdownSeconds: 3, bonusAt: null });
+  expect(timer).toEqual({ endsAt: run.now + 30_000, seconds: 30, countdownSeconds: 3, bonusAt: null, clock: null });
   const heard = [30, 11, 10, 9, 4, 3, 2, 1, 0].map((left) => timer && runTimerSound(timer, left));
   expect(heard).toEqual([null, null, "warn", null, null, "count", "count", "count", "go"]);
   expect(runTimer(run.plan, runHome(run.progress, run.now))).toBeNull();
 });
 
 it("a timer of 10 seconds does not warn as it starts", () => {
-  const timer = { endsAt: 0, seconds: 10, countdownSeconds: 3, bonusAt: null };
+  const timer = { endsAt: 0, seconds: 10, countdownSeconds: 3, bonusAt: null, clock: null };
   expect(runTimerSound(timer, 10)).toBeNull();
   expect(runTimerSound({ ...timer, seconds: 11 }, 10)).toBe("warn");
 });

@@ -13,6 +13,7 @@ import {
   type RunAdjustment,
   type RunBlock,
   type RunProblem,
+  type RunScore,
   runAdjust,
   runBlocks,
   runSave,
@@ -26,6 +27,7 @@ import {
   runBegin,
   runChangeLoad,
   runChangeReps,
+  runCheckScores,
   runChooseBar,
   runCurrent,
   runEndLift,
@@ -48,8 +50,10 @@ import {
   runTimer,
   runTimerSound,
   runToDuration,
+  runToScores,
   runToSummary,
   runTypeDuration,
+  runTypeScore,
   runUndo,
   runUnscale,
 } from "../rules/run-progress";
@@ -119,14 +123,29 @@ export type RunPress =
   | "moreLoad"
   | "duration"
   | "summary"
+  | "score"
+  | "scored"
   | { readonly open: number }
   | { readonly lower: Decimal }
   | { readonly reserve: number }
   | { readonly bar: number }
-  | { readonly minutes: number };
+  | { readonly minutes: number }
+  /** What is typed of a score, `of` being the position of its part. */
+  | { readonly score: Partial<RunScore>; readonly of: number };
 
-/** Those that lead to another step: the second tap of a finger that bounced would act on the step after. */
-const MOVES: readonly RunPress[] = ["main", "skip", "undo", "fail", "retry", "endLift", "stopSearch"];
+/** Those that lead elsewhere: the second tap of a finger that bounced would act on what comes after. */
+const MOVES: readonly RunPress[] = [
+  "main",
+  "pause",
+  "skip",
+  "undo",
+  "fail",
+  "retry",
+  "endLift",
+  "stopSearch",
+  "score",
+  "scored",
+];
 const isMove = (press: RunPress) =>
   MOVES.includes(press) || (typeof press === "object" && ("lower" in press || "reserve" in press));
 
@@ -217,8 +236,7 @@ export class OpenRun {
     this.#followClock();
     const now = this.#clock;
     if (isMove(press)) {
-      const since = now - this.#moved;
-      if (since >= 0 && since < BOUNCE) return;
+      if (this.isBouncing()) return;
       this.#moved = now;
     }
     const { plan, progress } = this.#state.get();
@@ -230,7 +248,16 @@ export class OpenRun {
         sounds.go();
       }
       this.#go(move.progress);
+    } else if (typeof press === "object" && "score" in press) {
+      // What had ended while the app was stopped is still said: a field does not move under the finger that types in it.
+      this.#go(runTypeScore(progress, press.of, press.score), this.#state.get().stopped);
     } else this.#go(after(press, plan, progress, now));
+  }
+
+  /** Whether another screen or step came so little ago that a tap was meant for the one before. */
+  isBouncing(): boolean {
+    const since = Date.now() - this.#moved;
+    return since >= 0 && since < BOUNCE;
   }
 
   #go(progress: RunProgress, stopped: RunStopped | null = null) {
@@ -268,8 +295,9 @@ export class OpenRun {
     const timer = runTimer(plan, progress);
     if (timer) {
       if (now - timer.endsAt > LATE) {
-        const { progress: next, stopped } = runResume(plan, progress, now);
+        const { progress: next, stopped } = runResume(plan, progress, now, true);
         this.#go(next, stopped);
+        this.#moved = now;
       } else {
         this.#sound(timer, now);
         const { progress: next, starts } = runTick(plan, progress, now);
@@ -277,6 +305,8 @@ export class OpenRun {
           vibrate();
           sounds.go();
           this.#go(next);
+          // A tap meant for the button that was there a moment ago is not for the one in its place.
+          this.#moved = now;
         }
       }
     }
@@ -290,6 +320,8 @@ export class OpenRun {
     if (left === 0 || second === this.#heard) return;
     this.#heard = second;
     const sound = runTimerSound(timer, left);
+    // A new interval of a WOD.
+    if (sound === "go") vibrate();
     if (sound) sounds[sound]();
   }
 
@@ -386,7 +418,10 @@ function opened(source: RunSource, now: number): RunState {
   const setup = setupOf(source, kept.adjustment);
   const progress = restoredRun(kept, setup.key, setup.plan, (drawn) => {
     if (drawn.screen === "step") runStepView(runWords, setup.plan, drawn);
-    else runResults(setup.plan, drawn);
+    else {
+      runResults(setup.plan, drawn);
+      runCheckScores(setup.plan, drawn, newId);
+    }
   });
   if (!progress) return fresh("unreadable");
   // The clock of the phone went back while the app was stopped: what was left when it was kept is left.
@@ -396,7 +431,9 @@ function opened(source: RunSource, now: number): RunState {
   return { ...setup, ...resumed, ...old, lost: null, rpe: kept.rpe };
 }
 
-function after(press: Exclude<RunPress, "main">, plan: RunPlan, progress: RunProgress, now: number): RunProgress {
+type Followed = Exclude<RunPress, "main" | { readonly score: unknown }>;
+
+function after(press: Followed, plan: RunPlan, progress: RunProgress, now: number): RunProgress {
   if (typeof press === "object") {
     if ("open" in press) return runOpen(plan, progress, press.open, now);
     if ("lower" in press) return runLower(plan, progress, press.lower, now);
@@ -443,5 +480,9 @@ function after(press: Exclude<RunPress, "main">, plan: RunPlan, progress: RunPro
       return runToDuration(progress);
     case "summary":
       return runToSummary(progress);
+    case "score":
+      return runToScores(progress);
+    case "scored":
+      return runCheckScores(plan, progress, newId).length > 0 ? progress : runToSummary(progress);
   }
 }

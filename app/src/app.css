@@ -288,7 +288,8 @@ h4.eyebrow {
 .run-scale,
 .run-next,
 .prep-finding,
-.gears {
+.gears,
+.last-round {
   container-type: inline-size;
 }
 @container (max-width: 11rem) {
@@ -312,8 +313,30 @@ h4.eyebrow {
   .prep-facts {
     margin-left: 0;
   }
-  .prep-legend-item {
+  .prep-legend-item,
+  .seg-round label {
     white-space: normal;
+  }
+  .seg-round label {
+    gap: var(--s1);
+    padding-inline: var(--s1);
+  }
+  .seg-round > .seg-item {
+    min-width: 0;
+    flex-basis: 100%;
+  }
+  /* The reps of each movement are typed here: a field cut by the edge of the row could not be read. */
+  .last-round .tiles {
+    flex-direction: column;
+    grid-column: 1 / -1;
+  }
+  .last-round .tile-input {
+    flex: none;
+    width: 100%;
+    max-width: none;
+  }
+  .last-round .picker-arrow {
+    display: none;
   }
 }
 

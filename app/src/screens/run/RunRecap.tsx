@@ -9,7 +9,7 @@ import type { Rpe } from "../../components/RpeChip";
 import { RpeField } from "../../components/RpeField";
 import { RunPartRow } from "../../components/RunPartRow";
 import { TileRow } from "../../components/TileRow";
-import { runMinutes } from "../../rules/run-progress";
+import { runMinutes, runScoredParts } from "../../rules/run-progress";
 import { type RecapTag, type RecapTile, runFailedSets, runFound, runRecap } from "../../rules/run-recap";
 import { runPartStatus } from "../../rules/run-screen";
 import { watchSource } from "../../rules/watch-texts";
@@ -106,9 +106,15 @@ export function RunRecap({ run, state, press, onQuit, workout, linked, onLinked,
         <Button look="primary" block busy={saving.saving} onClick={saving.onSave}>
           {texts("Run.Save")}
         </Button>
-        <Button look="ghost" onClick={() => press("home")}>
-          {texts("Run.BackToParts")}
-        </Button>
+        {runScoredParts(plan, progress).length > 0 ? (
+          <Button look="ghost" onClick={() => press("score")}>
+            {texts("Run.Score.Back")}
+          </Button>
+        ) : (
+          <Button look="ghost" onClick={() => press("home")}>
+            {texts("Run.BackToParts")}
+          </Button>
+        )}
       </div>
     </section>
   );

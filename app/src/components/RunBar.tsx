@@ -11,6 +11,8 @@ export interface RunBarProps {
   main?: (RunButton & { timer?: boolean }) | null;
   /** « Échec », for a set of a Force part. */
   fail?: RunButton | null;
+  /** The only button under it for a WOD whose clock was launched. */
+  pause?: (RunButton & { paused: boolean }) | null;
   /** The buttons under it; none for a WOD. Their texts are read, the icons are seen. */
   controls?: { undo: RunButton; pause: RunButton & { paused: boolean }; more: RunButton; skip: RunButton } | null;
 }
@@ -24,7 +26,7 @@ export function RunBar(props: RunBarProps) {
   );
 }
 
-export function RunButtons({ main, fail, controls }: RunBarProps) {
+export function RunButtons({ main, fail, pause, controls }: RunBarProps) {
   return (
     <>
       {main && (
@@ -40,6 +42,11 @@ export function RunButtons({ main, fail, controls }: RunBarProps) {
             {main.text}
           </button>
         </div>
+      )}
+      {pause && (
+        <button type="button" className="btn btn-timer btn-block" onClick={pause.onPress}>
+          <Icon name={pause.paused ? "i-play" : "i-pause"} /> {pause.text}
+        </button>
       )}
       {controls && (
         <div className="run-row">

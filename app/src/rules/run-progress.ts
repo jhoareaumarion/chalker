@@ -1,12 +1,21 @@
 import { Decimal } from "./decimal";
 import { KILOGRAMS_MAX } from "./kilograms";
 import { PR_ATTEMPTS_RETRY_REST_SECONDS } from "./pr-attempts-rules";
-import { newRunScore, RUN_SEARCH_RESTS, type RunDone, type RunScore, type RunWod, runScoreFields } from "./run-model";
+import {
+  newRunScore,
+  RUN_SEARCH_RESTS,
+  type RunDone,
+  type RunScore,
+  type RunWod,
+  runScoreFields,
+  type WodPart,
+} from "./run-model";
 import type { PlayedStep, RunPlan, RunPlanPart } from "./run-plan";
 import { amrapPartIsMaxReps } from "./session";
 import { SESSION_INPUT_MAX_COUNT } from "./session-fields";
 import { type FormError, sessionInputScore } from "./session-input";
 import { stepsSecondsOf } from "./steps-rules";
+import { type WodClock, wodClockAt, wodClockScore } from "./wod-clock";
 
 // assets/run.js: a run, one step at a time. The progress is all that is kept on the phone; every function here gives the
 // next one. A timer is kept as the instant it ends, never counted: the app can be stopped and opened again. `now` is in ms
@@ -26,6 +35,8 @@ export interface StepProgress {
   readonly reserve: number | null;
   /** The rung of its ladder it is done at, when it is not the planned one. */
   readonly rung: number | null;
+  /** The seconds the clock of a WOD had run when it was stopped. A progress kept before #1120 has none. */
+  readonly clockSeconds?: number | null;
 }
 
 /** A step the run added after a set, which it is like but for this. */
@@ -41,7 +52,7 @@ export interface PartProgress {
   readonly steps: readonly StepProgress[];
   /** The step the part ends at when its lift was ended early; the sets after it are neither done nor missing. */
   readonly cut: number | null;
-  /** What is left of the timer when it does not run; null without one. */
+  /** What is left of the timer when it does not run, to the millisecond; null without one. */
   readonly leftSeconds: number | null;
   /** When the timer ends, in ms since 1970; null when it does not run. */
   readonly endsAt: number | null;
@@ -79,6 +90,7 @@ const newStep = (added: AddedStep | null = null): StepProgress => ({
   failed: false,
   reserve: null,
   rung: null,
+  clockSeconds: null,
 });
 
 /** Without a timer, and not away. */
@@ -177,6 +189,7 @@ function addedStep(added: AddedStep, set: PlayedStep, restName: string): PlayedS
         isAttempt: false,
         searchAdds: null,
         seconds: added.seconds,
+        clock: null,
         maxSeconds: null,
         cost: added.seconds,
         betweenParts: false,
@@ -278,17 +291,19 @@ function workBefore(steps: readonly PlayedStep[], index: number): number | null 
 
 /** The seconds left, read from the clock so that a phone asleep loses nothing; null without a timer. */
 export const runSecondsLeft = ({ endsAt, leftSeconds }: PartProgress, now: number): number | null =>
-  endsAt === null ? leftSeconds : Math.max(0, Math.ceil((endsAt - now) / 1000));
+  endsAt === null ? leftSeconds && Math.ceil(leftSeconds) : Math.max(0, Math.ceil((endsAt - now) / 1000));
 
 const started = (part: PartProgress, seconds: number, now: number): PartProgress => ({
   ...part,
   leftSeconds: seconds,
-  endsAt: now + seconds * 1000,
+  endsAt: now + Math.round(seconds * 1000),
   paused: false,
 });
 
 const frozen = (part: PartProgress, now: number): PartProgress =>
-  part.endsAt === null ? part : { ...part, leftSeconds: runSecondsLeft(part, now), endsAt: null, paused: true };
+  part.endsAt === null
+    ? part
+    : { ...part, leftSeconds: Math.max(0, part.endsAt - now) / 1000, endsAt: null, paused: true };
 
 /** A loaded hold is timed for up to its longest: how long it was held judges its load. */
 const effort = (part: PartProgress, step: PlayedStep, now: number): PartProgress => ({
@@ -305,6 +320,8 @@ export interface RunTimer {
   readonly countdownSeconds: number;
   /** The seconds left when a loaded hold has lasted what was planned: the rest is a bonus. */
   readonly bonusAt: number | null;
+  /** The clock of a WOD, once its countdown is over: `wodClockAt` says its interval, `wodClockShown` what it shows. */
+  readonly clock: WodClock | null;
 }
 
 /** Null when no timer runs. */
@@ -313,18 +330,28 @@ export function runTimer(plan: RunPlan, progress: RunProgress): RunTimer | null 
   const step = runSteps(plan, progress)[index];
   if (progress.screen !== "step" || endsAt === null || !step?.seconds) return null;
   const { countdownSeconds } = plan.settings;
-  if (preparing) return { endsAt, seconds: countdownSeconds, countdownSeconds, bonusAt: null };
-  const { seconds, maxSeconds } = step;
+  if (preparing) return { endsAt, seconds: countdownSeconds, countdownSeconds, bonusAt: null, clock: null };
+  const { seconds, maxSeconds, clock } = step;
   const bonusAt = maxSeconds ? maxSeconds - seconds : null;
-  return { endsAt, seconds: maxSeconds ?? seconds, countdownSeconds, bonusAt };
+  return { endsAt, seconds: maxSeconds ?? seconds, countdownSeconds, bonusAt, clock };
 }
 
 /** The seconds left of a timer that warn of its end. */
 const WARN_AT = 10;
 
-/** The sound of a second, once: "count" in the countdown, "warn" near the end. At 0 what comes next starts, "go". */
+/**
+ * The sound of a second, once: "count" in the countdown, "warn" near the end. At 0 what comes next starts, "go". Each
+ * interval of a WOD sounds as a timer of its own.
+ */
 export function runTimerSound(timer: RunTimer, left: number): "count" | "warn" | "go" | null {
   if (left <= 0) return "go";
+  const { clock } = timer;
+  if (clock) {
+    if (clock.isOpen) return null;
+    const { interval, ...own } = wodClockAt(clock, left);
+    if (interval > 1 && own.left === own.seconds) return "go";
+    return runTimerSound({ ...timer, seconds: own.seconds, clock: null }, own.left);
+  }
   if (left <= timer.countdownSeconds) return "count";
   return (left === WARN_AT && timer.seconds > WARN_AT) || left === timer.bonusAt ? "warn" : null;
 }
@@ -382,7 +409,14 @@ function opened(plan: RunPlan, progress: RunProgress, i: number, now: number): R
   // A search stopped before its first set has none to correct: it goes on.
   return last === null
     ? patched(next, { ...NO_TIMER, step: 0, cut: null })
-    : patched(next, { ...NO_TIMER, step: last, reopened: true });
+    : patched(next, { ...NO_TIMER, ...clockLeft(plan, next, last), step: last, reopened: true });
+}
+
+/** The clock of a WOD that was stopped, where it was: it can go on, or be said done again. */
+function clockLeft(plan: RunPlan, progress: RunProgress, index: number): Partial<PartProgress> {
+  const seconds = runSteps(plan, progress)[index]?.clock?.seconds;
+  const ran = partAt(progress).steps[index]?.clockSeconds ?? null;
+  return seconds === undefined || ran === null ? {} : { leftSeconds: seconds - ran, paused: true };
 }
 
 /** The WODs that were done, whose score is asked before the summary. */
@@ -410,8 +444,22 @@ function advanced(plan: RunPlan, progress: RunProgress, now: number, skipped = f
   const left = runSecondsLeft(part, now);
   const isHeld = !skipped && step.maxSeconds !== null && left !== null;
   const held = isHeld ? { heldSeconds: Math.max(0, (step.maxSeconds ?? 0) - left) } : {};
-  const next = patched(patchedStep(progress, { skipped, ...held }), { step: part.step + 1, reopened: false });
+  const timed =
+    !skipped && step.clock && left !== null ? clockStopped(plan, progress, step.clock.seconds - left) : progress;
+  const next = patched(patchedStep(timed, { skipped, ...held }), { step: part.step + 1, reopened: false });
   return leftWhenDone(plan, entered(plan, next, now), now);
+}
+
+/** Notes when the clock of the WOD was stopped, and what that says of its score, unless it was stopped there already. */
+function clockStopped(plan: RunPlan, progress: RunProgress, seconds: number): RunProgress {
+  const { step, steps } = partAt(progress);
+  const { wod } = planAt(plan, progress.part);
+  if (!wod || steps[step]?.clockSeconds === seconds) return progress;
+  return runTypeScore(
+    patchedStep(progress, { clockSeconds: seconds }),
+    wod.part.position,
+    wodClockScore(wod.part, seconds),
+  );
 }
 
 /** What a move gives. `starts` when what follows begins at once, with the sound "go". */
@@ -423,7 +471,10 @@ export interface RunMove {
 /** A timer has run out, or its rest is passed. */
 function finished(plan: RunPlan, progress: RunProgress, now: number): RunProgress {
   const { step } = runCurrent(plan, progress);
-  if (partAt(progress).preparing) return withPart(progress, (part) => effort(part, step, now));
+  // The clock of a WOD runs from the end of its countdown, whenever that is seen.
+  if (partAt(progress).preparing) {
+    return withPart(progress, (part) => effort(part, step, step.clock ? (part.endsAt ?? now) : now));
+  }
   const next = advanced(plan, progress, now);
   // A new part waits for the athlete: it may not be set up yet.
   if (step.kind !== "rest" || step.betweenParts || next.screen !== "step" || runIsDone(partAt(next))) return next;
@@ -440,6 +491,8 @@ export function runTick(plan: RunPlan, progress: RunProgress, now: number): RunM
   if (progress.screen !== "step") return { progress, starts: false };
   const { step } = runCurrent(plan, progress);
   if (!step.seconds || runSecondsLeft(partAt(progress), now) !== 0) return { progress, starts: false };
+  // The clock of a WOD that ran out, whose part was opened again.
+  if (step.clock && partAt(progress).endsAt === null) return { progress, starts: false };
   return { progress: finished(plan, progress, now), starts: true };
 }
 
@@ -448,6 +501,7 @@ export function runTick(plan: RunPlan, progress: RunProgress, now: number): RunM
 /** What the athlete is told when a run goes on after the app was stopped, with the movement of a timed effort. */
 export type RunStopped =
   | { readonly what: "restGoesOn" | "restOver" | "countdownOver"; readonly name: null }
+  | { readonly what: "wodGoesOn" | "wodOver"; readonly name: WodPart["type"] }
   | { readonly what: "effortGoesOn" | "effortOver"; readonly name: string };
 
 export interface RunResumed {
@@ -460,15 +514,22 @@ export interface RunResumed {
  * The app alone: a run found again once the app was stopped (#1115, decision D). A timer that has not run out goes on. One
  * that has is over, and nothing starts by itself after it, unlike `runTick`: a timed effort waits for its button and a
  * rest is paused at its full time. A loaded hold counts for the time planned: how long it was held is not known.
+ *
+ * `isAsleep` when the app was not stopped, only frozen with the phone locked: the WOD whose clock was launched before that
+ * has begun at the end of its countdown.
  */
-export function runResume(plan: RunPlan, progress: RunProgress, now: number): RunResumed {
+export function runResume(plan: RunPlan, progress: RunProgress, now: number, isAsleep = false): RunResumed {
   const part = partAt(progress);
   if (progress.screen !== "step" || part.endsAt === null || runIsDone(part)) return { progress, stopped: null };
   const { step, name } = runCurrent(plan, progress);
   const isRest = step.kind === "rest";
+  if (part.preparing && step.clock && isAsleep) return runResume(plan, finished(plan, progress, now), now);
   // A few seconds that nobody counted.
   if (part.preparing) return { progress: patched(progress, NO_TIMER), stopped: { what: "countdownOver", name: null } };
+  const wod = planAt(plan, progress.part).wod?.part.type;
+  const isWod = step.clock !== null && wod !== undefined;
   if (runSecondsLeft(part, now) !== 0) {
+    if (isWod) return { progress, stopped: { what: "wodGoesOn", name: wod } };
     return { progress, stopped: isRest ? { what: "restGoesOn", name: null } : { what: "effortGoesOn", name } };
   }
   const left = step.maxSeconds === null ? 0 : step.maxSeconds - (step.seconds ?? 0);
@@ -477,8 +538,10 @@ export function runResume(plan: RunPlan, progress: RunProgress, now: number): Ru
     withPart(progress, (p) => ({ ...p, endsAt: null, leftSeconds: left })),
     now,
   );
+  const after = next.screen === "step" ? withPart(next, (p) => frozen(p, now)) : next;
+  if (isWod) return { progress: after, stopped: { what: "wodOver", name: wod } };
   return {
-    progress: next.screen === "step" ? withPart(next, (p) => frozen(p, now)) : next,
+    progress: after,
     stopped: isRest ? { what: "restOver", name: null } : { what: "effortOver", name },
   };
 }
@@ -513,7 +576,10 @@ export const runHome = (progress: RunProgress, now: number): RunProgress => ({
 export const runPause = (progress: RunProgress, now: number): RunProgress =>
   withPart(progress, (part) => {
     if (!part.paused) return part.endsAt === null ? { ...part, paused: true } : frozen(part, now);
-    return part.leftSeconds === null ? { ...part, paused: false } : started(part, part.leftSeconds, now);
+    if (part.leftSeconds === null) return { ...part, paused: false };
+    // The clock of a WOD that goes on makes its part one to finish again.
+    const isClock = (part.steps[part.step]?.clockSeconds ?? null) !== null;
+    return { ...started(part, part.leftSeconds, now), ...(isClock && { reopened: false }) };
   });
 
 /** Gives a rest 15 seconds more. */
@@ -536,8 +602,10 @@ export function runMain(plan: RunPlan, progress: RunProgress, now: number): RunM
       : { progress: finished(plan, progress, now), starts: true };
   }
   if (part.preparing) return { progress: withPart(progress, (p) => effort(p, step, now)), starts: true };
-  if (step.kind === "timed" && part.leftSeconds === null) {
-    return quiet(withPart(progress, (p) => ({ ...started(p, countdownSeconds, now), preparing: true })));
+  if ((step.kind === "timed" || step.clock) && part.leftSeconds === null) {
+    // A WOD timed again is one to finish, whatever its first clock said.
+    const next = step.clock ? patched(patchedStep(progress, { clockSeconds: null }), { reopened: false }) : progress;
+    return quiet(withPart(next, (p) => ({ ...started(p, countdownSeconds, now), preparing: true })));
   }
   const back = patched(progress, { paused: false });
   return quiet(step.searchAdds ? patched(back, { asks: "reserve" }) : advanced(plan, back, now));
@@ -565,8 +633,15 @@ export function runUndo(plan: RunPlan, progress: RunProgress): RunProgress {
   const undone = patched(withoutAdded(progress, previous), { ...NO_TIMER, step: previous, reopened: false });
   return withPart(undone, (p) => ({
     ...p,
+    ...undoneClock(plan, undone, previous),
     steps: p.steps.map((step, i) => (i < previous ? step : { ...step, skipped: false, failed: false, reserve: null })),
   }));
+}
+
+/** A WOD said done too soon goes on from there; one whose clock ran out is done again. */
+function undoneClock(plan: RunPlan, progress: RunProgress, index: number): Partial<PartProgress> {
+  const back = clockLeft(plan, progress, index);
+  return back.leftSeconds ? back : {};
 }
 
 /** Adds sets after the one being done, in place of those it led to before. With `ends`, the lift ends after them. */
@@ -776,7 +851,8 @@ export function runGauge(plan: RunPlan, progress: RunProgress, now: number): Run
     spent += cost(steps.slice(0, part.step));
     if (current?.seconds && !part.preparing && left !== null) {
       const used = (current.maxSeconds ?? current.seconds) - left;
-      spent += Math.min(current.seconds, Math.max(0, used));
+      // Without a cap, a For Time has no planned time.
+      spent += Math.min(current.clock ? current.cost : current.seconds, Math.max(0, used));
     }
   }
   if (total === 0) return null;

@@ -47,6 +47,7 @@ it("a set says its movement, its reps, its load and what comes next", () => {
     next: { name: "Plank", detail: "0:30" },
     main: { text: "Série terminée", isTimer: false },
     canFail: false,
+    clock: null,
     controls: { isPaused: false, canUndo: false, canAddTime: false, canSkip: true },
   });
   run.do((plan, progress) => runChangeReps(plan, progress, 1));
@@ -123,7 +124,7 @@ it("the last set says the end of its part and what follows", () => {
   expect(view(run).setUp?.movements).toEqual([view(run).setUp?.title.replace("Puis ", "")]);
 });
 
-it("a WOD is only said done, and leads to its score", () => {
+it("a WOD is launched, runs, is paused and said done, and leads to its score", () => {
   const run = begin(forTime(600, [line("Burpee", [50])]));
   expect(view(run)).toMatchObject({
     name: "For Time · cap 10 min",
@@ -131,9 +132,20 @@ it("a WOD is only said done, and leads to its score", () => {
     reps: null,
     load: null,
     next: { name: "Ton score", detail: "Puis le récapitulatif" },
-    main: { text: "Terminé", isTimer: false },
+    main: { text: "Lancer le chrono", isTimer: true },
+    clock: null,
     controls: null,
   });
+  run.main();
+  expect(view(run)).toMatchObject({
+    phase: "Prêt ?",
+    target: "",
+    main: { text: "Partir maintenant", isTimer: true },
+    clock: { isPaused: false },
+  });
+  run.main();
+  expect(view(run)).toMatchObject({ phase: "À toi", main: { text: "Terminé", isTimer: false } });
+  expect(view(run.do(pause))).toMatchObject({ phase: "En pause", clock: { isPaused: true }, controls: null });
   const followed = begin(amrap(720, [line("Burpee", [10])]), freeForm("Mobilité"));
   expect(view(followed).next).toEqual({ name: "Repos", detail: "2:00" });
 });
