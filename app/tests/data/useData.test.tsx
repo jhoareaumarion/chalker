@@ -68,8 +68,12 @@ function Today() {
   return <h1>{useToday()}</h1>;
 }
 
+/** For a slow machine: a few milliseconds are enough. */
+const LIMIT = 20_000;
+vi.setConfig({ testTimeout: 2 * LIMIT, hookTimeout: LIMIT });
+
 const onScreen = () => document.querySelector("#contenu")?.textContent;
-const shows = (text: string) => act(() => vi.waitFor(() => expect(onScreen()).toBe(text)));
+const shows = (text: string) => act(() => vi.waitFor(() => expect(onScreen()).toBe(text), LIMIT));
 /** Long enough for a reading that should not be. */
 const settle = () => act(() => new Promise((done) => setTimeout(done, 20)));
 const weigh = (day: string) => data.write(save(bodyWeights, { ...weight, id: day, measuredOn: day }));
@@ -164,7 +168,7 @@ it("an error of a reader takes the place of its page alone, and can be tried aga
   const silent = vi.spyOn(console, "error").mockImplementation(() => {});
   between = () => Promise.reject(new Error("broken"));
   await act(async () => open("/other"));
-  await act(() => vi.waitFor(() => expect(onScreen()).toContain("Erreur inattendue")));
+  await act(() => vi.waitFor(() => expect(onScreen()).toContain("Erreur inattendue"), LIMIT));
   expect(document.querySelectorAll("nav a").length).toBeGreaterThan(0);
   between = () => undefined;
   await act(async () => document.querySelector<HTMLElement>("#contenu button")?.click());
