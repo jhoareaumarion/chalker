@@ -5,9 +5,9 @@ export interface LiftHeadProps {
   /** « Back squat ». */
   lift: string;
   /** Its 1RM, already written: « 180 kg ». */
-  max?: string;
+  max?: string | undefined;
   /** Where the 1RM comes from when it is estimated: « (3RM) ». */
-  estimatedFrom?: string;
+  estimatedFrom?: string | undefined;
 }
 
 /** A lift above its sets, with the 1RM they are compared with. */
