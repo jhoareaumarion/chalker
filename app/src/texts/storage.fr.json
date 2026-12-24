@@ -1,4 +1,6 @@
 {
+  "Opening": "Ton carnet s’ouvre",
+  "Opening.Note": "C’est plus long que d’habitude. Si rien ne change, ferme Chalker, puis ouvre-le de nouveau. Ne le désinstalle pas : ton carnet est sur ce téléphone.",
   "Newer": "Ton carnet vient d’une version plus récente de Chalker",
   "Newer.Note": "Mets Chalker à jour pour l’ouvrir. Rien n’a été changé. Ne désinstalle pas Chalker : ton carnet est sur ce téléphone.",
   "Migration": "Ton carnet n’a pas pu être mis à jour",

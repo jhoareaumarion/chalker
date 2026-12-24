@@ -2,8 +2,8 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { followBack } from "./android";
+import { followLogbook } from "./logbook";
 import { followLinks } from "./navigation";
-import { openStorage } from "./storage/storage";
 import { followUpdates } from "./update/update";
 
 const root = document.getElementById("app");
@@ -13,7 +13,7 @@ createRoot(root).render(
     <App />
   </StrictMode>,
 );
-openStorage();
+void followLogbook();
 followLinks();
 followBack();
 followUpdates();
