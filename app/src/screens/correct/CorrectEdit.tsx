@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { catalogues } from "../../catalogues";
 import { ActionBar } from "../../components/ActionBar";
 import { BackTitle } from "../../components/BackTitle";
 import { Button } from "../../components/Button";
@@ -13,11 +14,13 @@ import { partFormParseNumber } from "../../rules/session-form";
 import { SESSION_INPUT_MAX_PARTS } from "../../rules/session-input";
 import { SESSION_NOTES_MAX_LENGTH } from "../../rules/session-rules";
 import type { StepsSetLine } from "../../rules/session-steps";
+import { stepsBenchmarkChanges, stepsBenchmarkSavedChanges } from "../../rules/steps-benchmark";
 import { type StepsCorrected, stepsCorrectionIsRescored, stepsCorrectionIsReshaped } from "../../rules/steps-correct";
 import { stepsSoleStep, stepsWithPartMoved } from "../../rules/steps-flow";
 import { stepsIsScored } from "../../rules/steps-rules";
 import { stepsDaySaid, stepsScoreSaid, stepsTitleOf } from "../../rules/steps-text";
 import { trainingTexts } from "../../texts/texts";
+import { BenchmarkChanges } from "../entry/BenchmarkChanges";
 import { StepLink } from "../entry/StepLink";
 import { texts, words } from "../entry/source";
 import { movesOf } from "../entry/steps/LineItem";
@@ -28,7 +31,22 @@ import { correctTexts } from "./words";
 
 /** The session being corrected: its date and scores, its parts, its notes, then « Enregistrer » (ADR 0054). */
 export function CorrectEdit({ correction }: { correction: Correction }) {
-  const { entry, heading, performed, planned, validating, saving, error, change, fail, go, save, toScore } = correction;
+  const {
+    entry,
+    session,
+    source,
+    heading,
+    performed,
+    planned,
+    validating,
+    saving,
+    error,
+    change,
+    fail,
+    go,
+    save,
+    toScore,
+  } = correction;
   const parts = entry.parts as readonly StepsCorrected[];
   const { list, add, focusMenu } = useMenuFocus<HTMLDivElement>();
   const errorId = useId();
@@ -48,6 +66,12 @@ export function CorrectEdit({ correction }: { correction: Correction }) {
     fail(null);
     change((now) => ({ ...now, parts: now.parts.toSpliced(p, 1) }));
     focusMenu(Math.min(p, parts.length - 2));
+  };
+  const data = { ...source, catalogue: catalogues.movements, benchmarks: catalogues.benchmarks };
+  // A part that is not reshaped is saved as it was read.
+  const changesOf = (part: StepsCorrected, reshaped: boolean) => {
+    const read = session.parts.find(({ id }) => id === part.origin?.id);
+    return read && !reshaped ? stepsBenchmarkSavedChanges(read, data) : stepsBenchmarkChanges(part, data);
   };
   const wrong = error?.field === "parts" ? error.message : undefined;
   return (
@@ -100,6 +124,7 @@ export function CorrectEdit({ correction }: { correction: Correction }) {
                 ),
               }}
             >
+              <BenchmarkChanges differences={changesOf(part, reshaped)} tagged={reshaped} />
               <CardBody part={part} />
             </PartCard>
           );

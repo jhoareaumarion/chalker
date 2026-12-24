@@ -8,7 +8,6 @@ import { type SetLine, SetLines } from "../../components/SetLines";
 import { SetTag } from "../../components/SetTag";
 import type { Movements } from "../../rules/movement";
 import { partTextBenchmarkName, partTextBenchmarkOf, partTextIntervals, partTextTitle } from "../../rules/part-text";
-import { partTextWords } from "../../rules/part-text-differences";
 import type { SessionPart } from "../../rules/session";
 import {
   type SessionPartGroup,
@@ -19,22 +18,7 @@ import {
 import { type SessionRow, sessionRowDifferencesOf } from "../../rules/session-rows";
 import { partTexts } from "../../texts/texts";
 import { MarkedLine } from "./MarkedLine";
-import { maxShown, partWords, pillOf, sessionTexts } from "./words";
-
-const DIFFERENCES = {
-  duration: "Diff.Duration",
-  timeCap: "Diff.TimeCap",
-  intervalSeconds: "Diff.IntervalSeconds",
-  intervalCount: "Diff.IntervalCount",
-  times: "Diff.Times",
-  movement: "Diff.Movement",
-  sets: "Diff.Sets",
-  reps: "Diff.Reps",
-  load: "Diff.Load",
-  quantity: "Diff.Quantity",
-  added: "Diff.Added",
-  removed: "Diff.Removed",
-} as const;
+import { differenceSentences, maxShown, partWords, pillOf, sessionTexts } from "./words";
 
 export interface PartContentProps {
   part: SessionPart;
@@ -74,12 +58,7 @@ export function PartContent({ part, row, movements, children }: PartContentProps
           role="note"
           title={sessionTexts("Modified.Title", partTextBenchmarkName(partWords, attempt.benchmark, attempt.version))}
         >
-          <p>
-            {differences
-              .map(partTextWords)
-              .map(({ key, movement }) => sessionTexts(DIFFERENCES[key], ...(movement === null ? [] : [movement])))
-              .join(" ")}
-          </p>
+          <p>{differenceSentences(differences)}</p>
         </Alert>
       )}
       {lifts.map(({ liftId, name, max, sets }) => (

@@ -71,10 +71,9 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-  await act(async () => {
-    while (places.get().length > 1) back();
-    root.unmount();
-  });
+  // Unmounted first: a page that takes « back » for itself would never leave.
+  await act(async () => root.unmount());
+  while (places.get().length > 1) back();
   vi.useRealTimers();
 });
 
@@ -154,4 +153,52 @@ it("a choice that cannot be written is said, not lost without a word", async () 
   vi.spyOn(data, "write").mockRejectedValueOnce(new Error("disk full"));
   await press("Continuer");
   await shows("Erreur inattendue");
+});
+
+it("what is changed of an attempt is told on its card, while it is entered and corrected", async () => {
+  const card = () => textOf(all("ol .card, section.card").at(0));
+  const openCard = () =>
+    click(all("ol .card a, ol .card button, section.card [aria-label^='Modifier']")[0], "the card");
+  const noCap = async () => {
+    await titled("Quel time cap ?");
+    await press("Pas de time cap");
+    await press("Continuer");
+  };
+  await go("/sessions/benchmarks/fran");
+  await shows("Pas encore fait");
+  await choose("Homme");
+  await press("Continuer");
+  await titled("Date et score");
+  await type(page().querySelector<HTMLInputElement>("input.input-time"), "510");
+  await press("Continuer");
+  await press("Passer");
+  await titled("Ta séance");
+  expect(card()).not.toContain("modifié");
+
+  await openCard();
+  await noCap();
+  await titled("Ta séance");
+  expect(card()).toContain("modifié Le time cap.");
+
+  await press("Enregistrer la séance");
+  await shows("Comparaison");
+  const [saved] = await data.all(sessions);
+  await go(`/sessions/${saved?.id}/edit`);
+  await shows("Modification en cours");
+  // Saved as it is, and read again: still said.
+  expect(card()).toContain("modifié Le time cap.");
+
+  await openCard();
+  await titled("Fran · Rx");
+  await click(
+    all("button").find((b) => b.getAttribute("aria-label") === "Retirer Pull-up"),
+    "Retirer Pull-up",
+  );
+  await press("OK");
+  await shows("Le time cap. Un mouvement retiré : Pull-up.");
+  // Reshaped here: its head says « modifié », once.
+  expect(card().match(/modifié/g)).toHaveLength(1);
+  // The page of the session says the same once it is saved.
+  await press("Enregistrer");
+  await shows("Le time cap. Un mouvement retiré : Pull-up.");
 });

@@ -1,8 +1,10 @@
 import { catalogues } from "../../catalogues";
 import type { EffortPillProps } from "../../components/EffortPill";
 import type { LiftMaxProps } from "../../components/LiftMax";
+import type { PrescriptionDifference } from "../../rules/benchmark-prescription";
 import type { Day } from "../../rules/days";
 import { type PartText, partTextKilograms } from "../../rules/part-text";
+import { partTextWords } from "../../rules/part-text-differences";
 import { sessionDateHeading } from "../../rules/session-date";
 import type { LiftMaxView } from "../../rules/session-maxes";
 import { type SetEffortView, setEffortViewRounded } from "../../rules/set-effort-view";
@@ -52,3 +54,25 @@ export function maxShown({ max: { loadKg, source, converted }, convertedFrom }: 
 
 /** « Jeu. 3 déc. 2026 ». */
 export const dateShown = (day: Day) => sessionDateHeading(day, partTexts("List.Date"));
+
+const DIFFERENCES = {
+  duration: "Diff.Duration",
+  timeCap: "Diff.TimeCap",
+  intervalSeconds: "Diff.IntervalSeconds",
+  intervalCount: "Diff.IntervalCount",
+  times: "Diff.Times",
+  movement: "Diff.Movement",
+  sets: "Diff.Sets",
+  reps: "Diff.Reps",
+  load: "Diff.Load",
+  quantity: "Diff.Quantity",
+  added: "Diff.Added",
+  removed: "Diff.Removed",
+} as const;
+
+/** « La durée. La charge du Thruster. »: one sentence per difference of an attempt from its benchmark. */
+export const differenceSentences = (differences: readonly PrescriptionDifference[]) =>
+  differences
+    .map(partTextWords)
+    .map(({ key, movement }) => sessionTexts(DIFFERENCES[key], ...(movement === null ? [] : [movement])))
+    .join(" ");
