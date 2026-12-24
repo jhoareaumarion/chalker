@@ -38,3 +38,8 @@ body::before {
     background: var(--surface);
   }
 }
+
+/* The six marks of 3rem under a level slider are wider than a phone at 200 % text: they share its width. */
+.lv-scale {
+  min-width: 0;
+}
