@@ -9,6 +9,8 @@ export interface ModalProps {
   /** The id of its title. */
   labelledBy: string;
   sheet?: boolean;
+  /** The id of what a screen reader says after the title. */
+  describedBy?: string | undefined;
   /** Takes the focus when it opens. */
   focus: RefObject<HTMLElement | null>;
   children: ReactNode;
@@ -18,7 +20,7 @@ export interface ModalProps {
  * What ConfirmDialog and ActionSheet share: the native modal dialog, which keeps the focus inside. The focus goes back
  * to what opened it.
  */
-export function Modal({ open, onClose, labelledBy, sheet, focus, children }: ModalProps) {
+export function Modal({ open, onClose, labelledBy, describedBy, sheet, focus, children }: ModalProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   useBack(open, onClose);
   useEffect(() => {
@@ -38,6 +40,7 @@ export function Modal({ open, onClose, labelledBy, sheet, focus, children }: Mod
       ref={dialog}
       className={classes("dialog", sheet && "dialog-sheet", "stack")}
       aria-labelledby={labelledBy}
+      aria-describedby={describedBy}
       onCancel={(event) => {
         event.preventDefault();
         onClose();

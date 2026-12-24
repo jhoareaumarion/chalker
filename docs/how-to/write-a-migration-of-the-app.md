@@ -15,6 +15,7 @@ Add it at the end of the list in `migrations.ts`: its place is the number of the
 
 - `tables.ts`: a property that a type of `src/rules/` gained is a type error until it has its column.
 - A new table that the athlete fills has the columns `id` and `changed_at`, as those of `001-tables.ts`, and its name in `changes.ts`.
+- A new table is also named in `src/storage/erase.ts`, which says what erasing everything does to it; a test fails until it is.
 - `docs/reference/data-model.md`.
 
 `open.ts` does the rest: the copy from before, one transaction for everything, the triggers, the number of the version, the foreign keys checked at the end, and the return to the former data when it fails.

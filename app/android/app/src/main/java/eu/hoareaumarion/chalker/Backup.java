@@ -7,6 +7,7 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -48,6 +49,17 @@ public class Backup extends Plugin {
             int newest = call.getInt("newest", 0);
             try (InputStream backup = new FileInputStream(given(call, "path"))) {
                 BackupFile.open(backup, given(call, "key"), newest, new File(given(call, "into")));
+            }
+            return new JSObject();
+        });
+    }
+
+    @PluginMethod
+    public void remove(PluginCall call) {
+        run(call, () -> {
+            File backup = new File(getContext().getNoBackupFilesDir(), "chalker.backup");
+            for (File file : new File[] { backup, new File(backup.getPath() + ".partial") }) {
+                if (!file.delete() && file.exists()) throw new IOException("The backup could not be deleted");
             }
             return new JSObject();
         });

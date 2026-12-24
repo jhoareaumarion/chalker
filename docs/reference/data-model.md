@@ -484,6 +484,8 @@ The version of the database is its `user_version`. Before a migration the app ke
 
 Two other databases exist for a while: `chalker-snapshot`, the copy a [backup](backup-file.md) is made from, deleted once it is made, and `chalker-restored`, what was read from one, until it is put in place or discarded. When Android stops the app in between, they stay in its private storage until the next backup or restore. `chalker-before` is that of the database in use alone: it is not in a backup, and reading one leaves it.
 
+**Erasing everything** (Profil, #1112) first deletes `chalker-before`, the two databases above and the backup file, then empties every table in one transaction, keeps the movements of the catalogue, and runs `VACUUM`: without it, what was deleted stays readable in the file.
+
 The history of an athlete comes from the site in these forms: [the export](athlete-export.md). A table or a column added here is added there, or left out by name: a test fails until then.
 
 ## Derived values

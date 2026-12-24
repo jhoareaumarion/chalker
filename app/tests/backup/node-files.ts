@@ -86,4 +86,5 @@ export const newFiles = (): BackupFiles => ({
     return { path, size: file.length, sha256: createHash("sha256").update(file).digest("hex"), format: FORMAT };
   },
   open: async ({ path, key, newest, into }) => writeFileSync(into, unsealed(readFileSync(path), key, newest)),
+  remove: async () => {},
 });
