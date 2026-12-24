@@ -34,16 +34,10 @@ const tabs = (page: Page) => page.getByRole("navigation", { name: "Navigation pr
 const row = (page: Page, term: string) =>
   page.locator("dl > div").filter({ has: page.getByText(term, { exact: true }) });
 
-/** What the sign-in opens once it is done. */
-const signedIn = async (page: Page) => {
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible(); // nobody signs in before
-  await page.evaluate(() => {
-    const link = document.createElement("a");
-    link.href = "#/import";
-    document.body.append(link);
-    link.click();
-    link.remove();
-  });
+/** From « Par où commencer ? », or from Profil: the sign-in, which opens the copy. */
+const signIn = async (page: Page) => {
+  await page.getByRole("link", { name: /Reprendre mon carnet du site|Carnet du site/ }).click();
+  await button(page, "Me connecter").click();
 };
 
 const inData = async <Result>(sqlite: Sqlite, does: (database: Database) => Promise<Result>) => {
@@ -61,7 +55,7 @@ async function copied(page: Page, homelab = answering()) {
   const sqlite = nodeSqlite();
   const phone = await android(page, undefined, sqlite, homelab);
   await page.goto("/");
-  await signedIn(page);
+  await signIn(page);
   await expect(title(page, "Ton carnet est copié")).toBeVisible();
   return { sqlite, phone };
 }
@@ -126,18 +120,33 @@ test("the logbook of the site comes, is checked and shown, then the app opens on
 test("a copy under way says what it does, and stops when asked", async ({ page }) => {
   const sqlite = nodeSqlite();
   const phone = await android(page, undefined, sqlite, failing({ pieces: [exported.slice(0, 5000)], waits: true }));
+  await page.addInitScript(() => {
+    const locks: string[] = [];
+    const request = async () => {
+      locks.push("held");
+      return { release: async () => void locks.push("released") };
+    };
+    Object.assign(window, { locks });
+    Object.defineProperty(navigator, "wakeLock", { value: { request } });
+  });
   await page.goto("/");
-  await signedIn(page);
+  await signIn(page);
   await expect(title(page, "Copie de ton carnet")).toBeVisible();
   await expect(page.getByRole("progressbar")).toHaveAccessibleName("0\u00a0Mo téléchargés sur 1");
+  // The screen stays on, also once the athlete has left the app and come back.
+  const locks = () => page.evaluate(() => (window as unknown as { locks: string[] }).locks);
+  expect(await locks()).toEqual(["held"]);
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await expect.poll(locks).toEqual(["held", "held"]);
   await phone.back();
   await expect(title(page, "Copie de ton carnet")).toBeVisible();
   await button(page, "Arrêter").click();
+  await expect.poll(locks).toContain("released");
   await expect(title(page, "Par où commencer ?")).toBeVisible();
 
   // The next one waits until the first has tidied up.
   await phone.homelabIs(answering());
-  await signedIn(page);
+  await signIn(page);
   await expect(title(page, "Ton carnet est copié")).toBeVisible();
   expect(await sessionsIn(sqlite)).toBe(4);
 });
@@ -198,7 +207,7 @@ for (const [what, homelab, why, note, does] of failures) {
     const sqlite = nodeSqlite();
     const phone = await android(page, undefined, sqlite, homelab);
     await page.goto("/");
-    await signedIn(page);
+    await signIn(page);
     await expect(title(page, "La copie s’est arrêtée")).toBeFocused();
     const alert = page.getByRole("alert");
     await expect(alert).toContainText(why);
@@ -214,7 +223,7 @@ for (const [what, homelab, why, note, does] of failures) {
 test("a copy that failed is tried again from its screen, signing in when it has to", async ({ page }) => {
   const phone = await android(page, undefined, nodeSqlite(), failing({ problem: "signed-out" }));
   await page.goto("/");
-  await signedIn(page);
+  await signIn(page);
   await expect(page.getByRole("alert")).toContainText("Ta connexion a expiré");
   await phone.homelabIs(failing({ problem: "unavailable" }));
   await button(page, "Me connecter").click();
@@ -227,7 +236,7 @@ test("a copy that failed is tried again from its screen, signing in when it has 
 test("an account without a logbook copies nothing", async ({ page }) => {
   const phone = await android(page, undefined, nodeSqlite(), failing({ problem: "unknown-athlete" }));
   await page.goto("/");
-  await signedIn(page);
+  await signIn(page);
   await expect(title(page, "Ton carnet du site est vide")).toBeVisible();
   await expect(page.getByText("Le compte athlete@exemple.fr n’a aucune séance")).toBeVisible();
   await phone.homelabIs(answering());
@@ -242,7 +251,7 @@ test("a difference is named, and the copy is kept only when asked", async ({ pag
   const sqlite = nodeSqlite();
   const phone = await android(page, undefined, sqlite, answering(JSON.stringify(document)));
   await page.goto("/");
-  await signedIn(page);
+  await signIn(page);
   await expect(title(page, "Ton carnet est copié, avec 3 différences")).toBeFocused();
   await expect(page.getByRole("alert").or(page.locator(".alert"))).toContainText("3 points à vérifier");
   await expect(row(page, "Manquant")).toContainText("Pull-up, 1RM");
@@ -329,12 +338,12 @@ test("a logbook begun in the app is never replaced without a word", async ({ pag
   await android(page, undefined, sqlite, answering());
   await page.goto("/");
   await tabs(page).getByRole("link", { name: "Profil", exact: true }).click();
-  await signedIn(page);
+  await signIn(page);
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("1 saisie sera effacée");
   await dialog.getByRole("button", { name: "Annuler" }).click();
   await expect(title(page, "Profil")).toBeVisible();
-  await signedIn(page);
+  await signIn(page);
   await dialog.getByRole("button", { name: "Effacer et remplacer" }).click();
   await expect(title(page, "Ton carnet est copié")).toBeVisible();
 });

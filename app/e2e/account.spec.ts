@@ -6,14 +6,16 @@ const title = (page: Page, name: string) => page.getByRole("heading", { level: 1
 const button = (page: Page, name: string) => main(page).getByRole("button", { name, exact: true });
 
 /** Follows a link, as « Reprendre mon carnet du site » of the first opening. */
-const follow = (page: Page, href: string) =>
-  page.evaluate((address) => {
+const follow = async (page: Page, href: string) => {
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible(); // the data is open
+  await page.evaluate((address) => {
     const link = document.createElement("a");
     link.href = address;
     document.querySelector("#contenu")?.append(link);
     link.click();
     link.remove();
   }, href);
+};
 
 const profile = async (page: Page) => {
   await page.goto("/");

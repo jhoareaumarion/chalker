@@ -138,9 +138,23 @@ function Running({ step }: Pick<Extract<CopyState, { at: "running" }>, "step">) 
 /** The phone does not go to sleep in the middle: Android would soon cut the network. */
 function useScreenOn() {
   useEffect(() => {
-    // Refused with a low battery, and absent from an old WebView: the athlete keeps the screen on.
-    const lock = navigator.wakeLock?.request("screen").catch(() => null);
-    return () => void lock?.then((held) => held?.release());
+    let copying = true;
+    let held: WakeLockSentinel | undefined;
+    const hold = async () => {
+      if (document.visibilityState !== "visible") return;
+      // Refused with a low battery, and absent from an old WebView: the athlete keeps the screen on.
+      const lock = await navigator.wakeLock?.request("screen").catch(() => undefined);
+      if (!copying) return void lock?.release();
+      held = lock;
+    };
+    void hold();
+    // Android takes it back when the athlete leaves the app.
+    document.addEventListener("visibilitychange", hold);
+    return () => {
+      copying = false;
+      document.removeEventListener("visibilitychange", hold);
+      void held?.release();
+    };
   }, []);
 }
 
