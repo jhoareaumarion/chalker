@@ -22,6 +22,10 @@ PERMISSIONS = {
     "android.permission.USE_BIOMETRIC",
     "android.permission.USE_FINGERPRINT",
     "android.permission.VIBRATE",  # the end of a timer of a run (#1119)
+    # The run in a notification, on time with the phone locked (#1122), which also needs WAKE_LOCK and POST_NOTIFICATIONS.
+    "android.permission.FOREGROUND_SERVICE",
+    "android.permission.FOREGROUND_SERVICE_SPECIAL_USE",
+    "android.permission.POST_PROMOTED_NOTIFICATIONS",
 }
 
 # The servers the app may speak to (ADR 0068): no authority is trusted for any other, whatever asks.

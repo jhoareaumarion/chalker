@@ -1,5 +1,6 @@
 import { Capacitor } from "@capacitor/core";
 import { restart } from "./navigation";
+import { leaveCards } from "./run/phone";
 import { runToReopen } from "./run/reopen";
 import { forgetArrival } from "./screens/start/draft";
 import { sessionInProgress } from "./sessionInProgress";
@@ -42,7 +43,7 @@ export function startAgain() {
 async function reopenRun() {
   try {
     const id = await runToReopen(await database(), Date.now());
-    if (id === null) return;
+    if (id === null) return leaveCards();
     sessionInProgress.set(id);
     restart("/", `/sessions/${id}`, `/sessions/${id}/run`);
   } catch {
@@ -59,7 +60,10 @@ export async function followLogbook() {
     if (has) {
       forgetArrival();
       await reopenRun();
-    } else restart(START);
+    } else {
+      leaveCards();
+      restart(START);
+    }
     logbook.set(has);
   } catch {
     // Said already when the data could not be opened; not when it was open and could not be read.

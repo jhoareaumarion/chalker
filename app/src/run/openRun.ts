@@ -58,6 +58,7 @@ import {
   runUnscale,
 } from "../rules/run-progress";
 import { runStepView } from "../rules/run-screen";
+import { runCatchUp } from "../rules/run-timeline";
 import type { Session } from "../rules/session";
 import { type Workout, workoutLink } from "../rules/workout";
 import { sessionInProgress } from "../sessionInProgress";
@@ -65,13 +66,17 @@ import { type Database, remove, save } from "../storage/database";
 import { newId } from "../storage/ids";
 import { records, sessions, workouts } from "../storage/tables";
 import { type Store, store } from "../store";
+import { cardKey, runCards } from "./cards";
 import { isOld, readRun, restoredRun, writeRun } from "./kept";
+import { type CardPressed, leaveCards, onCardPressed, showCards } from "./phone";
 import { keepScreenOn } from "./screenOn";
 import { sounds, unlockSounds, vibrate } from "./sounds";
 import { runWords } from "./words";
 
 // The run that is open, outside React: the only source of its step, of the end of its timer and of what can be done. The
-// screens draw it and press its buttons, and so may a notification (#1122): `theRun`, `state`, `timer()`, `press()`.
+// screens draw it and press its buttons. So does its notification (#1122): at each change it is given what it shows and
+// when it rings from now on (cards.ts), and its buttons come back here. With the app off screen, the phone rings; the app
+// that wakes up catches up with it by the same rule (run-timeline.ts).
 
 export interface RunSource {
   readonly data: Database;
@@ -81,6 +86,8 @@ export interface RunSource {
   readonly athlete: Athlete;
   /** The draft of its run; null when there is none. */
   readonly draft: string | null;
+  /** The phone went on with it while the page was not there. */
+  readonly isFollowed: boolean;
 }
 
 /** The plan of the run, once adjusted or not. */
@@ -155,6 +162,9 @@ const BOUNCE = 400;
 /** A timer seen so long after its end, in ms, rang for nobody: Android had frozen the app. */
 const LATE = 5_000;
 
+/** A beep seen so long after its instant, in ms, was the phone's, which rings while the app is not on screen. */
+const RUNG = 300;
+
 export const theRun = store<OpenRun | null>(null);
 
 export type RunSaved =
@@ -175,9 +185,14 @@ export class OpenRun {
   #timer: ReturnType<typeof setInterval> | undefined;
   #over = false;
   #endedAt: number | null = null;
+  /** The phone plays the cards of the run. */
+  #followed: boolean;
+  #shown = "";
+  #unlisten = () => {};
 
   constructor(source: RunSource) {
     this.source = source;
+    this.#followed = source.isFollowed;
     this.#state = store(opened(source, Date.now()));
     this.state = this.#state;
     this.ticks = this.#ticks;
@@ -195,6 +210,8 @@ export class OpenRun {
     this.#timer = setInterval(this.#look, 100);
     document.addEventListener("visibilitychange", this.#look);
     addEventListener("pagehide", this.#look);
+    this.#unlisten = onCardPressed(this.#pressCard);
+    this.#show();
     // What ended while the app was stopped is kept as it was told.
     if (this.#state.get().stopped) this.#keep();
   }
@@ -203,6 +220,8 @@ export class OpenRun {
     clearInterval(this.#timer);
     document.removeEventListener("visibilitychange", this.#look);
     removeEventListener("pagehide", this.#look);
+    this.#unlisten();
+    this.#hide();
     keepScreenOn(false);
     sessionInProgress.set(null);
     if (theRun.get() === this) theRun.set(null);
@@ -217,6 +236,46 @@ export class OpenRun {
     const { plan, progress } = this.#state.get();
     return runTimer(plan, progress);
   }
+
+  /** Shows the notification of the run, again when it was swiped away or was not allowed. */
+  show() {
+    this.#show(true);
+  }
+
+  #show(again = false) {
+    const { plan, progress } = this.#state.get();
+    if (this.#over || progress.startedAt === null) return;
+    const cards = runCards(plan, progress, this.#clock);
+    // What is typed of a score changes nothing of it.
+    const shown = JSON.stringify([cards.cards.map(({ at, ...card }) => card), cards.rings]);
+    if (!again && shown === this.#shown) return;
+    this.#shown = shown;
+    void showCards(this.source.session.id, cards, again).then((followed) => {
+      this.#followed = followed;
+    });
+  }
+
+  #hide() {
+    this.#shown = "";
+    this.#followed = false;
+    leaveCards();
+  }
+
+  /** A button of the notification: the press of the screen, at its instant, if its card is still the one of the run. */
+  readonly #pressCard = ({ run, key, press, at }: CardPressed) => {
+    if (this.#over || run !== this.source.session.id) return;
+    this.#followClock();
+    const now = this.#clock;
+    const when = Math.min(at, now);
+    const { plan, progress } = this.#state.get();
+    const caught = runCatchUp(plan, progress, when);
+    if (cardKey(caught) === key) {
+      const pressed = press === "main" ? runMain(plan, caught, when).progress : after(press, plan, caught, when);
+      this.#go(runCatchUp(plan, pressed, now));
+      // The app opens on it: the finger that pressed it is not for the button that is there.
+      this.#moved = now;
+    } else this.#look();
+  };
 
   /** « Alléger la séance », or its undoing: before the run begins. */
   adjust(kind: RunAdjustment | null) {
@@ -252,6 +311,8 @@ export class OpenRun {
       // What had ended while the app was stopped is still said: a field does not move under the finger that types in it.
       this.#go(runTypeScore(progress, press.of, press.score), this.#state.get().stopped);
     } else this.#go(after(press, plan, progress, now));
+    // « Reprendre » on « Ta séance ».
+    if (press === "begin") this.show();
   }
 
   /** Whether another screen or step came so little ago that a tap was meant for the one before. */
@@ -265,6 +326,7 @@ export class OpenRun {
     this.#endedAt = null;
     this.#state.set({ ...this.#state.get(), progress, stopped, lost: null });
     this.#keep();
+    this.#show();
   }
 
   /** At once: the app may be stopped at any moment. */
@@ -286,6 +348,7 @@ export class OpenRun {
     const state = this.#state.get();
     this.#state.set({ ...state, progress: runMoveClock(state.progress, back) });
     this.#keep();
+    this.#show();
   }
 
   readonly #look = () => {
@@ -294,7 +357,15 @@ export class OpenRun {
     const { plan, progress } = this.#state.get();
     const timer = runTimer(plan, progress);
     if (timer) {
-      if (now - timer.endsAt > LATE) {
+      if (this.#followed && now >= timer.endsAt) {
+        // What followed has begun at its instant, seen or not: the phone rang for it.
+        if (this.#isHeard(now - timer.endsAt)) {
+          vibrate();
+          sounds.go();
+        }
+        this.#go(runCatchUp(plan, progress, now));
+        this.#moved = now;
+      } else if (now - timer.endsAt > LATE) {
         const { progress: next, stopped } = runResume(plan, progress, now, true);
         this.#go(next, stopped);
         this.#moved = now;
@@ -313,12 +384,18 @@ export class OpenRun {
     this.#ticks.set(this.#ticks.get() + 1);
   };
 
+  /** Whether the page sounds what came so many ms ago. The phone does when the app is not on screen, never both. */
+  #isHeard(late: number): boolean {
+    return !this.#followed || (document.visibilityState === "visible" && late < RUNG);
+  }
+
   /** Each second once. The end has its own, with what it starts. */
   #sound(timer: RunTimer, now: number) {
     const left = Math.max(0, Math.ceil((timer.endsAt - now) / 1000));
     const second = `${timer.endsAt}:${left}`;
     if (left === 0 || second === this.#heard) return;
     this.#heard = second;
+    if (!this.#isHeard(left * 1000 - (timer.endsAt - now))) return;
     const sound = runTimerSound(timer, left);
     // A new interval of a WOD.
     if (sound === "go") vibrate();
@@ -331,6 +408,7 @@ export class OpenRun {
     try {
       await this.#keeper.stop();
       await this.source.data.write(forgotten(runDraft(this.source.session.id)));
+      this.#hide();
     } catch (error) {
       this.#over = false;
       throw error;
@@ -387,6 +465,7 @@ export class OpenRun {
       this.#over = false;
       throw error;
     }
+    this.#hide();
     return { session: saved.session, added: prs.added, problem: null };
   }
 }
@@ -426,7 +505,9 @@ function opened(source: RunSource, now: number): RunState {
   if (!progress) return fresh("unreadable");
   // The clock of the phone went back while the app was stopped: what was left when it was kept is left.
   const at = now < kept.at ? runMoveClock(progress, now - kept.at) : progress;
-  const resumed = runResume(setup.plan, at, now);
+  const resumed = source.isFollowed
+    ? { progress: runCatchUp(setup.plan, at, now), stopped: null }
+    : runResume(setup.plan, at, now);
   const old = isOld(at, now) && { progress: runHome(resumed.progress, now), stopped: null };
   return { ...setup, ...resumed, ...old, lost: null, rpe: kept.rpe };
 }
