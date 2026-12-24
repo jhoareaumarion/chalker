@@ -16,11 +16,20 @@ public class AppApiTests(PostgresServer postgres) : IAsyncLifetime
     private const string Audience = "chalker-api";
     private const string Me = "/api/v1/me";
 
+    private readonly DirectoryInfo _backups = Directory.CreateTempSubdirectory("chalker-api-");
     private readonly ObservedFactory _app = new(postgres) { Settings = { ["Chalker:Api:Audience"] = Audience } };
 
-    public ValueTask InitializeAsync() => _app.InitializeAsync();
+    public ValueTask InitializeAsync()
+    {
+        _app.Settings["Chalker:Backups:Path"] = _backups.FullName;
+        return _app.InitializeAsync();
+    }
 
-    public ValueTask DisposeAsync() => _app.DisposeAsync();
+    public async ValueTask DisposeAsync()
+    {
+        await _app.DisposeAsync();
+        _backups.Delete(recursive: true);
+    }
 
     [Fact]
     public async Task A_member_who_is_an_athlete_is_told_who_they_are_and_the_oldest_app_accepted()
@@ -62,6 +71,43 @@ public class AppApiTests(PostgresServer postgres) : IAsyncLifetime
 
         Assert.True(response.StatusCode == HttpStatusCode.Unauthorized, fault);
         await AssertError(response, HttpStatusCode.Unauthorized, "invalid_token");
+    }
+
+    // #1088: whatever the app asks for, and however, the token comes first.
+    [Theory]
+    [InlineData("GET", "/api/v1/me")]
+    [InlineData("GET", "/api/v1/export")]
+    [InlineData("GET", "/api/v1/export/wearable-records")]
+    [InlineData("GET", "/api/v1/backups")]
+    [InlineData("POST", "/api/v1/backups")]
+    [InlineData("GET", "/api/v1/backups/0198c0de-0000-7000-8000-000000000001")]
+    [InlineData("DELETE", "/api/v1/backups/0198c0de-0000-7000-8000-000000000001")]
+    [InlineData("GET", "/api/v1/an-address-to-come")]
+    public async Task Every_address_refuses_a_missing_expired_or_foreign_token_and_an_account_outside_the_organization(string method, string path)
+    {
+        await _app.SignedInBrowser(StubUser.Member("a"));
+        var member = StubUser.Member("a");
+        var refused = new (string? Token, HttpStatusCode Status, string Error)[]
+        {
+            (null, HttpStatusCode.Unauthorized, "invalid_token"),
+            (_app.Idp.AccessToken(member, Audience, new TokenFaults(Expired: true)), HttpStatusCode.Unauthorized, "invalid_token"),
+            (_app.Idp.AccessToken(member, Audience, new TokenFaults(SignedByAnotherKey: true)), HttpStatusCode.Unauthorized, "invalid_token"),
+            (_app.Idp.AccessToken(member, Audience, new TokenFaults(Issuer: "https://idp.test/realms/other")), HttpStatusCode.Unauthorized, "invalid_token"),
+            (_app.Idp.AccessToken(member, Audience, new TokenFaults(Audience: "account")), HttpStatusCode.Unauthorized, "invalid_token"),
+            (Token(new StubUser("a")), HttpStatusCode.Forbidden, "not_a_member"),
+            (Token(StubUser.Member("new")), HttpStatusCode.Forbidden, "unknown_athlete"),
+        };
+
+        foreach (var (token, status, error) in refused)
+        {
+            using var request = new HttpRequestMessage(new HttpMethod(method), path);
+            if (token is not null)
+            {
+                request.Headers.Authorization = new("Bearer", token);
+            }
+
+            await AssertError(await _app.CreateBrowser().SendAsync(request, TestContext.Current.CancellationToken), status, error);
+        }
     }
 
     [Theory]
