@@ -70,8 +70,8 @@ export function planStepsMove(
   if (!part || !planStepsIsDrawn(part)) return null;
 
   // The movements that are not in the catalogue yet are added for the time of the change.
-  let made = 0;
-  const newId = () => `made-${++made}`;
+  let count = 0;
+  const newId = () => `added-${++count}`;
   const chosen = typeof next === "string" ? [newPartForm({ type: "accessory", movements: [next] })] : [];
   const resolved = newSessionResolve([...stepsPartForms(parts, true), ...chosen], plan.data.movements, "", now, newId);
   const known = withMovements(plan, resolved.added);
