@@ -357,6 +357,13 @@ const counted = (set: StepsSet) =>
 
 const roundCountsOf = (part: StepsPart) => sessionInputRoundCountsOf(part.lines.map((line) => setCounts(part, line)));
 
+/** The unit that a line counts in one round: "reps", or the code of a quantity that counts. */
+export function stepsLineUnit(line: StepsLine): string {
+  if (!line.cols) return line.count;
+  const unit = line.cols.find((each) => ["cal", "m", "s", "min"].includes(each));
+  return unit === "min" ? "s" : (unit ?? "reps");
+}
+
 /** One set of each movement is one round of an AMRAP: its rounds are then counted, not typed; null otherwise. */
 export const stepsMadeRounds = (part: StepsPart): number | null => roundCountsOf(part).rounds;
 
@@ -401,6 +408,9 @@ export function stepsTimeTyped(time: string): string {
 }
 
 // --- What is wrong before the next step ---
+
+/** Whether the number of times a part was done is wrong. */
+export const stepsTimesAreWrong = (times: string) => whole(times, 1, SESSION_PART_MAX_TIMES) === null;
 
 /** What is wrong with what a part is made of. */
 export type StepsProblem =

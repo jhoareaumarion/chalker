@@ -2,8 +2,8 @@ import type { MovementAliases } from "./movement-aliases";
 import { type MovementChoices, movementChoicesFind, movementMatcherFind } from "./movement-choices";
 import { NEW_MOVEMENT_PREFIX } from "./new-session";
 import { PART_FORM_TYPES } from "./session-form";
-import type { StepsBlock, StepsLine, StepsPart, StepsSetLine } from "./session-steps";
-import { newStepsEntry, type StepsEntry, stepsArrive } from "./steps-flow";
+import type { StepsBlock, StepsLift, StepsLine, StepsPart, StepsSetLine } from "./session-steps";
+import { newStepsEntry, STEPS, type StepsEntry, type StepsPlace, stepsArrive } from "./steps-flow";
 import { newStepsPart } from "./steps-rules";
 
 // `read` and `take` of steps.js: an entry left before it was saved, as it is taken up again. Another version of the app
@@ -14,6 +14,22 @@ type Loose = Readonly<Record<string, unknown>>;
 const isLoose = (value: unknown): value is Loose =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 const listOf = (value: unknown): readonly Loose[] => (Array.isArray(value) ? value.filter(isLoose) : []);
+
+/** What is kept of an object: a value of another kind than the one expected is not. Null stands for a text or a yes or no. */
+function fit<T extends object>(start: T, given: Loose): T {
+  const kept = Object.entries(start).map(([key, value]) => {
+    const now = given[key];
+    const fits =
+      value === null
+        ? now === null || Array.isArray(now) || ["string", "boolean"].includes(typeof now)
+        : typeof now === typeof value && Array.isArray(now) === Array.isArray(value) && now !== null;
+    return [key, fits ? now : value];
+  });
+  return Object.fromEntries(kept) as T;
+}
+
+const textsOf = (value: unknown): readonly string[] =>
+  Array.isArray(value) ? value.map((each) => (typeof each === "string" ? each : "")) : [];
 
 /** What a line has when the version that wrote it did not know of it. */
 const LINE: StepsLine = {
@@ -52,6 +68,8 @@ const SET_LINE: StepsSetLine = {
   warm: false,
 };
 
+const LIFT: StepsLift = { id: "", name: "", figure: "", max: "", estimated: false };
+
 /** The entry of a draft; null for a text that is not one. */
 export function stepsEntryRead(content: string, choices: MovementChoices, aliases: MovementAliases): StepsEntry | null {
   let kept: unknown;
@@ -69,12 +87,31 @@ export function stepsEntryRead(content: string, choices: MovementChoices, aliase
     return now ? { id: now.id, name: now.name } : { id: `${NEW_MOVEMENT_PREFIX}${name}`, name };
   };
   const line = (given: Loose): StepsLine => {
-    const whole = { ...LINE, ...given } as StepsLine;
-    return { ...whole, ...named(whole.id, whole.name) };
+    const whole = fit(LINE, given);
+    const cols = whole.cols && textsOf(whole.cols);
+    return {
+      ...whole,
+      ...named(whole.id, whole.name),
+      cols,
+      // A set has a number for each of the columns.
+      rows:
+        cols && whole.rows
+          ? listOf(whole.rows).map((row) => {
+              const [v, was] = [textsOf(row.v), textsOf(row.was)];
+              return {
+                v: cols.map((_, c) => v[c] ?? ""),
+                was: cols.map((_, c) => was[c] ?? ""),
+                pair: row.pair === true,
+                warm: row.warm === true,
+              };
+            })
+          : null,
+      rests: whole.rests && textsOf(whole.rests),
+    };
   };
-  const lineOrSets = (given: Loose) => ("sets" in given ? ({ ...SET_LINE, ...given } as StepsSetLine) : line(given));
+  const lineOrSets = (given: Loose) => ("sets" in given ? fit(SET_LINE, given) : line(given));
   const block = (given: Loose): StepsBlock => {
-    const lift = isLoose(given.lift) ? (given.lift as unknown as NonNullable<StepsBlock["lift"]>) : null;
+    const lift = isLoose(given.lift) ? fit(LIFT, given.lift) : null;
     const now = lift && movementChoicesFind(choices, named(lift.id, lift.name).id);
     return {
       rounds: String(given.rounds ?? "1"),
@@ -89,22 +126,46 @@ export function stepsEntryRead(content: string, choices: MovementChoices, aliase
     const blocks = listOf(given.blocks).map(block);
     return [
       {
-        ...start,
-        ...given,
+        ...fit(start, given),
         type,
         buyIn: listOf(given.buyIn).map(line),
         lines: listOf(given.lines).map(line),
         blocks: blocks.length > 0 ? blocks : start.blocks,
-        score: { ...start.score, ...(isLoose(given.score) && given.score) },
+        score: isLoose(given.score) ? fit(start.score, given.score) : start.score,
       },
     ];
   };
 
+  const place = (given: Loose): StepsPlace => {
+    const movement = typeof given.movement === "string" ? given.movement : undefined;
+    const gone =
+      movement !== undefined && !movement.startsWith(NEW_MOVEMENT_PREFIX) && !movementChoicesFind(choices, movement);
+    return {
+      ...given,
+      step: gone ? "moves" : (STEPS.find((step) => step === given.step) ?? "type"),
+      part: indexOf(given.part) ?? 0,
+      block: indexOf(given.block),
+      line: indexOf(given.line),
+      movement: gone ? undefined : movement,
+    };
+  };
+
   const start = newStepsEntry(kept.renfo === true);
-  const entry = { ...start, ...kept, parts: listOf(kept.parts).flatMap(part) } as StepsEntry;
+  const rpe = indexOf(kept.rpe) ?? 0;
+  const entry: StepsEntry = {
+    ...fit(start, kept),
+    parts: listOf(kept.parts).flatMap(part),
+    rpe: rpe >= 1 && rpe <= 10 ? rpe : null,
+    at: place(kept.at),
+    typed: null,
+  };
   const typed = isLoose(kept.typed) && isLoose(kept.typed.line) && isLoose(kept.typed.at) ? kept.typed : null;
-  return stepsArrive(
-    { ...entry, typed: typed && ({ at: typed.at, line: lineOrSets(typed.line as Loose) } as StepsEntry["typed"]) },
-    entry.at,
-  );
+  if (!typed) return stepsArrive(entry, entry.at);
+  const typing = { at: place(typed.at as Loose), line: lineOrSets(typed.line as Loose) };
+  const arrived = stepsArrive({ ...entry, typed: typing }, entry.at);
+  // A line that was being corrected is still being corrected.
+  return JSON.stringify(arrived.at) === JSON.stringify(typing.at) ? { ...arrived, typed: typing } : arrived;
 }
+
+/** A place in a list; undefined for anything else. */
+const indexOf = (value: unknown) => (Number.isInteger(value) && Number(value) >= 0 ? Number(value) : undefined);

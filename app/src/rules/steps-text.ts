@@ -1,12 +1,12 @@
 import { partFormParseNumber } from "./session-form";
 import type { SessionError } from "./session-input";
 import type { StepsBlock, StepsLine, StepsPart, StepsSetLine } from "./session-steps";
+import { type StepsEntry, stepsIsFreeAlone } from "./steps-flow";
 import {
   type StepsProblem,
   stepsEmomSeconds,
   stepsExtraOf,
   stepsInBlocks,
-  stepsInTurn,
   stepsIsCapped,
   stepsRoundsGiven,
   stepsSecondsOf,
@@ -60,6 +60,12 @@ export type StepsTextKey =
   | "Steps.Emom.Turns"
   | "Steps.Emom.Turns.Rest"
   | "LastRound.Error"
+  | "Steps.Title"
+  | "Choose.Free"
+  | "New.Eyebrow.Renfo"
+  | "Part"
+  | "Steps.Parts.One"
+  | "Steps.Parts.Other"
   | `Error.${Capitalize<SessionError>}`;
 
 export interface StepsText {
@@ -150,13 +156,11 @@ function said(line: StepsLine, words: StepsText, short: boolean, side: string): 
   }
   const { count, n, max, load, value, pair, kg, kgPair } = line;
   const counted =
-    count === ""
-      ? ""
-      : count === "s"
-        ? clock(Number(line.seconds))
-        : count === "reps"
-          ? sided(short ? n : repsSaid(Number(n), words), side, short)
-          : `${n} ${count}`;
+    count === "s"
+      ? clock(Number(line.seconds))
+      : count === "reps"
+        ? sided(short ? n : repsSaid(Number(n), words), side, short)
+        : `${n} ${count}`;
   const one = [
     max ? words.text("MaxReps") : counted,
     load && value ? `${value} ${load === "box" ? "cm" : "kg"}${pair ? " ×2" : ""}` : "",
@@ -246,7 +250,10 @@ export function stepsTilesOf(part: StepsPart, words: StepsText): readonly StepsT
   ];
 }
 
-/** Its load alone. steps.js says « 10 » before it, the number that a movement starts with and that an EMOM never shows. */
+/**
+ * Of a movement that lasts a minute in an EMOM, its load alone. As steps.js, with « 10 » before it: the number that a
+ * movement starts with, which an EMOM never asks for.
+ */
 const withoutTime = (line: StepsLine, words: StepsText) => said({ ...line, count: "" }, words, true, "");
 
 /** « Bloc 2 · 3 rounds », and what its movements are: « 10 Pull-up, 0:30 Plank ». */
@@ -331,5 +338,47 @@ export function stepsProblemSaid(problem: StepsProblem, { text }: StepsText): st
   }
 }
 
-/** Whether the movements of an EMOM are told one after the other, with how long a turn is. */
-export const stepsShowsTurns = (part: StepsPart) => stepsInTurn(part) && part.lines.length > 0;
+/** Above the title of each page: « WOD libre · Partie 2 · For Time ». The page of the RPE has its own. */
+export function stepsEyebrow(entry: StepsEntry, words: StepsText): string {
+  const { text } = words;
+  const { at, parts, renfo, title } = entry;
+  const part = parts[at.part];
+  const number = text("Part", String(at.part + 1));
+  const ofPart = [number, ...(at.step !== "type" && part ? [stepsTypeName(part.type, words)] : [])];
+  if (title !== null) return ["parts", "end", "rpe", "summary"].includes(at.step) ? title : ofPart.join(" · ");
+  if (stepsIsFreeAlone(entry) && at.step !== "type") {
+    return text(at.step === "round" || at.step === "end" ? "New.Eyebrow.Renfo" : "Choose.Free");
+  }
+  // The sets of a lift are asked under its name.
+  if (at.step === "series" && part) {
+    return [stepsTypeName(part.type, words), part.blocks[at.block ?? 0]?.lift?.name ?? ""].join(" · ");
+  }
+  const last = () => {
+    if (at.step === "summary") return [];
+    if (at.step === "end" && parts.length === 1) return parts.map((each) => stepsTitleOf(each, words));
+    if (at.step === "parts" || at.step === "end") {
+      return [parts.length === 1 ? text("Steps.Parts.One") : text("Steps.Parts.Other", String(parts.length))];
+    }
+    const inBlock =
+      part && stepsInBlocks(part) && part.blocks.length > 1 && ["round", "moves", "figures"].includes(at.step);
+    return [...ofPart, ...(inBlock ? [text("Block", String((at.block ?? 0) + 1))] : [])];
+  };
+  return [text(renfo ? "Choose.Free" : "Steps.Title"), ...last()].join(" · ");
+}
+
+const dayAndTime = new Intl.DateTimeFormat("fr-FR", {
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: "UTC",
+});
+
+/** « Jeu. 24 déc. 2026, 18:30 » for "2026-12-24T18:30". */
+export function stepsDaySaid(performed: string): string {
+  if (performed === "") return "";
+  const said = dayAndTime.format(new Date(`${performed.slice(0, 16)}:00Z`));
+  return said.charAt(0).toUpperCase() + said.slice(1);
+}
