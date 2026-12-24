@@ -12,8 +12,46 @@ import sys
 APP = "eu.hoareaumarion.chalker"
 PERMISSIONS = {"android.permission.INTERNET"}  # to sign in and to call Chalker (#1088)
 
+# The servers the app may speak to (ADR 0068): no authority is trusted for any other, whatever asks.
+SERVERS = """
+E: network-security-config
+E: base-config
+A: cleartextTrafficPermitted=false
+E: trust-anchors
+E: domain-config
+E: domain
+A: includeSubdomains=false
+T: 'auth.hoareau-marion.eu'
+E: domain
+A: includeSubdomains=false
+T: 'chalker.hoareau-marion.eu'
+E: trust-anchors
+E: certificates
+A: src="system" (Raw: "system")
+"""
+# « Chalker test » can be tried with servers of one's own, on the phone itself.
+LOCALHOST = """E: domain-config
+A: cleartextTrafficPermitted=true
+E: domain
+A: includeSubdomains=false
+T: 'localhost'
+"""
 
-def problems(badging, manifest, test):
+
+def servers(manifest, resources, dump):
+    """The network configuration the manifest names, as aapt2 shows it, without line numbers; None without one."""
+    named = re.search(r"android:networkSecurityConfig\(0x[0-9a-f]+\)=@(0x[0-9a-f]+)", manifest)
+    # The release build shortens the names of the files.
+    files = named and re.findall(rf"^\s*resource {named.group(1)} .*\n((?:\s+\(.*\n?)+)", resources, re.MULTILINE)
+    paths = files and re.findall(r"\(file\) (\S+)", files[0])
+    # Several files would be one for each version of Android or language: which one holds is not decided here.
+    if not paths or len(paths) != 1:
+        return None
+    lines = (re.sub(r" \(line=\d+\)$", "", line.strip()) for line in dump(paths[0]).splitlines())
+    return "\n".join(line for line in lines if line)
+
+
+def problems(badging, manifest, network, test):
     """One line per thing that is not as decided."""
     app = APP + ".test" if test else APP
     found = []
@@ -37,6 +75,7 @@ def problems(badging, manifest, test):
     expect("allowBackup", attribute("allowBackup"), "false")
     expect("dataExtractionRules given", attribute("dataExtractionRules") is not None, True)
     expect("usesCleartextTraffic", attribute("usesCleartextTraffic"), "false")
+    expect("network security configuration", network, (SERVERS + (LOCALHOST if test else "")).strip())
     return found
 
 
@@ -46,7 +85,11 @@ def main(argv):
     def dump(*what):
         return subprocess.check_output([aapt2, "dump", *what, apk], text=True, encoding="utf-8")
 
-    found = problems(dump("badging"), dump("xmltree", "--file", "AndroidManifest.xml"), test)
+    def xml(file):
+        return dump("xmltree", "--file", file)
+
+    manifest = xml("AndroidManifest.xml")
+    found = problems(dump("badging"), manifest, servers(manifest, dump("resources"), xml), test)
     for line in found:
         print(f"::error::{apk}: {line}")
     return 1 if found else 0

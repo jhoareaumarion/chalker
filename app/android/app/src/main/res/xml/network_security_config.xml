@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The servers the app may speak to, whatever asks: our code, a library, or the page through a plugin. The certificate
+     of any other server is refused, since no authority is trusted for it (ADR 0068). The two names are those of ISSUER
+     and SITE in build.gradle. CI checks this file in the APK (app_package.py). -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors />
+    </base-config>
+    <domain-config>
+        <domain includeSubdomains="false">auth.hoareau-marion.eu</domain>
+        <domain includeSubdomains="false">chalker.hoareau-marion.eu</domain>
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </domain-config>
+</network-security-config>
