@@ -14,6 +14,8 @@ export interface RowProps {
   end?: ReactNode;
   /** Dims the title: a skill that is locked. */
   locked?: boolean;
+  /** What it names is under way: a half ring turns at its end. */
+  busy?: boolean;
   /** A button beside the link, not in it: an IconButton. */
   action?: ReactNode;
   linkRef?: Ref<HTMLAnchorElement> | undefined;
@@ -21,8 +23,8 @@ export interface RowProps {
 
 /** One item of a List. */
 export function Row(props: RowProps) {
-  const { title, note, href, start, end = href && <Icon name="i-chevron" />, locked, action, linkRef } = props;
-  const className = classes("row", locked && "is-locked");
+  const { title, note, href, start, end = href && <Icon name="i-chevron" />, locked, busy, action, linkRef } = props;
+  const className = classes("row", locked && "is-locked", busy && "is-busy");
   const content = (
     <>
       {start}
