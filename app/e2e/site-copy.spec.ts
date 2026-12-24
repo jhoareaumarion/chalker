@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
+import { Decimal } from "../src/rules/decimal";
 import { Database, save } from "../src/storage/database";
 import { newId } from "../src/storage/ids";
 import { openFile } from "../src/storage/open";
@@ -19,7 +20,7 @@ const answering = (text = exported): Homelab => ({
   name: "athlete@exemple.fr",
   answers: {
     "/api/v1/export": { pieces: [text.slice(0, 5000), text.slice(5000)] },
-    "/api/v1/export/wearable-records?after=": { pieces: [given("archive")] },
+    "/api/v1/export/wearable-records?after=01900000-0000-7000-9000-00000000001a": { pieces: [given("archive")] },
   },
 });
 const failing = (answer: NonNullable<Homelab["answers"]>[string]): Homelab => ({
@@ -30,17 +31,20 @@ const failing = (answer: NonNullable<Homelab["answers"]>[string]): Homelab => ({
 const title = (page: Page, name: string) => page.getByRole("heading", { level: 1, name, exact: true });
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const tabs = (page: Page) => page.getByRole("navigation", { name: "Navigation principale" });
-const row = (page: Page, term: string) => page.locator("dl > div").filter({ has: page.getByText(term, { exact: true }) });
+const row = (page: Page, term: string) =>
+  page.locator("dl > div").filter({ has: page.getByText(term, { exact: true }) });
 
 /** What the sign-in opens once it is done. */
-const signedIn = (page: Page) =>
-  page.evaluate(() => {
+const signedIn = async (page: Page) => {
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible(); // nobody signs in before
+  await page.evaluate(() => {
     const link = document.createElement("a");
     link.href = "#/import";
     document.body.append(link);
     link.click();
     link.remove();
   });
+};
 
 const inData = async <Result>(sqlite: Sqlite, does: (database: Database) => Promise<Result>) => {
   const database = new Database(await openFile(sqlite));
@@ -77,7 +81,10 @@ test("a phone without a logbook opens on where to begin, and a new one needs not
   await expect(title(page, "Par où commencer ?")).toBeVisible();
   await expect(tabs(page)).toHaveCount(0);
   expect(await phone.backIsOurs()).toBe(false);
-  await expect(page.getByRole("link", { name: /Reprendre mon carnet du site/ })).toHaveAttribute("href", "#/import/sign-in");
+  await expect(page.getByRole("link", { name: /Reprendre mon carnet du site/ })).toHaveAttribute(
+    "href",
+    "#/import/sign-in",
+  );
 
   await button(page, "Commencer un nouveau carnet").click();
   await expect(title(page, "Accueil")).toBeVisible();
@@ -122,7 +129,7 @@ test("a copy under way says what it does, and stops when asked", async ({ page }
   await page.goto("/");
   await signedIn(page);
   await expect(title(page, "Copie de ton carnet")).toBeVisible();
-  await expect(page.getByRole("progressbar")).toHaveAccessibleName(/^0 Mo téléchargés sur 1$/);
+  await expect(page.getByRole("progressbar")).toHaveAccessibleName("0\u00a0Mo téléchargés sur 1");
   await phone.back();
   await expect(title(page, "Copie de ton carnet")).toBeVisible();
   await button(page, "Arrêter").click();
@@ -136,13 +143,55 @@ test("a copy under way says what it does, and stops when asked", async ({ page }
 });
 
 const failures: [string, Homelab, string, string, string][] = [
-  ["the network", failing({ pieces: [exported.slice(0, 5000)], cut: "offline" }), "Le réseau a coupé", "Mo reçus sur", "Réessayer"],
-  ["a cut without a word", failing({ pieces: [exported.slice(0, 5000)] }), "Le réseau a coupé", "Mo reçus sur", "Réessayer"],
-  ["a site that is down", failing({ problem: "unavailable" }), "Le site ne répond pas", "dans quelques minutes", "Réessayer"],
-  ["a session that has ended", failing({ problem: "signed-out" }), "Ta connexion a expiré", "Connecte-toi", "Me connecter"],
-  ["another format", failing({ pieces: ['{"format":2}'] }), "Version trop ancienne", "Mets Chalker à jour", "Mettre à jour"],
-  ["something else", failing({ pieces: ["<!doctype html><p>Bonjour"] }), "La copie n’a pas abouti", "n’a pas pu lire", "Réessayer"],
-  ["an address that is not there", failing({ status: 404, pieces: ["{}"] }), "La copie n’a pas abouti", "n’a pas pu lire", "Réessayer"],
+  [
+    "the network",
+    failing({ pieces: [exported.slice(0, 5000)], cut: "offline" }),
+    "Le réseau a coupé",
+    "Mo reçus sur",
+    "Réessayer",
+  ],
+  [
+    "a cut without a word",
+    failing({ pieces: [exported.slice(0, 5000)] }),
+    "Le réseau a coupé",
+    "Mo reçus sur",
+    "Réessayer",
+  ],
+  [
+    "a site that is down",
+    failing({ problem: "unavailable" }),
+    "Le site ne répond pas",
+    "dans quelques minutes",
+    "Réessayer",
+  ],
+  [
+    "a session that has ended",
+    failing({ problem: "signed-out" }),
+    "Ta connexion a expiré",
+    "Connecte-toi",
+    "Me connecter",
+  ],
+  [
+    "another format",
+    failing({ pieces: ['{"format":2}'] }),
+    "Version trop ancienne",
+    "Mets Chalker à jour",
+    "Mettre à jour",
+  ],
+  [
+    "something else",
+    failing({ pieces: ["<!doctype html><p>Bonjour"] }),
+    "La copie n’a pas abouti",
+    "n’a pas pu lire",
+    "Réessayer",
+  ],
+  [
+    "an address that is not there",
+    failing({ status: 404, pieces: ["{}"] }),
+    "La copie n’a pas abouti",
+    "n’a pas pu lire",
+    "Réessayer",
+  ],
 ];
 for (const [what, homelab, why, note, does] of failures) {
   test(`a copy stopped by ${what} says so and leaves nothing`, async ({ page }) => {
@@ -166,7 +215,8 @@ test("a copy that failed is tried again from its screen, signing in when it has 
   const phone = await android(page, undefined, nodeSqlite(), failing({ problem: "signed-out" }));
   await page.goto("/");
   await signedIn(page);
-  await phone.homelabIs({ ...failing({ problem: "unavailable" }) });
+  await expect(page.getByRole("alert")).toContainText("Ta connexion a expiré");
+  await phone.homelabIs(failing({ problem: "unavailable" }));
   await button(page, "Me connecter").click();
   await expect(page.getByRole("alert")).toContainText("Le site ne répond pas");
   await phone.homelabIs(answering());
@@ -203,7 +253,7 @@ test("a difference is named, and the copy is kept only when asked", async ({ pag
   await button(page, "Copier à nouveau").click();
   await expect(title(page, "Ton carnet est copié, avec 3 différences")).toBeVisible();
   await button(page, "Garder cette copie").click();
-  await expect(title(page, "Ton carnet est copié", )).toBeVisible();
+  await expect(title(page, "Ton carnet est copié")).toBeVisible();
   await expect(page.getByText("Tout correspond au site")).toHaveCount(0);
   await toItsPage(page);
   await expect(row(page, "Vérification")).toContainText("3 différences : Records, PRs, Charges");
@@ -214,10 +264,8 @@ test("a new copy replaces the first one, after a question", async ({ page }) => 
   await toItsPage(page);
   await expect(row(page, "Vérification")).toContainText("Tout correspond");
   const document = JSON.parse(exported);
-  document.sessions = document.sessions.filter((s: { isPlanned: boolean }) => !s.isPlanned);
-  document.check.counts.sessions -= 1;
-  document.check.counts.planned_lifts = 0;
-  document.check.counts.planned_sets = 0;
+  document.sessions = document.sessions.filter((s: { performedOn: string }) => s.performedOn !== "2026-01-06");
+  document.check.counts.sessions--;
   await phone.homelabIs(answering(JSON.stringify(document)));
 
   await button(page, "Importer à nouveau").click();
@@ -265,12 +313,19 @@ test("what was noted in the app since is counted before it is erased", async ({ 
 test("a logbook begun in the app is never replaced without a word", async ({ page }) => {
   const sqlite = await begun(nodeSqlite());
   const now = new Date().toISOString();
-  const weight = { id: newId(), measuredOn: "2026-12-01", weightKg: undefined as never };
-  await inData(sqlite, async (database) => {
-    const { Decimal } = await import("../src/rules/decimal");
-    const row = { ...weight, weightKg: Decimal.of("70"), createdAt: now, updatedAt: now };
-    await database.write(save(bodyWeights, row as never));
-  });
+  const weight = {
+    id: newId(),
+    weightKg: Decimal.of("70"),
+    source: null,
+    sourceAt: null,
+    fatMassKg: null,
+    muscleMassKg: null,
+    measuredOn: "2026-12-01",
+    measuredAt: null,
+    createdAt: now,
+    updatedAt: now,
+  };
+  await inData(sqlite, (database) => database.write(save(bodyWeights, weight)));
   await android(page, undefined, sqlite, answering());
   await page.goto("/");
   await tabs(page).getByRole("link", { name: "Profil", exact: true }).click();

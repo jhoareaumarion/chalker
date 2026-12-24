@@ -5,9 +5,11 @@ import { Alert } from "../../components/Alert";
 import { BackTitle } from "../../components/BackTitle";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
+import { useData } from "../../data/useData";
 import { BACK, open } from "../../navigation";
 import { page } from "../../page";
 import type { Entries } from "../../site-copy/check";
+import { readLastCopy } from "../../site-copy/copying";
 import { siteCopy } from "../../site-copy/site-copy";
 import { checkText, failureText, figureLines, freshText, moment, texts } from "../../site-copy/words";
 import type { SiteCopy } from "../../storage/tables";
@@ -17,17 +19,17 @@ import { ReplaceDialog } from "../import/ReplaceDialog";
 
 /** The copy of the site, and how to make it again (6a to 6e of carnet-du-site-ecrans.html). */
 function SiteCopyPage() {
-  const [copy, setCopy] = useState<SiteCopy | null>(null);
+  const copy = useData(readLastCopy);
   const [asking, setAsking] = useState(false);
   const [entries, setEntries] = useState<Entries | null>(null);
-  useEffect(() => {
-    siteCopy.lastCopy().then(setCopy, () => {});
-    return () => {
+  useEffect(
+    () => () => {
       // What it told is read; a copy that has just begun goes on.
       const { at } = siteCopy.get();
       if (at === "copied" || at === "failed") siteCopy.leave();
-    };
-  }, []);
+    },
+    [],
+  );
 
   const ask = async () => {
     setEntries(await siteCopy.toErase());

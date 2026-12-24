@@ -11,8 +11,10 @@ import { List } from "../../components/List";
 import { ProgressBar } from "../../components/ProgressBar";
 import { Row } from "../../components/Row";
 import { Tag } from "../../components/Tag";
+import { allMovements } from "../../data/shared";
+import { useData } from "../../data/useData";
 import { logbook, logbookBegun, START } from "../../logbook";
-import { back, focusTitle, open, restart, useBack } from "../../navigation";
+import { close, focusTitle, open, restart, useBack } from "../../navigation";
 import { page } from "../../page";
 import type { Entries } from "../../site-copy/check";
 import { type CopyState, megabytes } from "../../site-copy/copying";
@@ -27,7 +29,7 @@ import {
   sessionLine,
   texts,
 } from "../../site-copy/words";
-import { database } from "../../storage/storage";
+import type { Database } from "../../storage/database";
 import { type SiteCopy, sessions } from "../../storage/tables";
 import { useStore } from "../../store";
 import { partTexts, skillsetName } from "../../texts/texts";
@@ -77,7 +79,7 @@ function Import() {
             copiedAt={null}
             onClose={() => {
               setQuestion(null);
-              back();
+              close();
             }}
             onConfirm={() => {
               setQuestion(null);
@@ -246,7 +248,7 @@ function Differs({ copy: { differences }, placing }: { copy: SiteCopy; placing: 
 
 /** One that was kept with a difference has said so already: what was found is all there is to show. */
 function Copied({ copy, onContinue }: { copy: SiteCopy; onContinue: () => void }) {
-  const last = useLastSession();
+  const last = useData(readLastSession);
   return (
     <Screen title={texts("Copied")}>
       {copy.differences.length === 0 && (
@@ -284,20 +286,12 @@ function Copied({ copy, onContinue }: { copy: SiteCopy; onContinue: () => void }
 }
 
 /** « Sam. 19 déc. 2026 · Back squat, AMRAP 12′ »: the last one that was done, null without one. */
-function useLastSession() {
-  const [line, setLine] = useState<string | null>(null);
-  useEffect(() => {
-    const read = async () => {
-      const data = await database();
-      const latest =
-        "id = (select id from sessions where is_planned = 0 order by performed_on desc, performed_at desc, created_at desc limit 1)";
-      const [last] = await data.all(sessions, latest);
-      const self = { ...catalogues, text: partTexts, skillsetName, warmupEnabled: true };
-      if (last) setLine(sessionLine(last, await data.movements(), self));
-    };
-    read().catch(() => {}); // the rest of the screen says what matters
-  }, []);
-  return line;
+async function readLastSession(data: Database): Promise<string | null> {
+  const latest =
+    "id = (select id from sessions where is_planned = 0 order by performed_on desc, performed_at desc, created_at desc limit 1)";
+  const [last] = await data.all(sessions, latest);
+  const self = { ...catalogues, text: partTexts, skillsetName, warmupEnabled: true };
+  return last ? sessionLine(last, await allMovements(data), self) : null;
 }
 
 function Ready() {

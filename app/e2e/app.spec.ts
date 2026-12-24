@@ -29,6 +29,7 @@ test("the app opens, with nothing from elsewhere", async ({ page, baseURL }) => 
   page.on("pageerror", (error) => problems.push(error.message));
   page.on("request", (request) => requests.push(request.url()));
 
+  await android(page);
   await page.goto("/");
 
   await expect(title(page, "Accueil")).toBeVisible();
@@ -51,6 +52,7 @@ test("the app opens, with nothing from elsewhere", async ({ page, baseURL }) => 
 for (const width of [320, 390]) {
   test(`the tabs hold at ${width} px, with a large text too`, async ({ page }) => {
     await page.setViewportSize({ width, height: 700 });
+    await android(page);
     await page.goto("/");
     for (const size of ["100%", "200%"]) {
       await page.evaluate((fontSize) => {
@@ -58,7 +60,7 @@ for (const width of [320, 390]) {
       }, size);
       for (const name of ["Accueil", "Séances", "Haltéro", "Skills", "Profil"]) {
         await tab(page, name).click();
-        await expect(page.getByRole("main").getByText("Cette version de Chalker n’a pas cet écran.")).toBeVisible();
+        await expect(title(page, name)).toBeVisible();
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     }

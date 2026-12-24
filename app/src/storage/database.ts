@@ -2,6 +2,7 @@ import { type Athlete, newAthlete } from "../rules/athlete";
 import type { Movements } from "../rules/movement";
 import type { MovementAliases } from "../rules/movement-aliases";
 import type { MovementCatalogue } from "../rules/movement-catalogue";
+import { type Store, store } from "../store";
 import { putInPlace } from "./open";
 import { seedStatements } from "./seed";
 import { type Row, type Sqlite, type SqliteFile, type Statement, statement, type Value } from "./sqlite";
@@ -23,6 +24,10 @@ export const remove = <T>(kind: Kind<T>, id: string): Change => kind.remove(id);
 export class Database {
   readonly #file: SqliteFile;
   #last: Promise<unknown> = Promise.resolve();
+  readonly #changes = store(0);
+
+  /** How many times the data changed since the app opened: a page reads again when it moves (src/data/useData.ts). */
+  readonly changes: Pick<Store<number>, "get" | "subscribe"> = this.#changes;
 
   constructor(file: SqliteFile) {
     this.#file = file;
@@ -52,7 +57,7 @@ export class Database {
    * record or the workout that names it.
    */
   write(...changes: readonly Change[]): Promise<void> {
-    return this.#inTurn(() => this.#file.run(changes.flat()));
+    return this.#change(() => this.#file.run(changes.flat()));
   }
 
   /**
@@ -60,7 +65,7 @@ export class Database {
    * written when nothing changes.
    */
   addSeed(catalogue: MovementCatalogue, aliases: MovementAliases, now: string): Promise<void> {
-    return this.#inTurn(async () => {
+    return this.#change(async () => {
       const statements = await seedStatements(this.#file, catalogue, aliases, now);
       if (statements.length > 0) await this.#file.run(statements);
     });
@@ -73,10 +78,10 @@ export class Database {
 
   /**
    * Puts a database that was made aside, and closed, in place of everything here (open.ts): all, or nothing and an
-   * error. This Database goes on with the new data; a screen reads it again when it is shown.
+   * error. This Database goes on with the new data.
    */
   replaceWith(sqlite: Sqlite, name: string): Promise<void> {
-    return this.#inTurn(() => putInPlace(sqlite, this.#file, name));
+    return this.#change(() => putInPlace(sqlite, this.#file, name));
   }
 
   /** Figures that no kind gives, a count or a sum, asked in SQL. */
@@ -86,6 +91,14 @@ export class Database {
 
   close(): Promise<void> {
     return this.#inTurn(() => this.#file.close());
+  }
+
+  /**
+   * All that changes what the database holds goes through here. The number moves before the next query, so that a reading
+   * cut by a change always sees it; also after an error, which may come once the change is made.
+   */
+  #change<T>(work: () => Promise<T>): Promise<T> {
+    return this.#inTurn(() => work().finally(() => this.#changes.set(this.#changes.get() + 1)));
   }
 
   /** A session is read by several queries: no change may come between two of them. */

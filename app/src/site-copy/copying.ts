@@ -22,6 +22,10 @@ export type CopyState =
 
 const none: CopyState = { at: "none" };
 
+/** The copy this logbook comes from; null when it does not come from the site. */
+export const readLastCopy = async (database: Database): Promise<SiteCopy | null> =>
+  (await database.all(siteCopies))[0] ?? null;
+
 /** The copy under way, whatever is on the screen. `former` is the one it replaces. */
 export function siteCopying(
   source: CopySource,
@@ -58,14 +62,12 @@ export function siteCopying(
   /** What came, for the message of a failure. */
   let received = { done: 0, total: 0 };
 
-  const lastCopy = async () => (await (await data()).all(siteCopies))[0] ?? null;
+  const lastCopy = async () => readLastCopy(await data());
 
   return {
     get: state.get,
     subscribe: state.subscribe,
     former: { get: former.get, subscribe: former.subscribe },
-
-    lastCopy,
 
     /**
      * What a new copy would erase, for the question before it; null when there is nothing to ask: nothing was noted

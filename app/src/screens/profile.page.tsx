@@ -1,10 +1,9 @@
-import { useEffect, useState } from "react";
 import { List } from "../components/List";
 import { Row } from "../components/Row";
+import { useData } from "../data/useData";
 import { page } from "../page";
-import { siteCopy } from "../site-copy/site-copy";
+import { readLastCopy } from "../site-copy/copying";
 import { moment, texts } from "../site-copy/words";
-import type { SiteCopy } from "../storage/tables";
 import { common } from "../texts/texts";
 
 function Profile() {
@@ -18,10 +17,7 @@ function Profile() {
 
 /** « Ton carnet »: the copy of the site, and the backups (6 of carnet-du-site-ecrans.html). */
 function Logbook() {
-  const [copy, setCopy] = useState<SiteCopy | null>(null);
-  useEffect(() => {
-    siteCopy.lastCopy().then(setCopy, () => {});
-  }, []);
+  const copy = useData(readLastCopy);
   return (
     <section className="stack-sm">
       <h2>{texts("Profile")}</h2>

@@ -10,7 +10,7 @@ export type Slots<Address extends string> = Address extends `${string}:${infer N
 export interface Page {
   address: string;
   /** Without the tabs: a step to finish or to leave before anything else. */
-  alone: boolean;
+  alone?: boolean;
   Content: ComponentType<Record<string, string>>;
 }
 
