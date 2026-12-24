@@ -63,6 +63,11 @@ body::before {
 .zone-list .num {
   overflow-wrap: normal;
 }
+/* A long result, « Cap + 13 reps manquantes », wraps in place of squeezing the name of its benchmark to a letter. */
+.bench-latest {
+  max-width: 40vw;
+  text-align: end;
+}
 
 /* A list of years: only the cards near the screen are laid out, the others have the height of an ordinary one, then their
    own. What takes its height above the screen does not move what is read. */
