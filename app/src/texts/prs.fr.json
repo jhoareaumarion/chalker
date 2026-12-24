@@ -64,6 +64,6 @@
   "Filtered.One": "1 lift sur {0} contient « {1} ».",
   "Filtered.Other": "{0} lifts sur {1} contiennent « {2} ».",
   "NoMatch.Title": "Aucun lift trouvé",
-  "NoMatch.Text": "Aucun lift du catalogue ne contient « {0} ». Vérifie l'orthographe.",
+  "NoMatch.Text": "Aucun lift du catalogue ne contient « {0} ». Vérifie l'orthographe ou ajoute-le ci-dessous.",
   "Try.Gain": "+{0} %"
 }

@@ -1,3 +1,4 @@
+import { Alert } from "../../components/Alert";
 import { LinkTabs } from "../../components/LinkTabs";
 import { List } from "../../components/List";
 import { MuscleCard } from "../../components/MuscleCard";
@@ -11,6 +12,7 @@ import type { MuscleLevels } from "../../rules/movement-catalogue";
 import { muscleCardOf } from "../../rules/muscle-card";
 import { PRS_TO_ATTEMPT_WOD_MAX_REPS, type PrToAttempt } from "../../rules/prs-to-attempt";
 import { REP_MAX_RECORD_REP_CHOICES } from "../../rules/rep-max-record";
+import liftAddFr from "../../texts/liftAdd.fr.json";
 import musclesFr from "../../texts/muscles.fr.json";
 import { reader } from "../../texts/texts";
 import { WeightCard } from "./WeightCard";
@@ -19,6 +21,7 @@ import { amount, load, partName, ratioText, repsName, shortDay, sourceDay, texts
 // The page of a lift (Lifts/Lift.cshtml). Recording and correcting a record write (M53), planning a PR session is M54.
 
 const muscleText = reader(musclesFr);
+const addText = reader(liftAddFr);
 
 function Muscles({ muscles }: { muscles: MuscleLevels }) {
   const card = muscleCardOf(muscles, "Muscles", (key) => muscleText(key as keyof typeof musclesFr));
@@ -90,9 +93,11 @@ export interface LiftViewProps {
   page: LiftPage;
   /** Where the tab of a rep count leads. */
   repsHref: (reps: number) => string;
+  /** The athlete just added this lift. */
+  justAdded?: boolean;
 }
 
-export function LiftView({ page, repsHref }: LiftViewProps) {
+export function LiftView({ page, repsHref, justAdded }: LiftViewProps) {
   const { name, muscles, reps, history, attempt, curve, points, withoutWeight } = page;
   const current = history[0]?.record;
   const best = history.find((row) => row.isBestRatio);
@@ -102,6 +107,11 @@ export function LiftView({ page, repsHref }: LiftViewProps) {
         {texts("Lift.Back")}
       </TextLink>
       <h1>{name}</h1>
+      {justAdded && (
+        <Alert kind="success" role="status">
+          {addText("Added", name)}
+        </Alert>
+      )}
       {muscles && <Muscles muscles={muscles} />}
       <LinkTabs
         name={texts("History.Tabs")}
