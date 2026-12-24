@@ -2,7 +2,7 @@ import { catalogues } from "../../catalogues";
 import { NEW_SESSION, readDraft } from "../../data/sessionDrafts";
 import { allMovements, shared, theAthlete } from "../../data/shared";
 import type { Athlete } from "../../rules/athlete";
-import { movementKeyOf } from "../../rules/movement";
+import { type Movements, movementKeyOf } from "../../rules/movement";
 import { movementCatalogueFind } from "../../rules/movement-catalogue";
 import { type MovementChoices, newMovementChoices } from "../../rules/movement-choices";
 import { RENFO_PLANNER_HOLD_SECONDS, RENFO_PLANNER_MAX_HOLD_SECONDS } from "../../rules/renfo-planner";
@@ -33,6 +33,8 @@ export interface EntrySource {
   readonly data: Database;
   readonly athlete: Athlete;
   readonly choices: MovementChoices;
+  /** The movements by id, as the rules take them. */
+  readonly movements: Movements;
   readonly groups: ReturnType<typeof stepsGroupsOf>;
   /** What a search compares, by the id of the movement. */
   readonly keys: ReadonlyMap<string, string>;
@@ -40,11 +42,15 @@ export interface EntrySource {
   readonly draft: string | null;
 }
 
-export async function readEntry(data: Database): Promise<EntrySource> {
+export const readEntry = (data: Database): Promise<EntrySource> => readSource(data, NEW_SESSION);
+
+/** `draft` is the id of the draft that goes on: a new session, or the one that is corrected. */
+export async function readSource(data: Database, draft: string): Promise<EntrySource> {
   return {
     data,
     athlete: await theAthlete(data),
+    movements: await allMovements(data),
     ...(await theChoices(data)),
-    draft: await readDraft(data, NEW_SESSION),
+    draft: await readDraft(data, draft),
   };
 }

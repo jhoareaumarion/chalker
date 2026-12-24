@@ -36,7 +36,8 @@ test("the database is made at the first opening, with the movements of the seed,
   await expect.poll(async () => (await read()).length).toBeGreaterThan(100);
   const first = await read();
   await page.reload();
-  await expect(page.getByRole("heading", { level: 1, name: "Par où commencer ?" })).toBeVisible();
+  // Still nothing of the athlete's: the first arrival, not Accueil.
+  await expect(page.getByRole("heading", { level: 1, name: "Première arrivée dans Chalker" })).toBeAttached();
   await expect(page.getByRole("alert")).toHaveCount(0);
   expect(await read()).toEqual(first);
 });
@@ -87,6 +88,6 @@ test("an opening that does not end is said, and the app comes when it does", asy
   await expect(page.getByRole("status")).toContainText("Ton carnet s’ouvre");
   await expect(page.getByRole("status")).toContainText("ferme Chalker");
   end();
-  await expect(page.getByRole("heading", { level: 1, name: "Par où commencer ?" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Première arrivée dans Chalker" })).toBeAttached();
   await expect(page.getByRole("status")).toHaveCount(0);
 });

@@ -15,6 +15,7 @@ Add it at the end of the list in `migrations.ts`: its place is the number of the
 
 - `tables.ts`: a property that a type of `src/rules/` gained is a type error until it has its column.
 - A new table that the athlete fills has the columns `id` and `changed_at`, as those of `001-tables.ts`, and its name in `changes.ts`.
+- A new table is also named in `src/storage/erase.ts`, which says what erasing everything does to it; a test fails until it is.
 - `docs/reference/data-model.md`.
 
 `open.ts` does the rest: the copy from before, one transaction for everything, the triggers, the number of the version, the foreign keys checked at the end, and the return to the former data when it fails.
@@ -45,4 +46,4 @@ npm run build:phone-tests
 adb install -r android/app/build/outputs/apk/debug/app-debug.apk   # then open « Chalker test »
 ```
 
-The screen lists the tests, those of the backups and of the copy from the site too, and ends with « N tests, 0 failed ». `npm run build:android` brings the app back. CI does not run them on Android: do it for each migration, and for each new version of `@capacitor-community/sqlite` or of Tink.
+The screen lists the tests, those of the backups, of the erasing and of the copy from the site too, and ends with « N tests, 0 failed ». `npm run build:android` brings the app back. CI does not run them on Android: do it for each migration, and for each new version of `@capacitor-community/sqlite` or of Tink.

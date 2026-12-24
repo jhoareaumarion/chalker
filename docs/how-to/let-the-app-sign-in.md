@@ -49,6 +49,7 @@ Chalker accepts only a token made for it. Without this step, every token is refu
 3. Keep the scope `basic` as a default scope: it adds `sub`, by which Chalker finds the athlete.
 4. Keep `offline_access` as an **Optional** scope: the app asks for it, so that a backup does not need a new sign-in.
 5. **Advanced**: leave **Always use lightweight access token** off and **Consent required** (in **Settings**) off, and set **Client Offline Session Idle** to 30 days, as long as a sign-in on the site ([ADR 0042](../explanation/adr/0042-sign-in-lasts-30-days.md)).
+6. Leave **Revoke Refresh Token** (**Realm settings → Tokens**) off. It would give a new refresh token at each renewal and refuse the one before. The app keeps the new one, but a phone often loses the answer to a request: it would hold a token already refused, and the athlete, or the backup of the night, would be signed out for nothing. The setting is also that of the whole realm. What it protects against, a copied token, is met here by the key of the Android Keystore, which does not leave the phone.
 
 ## 4. Always ask for the password
 
@@ -75,7 +76,20 @@ Leave the flow `browser` of the realm as it is: the site and the other applicati
 
 `aud` may be a list that contains `chalker-api`. **Generated ID token** must not contain `chalker-api`. For a user outside the organization, the access token has no `organization`.
 
+Then check step 4, in a browser on a computer:
+
+1. Sign in on the site.
+2. In the same browser, open this address, with the realm in it. The value of `code_challenge` is an example; nothing comes of it.
+
+   ```
+   https://auth.hoareau-marion.eu/realms/<realm>/protocol/openid-connect/auth?client_id=chalker-app&response_type=code&scope=openid&redirect_uri=eu.hoareaumarion.chalker:/signin&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256
+   ```
+
+Keycloak must show its sign-in page. If the browser instead says that it cannot open an address in `eu.hoareaumarion.chalker:`, or asks to open an application, step 4 is missing: Keycloak gave a code without asking for the password.
+
 ## 6. Turn the addresses on
+
+Not before the check of step 4 is right: from here on, a token of `chalker-app` opens the whole logbook.
 
 Set `Chalker__Api__Audience` to `chalker-api` where the other settings of the deployment are, and restart Chalker. The realm and the organization are those of the site (`Chalker__Auth__Authority`, `Chalker__Auth__GroupClaim`, `Chalker__Auth__RequiredGroup`).
 
@@ -86,6 +100,8 @@ curl -i https://chalker.hoareau-marion.eu/api/v1/me
 ```
 
 To turn them off again, remove the setting and restart.
+
+After the first sign-in on a phone, **Users → the account → Consents** shows `chalker-app` with « Offline Token ». After « Se déconnecter » with a network, it no longer does.
 
 ## If the app is refused
 

@@ -34,9 +34,16 @@ const tabs = (page: Page) => page.getByRole("navigation", { name: "Navigation pr
 const row = (page: Page, term: string) =>
   page.locator("dl > div").filter({ has: page.getByText(term, { exact: true }) });
 
-/** From « Par où commencer ? », or from Profil: the sign-in, which opens the copy. */
+/** From the first arrival, or from Profil: the sign-in, which opens the copy. */
 const signIn = async (page: Page) => {
-  await page.getByRole("link", { name: /Reprendre mon carnet du site|Carnet du site/ }).click();
+  const link = page.getByRole("link", { name: /Reprendre mon carnet du site|Carnet du site/ });
+  const skip = button(page, "Passer");
+  await expect(link.or(skip)).toBeVisible();
+  if (await skip.isVisible()) {
+    await skip.click();
+    await button(page, "Commencer").click();
+  }
+  await link.click();
   await button(page, "Me connecter").click();
 };
 
@@ -68,26 +75,6 @@ async function toItsPage(page: Page) {
   await expect(title(page, "Carnet du site")).toBeVisible();
 }
 
-test("a phone without a logbook opens on where to begin, and a new one needs nothing", async ({ page }) => {
-  const sqlite = nodeSqlite();
-  const phone = await android(page, undefined, sqlite);
-  await page.goto("/");
-  await expect(title(page, "Par où commencer ?")).toBeVisible();
-  await expect(tabs(page)).toHaveCount(0);
-  expect(await phone.backIsOurs()).toBe(false);
-  await expect(page.getByRole("link", { name: /Reprendre mon carnet du site/ })).toHaveAttribute(
-    "href",
-    "#/import/sign-in",
-  );
-
-  await button(page, "Commencer un nouveau carnet").click();
-  await expect(title(page, "Accueil")).toBeVisible();
-  await expect(tabs(page)).toBeVisible();
-  await page.reload();
-  await expect(title(page, "Accueil")).toBeVisible();
-  expect(await inData(sqlite, async (database) => (await database.all(athletes)).length)).toBe(1);
-});
-
 test("the logbook of the site comes, is checked and shown, then the app opens on it", async ({ page }) => {
   const { sqlite, phone } = await copied(page);
   await expect(title(page, "Ton carnet est copié")).toBeFocused();
@@ -107,10 +94,13 @@ test("the logbook of the site comes, is checked and shown, then the app opens on
   await phone.back();
   await expect(title(page, "Ton carnet est copié")).toBeVisible();
 
+  const arrival = () => page.evaluate(() => localStorage.getItem("arrival"));
+  expect(await arrival()).toContain("choice");
   await button(page, "Continuer").click();
   await expect(title(page, "Ton carnet est prêt")).toBeFocused();
   await button(page, "Aller à l’accueil").click();
   await expect(title(page, "Accueil")).toBeVisible();
+  expect(await arrival()).toBe(null); // the first arrival is over, also after everything is erased
   expect(await phone.backIsOurs()).toBe(false);
   await page.reload();
   await expect(title(page, "Accueil")).toBeVisible();

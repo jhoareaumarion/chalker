@@ -17,6 +17,8 @@ export interface Play {
 export interface Homelab {
   name?: string | undefined;
   signIn?: { result: "signed-in" | "left" | "refused"; name?: string } | { problem: Problem };
+  /** Why a sign-out fails. */
+  signOut?: { problem: Problem };
   /** After its pieces, an answer ends, is cut by a problem, or says nothing more (`waits`). */
   answers?: Record<
     string,
@@ -59,7 +61,7 @@ export async function android(page: Page, version?: Play, given?: Sqlite, homela
           if (end.result === "signed-in") changed(end.name);
           return end;
         },
-        signOut: () => changed(),
+        signOut: () => (phone.homelab.signOut ? refuse(phone.homelab.signOut.problem) : changed()),
         openSite: () => {},
         request: ({ id, path }) => {
           const answer = phone.homelab.answers?.[path] ?? { problem: "unavailable" };
@@ -109,6 +111,7 @@ export async function android(page: Page, version?: Play, given?: Sqlite, homela
               methods: ["createConnection", "closeConnection", "open", "getUrl", "query", "executeSet"].map(promise),
             },
             { name: "DatabaseFile", methods: [promise("remove")] },
+            { name: "Backup", methods: [promise("remove")] },
             { name: "Account", methods: [callback, ...Object.keys(account).map(promise)] },
             { name: "PlayUpdate", methods: [callback, promise("check"), promise("start"), promise("restart")] },
           ],

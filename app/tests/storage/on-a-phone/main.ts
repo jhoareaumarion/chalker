@@ -1,5 +1,6 @@
 import "../../backup/backup.test";
 import "../../site-copy/copy.test";
+import "../erase.test";
 import "../open.test";
 import "../storage.test";
 import "../../data/speed.test";

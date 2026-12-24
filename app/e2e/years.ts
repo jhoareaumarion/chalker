@@ -5,7 +5,7 @@ import { runnerImport } from "vite";
 import type { Day } from "../src/rules/days";
 import type * as Files from "../tests/data/file";
 import { nodeSqlite } from "../tests/storage/node";
-import { android, type Play } from "./android";
+import { android, begun, type Play } from "./android";
 
 const made = new Map<string, Promise<string>>();
 
@@ -36,6 +36,7 @@ export async function androidWithYears(
   const folder = test.info().outputPath("data");
   cpSync(await original(today, years), folder, { recursive: true });
   const sqlite = nodeSqlite(folder);
+  if (years === 0) await begun(sqlite); // a new athlete who has been through the first arrival
   await page.clock.setFixedTime(`${today}T12:00:00+01:00`);
   return { ...(await android(page, version, sqlite)), sqlite };
 }

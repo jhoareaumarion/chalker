@@ -27,5 +27,7 @@
   "SignOut.Note": "Ton carnet reste sur ce téléphone. Il faudra te connecter à nouveau pour importer ou sauvegarder.",
   "SignedOut": "Déconnexion faite",
   "SignedOut.Note": "Ton carnet est toujours sur ce téléphone.",
+  "NotSignedOut": "Ce téléphone est encore connecté à ton compte",
+  "NotSignedOut.Note": "La déconnexion n’a pas marché. Réessaie.",
   "NotNeeded": "Rien ne demande de connexion, sauf importer et sauvegarder."
 }

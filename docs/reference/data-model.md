@@ -488,6 +488,8 @@ Three other databases exist for a while: `chalker-snapshot`, the copy a [backup]
 
 **Putting another database in place.** `Database.replaceWith(sqlite, name)` puts one that was made aside in place of all that the app holds (`putInPlace` of `open.ts`). The database in use stays the same file, and the same connection: one transaction drops its tables, makes those of the other one and copies their rows. So a phone that is full, a failure, or Android stopping the app leaves what was there, whole. The database aside has to be whole, closed, and at the newest version, as `openImported` and `openRestored` make it. Afterwards it is deleted, and `chalker-before` too: it holds the former logbook, and would come back in a database found empty. The pages read again by themselves.
 
+**Erasing everything** (Profil, #1112) first deletes `chalker-before`, the two databases above and the backup file, then empties every table in one transaction, keeps the movements of the catalogue, and runs `VACUUM`: without it, what was deleted stays readable in the file. An app stopped between the two runs it when it opens again and finds no logbook.
+
 The history of an athlete comes from the site in these forms: [the export](athlete-export.md). A table or a column added here is added there, or left out by name: a test fails until then.
 
 ## Derived values

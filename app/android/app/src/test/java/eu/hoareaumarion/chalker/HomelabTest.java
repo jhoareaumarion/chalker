@@ -3,6 +3,7 @@ package eu.hoareaumarion.chalker;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
@@ -46,6 +47,8 @@ public class HomelabTest {
     private static final class Memory implements Homelab.Kept {
 
         volatile String text;
+        /** The phone can no longer remove what it keeps. */
+        volatile boolean stuck;
 
         @Override
         public String read() {
@@ -53,8 +56,10 @@ public class HomelabTest {
         }
 
         @Override
-        public void write(String text) {
+        public boolean write(String text) {
+            if (stuck && text == null) return false;
             this.text = text;
+            return true;
         }
     }
 
@@ -466,6 +471,23 @@ public class HomelabTest {
         server.close();
         telling.run(); // no network: nothing more
         assertNull(memory.text);
+    }
+
+    @Test
+    public void aSignOutThePhoneCannotDoFailsAndChangesNothing() throws Exception {
+        signIn();
+        String name = homelab.name();
+        memory.stuck = true;
+        assertThrows(IllegalStateException.class, homelab::signOut);
+        assertEquals(name, homelab.name());
+        assertNotNull(memory.text);
+        assertEquals(0, server.count("/logout"));
+
+        memory.stuck = false;
+        homelab.signOut().run();
+        assertNull(homelab.name());
+        assertNull(memory.text);
+        assertEquals(1, server.count("/logout"));
     }
 
     @Test

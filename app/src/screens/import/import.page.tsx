@@ -335,7 +335,7 @@ function Ready() {
         <Button look="ghost" onClick={() => go()}>
           {texts("Home")}
         </Button>
-        <Button look="primary" icon="i-plus" onClick={() => go("/sessions/new")}>
+        <Button look="primary" icon="i-plus" onClick={() => go("/sessions/choose")}>
           {texts("NewSession")}
         </Button>
       </ActionBar>

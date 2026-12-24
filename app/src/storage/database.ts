@@ -84,6 +84,22 @@ export class Database {
     });
   }
 
+  /** How many rows of a table there are, all of them or those of a condition. */
+  count(table: string, where = "true"): Promise<number> {
+    return this.#inTurn(async () => {
+      const [row] = await this.#file.query(`select count(*) as n from ${table} where ${where}`, []);
+      return Number(row?.n);
+    });
+  }
+
+  /**
+   * Writes the file again without what was deleted, which SQLite otherwise leaves readable in it: `secure_delete` would
+   * not take away what earlier writes left behind.
+   */
+  compact(): Promise<void> {
+    return this.#inTurn(() => this.#file.runAlone(statement("vacuum")));
+  }
+
   /** Writes the whole database in another file, where there is none: as it is between two changes. */
   copyTo(path: string): Promise<void> {
     return this.#inTurn(() => this.#file.runAlone(statement("vacuum into ?", path)));

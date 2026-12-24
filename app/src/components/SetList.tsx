@@ -17,10 +17,11 @@ export interface EditedSet {
   warmup?: boolean;
 }
 
-export interface SetListProps {
+/** `Set` is a set with what the screen keeps beside its values; a set just added has none of it. */
+export interface SetListProps<Set extends EditedSet> {
   columns: readonly SetColumn[];
-  sets: readonly EditedSet[];
-  onChange: (sets: EditedSet[]) => void;
+  sets: readonly Set[];
+  onChange: (sets: (Set | EditedSet)[]) => void;
   /** Each set can be marked as a warm-up. */
   warmup?: boolean;
   /** How many sets at most. */
@@ -30,7 +31,8 @@ export interface SetListProps {
 }
 
 /** The sets of a movement, one row each: added from the one before, removed, or all made as the last one touched. */
-export function SetList({ columns, sets, onChange, warmup, most, error }: SetListProps) {
+export function SetList<Set extends EditedSet>(props: SetListProps<Set>) {
+  const { columns, sets, onChange, warmup, most, error } = props;
   const id = useId();
   const list = useRef<HTMLOListElement>(null);
   const [touched, setTouched] = useState(0);
@@ -46,7 +48,7 @@ export function SetList({ columns, sets, onChange, warmup, most, error }: SetLis
   const last = Math.min(touched, sets.length - 1);
   const differ = columns.some((_, column) => sets.some(({ values }) => values[column] !== sets[0]?.values[column]));
 
-  const change = (at: number, changed: EditedSet) => onChange(sets.map((set, other) => (other === at ? changed : set)));
+  const change = (at: number, changed: Set) => onChange(sets.map((set, other) => (other === at ? changed : set)));
   const remove = (at: number) => {
     if (at < last) setTouched(last - 1);
     focus.current = { set: Math.min(at, sets.length - 2), on: "remove" };

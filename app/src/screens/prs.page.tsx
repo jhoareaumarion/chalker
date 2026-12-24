@@ -1,14 +1,13 @@
+import { useToday } from "../clock";
+import { useData } from "../data/useData";
 import { page } from "../page";
-import { common } from "../texts/texts";
-import { NoScreen } from "./NoScreen";
+import { Loading } from "./prs/Loading";
+import { PrBoardView } from "./prs/PrBoardView";
+import { readBoard } from "./prs/readers";
 
 function Prs() {
-  return (
-    <div className="stack">
-      <h1>{common("Nav.Prs")}</h1>
-      <NoScreen icon="i-prs" />
-    </div>
-  );
+  const board = useData(readBoard, useToday());
+  return board ? <PrBoardView {...board} /> : <Loading />;
 }
 
 export default page("/prs", Prs);

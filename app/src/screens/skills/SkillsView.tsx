@@ -1,9 +1,11 @@
 import type { MouseEvent } from "react";
 import { ChipLinks } from "../../components/ChipLinks";
 import { Icon } from "../../components/Icon";
+import { IconLink } from "../../components/IconLink";
 import { SkillLegend } from "../../components/SkillLegend";
 import { SkillsetPicker } from "../../components/SkillsetPicker";
 import type { Skillset } from "../../components/skillset";
+import { TitleRow } from "../../components/TitleRow";
 import type { SkillCatalogue } from "../../rules/skill-catalogue";
 import type { SkillProgress } from "../../rules/skill-progress";
 import { skillTreeCounts, skillTreeMarkupAll, skillTreeMarkupSkillset } from "../../rules/skill-tree-markup";
@@ -22,8 +24,10 @@ export interface SkillsViewProps {
 export function SkillsView({ catalogue, progress, skillset }: SkillsViewProps) {
   return (
     <div className="stack">
-      {/* The order of the skillsets comes with M53, the Renfo with M54. */}
-      <h1>{common("Nav.Skills")}</h1>
+      {/* The Renfo comes with M54. */}
+      <TitleRow actions={<IconLink href="#/skills/order" icon="i-sort" name={texts("Order.Button")} />}>
+        <h1>{common("Nav.Skills")}</h1>
+      </TitleRow>
       {skillset === "all" ? (
         <All catalogue={catalogue} progress={progress} />
       ) : (

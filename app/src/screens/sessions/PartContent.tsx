@@ -8,7 +8,6 @@ import { type SetLine, SetLines } from "../../components/SetLines";
 import { SetTag } from "../../components/SetTag";
 import type { Movements } from "../../rules/movement";
 import { partTextBenchmarkName, partTextBenchmarkOf, partTextIntervals, partTextTitle } from "../../rules/part-text";
-import { partTextWords } from "../../rules/part-text-differences";
 import type { SessionPart } from "../../rules/session";
 import {
   type SessionPartGroup,
@@ -19,25 +18,18 @@ import {
 import { type SessionRow, sessionRowDifferencesOf } from "../../rules/session-rows";
 import { partTexts } from "../../texts/texts";
 import { MarkedLine } from "./MarkedLine";
-import { maxShown, partWords, pillOf, sessionTexts } from "./words";
+import { differenceSentences, maxShown, partWords, pillOf, sessionTexts } from "./words";
 
-const DIFFERENCES = {
-  duration: "Diff.Duration",
-  timeCap: "Diff.TimeCap",
-  intervalSeconds: "Diff.IntervalSeconds",
-  intervalCount: "Diff.IntervalCount",
-  times: "Diff.Times",
-  movement: "Diff.Movement",
-  sets: "Diff.Sets",
-  reps: "Diff.Reps",
-  load: "Diff.Load",
-  quantity: "Diff.Quantity",
-  added: "Diff.Added",
-  removed: "Diff.Removed",
-} as const;
+export interface PartContentProps {
+  part: SessionPart;
+  row: SessionRow;
+  movements: Movements;
+  /** What can be done with the part, under its lines. */
+  children?: ReactNode;
+}
 
 /** A part on the page of its session: _CardPart.cshtml. */
-export function PartContent({ part, row, movements }: { part: SessionPart; row: SessionRow; movements: Movements }) {
+export function PartContent({ part, row, movements, children }: PartContentProps) {
   const title = partTextTitle(partWords, part);
   const differences = sessionRowDifferencesOf(row, part);
   const { lifts, written, groups, removed } = sessionPartViewOf(
@@ -66,12 +58,7 @@ export function PartContent({ part, row, movements }: { part: SessionPart; row: 
           role="note"
           title={sessionTexts("Modified.Title", partTextBenchmarkName(partWords, attempt.benchmark, attempt.version))}
         >
-          <p>
-            {differences
-              .map(partTextWords)
-              .map(({ key, movement }) => sessionTexts(DIFFERENCES[key], ...(movement === null ? [] : [movement])))
-              .join(" ")}
-          </p>
+          <p>{differenceSentences(differences)}</p>
         </Alert>
       )}
       {lifts.map(({ liftId, name, max, sets }) => (
@@ -99,6 +86,7 @@ export function PartContent({ part, row, movements }: { part: SessionPart; row: 
             ))}
         </Group>
       ))}
+      {children}
       {note !== null && <p className="muted prewrap">{sessionTexts("Detail.PartNote", note)}</p>}
     </section>
   );

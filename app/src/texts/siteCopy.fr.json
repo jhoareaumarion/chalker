@@ -1,12 +1,7 @@
 {
-  "Start.Title": "Par où commencer ?",
   "Start.Have": "Tu as déjà un carnet",
   "Start.Site": "Reprendre mon carnet du site",
   "Start.Site.Note": "Avec ton compte Chalker",
-  "Start.Restore": "Restaurer une sauvegarde",
-  "Start.Restore.Note": "Avec ton compte et ta clé de récupération",
-  "Start.New.Note": "Pour un nouveau carnet, aucun compte à créer.",
-  "Start.New": "Commencer un nouveau carnet",
 
   "Copying": "Copie de ton carnet",
   "Copying.Note": "Garde Chalker ouvert jusqu’à la fin.",

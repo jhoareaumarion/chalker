@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { classes } from "./classes";
 import { Gain } from "./Gain";
 import { RecordTag } from "./RecordTag";
+import { Tag } from "./Tag";
 
 export interface RecordRowProps {
   /** « 105 kg ». */
@@ -14,13 +15,15 @@ export interface RecordRowProps {
   date: string;
   /** « 1,24 × ton poids », then « (84,5 kg) ». */
   ratio?: { value: string; weight: string };
-  note?: string;
+  /** « Meilleur ratio »: the record with the best ratio to the weight, when it is not the current one. */
+  tag?: string;
+  note?: ReactNode;
   /** « Modifier »: a TextLink. */
-  action: ReactNode;
+  action?: ReactNode;
 }
 
 /** A load an athlete lifted, in the history of a lift: an item of List. */
-export function RecordRow({ load, record, gain, date, ratio, note, action }: RecordRowProps) {
+export function RecordRow({ load, record, gain, tag, date, ratio, note, action }: RecordRowProps) {
   return (
     <li className={classes("record", record === "current" && "is-current")}>
       <p className="record-load">
@@ -37,6 +40,12 @@ export function RecordRow({ load, record, gain, date, ratio, note, action }: Rec
             <Gain>{gain}</Gain>
           </>
         )}
+        {tag && (
+          <>
+            {" "}
+            <Tag>{tag}</Tag>
+          </>
+        )}
       </p>
       <p className="num nowrap">{date}</p>
       {ratio && (
@@ -44,7 +53,7 @@ export function RecordRow({ load, record, gain, date, ratio, note, action }: Rec
           <strong>{ratio.value}</strong> <span className="muted">{ratio.weight}</span>
         </p>
       )}
-      <p className={classes("record-note", note && "muted")}>{note}</p>
+      <p className={classes("record-note", Boolean(note) && "muted")}>{note}</p>
       {action}
     </li>
   );

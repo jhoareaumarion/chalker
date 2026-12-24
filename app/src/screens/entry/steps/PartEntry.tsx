@@ -12,10 +12,12 @@ export interface PartEntryProps {
   /** At the end of the title: the score, or a menu. */
   end?: ReactNode;
   onOpen: () => void;
+  /** Between the title and the movements: what an attempt changes of its benchmark. */
+  changes?: ReactNode;
 }
 
 /** A part that was entered, on a card that opens its first page. */
-export function PartEntry({ part, end, onOpen }: PartEntryProps) {
+export function PartEntry({ part, end, onOpen, changes }: PartEntryProps) {
   return (
     <CardLink gap="sm">
       <div className="session-head">
@@ -31,6 +33,7 @@ export function PartEntry({ part, end, onOpen }: PartEntryProps) {
         </h2>
         {end}
       </div>
+      {changes}
       <Content part={part} />
     </CardLink>
   );

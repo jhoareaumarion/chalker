@@ -1,7 +1,7 @@
 import { frenchDay } from "./french";
-import { partFormParseNumber } from "./session-form";
+import { partFormNumber, partFormParseNumber } from "./session-form";
 import type { SessionError } from "./session-input";
-import type { StepsBlock, StepsLine, StepsPart, StepsSetLine } from "./session-steps";
+import type { StepsBlock, StepsLift, StepsLine, StepsPart, StepsSetLine } from "./session-steps";
 import { type StepsEntry, stepsIsFreeAlone } from "./steps-flow";
 import {
   type StepsProblem,
@@ -9,6 +9,8 @@ import {
   stepsExtraOf,
   stepsInBlocks,
   stepsIsCapped,
+  stepsMaxOf,
+  stepsPercentOf,
   stepsRoundsGiven,
   stepsSecondsOf,
   stepsSoleRounds,
@@ -54,6 +56,9 @@ export type StepsTextKey =
   | "Steps.Round.Empty"
   | "Steps.Round.MaxAlone"
   | "Steps.Force.Empty"
+  | "Steps.Force.NoMax"
+  | "Steps.Force.Hint"
+  | "Steps.Force.Hint.Estimated"
   | "Steps.Emom.Minute.One"
   | "Steps.Emom.Minute.Two"
   | "Steps.Emom.Minute.Other"
@@ -130,6 +135,10 @@ function plainTitle(part: StepsPart, words: StepsText): string {
 
 // --- A movement ---
 
+/** The name of a movement on its line: « Repos » for a rest. */
+export const stepsNameOf = ({ rests, name }: StepsLine, words: StepsText) =>
+  rests ? stepsTypeName("rest", words) : name;
+
 /** The side goes after the reps, on a line of its own on a tile. */
 const sided = (words: string, side: string, short: boolean) => (side ? `${words}${short ? "\n" : " "}${side}` : words);
 
@@ -143,17 +152,23 @@ function sideOf(part: StepsPart, line: StepsLine, words: StepsText): string {
  * « 15 reps · 9 kg », or « 15 · 9 kg » when it is `short`, on a tile; « 0:30 · 60 cm » in an EMOM. A tile may have
  * several lines.
  */
-export const stepsLineSaid = (part: StepsPart, line: StepsLine, words: StepsText, short = false): string =>
-  said(line, words, short, sideOf(part, line, words));
+export const stepsLineSaid = (
+  part: StepsPart,
+  line: StepsLine,
+  words: StepsText,
+  short = false,
+  /** Reps that differ are written « 21-15-9 », as on a tile. */
+  dashed = short,
+): string => said(line, words, short, sideOf(part, line, words), dashed);
 
-function said(line: StepsLine, words: StepsText, short: boolean, side: string): string {
+function said(line: StepsLine, words: StepsText, short: boolean, side: string, dashed: boolean): string {
   if (line.rests) {
     const each = line.rests.map((seconds) => (seconds === "" ? "–" : clock(Number(seconds))));
     return alike(each) ? times(each.length, each[0] ?? "") : each.join(" · ");
   }
   if (line.rows) {
     const hold = line.hold && times(line.rows.length, words.text("Plan.Hold.Time", ...words.hold.map(String)));
-    return [hold, rowsSaid(line, words, short, side)].filter(Boolean).join(" · ");
+    return [hold, rowsSaid(line, words, short, side, dashed)].filter(Boolean).join(" · ");
   }
   const { count, n, max, load, value, pair, kg, kgPair } = line;
   const counted =
@@ -173,7 +188,7 @@ function said(line: StepsLine, words: StepsText, short: boolean, side: string): 
 const numberOf = (typed: string) => Number(partFormParseNumber(typed)?.toString() ?? 0);
 
 /** « 4 × 10 reps · 17,5 kg ×2 », or « 10 · 8 · 10 · 12 reps · 20 à 40 kg » when the sets differ. */
-function rowsSaid({ cols, rows }: StepsLine, words: StepsText, short: boolean, side: string): string {
+function rowsSaid({ cols, rows }: StepsLine, words: StepsText, short: boolean, side: string, dashed: boolean): string {
   const all = (cols ?? []).map((unit, c) => {
     const values = (rows ?? []).map(({ v }) => v[c] ?? "");
     const given = values.filter((value) => value !== "");
@@ -187,7 +202,7 @@ function rowsSaid({ cols, rows }: StepsLine, words: StepsText, short: boolean, s
     const inTime = unit === "s" && given.every((value) => /^[0-9]+$/.test(value));
     const beside = unit === "reps" ? side : "";
     // « 21-15-9 » on a tile.
-    if (short && unit === "reps" && given.length === values.length && !alike(values)) {
+    if (dashed && unit === "reps" && given.length === values.length && !alike(values)) {
       return sided(values.join("-"), beside, short);
     }
     const measure = (value: string) => (value === "" ? "–" : inTime ? clock(Number(value)) : value);
@@ -204,6 +219,15 @@ function rowsSaid({ cols, rows }: StepsLine, words: StepsText, short: boolean, s
 export function stepsSetsSaid({ sets, reps, pct, warm }: StepsSetLine, { text, warmupEnabled }: StepsText): string {
   const line = pct ? text("Steps.Force.Line", sets, reps, pct) : text("Steps.Force.Line.Plain", sets, reps);
   return warm && warmupEnabled ? `${line} ${text("Set.Warmup")}` : line;
+}
+
+/** Under the load of the sets of a lift, where it comes from: « 75 % de 120 kg, arrondi à 2,5 kg. »; blank without a %. */
+export function stepsLoadHint(lift: StepsLift, pct: string, { text }: StepsText): string {
+  const [max, percent] = [stepsMaxOf(lift), stepsPercentOf(pct)];
+  if (!max) return text("Steps.Force.NoMax");
+  if (percent === null) return "";
+  const key = lift.estimated ? "Steps.Force.Hint.Estimated" : "Steps.Force.Hint";
+  return text(key, String(percent), `${partFormNumber(max)} kg`);
 }
 
 // --- The tiles of a part ---
@@ -255,7 +279,7 @@ export function stepsTilesOf(part: StepsPart, words: StepsText): readonly StepsT
  * Of a movement that lasts a minute in an EMOM, its load alone. As steps.js, with « 10 » before it: the number that a
  * movement starts with, which an EMOM never asks for.
  */
-const withoutTime = (line: StepsLine, words: StepsText) => said({ ...line, count: "" }, words, true, "");
+const withoutTime = (line: StepsLine, words: StepsText) => said({ ...line, count: "" }, words, true, "", true);
 
 /** « Bloc 2 · 3 rounds », and what its movements are: « 10 Pull-up, 0:30 Plank ». */
 export function stepsBlockSaid(part: StepsPart, place: number, words: StepsText) {
@@ -266,7 +290,7 @@ export function stepsBlockSaid(part: StepsPart, place: number, words: StepsText)
     ...(rounds === null ? [] : [words.text(rounds === 1 ? "Block.Rounds.One" : "Block.Rounds.Other", String(rounds))]),
   ].join(" · ");
   const lines = (block ? linesOf(block) : []).map((line) => {
-    const { rests, count, seconds, n, name } = line;
+    const { rests, count, seconds, n } = line;
     const amount = rests
       ? clock(Number(rests[0]))
       : count === "s"
@@ -274,7 +298,9 @@ export function stepsBlockSaid(part: StepsPart, place: number, words: StepsText)
         : count === "reps"
           ? n
           : `${n} ${count}`;
-    return [amount, name, count === "reps" ? sideOf(part, line, words) : ""].filter(Boolean).join(" ");
+    return [amount, stepsNameOf(line, words), count === "reps" ? sideOf(part, line, words) : ""]
+      .filter(Boolean)
+      .join(" ");
   });
   return { title, lines: lines.join(", ") };
 }

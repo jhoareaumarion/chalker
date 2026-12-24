@@ -14,8 +14,6 @@ export const {
   account,
   /** Opens the sign-in page over the app. Signed in already, it ends at once; `another` always asks for the password. */
   signIn,
-  /** Forgets the account on this phone, with or without a network. The logbook stays. */
-  signOut,
   /**
    * Reads an address of Chalker, « /api/v1/... », as the athlete who is signed in. The body is read from the network as
    * it is asked for, and the connection closes at its end, when `signal` is aborted, when the body is cancelled, and by
@@ -24,6 +22,14 @@ export const {
    */
   apiFetch,
 } = homelabOfThePhone;
+
+/**
+ * Forgets the account on this phone, with or without a network. The logbook stays. Fails when the phone could not forget
+ * it: somebody is still signed in. In a browser, `npm run dev` alone, nobody ever is.
+ */
+export const signOut = async () => {
+  if (Capacitor.isNativePlatform()) await homelabOfThePhone.signOut();
+};
 
 /** Opens the site in the browser. */
 export const openSite = () => phone.openSite();
