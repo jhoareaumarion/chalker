@@ -80,6 +80,8 @@ The back button of Android and a link to `BACK` do the same: the page before, th
 useBack(step > 0, () => setStep(step - 1)); // while it is true, back does this and nothing else
 ```
 
+Once a form is saved, `openInPlace(old, address)` of `navigation.ts` closes the pages that the change has made old (those on top for which `old` is true), then opens `address`: back does not return to a form that was sent.
+
 ## During a session
 
 The run says so in one place, `sessionInProgress.set(true)`, then `false` when the session is saved or left. No update is offered in between.
