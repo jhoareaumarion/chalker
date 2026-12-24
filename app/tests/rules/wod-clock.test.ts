@@ -17,7 +17,7 @@ import {
 } from "../../src/rules/run-progress";
 import { runInterval, runStepView, runTimerText } from "../../src/rules/run-screen";
 import type { SessionPart } from "../../src/rules/session";
-import { wodClockAt, wodClockOf, wodClockScore, wodClockShown } from "../../src/rules/wod-clock";
+import { wodClockAt, wodClockLine, wodClockOf, wodClockScore, wodClockShown } from "../../src/rules/wod-clock";
 import { amrap, emom, forTime, freeForm, line, restLine } from "../comparison/made-up";
 import { runWords } from "./run-words";
 import { Runner, runOf } from "./runs";
@@ -293,4 +293,15 @@ it("a progress kept before the clocks is still read", () => {
   run.do(open(0));
   expect(run.part).toMatchObject({ step: 0, leftSeconds: null, reopened: true });
   expect(shown(run)).toBe("0:00");
+});
+
+it("an interval of an EMOM done in turn has its line, its rests too, and starts again each time the part does", () => {
+  const minute = { intervalSeconds: 60 };
+  // 4 min: a minute of burpees, 30 s of rest, and the last burpees cut to their minute.
+  const inTurn = emom(60, 4, [line("Burpee", [10], [], minute), restLine(30)], { times: 2 });
+  const clock = wodClockOf(inTurn as Parameters<typeof wodClockOf>[0]);
+  expect(clock.intervals).toEqual([60, 30, 60, 30, 60, 60, 30, 60, 30, 60]);
+  const lines = clock.intervals?.map((_, i) => wodClockLine(inTurn as Parameters<typeof wodClockLine>[0], i + 1));
+  expect(lines).toEqual([0, 1, 0, 1, 0, 0, 1, 0, 1, 0]);
+  expect(wodClockLine(emom(60, 4, burpees) as Parameters<typeof wodClockLine>[0], 2)).toBeNull();
 });

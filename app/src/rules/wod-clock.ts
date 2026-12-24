@@ -1,5 +1,5 @@
 import type { RunScore, WodPart } from "./run-model";
-import { type EmomPart, sessionPartLines } from "./session";
+import { type EmomPart, emomPartInTurn, sessionPartLines } from "./session";
 import { SESSION_INPUT_MAX_TIME_SECONDS } from "./session-input";
 
 // The app alone: the site has no clock for a WOD, which is done with the one of the box (#1115, decision A). A WOD is timed
@@ -41,19 +41,31 @@ export function wodClockOf(part: WodPart): WodClock {
 /** The length of a movement done in turn that has none, as `sessionInputScore` reads it. */
 const IN_TURN_SECONDS = 60;
 
+/** The lines of movements done in turn, each with its seconds; null when each interval has them all. */
+function turnOf(part: EmomPart) {
+  if (!emomPartInTurn(part)) return null;
+  return sessionPartLines(part)
+    .map(([line], index) => ({ index, seconds: line.intervalSeconds ?? line.restSeconds ?? IN_TURN_SECONDS }))
+    .filter(({ seconds }) => seconds > 0);
+}
+
+/** The line done in an interval, from 1, by its place in `sessionPartLines`; null when each interval has them all. */
+export function wodClockLine(part: EmomPart, interval: number): number | null {
+  const turn = turnOf(part);
+  if (!turn) return null;
+  // Done several times, it starts again with its first line.
+  return turn[((interval - 1) % emomIntervals(part).length) % turn.length]?.index ?? null;
+}
+
 /** Movements done in turn start again until the total is reached, which may cut the last one short. */
 function emomIntervals(part: EmomPart): readonly number[] {
-  const { intervalSeconds, intervalCount, movements } = part;
-  if (movements.every((line) => line.intervalSeconds === null)) {
-    return Array.from({ length: intervalCount }, () => intervalSeconds);
-  }
-  const turn = sessionPartLines(part)
-    .map(([line]) => line.intervalSeconds ?? line.restSeconds ?? IN_TURN_SECONDS)
-    .filter((seconds) => seconds > 0);
+  const { intervalSeconds, intervalCount } = part;
+  const turn = turnOf(part);
+  if (!turn) return Array.from({ length: intervalCount }, () => intervalSeconds);
   const intervals: number[] = [];
   let left = intervalSeconds * intervalCount;
   while (left > 0) {
-    const seconds = Math.min(left, turn[intervals.length % turn.length] ?? left);
+    const seconds = Math.min(left, turn[intervals.length % turn.length]?.seconds ?? left);
     intervals.push(seconds);
     left -= seconds;
   }
