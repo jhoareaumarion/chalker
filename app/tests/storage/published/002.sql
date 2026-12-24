@@ -155,6 +155,10 @@ CREATE TABLE rep_max_records (
   constraint ck_rep_max_records_reps check (reps between 1 and 20),
   constraint ck_rep_max_records_load check (cast(load_kg as real) > 0 and cast(load_kg as real) <= 500)
 ) strict;
+CREATE TABLE session_drafts (
+  id text not null primary key,
+  content text not null check (json_valid(content))
+) strict;
 CREATE TABLE session_parts (
   id text not null primary key,
   session_id text not null references sessions (id) on delete cascade,
@@ -250,12 +254,6 @@ CREATE TABLE sessions (
   constraint ck_sessions_duration check ((duration_seconds is null and duration_source is null)
     or (duration_seconds is not null and duration_source is not null
       and duration_seconds between 1 and 86400 and duration_source in ('run', 'typed') and not is_planned))
-) strict;
-CREATE TABLE site_copies (
-  id text not null primary key,
-  copied_at text not null check (copied_at is strftime('%Y-%m-%dT%H:%M:%fZ', copied_at)),
-  figures text not null check (json_valid(figures)),
-  differences text not null check (json_valid(differences))
 ) strict;
 CREATE TABLE skill_achievements (
   id text not null primary key,
@@ -518,6 +516,7 @@ insert into planned_sets values ('row-0206', 'row-0172', 16, '76f80bc8-9edd-03c5
 insert into pr_attempt_dismissals values ('row-0244', 'a812d56c-ae19-ee26-1999-2ea2a4970172', 5, '62.5', '2026-01-05T08:00:00.000Z', '2026-01-05T08:00:00.000Z');
 insert into rep_max_records values ('row-0238', 'ef03c61a-5224-c664-e936-e6cc10864752', 'row-0001', 3, '102.5', '2026-12-10', 'Sans ceinture 💪', NULL, '2026-01-05T08:00:00.000Z', '2026-01-05T08:00:00.000Z', '2026-01-05T08:00:00.000Z');
 insert into rep_max_records values ('row-0243', 'ef03c61a-5224-c664-e936-e6cc10864752', NULL, 1, '102.5', '2026-12-10', NULL, '2026-01-05T08:00:00.000Z', '2026-01-05T08:00:00.000Z', '2026-01-05T08:00:00.000Z', '2026-01-05T08:00:00.000Z');
+insert into session_drafts values ('new', '{"parts":[]}');
 insert into session_parts values ('row-0002', 'row-0001', 0, 'free_form', 'Mobilité, 10 minutes', 'manual', NULL, 1, NULL, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2026-01-05T08:00:00.000Z');
 insert into session_parts values ('row-0013', 'row-0001', 1, 'strength', NULL, 'manual', NULL, 2, NULL, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1200, 0, 'Tempo', '2026-01-05T08:00:00.000Z');
 insert into session_parts values ('row-0014', 'row-0001', 2, 'rest', NULL, 'manual', NULL, 1, NULL, 0, NULL, NULL, 180, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2026-01-05T08:00:00.000Z');
@@ -583,7 +582,6 @@ insert into sessions values ('row-0155', '2026-12-11', '18:30:00', NULL, NULL, N
 insert into sessions values ('row-0164', '2026-12-12', '18:30:00', NULL, NULL, NULL, NULL, 1, '[]', 'mvp-floor', '["ef03c61a-5224-c664-e936-e6cc10864752"]', NULL, NULL, '2026-12-12T18:30:00.000Z', '2026-12-12T18:30:00.000Z', '2026-01-05T08:00:00.000Z');
 insert into sessions values ('row-0172', '2026-12-10', '18:30:00', NULL, NULL, NULL, NULL, 0, '["ring-row"]', 'mvp-floor', '[]', NULL, NULL, '2026-12-10T18:30:00.000Z', '2026-12-10T18:30:00.000Z', '2026-01-05T08:00:00.000Z');
 insert into sessions values ('row-0207', '2026-12-01', '18:30:00', NULL, NULL, NULL, NULL, 0, '[]', NULL, '[]', NULL, NULL, '2026-12-01T18:30:00.000Z', '2026-12-01T18:30:00.000Z', '2026-01-05T08:00:00.000Z');
-insert into site_copies values ('site', '2026-01-05T08:00:00.000Z', '{"sessions":2,"records":2,"prs":2,"skills":1,"totalKg":"1234.5","addedMovements":1,"watch":4}', '[{"area":"prs","site":"3","here":"2","unit":null,"missing":["Power clean, 3RM"],"changed":[]}]');
 insert into skill_achievements values ('row-0245', 'pull-up', 3, '2026-11-30', 'L’élastique, « fini »
 Enfin.', '2026-01-05T08:00:00.000Z', '2026-01-05T08:00:00.000Z', '2026-01-05T08:00:00.000Z');
 insert into strength_sets values ('row-0003', 'row-0013', 0, 'ef03c61a-5224-c664-e936-e6cc10864752', 5, '60', 1, 0, 0, NULL, NULL, '2026-01-05T08:00:00.000Z');

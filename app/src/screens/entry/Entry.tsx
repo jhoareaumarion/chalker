@@ -1,0 +1,273 @@
+import { useEffect, useRef, useState } from "react";
+import { catalogues } from "../../catalogues";
+import { localNow } from "../../clock";
+import { Alert } from "../../components/Alert";
+import { Button } from "../../components/Button";
+import { draftKeeper, forgotten, NEW_SESSION } from "../../data/sessionDrafts";
+import { allMovements, allRecords, theAthlete } from "../../data/shared";
+import { useData } from "../../data/useData";
+import { focusTitle, openInPlace, useBack } from "../../navigation";
+import { frenchDay } from "../../rules/french";
+import { newSessionRecord } from "../../rules/new-session";
+import { partFormViewFieldOf } from "../../rules/session-form";
+import type { FormError } from "../../rules/session-input";
+import { stepsEntryRead } from "../../rules/steps-draft";
+import {
+  type StepsEntry,
+  type StepsPlace,
+  stepsArrive,
+  stepsBefore,
+  stepsEntryIsStarted,
+  stepsFirstRefused,
+  stepsNext,
+  stepsRefusedAt,
+} from "../../rules/steps-flow";
+import { stepsIsAhead, stepsPartForms } from "../../rules/steps-rules";
+import { remove, save as saved } from "../../storage/database";
+import { newId } from "../../storage/ids";
+import { ATHLETE_ID, movements, records, sessions } from "../../storage/tables";
+import { isTab } from "../../tabs";
+import { common } from "../../texts/texts";
+import { tellSaved } from "./AfterSave";
+import { type EntrySource, readEntry, texts } from "./source";
+import { errorText, type Step, StepContext, type StepError } from "./step";
+import { steps } from "./steps";
+import { Waiting } from "./Waiting";
+
+/** Now, to the minute: "2026-12-24T18:30". */
+const minuteNow = () => {
+  const { day, time } = localNow();
+  return `${day}T${time.slice(0, 5)}`;
+};
+
+/** A new session, one question at a time. `asked` is what it begins with when no draft waits. */
+export function Entry({ asked }: { asked: StepsEntry }) {
+  const source = useData(readEntry);
+  return source && <Drafted asked={asked} source={source} />;
+}
+
+/** The draft goes on where it was left; one of another kind of entry is never dropped without a tap. */
+function Drafted({ asked, source }: { asked: StepsEntry; source: EntrySource }) {
+  const [draft, setDraft] = useState(() =>
+    source.draft === null ? null : stepsEntryRead(source.draft, source.choices, catalogues.aliases),
+  );
+  const [taken, setTaken] = useState(false);
+  // The button that was pressed is gone with what it was about.
+  const answered = useRef(false);
+  useEffect(() => {
+    if (!answered.current) return;
+    answered.current = false;
+    focusTitle();
+  });
+  const erase = async () => {
+    await source.data.write(forgotten(NEW_SESSION));
+    answered.current = true;
+    setDraft(null);
+  };
+  const same = draft !== null && draft.renfo === asked.renfo && draft.title === asked.title;
+  if (draft && !same && !taken) {
+    return (
+      <Waiting
+        asked={asked}
+        draft={draft}
+        onTakeUp={() => {
+          answered.current = true;
+          setTaken(true);
+        }}
+        onErase={erase}
+      />
+    );
+  }
+  return (
+    <Pages
+      key={draft ? "draft" : "new"}
+      start={draft ?? asked}
+      source={source}
+      exists={draft !== null}
+      onErase={draft && !taken ? erase : null}
+    />
+  );
+}
+
+interface Shown {
+  readonly entry: StepsEntry;
+  /** The pages gone through, that back returns to. */
+  readonly trail: readonly StepsPlace[];
+  readonly error: StepError | null;
+  /** Grows with each page shown. */
+  readonly visit: number;
+}
+
+interface PagesProps {
+  start: StepsEntry;
+  source: EntrySource;
+  /** A draft is there already. */
+  exists: boolean;
+  /** Takes the draft away, when the page says that it was taken up again. */
+  onErase: (() => void) | null;
+}
+
+function Pages({ start, source, exists, onErase }: PagesProps) {
+  const [shown, setShown] = useState<Shown>({ entry: start, trail: [], error: null, visit: 0 });
+  const [opened] = useState(minuteNow);
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const { entry, trail, error, visit } = shown;
+  const performed = entry.date ?? opened;
+  const ahead = stepsIsAhead(performed, minuteNow());
+
+  const [keeper] = useState(() => draftKeeper(source.data, NEW_SESSION, exists, () => setFailed(true)));
+  const kept = useRef(start);
+  useEffect(() => {
+    if (kept.current === entry) return;
+    kept.current = entry;
+    keeper.keep(stepsEntryIsStarted(entry) ? JSON.stringify(entry) : null);
+  }, [entry, keeper]);
+  useEffect(() => {
+    const flush = () => keeper.flush();
+    document.addEventListener("visibilitychange", flush);
+    addEventListener("pagehide", flush);
+    return () => {
+      flush();
+      document.removeEventListener("visibilitychange", flush);
+      removeEventListener("pagehide", flush);
+    };
+  }, [keeper]);
+
+  // The frame does it for the page of the app, here for each question.
+  const visited = useRef(0);
+  useEffect(() => {
+    if (visited.current === visit) return;
+    visited.current = visit;
+    scrollTo(0, 0);
+    focusTitle();
+  }, [visit]);
+  useEffect(() => {
+    if (!error) return;
+    const page = document.querySelector("#contenu");
+    page?.querySelector<HTMLElement>("[aria-invalid]")?.focus();
+    page?.querySelector(".error-msg, .alert-error")?.scrollIntoView({ block: "nearest" });
+  }, [error]);
+
+  const arrive = (now: Shown, from: StepsEntry, to: StepsPlace, left: readonly StepsPlace[]): Shown => ({
+    entry: stepsArrive(from, to),
+    trail: left,
+    error: null,
+    visit: now.visit + 1,
+  });
+  const goBack = (now: Shown, from: StepsEntry = now.entry): Shown => {
+    const last = now.trail.at(-1);
+    const to = last ?? stepsBefore(from, ahead);
+    return to ? arrive(now, from, to, now.trail.slice(0, -1)) : now;
+  };
+
+  const leaves = trail.length === 0 && stepsBefore(entry, ahead) === null;
+  useBack(!leaves, () => {
+    if (!saving) setShown(goBack);
+  });
+
+  async function save() {
+    setSaving(true);
+    setFailed(false);
+    try {
+      const { data } = source;
+      const [all, athlete, held] = [await allMovements(data), await theAthlete(data), await allRecords(data)];
+      const { recorded, errors } = newSessionRecord(
+        { performed, notes: entry.notes, rpe: entry.rpe, parts: stepsPartForms(entry.parts, ahead) },
+        {
+          movements: all,
+          catalogue: catalogues.movements,
+          benchmarks: catalogues.benchmarks,
+          athlete,
+          athleteId: ATHLETE_ID,
+          records: held,
+        },
+        new Date().toISOString(),
+        `${minuteNow()}:00`,
+        newId,
+      );
+      if (!recorded) return refuse(errors);
+      keeper.flush();
+      await keeper.stop();
+      await data.write(
+        ...recorded.movements.map((movement) => saved(movements, movement)),
+        saved(sessions, recorded.session),
+        ...recorded.removed.map(({ id }) => remove(records, id)),
+        ...recorded.added.map((record) => saved(records, record)),
+        forgotten(NEW_SESSION),
+      );
+      tellSaved(recorded.session, recorded.added);
+      openInPlace((address) => !isTab(address), `/sessions/${recorded.session.id}`);
+    } catch {
+      // Nothing was written: the entry is still there, and its draft too.
+      setFailed(true);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  /** The first page that has something wrong says it, as each page does before « Continuer ». */
+  function refuse(errors: readonly FormError[]) {
+    const places = errors.map((each) => ({
+      ...stepsRefusedAt(entry, each.part, each.part === null ? fieldOf(each) : partFormViewFieldOf(each)),
+      code: each.code,
+    }));
+    const first = stepsFirstRefused(places);
+    const code = places.find((each) => each === first)?.code;
+    if (!first || !code) return;
+    const today = frenchDay(localNow().day, "d MMMM yyyy");
+    const message = code === "dateInFuture" || code === "dateInPast" ? errorText(code, today) : errorText(code);
+    setShown((now) => ({
+      ...arrive(now, now.entry, first.at, [...now.trail, now.entry.at]),
+      error: { field: first.field, message },
+    }));
+  }
+
+  const step: Step = {
+    entry,
+    at: entry.at,
+    source,
+    ahead,
+    performed,
+    error,
+    saving,
+    change: (change) => setShown((now) => ({ ...now, entry: change(now.entry) })),
+    fail: (wrong) => setShown((now) => ({ ...now, error: wrong })),
+    go: (to, from) => setShown((now) => arrive(now, from ?? now.entry, to, [...now.trail, now.entry.at])),
+    next: (from) =>
+      setShown((now) => {
+        const with_ = from ?? now.entry;
+        const to = stepsNext(with_, ahead);
+        return to ? arrive(now, with_, to, [...now.trail, now.entry.at]) : goBack(now, with_);
+      }),
+    restart: (from) => setShown((now) => arrive(now, from, from.at, [])),
+    save: () => void save(),
+  };
+  const Content = steps[entry.at.step];
+  return (
+    <div className="stack">
+      {onErase && visit === 0 && (
+        <Alert
+          role="status"
+          action={
+            <Button small onClick={onErase}>
+              {texts("Draft.Discard")}
+            </Button>
+          }
+        >
+          {texts("Draft.Restored")}
+        </Alert>
+      )}
+      {failed && (
+        <Alert kind="error" role="alert" title={common("Page.Failed")}>
+          <p>{common("Page.Failed.Note")}</p>
+        </Alert>
+      )}
+      <StepContext value={step}>{Content && <Content key={visit} />}</StepContext>
+    </div>
+  );
+}
+
+/** `FieldOf` of SessionFormModel.cs, for an error of the session itself. */
+const fieldOf = ({ code }: FormError) =>
+  code === "partCountInvalid" || code === "onlyRests" ? "add-h" : code.startsWith("date") ? "date" : "notes";

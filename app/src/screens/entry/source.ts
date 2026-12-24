@@ -1,0 +1,50 @@
+import { catalogues } from "../../catalogues";
+import { NEW_SESSION, readDraft } from "../../data/sessionDrafts";
+import { allMovements, shared, theAthlete } from "../../data/shared";
+import type { Athlete } from "../../rules/athlete";
+import { movementKeyOf } from "../../rules/movement";
+import { movementCatalogueFind } from "../../rules/movement-catalogue";
+import { type MovementChoices, newMovementChoices } from "../../rules/movement-choices";
+import { RENFO_PLANNER_HOLD_SECONDS, RENFO_PLANNER_MAX_HOLD_SECONDS } from "../../rules/renfo-planner";
+import { stepsGroupsOf, stepsSearchKeysOf } from "../../rules/steps-moves";
+import type { StepsText } from "../../rules/steps-text";
+import type { Database } from "../../storage/database";
+import sessionErrorsFr from "../../texts/sessionErrors.fr.json";
+import stepsFr from "../../texts/steps.fr.json";
+import { reader } from "../../texts/texts";
+
+export const texts = reader({ ...stepsFr, ...sessionErrorsFr });
+
+/** What the rules of the steps write their words with. */
+export const words: StepsText = {
+  text: texts,
+  side: (movement) => movementCatalogueFind(catalogues.movements, movementKeyOf(movement))?.perSide ?? null,
+  warmupEnabled: true,
+  hold: [RENFO_PLANNER_HOLD_SECONDS, RENFO_PLANNER_MAX_HOLD_SECONDS],
+};
+
+const theChoices = shared(async (data) => {
+  const choices = newMovementChoices((await allMovements(data)).values(), catalogues.movements);
+  return { choices, groups: stepsGroupsOf(choices), keys: stepsSearchKeysOf(choices, catalogues.aliases) };
+});
+
+/** What the pages of the entry read. */
+export interface EntrySource {
+  readonly data: Database;
+  readonly athlete: Athlete;
+  readonly choices: MovementChoices;
+  readonly groups: ReturnType<typeof stepsGroupsOf>;
+  /** What a search compares, by the id of the movement. */
+  readonly keys: ReadonlyMap<string, string>;
+  /** The draft that is there when the entry opens. */
+  readonly draft: string | null;
+}
+
+export async function readEntry(data: Database): Promise<EntrySource> {
+  return {
+    data,
+    athlete: await theAthlete(data),
+    ...(await theChoices(data)),
+    draft: await readDraft(data, NEW_SESSION),
+  };
+}

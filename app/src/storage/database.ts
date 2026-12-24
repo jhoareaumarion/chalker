@@ -64,6 +64,16 @@ export class Database {
   }
 
   /**
+   * What is typed of a session, in place of what its draft held: nothing when there is no such draft. The only write that
+   * `changes` does not count, or each key would have the pages read again. A draft is made and taken away by `write`.
+   */
+  keepDraft(id: string, content: string): Promise<void> {
+    return this.#inTurn(() =>
+      this.#file.run([statement("update session_drafts set content = ? where id = ?", content, id)]),
+    );
+  }
+
+  /**
    * Brings the movements up to the seed of this version of the app (movement-seed.ts), in one transaction. Nothing is
    * written when nothing changes.
    */

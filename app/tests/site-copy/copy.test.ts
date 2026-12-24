@@ -140,12 +140,12 @@ describe("What the server really answers", () => {
     });
 
     // The next opening finds nothing to complete.
-    const before = await everything((await aside(sqlite)).file);
+    await database.close(); // a phone has one connection to a file
     const again = await aside(sqlite);
+    const before = await everything(again.file);
     await again.database.addSeed(copyCatalogues.movements, copyCatalogues.aliases, "2027-01-01T08:00:00.000Z");
     expect(await everything(again.file)).toEqual(before);
     await again.database.close();
-    await database.close();
   });
 
   it("tells what it receives, up to the end", async () => {
