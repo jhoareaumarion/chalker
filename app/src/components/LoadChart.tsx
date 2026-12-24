@@ -46,7 +46,10 @@ const legends = {
 
 const references = { record: "Chart.Pr", start: "Chart.Start", estimate: "Chart.Estimate" } as const;
 
-const points = (line: readonly { x: number; y: number }[]) => line.map(({ x, y }) => `${x},${y}`).join(" ");
+/** A coordinate with one decimal, as the site writes them. */
+const n = (value: number) => value.toFixed(1);
+
+const points = (line: readonly { x: number; y: number }[]) => line.map(({ x, y }) => `${n(x)},${n(y)}`).join(" ");
 
 /** The loads of a lift over time: a point a set, the gap between two the rest, then what each kind of point is. */
 export function LoadChart({ attempt, lift }: LoadChartProps) {
@@ -66,18 +69,18 @@ export function LoadChart({ attempt, lift }: LoadChartProps) {
         aria-label={componentTexts("Chart.Description", lift, sets) + reference}
       >
         {chart.zones.map(({ zone, y, height }) => (
-          <rect key={y} className={`lc-zone ${zoneLooks[zone]}`} x={34} y={y} width={276} height={height} />
+          <rect key={y} className={`lc-zone ${zoneLooks[zone]}`} x={34} y={n(y)} width={276} height={n(height)} />
         ))}
         {chart.ticks.map(({ value, y }) => (
           <g key={value}>
-            <line className="lc-grid" x1={34} x2={310} y1={y} y2={y} />
-            <text className="lc-tick" x={28} y={y + 4} textAnchor="end">
+            <line className="lc-grid" x1={34} x2={310} y1={n(y)} y2={n(y)} />
+            <text className="lc-tick" x={28} y={n(y + 4)} textAnchor="end">
               {value}
             </text>
           </g>
         ))}
         {chart.minutes.map(({ minute, x }) => (
-          <text key={minute} className="lc-tick" x={x} y={186} textAnchor="middle">
+          <text key={minute} className="lc-tick" x={n(x)} y={186} textAnchor="middle">
             {minute}
           </text>
         ))}
@@ -89,8 +92,8 @@ export function LoadChart({ attempt, lift }: LoadChartProps) {
         </text>
         {chart.reference && (
           <>
-            <line className="lc-pr" x1={34} x2={310} y1={chart.reference.y} y2={chart.reference.y} />
-            <text className="lc-label" x={38} y={chart.reference.labelY}>
+            <line className="lc-pr" x1={34} x2={310} y1={n(chart.reference.y)} y2={n(chart.reference.y)} />
+            <text className="lc-label" x={38} y={n(chart.reference.labelY)}>
               {componentTexts(references[basis], kg(chart.reference.loadKg))}
             </text>
           </>
@@ -99,7 +102,7 @@ export function LoadChart({ attempt, lift }: LoadChartProps) {
         {chart.open.length > 0 && <polyline className="lc-line lc-line-open" points={points(chart.open)} />}
         {chart.points.map(({ x, y, set, kind, minute }, i) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: two sets may be the same.
-          <circle key={i} className={pointLooks[kind].look} cx={x} cy={y} r={pointLooks[kind].r}>
+          <circle key={i} className={pointLooks[kind].look} cx={n(x)} cy={n(y)} r={pointLooks[kind].r}>
             <title>
               {componentTexts(
                 "Chart.Point",
@@ -112,7 +115,7 @@ export function LoadChart({ attempt, lift }: LoadChartProps) {
           </circle>
         ))}
         {chart.target && (
-          <text className="lc-label lc-label-target" x={chart.target.x} y={chart.target.y} textAnchor="end">
+          <text className="lc-label lc-label-target" x={n(chart.target.x)} y={n(chart.target.y)} textAnchor="end">
             {componentTexts("Chart.Target", kg(chart.target.loadKg))}
           </text>
         )}

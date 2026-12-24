@@ -157,7 +157,7 @@ export default {
   leftOut: {
     "s-scard": "replaced by the session card that leads to its page: SessionCard",
     "s-part": longForm,
-    "s-prsession 1": charts,
+    "s-prsession 1": "drawn before the site's chart changed; LoadChart draws what Prs/PrChart.cs draws (pr-charts)",
     "s-trends": `${charts}; the figures above them are Figures`,
     "s-trends-home": "the site has the tiles of « Forme » in its place: KpiTile",
     "s-tree": tree,
