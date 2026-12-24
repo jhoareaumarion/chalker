@@ -150,7 +150,9 @@ const changed = (session: Session) =>
 /** What a part holds, without the ids that saving gives again. */
 const held = (part: SessionPart) =>
   JSON.parse(
-    JSON.stringify(part, (key, value) => (key === "id" ? undefined : typeof value === "bigint" ? String(value) : value)),
+    JSON.stringify(part, (key, value) =>
+      key === "id" ? undefined : typeof value === "bigint" ? String(value) : value,
+    ),
   );
 
 async function correct(session: Session) {
@@ -335,7 +337,9 @@ it("a movement is corrected on the page of its part, a part is added and another
   await type("Reps et calories", "100");
   await press("OK");
   await click(
-    all("section").find((card) => textOf(card.querySelector("h2")) === "Renfo")?.querySelectorAll("button")[3],
+    all("section")
+      .find((card) => textOf(card.querySelector("h2")) === "Renfo")
+      ?.querySelectorAll("button")[3],
     "Retirer",
   );
   await press("Enregistrer");
@@ -345,3 +349,22 @@ it("a movement is corrected on the page of its part, a part is added and another
   expect(held(after.parts[0] as SessionPart)).toEqual(held(session.parts[0] as SessionPart));
   expect(after.parts[1]).toMatchObject({ rounds: 5, movements: [{ reps: 12 }] });
 }, 30_000);
+
+it("the duration of a session being corrected has a page of its own, which comes back to the date and the scores", async () => {
+  const session = await awkward();
+  await correct(session);
+  await link("Date, scores, RPE et durée");
+  await press("Ajouter la durée");
+  await shows("Durée de la séance");
+  await press("Enregistrer la durée");
+  await says("60 min");
+  await says("Tours complets");
+  await press("Corriger la durée");
+  await shows("Durée de la séance");
+  await act(async () => back());
+  await says("Tours complets");
+  await press("OK");
+  await press("Enregistrer");
+  await changed(session);
+  expect(await saved(session)).toMatchObject({ durationSeconds: 3600, durationSource: "typed" });
+});

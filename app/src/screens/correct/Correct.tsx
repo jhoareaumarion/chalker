@@ -212,6 +212,8 @@ const isHome = ({ step }: CorrectPlace) => step === "edit" || step === "part";
 
 /** To the last page that lists what was corrected, else to that of the session. */
 function home(now: Shown, from: StepsEntry = now.entry): Shown {
+  // The wheel of the duration goes back to the date and the scores, where its card is.
+  if (now.place.step === "duration") return arrive(now, from, { step: "end", part: 0 }, now.trail.slice(0, -1));
   const at = now.trail.findLastIndex(isHome);
   const to = now.trail[at];
   if (to && now.place.step !== "part") return arrive(now, from, to, now.trail.slice(0, at));
@@ -533,7 +535,7 @@ function Pages({ read, opensParts }: { read: CorrectionRead; opensParts: boolean
           <>
             <RpeField
               optional
-              clearable
+              {...(session.rpe !== null && { clearable: true })}
               value={entry.rpe as Rpe | null}
               onChange={(rpe) => change((now) => ({ ...now, rpe }))}
             />

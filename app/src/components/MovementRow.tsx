@@ -8,6 +8,8 @@ export interface MovementRowProps {
   onOpen?: () => void;
   /** « Wall ball ». */
   movement: string;
+  /** Off for sets of a lift, named by their reps: no figure is theirs. */
+  figure?: boolean;
   /** « 15 reps · 9 kg ». */
   summary: string;
   /** Not given for the first one, which cannot go up. */
@@ -24,6 +26,7 @@ export function MovementRow({
   href = "#",
   onOpen,
   movement,
+  figure = true,
   summary,
   onUp,
   onDown,
@@ -43,7 +46,7 @@ export function MovementRow({
           })
         }
       >
-        <FigurePictogram movement={movement} />
+        {figure && <FigurePictogram movement={movement} />}
         <span className="mv-title">
           <span className="row-title">{movement}</span> <span className="mv-sum num">{summary}</span>
         </span>

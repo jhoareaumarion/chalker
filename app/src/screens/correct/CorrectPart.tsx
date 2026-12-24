@@ -210,6 +210,7 @@ export function CorrectPart({ correction }: { correction: Correction }) {
                       // biome-ignore lint/suspicious/noArrayIndexKey: a movement may be there twice.
                       key={i}
                       movement={name}
+                      figure={!set}
                       summary={set ? correctTexts("Load", set.load) : stepsLineSaid(part, line as StepsLine, words)}
                       onOpen={() =>
                         go(
