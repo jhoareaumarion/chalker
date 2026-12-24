@@ -1,3 +1,4 @@
+import { frenchDay } from "./french";
 import { partFormParseNumber } from "./session-form";
 import type { SessionError } from "./session-input";
 import type { StepsBlock, StepsLine, StepsPart, StepsSetLine } from "./session-steps";
@@ -366,19 +367,9 @@ export function stepsEyebrow(entry: StepsEntry, words: StepsText): string {
   return [text(renfo ? "Choose.Free" : "Steps.Title"), ...last()].join(" · ");
 }
 
-const dayAndTime = new Intl.DateTimeFormat("fr-FR", {
-  weekday: "short",
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-  timeZone: "UTC",
-});
-
 /** « Jeu. 24 déc. 2026, 18:30 » for "2026-12-24T18:30". */
 export function stepsDaySaid(performed: string): string {
   if (performed === "") return "";
-  const said = dayAndTime.format(new Date(`${performed.slice(0, 16)}:00Z`));
+  const said = `${frenchDay(performed.slice(0, 10), "ddd d MMM yyyy")}, ${performed.slice(11, 16)}`;
   return said.charAt(0).toUpperCase() + said.slice(1);
 }

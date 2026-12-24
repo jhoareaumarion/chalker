@@ -224,6 +224,7 @@ it("an AMRAP is entered step by step, and going back loses nothing", async () =>
   await shows("Ta séance");
   expect(texts(".session-head strong")).toEqual(["5t + 12"]);
   expect(textOf(page())).toContain("Assez difficile");
+  expect(textOf(page())).toContain("Jeu. 24 déc. 2026, 18:30");
   await type("Notes", "Au parc");
   await press("Enregistrer la séance");
 
