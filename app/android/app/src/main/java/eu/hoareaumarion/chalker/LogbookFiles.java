@@ -174,14 +174,16 @@ public class LogbookFiles extends Plugin {
     /** Deletes the file that is not whole, and leaves one that was not touched (FileCopy.mayDelete). */
     private void giveUp() {
         boolean written = opened != null;
+        // Deleted while still open. Closing makes Android's Downloads write to its own database, which crashes it on a
+        // full phone, and Android then stops whoever is asking it for something: here, to delete the file.
+        if (destination != null) delete(destination, written);
         if (written) {
             try {
                 opened.close();
             } catch (IOException gone) {
-                // it is deleted just after
+                // the file is deleted
             }
         }
-        if (destination != null) delete(destination, written);
         destination = null;
         opened = null;
         stream = null;
