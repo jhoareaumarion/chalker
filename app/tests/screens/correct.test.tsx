@@ -11,10 +11,12 @@ import { newAthlete } from "../../src/rules/athlete";
 import { newSessionRecord } from "../../src/rules/new-session";
 import type { Session, SessionPart } from "../../src/rules/session";
 import { newPartForm, newQuantityForm, newSetForm, type PartForm } from "../../src/rules/session-form";
-import { Database, save } from "../../src/storage/database";
+import type { Workout } from "../../src/rules/workout";
+import { Database, remove, save } from "../../src/storage/database";
 import { newId } from "../../src/storage/ids";
 import { openFile } from "../../src/storage/open";
-import { athletes, records, sessions } from "../../src/storage/tables";
+import { athletes, records, sessionDrafts, sessions, workouts } from "../../src/storage/tables";
+import { common } from "../../src/texts/texts";
 import { nodeSqlite } from "../storage/node";
 
 // Correcting and deleting a session, on the pages of the app and a real database.
@@ -427,4 +429,50 @@ it("what was taken up again can be erased, and the correction goes on from the s
   await press("Effacer");
   expect(field("Notes").value).toBe("Avant");
   await act(() => vi.waitFor(async () => expect(await readDraft(data, session.id)).toBeNull(), 4_000));
+});
+
+it("deleting leaves the watch workout of the session, no longer linked", async () => {
+  const session = await awkward();
+  const workout: Workout = {
+    id: newId(),
+    provider: "polar",
+    sourceId: "1",
+    sport: "strength_training",
+    startsAt: "2026-12-20T09:00:00.000Z",
+    endsAt: "2026-12-20T10:00:00.000Z",
+    durationSeconds: 3600,
+    averageHeartRate: null,
+    maximumHeartRate: null,
+    distanceMeters: null,
+    zoneSeconds: null,
+    zoneLowerLimits: null,
+    zoneUpperLimits: null,
+    heartRate: null,
+    heartRateSource: null,
+    device: "",
+    sessionId: session.id,
+  } as unknown as Workout;
+  await data.write(save(workouts, workout));
+  await act(async () => open(`/sessions/${session.id}/delete`));
+  await shows("Supprimer cette séance ?");
+  await press("Supprimer");
+  await act(() => vi.waitFor(async () => expect(await data.all(sessions)).toHaveLength(0), 4_000));
+  expect((await data.all(workouts)).map(({ id, sessionId }) => ({ id, sessionId }))).toEqual([
+    { id: workout.id, sessionId: null },
+  ]);
+});
+
+it("what was typed of the correction of a session that is gone goes with it, not that of a new one", async () => {
+  const session = await awkward();
+  await data.write(save(sessionDrafts, { id: "new", content: '{"parts":[]}' }));
+  await correct(session);
+  await type("Notes", "Plus tard");
+  await act(() => vi.waitFor(async () => expect(await readDraft(data, session.id)).toContain("Plus tard"), 4_000));
+  await close();
+  await data.write(remove(sessions, session.id));
+  await draw();
+  await act(async () => open(`/sessions/${session.id}/edit`));
+  await says(common("Screen.None"));
+  await act(() => vi.waitFor(async () => expect(await readDraft(data, session.id)).toBeNull(), 4_000));
+  expect(await readDraft(data, "new")).toBe('{"parts":[]}');
 });
