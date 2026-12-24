@@ -21,7 +21,9 @@ it("writes the cards of « À faire », with no button of the next milestones", 
   expect(words(html)).toContain("Hier · 9t + 12|");
   expect(words(html)).toContain("Prévue dim. 20 déc., à valider|");
   expect(words(html)).toContain("3 PR trouvés|Dans tes anciennes séances, plus lourds que ton PR.|Voir les PR|");
-  expect(html).not.toMatch(/Lancer|Valider<|\/rpe|\/run|\/edit/);
+  expect(words(html)).not.toMatch(/Lancer|Valider\|/);
+  // The links alone: in CI the address of the icons holds « /run ».
+  expect(html).not.toMatch(/href="#\/sessions\/[^"]*\/(rpe|run|edit)/);
 });
 
 it("says that there is nothing to do", () => {
