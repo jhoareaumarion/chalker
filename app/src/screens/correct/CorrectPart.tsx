@@ -1,6 +1,7 @@
-import { useId, useRef } from "react";
+import { type ReactNode, useId } from "react";
 import { Button } from "../../components/Button";
 import { Check } from "../../components/Check";
+import { DieButton } from "../../components/DieButton";
 import { ErrorMessage } from "../../components/ErrorMessage";
 import { Icon } from "../../components/Icon";
 import { List } from "../../components/List";
@@ -33,11 +34,25 @@ import {
   stepsWithWay,
 } from "../../rules/steps-rules";
 import { stepsLineSaid, stepsProblemSaid, stepsSetsSaid, stepsTypeName } from "../../rules/steps-text";
+import { proposalTexts } from "../entry/proposal";
 import { StepLink } from "../entry/StepLink";
 import { StepPage } from "../entry/StepPage";
 import { texts, words } from "../entry/source";
+import { LineItem, movesOf } from "../entry/steps/LineItem";
+import { useMenuFocus } from "../entry/steps/useMenuFocus";
 import type { Correction } from "./Correct";
 import { correctTexts } from "./words";
+
+/** What the lines of a part that was proposed have: a die, and « Changer » in their menu. */
+export interface PartDraws {
+  readonly onRoll: (at: StepsPlace) => void;
+  readonly onChoose: (at: StepsPlace) => void;
+  /** How many times a die gave a movement, and the last one that did. */
+  readonly rolled: { readonly at: string; readonly times: number } | null;
+}
+
+/** A line, among those of the blocks of its part. */
+export const lineKey = ({ block = 0, line = 0 }: StepsPlace) => `${block}-${line}`;
 
 interface Group {
   readonly title: string;
@@ -49,7 +64,7 @@ interface Group {
 }
 
 /** `drawPart` of steps-edit.js: the lists a part has. */
-function groupsOf(part: StepsPart, added: boolean): readonly Group[] {
+function groupsOf(part: StepsPart, sole: boolean): readonly Group[] {
   if (part.type === "strength") {
     return part.blocks.flatMap((block, b) =>
       block.lift ? [{ title: block.lift.name, block: b, lines: block.lines }] : [],
@@ -60,8 +75,8 @@ function groupsOf(part: StepsPart, added: boolean): readonly Group[] {
   }
   if (stepsInBlocks(part)) {
     return part.blocks.map((block, b) => ({
-      // A Renfo added here with a single block does not number it.
-      title: added && part.blocks.length === 1 ? "" : correctTexts("Block", String(b + 1)),
+      // A Renfo that was added or proposed does not number a single block.
+      title: sole && part.blocks.length === 1 ? "" : correctTexts("Block", String(b + 1)),
       block: b,
       lines: block.lines,
       rounds: block.rounds,
@@ -94,13 +109,21 @@ function timeSaid(part: StepsPart): string {
   return [time, times].filter(Boolean).join(" · ");
 }
 
-/** The page of one part of the session being corrected (#767). */
-export function CorrectPart({ correction }: { correction: Correction }) {
+export interface CorrectPartProps {
+  correction: Pick<Correction, "entry" | "place" | "error" | "change" | "fail" | "go" | "home">;
+  /** For a part of a proposed session, whose movements can be drawn. */
+  draws?: PartDraws | undefined;
+  /** What the die said, above the movements. */
+  said?: ReactNode;
+}
+
+/** The page of one part of the session being corrected (#767), or of one that was proposed (#1117). */
+export function CorrectPart({ correction, draws, said }: CorrectPartProps) {
   const { entry, place, error, change, fail, go, home } = correction;
   const part = entry.parts[place.part];
   const heads = useId();
   // After a line is moved or removed, the focus stays in its list.
-  const root = useRef<HTMLDivElement>(null);
+  const { list: root, focusMenu } = useMenuFocus<HTMLDivElement>();
   if (!part) return null;
   const p = place.part;
   const force = part.type === "strength";
@@ -139,7 +162,7 @@ export function CorrectPart({ correction }: { correction: Correction }) {
     );
   };
   // A Renfo added here says how it goes, as in a new session; a saved one keeps the way it was counted (#811).
-  const added = renfo && !(part as StepsCorrected).origin && part.attempt === null;
+  const added = renfo && !(part as StepsCorrected).origin && !part.proposed && part.attempt === null;
   const alone = part.blocks.filter((block) => block.lines.length > 0).length <= 1;
   const wrong = error && error.field !== "rounds" ? error.message : undefined;
   return (
@@ -189,8 +212,9 @@ export function CorrectPart({ correction }: { correction: Correction }) {
         />
       )}
       {added && !alone && <p className="hint">{texts("Steps.Free.Blocks.Hint")}</p>}
+      {said}
       <div className="stack" ref={root}>
-        {groupsOf(part, added).map((group, g) => (
+        {groupsOf(part, added || draws !== undefined).map((group, g) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: two blocks may have the same name.
           <section key={g} className="stack-sm" aria-labelledby={group.title ? `${heads}-${g}` : undefined}>
             {group.title && <h2 id={`${heads}-${g}`}>{group.title}</h2>}
@@ -225,6 +249,53 @@ export function CorrectPart({ correction }: { correction: Correction }) {
                   const moved = (by: -1 | 1) => {
                     relist(stepsWithLineMoved(part, list, i, by));
                   };
+                  if (draws && move) {
+                    const at = { ...list, step: "figures" as const, line: i };
+                    const menus = part.blocks.slice(0, group.block).reduce((sum, { lines }) => sum + lines.length, 0);
+                    return (
+                      <LineItem
+                        // biome-ignore lint/suspicious/noArrayIndexKey: a movement may be there twice.
+                        key={i}
+                        title={name}
+                        note={stepsLineSaid(part, move, words)}
+                        figure={move.name}
+                        onOpen={() => go({ ...at, step: move.rests ? "rest" : move.rows ? "sets" : "figures" })}
+                        die={
+                          move.proposed && (
+                            <DieButton
+                              name={texts("Movements.Random", name)}
+                              title={texts("Movements.Random.Short")}
+                              onRoll={() => draws.onRoll(at)}
+                              rolls={draws.rolled?.at === lineKey(at) ? draws.rolled.times : 0}
+                            />
+                          )
+                        }
+                        actions={[
+                          ...(move.proposed
+                            ? [
+                                {
+                                  text: proposalTexts("Plan.Area.Change"),
+                                  icon: "i-edit" as const,
+                                  onSelect: () => draws.onChoose({ ...at, step: "moves" }),
+                                },
+                              ]
+                            : []),
+                          ...movesOf(
+                            i,
+                            group.lines.length,
+                            (by) => {
+                              moved(by);
+                              focusMenu(menus + i + by);
+                            },
+                            () => {
+                              relist(stepsWithoutLine(part, list, i));
+                              focusMenu(menus + Math.min(i, group.lines.length - 2));
+                            },
+                          ),
+                        ]}
+                      />
+                    );
+                  }
                   return (
                     <MovementRow
                       // biome-ignore lint/suspicious/noArrayIndexKey: a movement may be there twice.

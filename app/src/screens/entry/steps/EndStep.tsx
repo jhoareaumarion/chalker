@@ -1,8 +1,11 @@
+import { useToday } from "../../../clock";
 import { Button } from "../../../components/Button";
 import { DateTimeField } from "../../../components/DateTimeField";
+import { frenchDay } from "../../../rules/french";
 import { stepsFirstOf, stepsScoreField } from "../../../rules/steps-flow";
 import { stepsCheckScore, stepsCountsOf, stepsIsScored } from "../../../rules/steps-rules";
 import { stepsScoreSaid } from "../../../rules/steps-text";
+import { proposalTexts } from "../proposal";
 import { StepPage } from "../StepPage";
 import { texts, words } from "../source";
 import { errorOf, errorText, useStep } from "../step";
@@ -13,11 +16,15 @@ import { ScoreFields } from "./ScoreFields";
 export function EndStep() {
   const step = useStep();
   const { entry, ahead, performed, change, fail, go, next, end } = step;
-  const { parts, title } = entry;
+  const { parts, title, proposal } = entry;
+  const today = useToday();
   // With no part that has a score to give, the page asks the date only.
   const dateOnly = ahead || !parts.some(stepsIsScored);
   const check = () => {
     if (performed === "") return fail({ field: "date", message: errorText("dateRequired") });
+    if (proposal && performed.slice(0, 10) < today) {
+      return fail({ field: "date", message: errorText("dateInPast", frenchDay(today, "d MMMM yyyy")) });
+    }
     if (!ahead) {
       for (const [p, part] of parts.entries()) {
         const wrong = stepsCheckScore(part);
@@ -53,13 +60,14 @@ export function EndStep() {
       )}
       <DateTimeField
         label={texts("Field.Date")}
-        hint={end && !end.hint ? undefined : texts("Steps.End.Date.Hint")}
+        hint={end && !end.hint ? undefined : proposal ? proposalTexts("Plan.Date.Hint") : texts("Steps.End.Date.Hint")}
+        min={proposal ? `${today}T00:00` : undefined}
         value={performed}
         onChange={(date) => change((now) => ({ ...now, date }))}
         error={errorOf(step, "date")}
       />
       {ahead ? (
-        <p className="muted">{texts("Field.ScoreLater")}</p>
+        !proposal && <p className="muted">{texts("Field.ScoreLater")}</p>
       ) : (
         <div className="stack">
           {/* biome-ignore lint/suspicious/noArrayIndexKey: two parts may be the same. */}

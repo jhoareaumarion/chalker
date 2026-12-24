@@ -10,6 +10,15 @@ import { trim } from "./strings";
 export const placeCatalogueFindArea = (catalogue: PlaceCatalogue, key: string | null): TrainingArea | null =>
   catalogue.all.flatMap((p) => p.areas).find((a) => a.key === key) ?? null;
 
+/** « Box · Zone Force », or the name of the area alone when its place has one; null for an unknown key. */
+export function trainingAreaNamed(catalogue: PlaceCatalogue, key: string | null): string | null {
+  for (const { name, areas } of catalogue.all) {
+    const area = areas.find((a) => a.key === key);
+    if (area) return areas.length > 1 ? `${name} · ${area.name}` : area.name;
+  }
+  return null;
+}
+
 interface SeedArea {
   key: string | null;
   name: string | null;

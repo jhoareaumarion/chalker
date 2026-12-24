@@ -6,6 +6,7 @@ import { FiguresStep } from "./steps/FiguresStep";
 import { LiftStep } from "./steps/LiftStep";
 import { LinesStep } from "./steps/LinesStep";
 import { MovesStep } from "./steps/MovesStep";
+import { PartStep } from "./steps/PartStep";
 import { PartsStep } from "./steps/PartsStep";
 import { RestStep } from "./steps/RestStep";
 import { RpeStep } from "./steps/RpeStep";
@@ -19,6 +20,7 @@ import { TypeStep } from "./steps/TypeStep";
 /** The page of each step. */
 export const steps: Readonly<Record<StepsStep, ComponentType>> = {
   type: TypeStep,
+  part: PartStep,
   time: TimeStep,
   rest: RestStep,
   text: TextStep,

@@ -3,7 +3,7 @@ import { type MovementChoices, movementChoicesFind, movementMatcherFind } from "
 import { NEW_MOVEMENT_PREFIX } from "./new-session";
 import { PART_FORM_TYPES } from "./session-form";
 import type { StepsBlock, StepsLift, StepsLine, StepsPart, StepsSetLine } from "./session-steps";
-import { newStepsEntry, STEPS, type StepsEntry, type StepsPlace, stepsArrive } from "./steps-flow";
+import { newStepsEntry, STEPS, type StepsEntry, type StepsPlace, type StepsProposal, stepsArrive } from "./steps-flow";
 import { newStepsPart } from "./steps-rules";
 
 // `read` and `take` of steps.js: an entry left before it was saved, as it is taken up again. Another version of the app
@@ -30,6 +30,19 @@ function fit<T extends object>(start: T, given: Loose): T {
 
 const textsOf = (value: unknown): readonly string[] =>
   Array.isArray(value) ? value.map((each) => (typeof each === "string" ? each : "")) : [];
+
+/** What a proposed session was made from; null for what is not that. */
+function proposalOf(given: unknown): StepsProposal | null {
+  if (!isLoose(given) || !isLoose(given.types) || !isLoose(given.summary) || typeof given.day !== "string") return null;
+  return {
+    skills: textsOf(given.skills),
+    types: Object.fromEntries(Object.entries(given.types).map(([skill, type]) => [skill, String(type)])),
+    lifts: textsOf(given.lifts),
+    area: typeof given.area === "string" ? given.area : null,
+    day: given.day,
+    summary: fit({ minutes: 0, warmupMinutes: 0, movements: 0 }, given.summary),
+  };
+}
 
 /** What a line has when the version that wrote it did not know of it. */
 const LINE: StepsLine = {
@@ -108,6 +121,7 @@ export function stepsEntryRead(content: string, choices: MovementChoices, aliase
             })
           : null,
       rests: whole.rests && textsOf(whole.rests),
+      ...(given.proposed === true && { proposed: true as const }),
     };
   };
   const lineOrSets = (given: Loose) => ("sets" in given ? fit(SET_LINE, given) : line(given));
@@ -138,6 +152,9 @@ export function stepsEntryRead(content: string, choices: MovementChoices, aliase
         score: isLoose(given.score) ? fit(start.score, given.score) : start.score,
         // A part of a correction keeps what it was read from (steps-correct.ts).
         ...(isLoose(given.origin) && { origin: given.origin }),
+        ...(isLoose(given.proposed) && {
+          proposed: { shape: String(given.proposed.shape), drawn: textsOf(given.proposed.drawn) },
+        }),
       },
     ];
   };
@@ -164,6 +181,7 @@ export function stepsEntryRead(content: string, choices: MovementChoices, aliase
     rpe: rpe >= 1 && rpe <= 10 ? rpe : null,
     at: place(kept.at),
     typed: null,
+    proposal: proposalOf(kept.proposal),
   };
   const typed = isLoose(kept.typed) && isLoose(kept.typed.line) && isLoose(kept.typed.at) ? kept.typed : null;
   if (!typed) return stepsArrive(entry, entry.at);
