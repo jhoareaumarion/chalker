@@ -246,7 +246,7 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .arr-row { width: 100%; font: inherit; color: inherit; text-align: left; background: none; border: 0; cursor: pointer; }
 .arr-facts { display: grid; gap: var(--s3); list-style: none; }
 .arr-facts > li { display: grid; grid-template-columns: auto 1fr; gap: var(--s3); }
-.arr-key { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s2); margin: 0; font-family: var(--font-mono); font-size: var(--text-xl); font-weight: 700; text-align: center; }
+.arr-key { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(4.5ch, 28%), 1fr)); gap: var(--s2); margin: 0; font-family: var(--font-mono); font-size: var(--text-xl); font-weight: 700; text-align: center; }
 .arr-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--tap-gap); }
 .and-phone .arr-maxes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
