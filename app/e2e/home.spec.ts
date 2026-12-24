@@ -12,12 +12,13 @@ test("Accueil shows the three sections of the years, and back finds it as it was
   await expect(home.getByRole("link", { name: /^Charge des 7 derniers jours/ })).toBeAttached();
   await expect(home.getByRole("link", { name: /^Sommeil/ })).toBeAttached();
 
-  await page.evaluate(() => scrollTo(0, 300));
+  const muscles = home.getByRole("link", { name: /^Muscles/ });
+  await muscles.scrollIntoViewIfNeeded();
   const at = await page.evaluate(() => scrollY);
-  await home.getByRole("link", { name: /^Muscles/ }).click();
+  expect(at).toBeGreaterThan(0);
+  await muscles.click();
   await expect(page.getByRole("heading", { level: 1, name: "Bilan musculaire" })).toBeVisible();
-  await page.evaluate(() => history.length);
-  await page.getByRole("main").locator('a[href="#back"]').first().click();
+  await page.getByRole("main").getByRole("link", { name: "Retour à l'accueil" }).click();
   await expect(home.getByRole("heading", { level: 2, name: "Progression" })).toBeVisible();
   expect(await page.evaluate(() => scrollY)).toBe(at);
 });

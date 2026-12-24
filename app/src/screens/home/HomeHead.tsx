@@ -1,5 +1,5 @@
-import { Alert } from "../../components/Alert";
 import { Button } from "../../components/Button";
+import { Icon } from "../../components/Icon";
 import type { Day } from "../../rules/days";
 import { frenchDay } from "../../rules/french";
 import { common } from "../../texts/texts";
@@ -19,16 +19,16 @@ export function HomeHead({ today, name }: { today: Day; name?: string | undefine
 export function HomeCompleted({ names, onSeen }: { names: readonly string[]; onSeen: () => void }) {
   if (names.length === 0) return null;
   const listed = names.map((name) => `« ${name} »`).join(", ");
+  // Not an Alert: the site puts this button under the text, where a large text has the room.
   return (
-    <Alert
-      role="status"
-      action={
+    <div className="alert" role="status">
+      <Icon name="i-info" />
+      <div className="alert-body">
+        <p>{texts(names.length === 1 ? "Completed.One" : "Completed.Many", listed)}</p>
         <Button small onClick={onSeen}>
           {texts("Completed.Seen")}
         </Button>
-      }
-    >
-      {texts(names.length === 1 ? "Completed.One" : "Completed.Many", listed)}
-    </Alert>
+      </div>
+    </div>
   );
 }
