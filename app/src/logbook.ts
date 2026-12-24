@@ -1,5 +1,6 @@
 import { Capacitor } from "@capacitor/core";
 import { restart } from "./navigation";
+import { storageProblem } from "./storage/problem";
 import { hasLogbook } from "./storage/storage";
 import { store } from "./store";
 
@@ -26,6 +27,7 @@ export async function followLogbook() {
     if (!has) restart(START);
     logbook.set(has);
   } catch {
-    // Said by storageProblem.
+    // Said already when the data could not be opened; not when it was open and could not be read.
+    if (storageProblem.get() === null) storageProblem.set("other");
   }
 }

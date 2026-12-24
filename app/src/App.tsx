@@ -9,6 +9,7 @@ import { BACK, focusTitle, places, tabOf } from "./navigation";
 import { PageFailure } from "./PageFailure";
 import { pageAt } from "./pages";
 import { NoScreen } from "./screens/NoScreen";
+import { Opening } from "./storage/Opening";
 import { storageProblem } from "./storage/problem";
 import { StorageProblem } from "./storage/StorageProblem";
 import { useStore } from "./store";
@@ -20,7 +21,7 @@ export function App() {
   const begun = useStore(logbook);
   if (problem) return <StorageProblem problem={problem} />;
   // Drawn before, Accueil would show for an instant to who has no logbook yet.
-  return begun === null ? null : <Frame tabs={begun} />;
+  return begun === null ? <Opening /> : <Frame tabs={begun} />;
 }
 
 /** The tabs, once there is a logbook, and the page on screen over the ones back leads to. */

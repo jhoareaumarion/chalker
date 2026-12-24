@@ -7,7 +7,7 @@ const button = (page: Page, name: string) => main(page).getByRole("button", { na
 
 /** Follows a link, as « Reprendre mon carnet du site » of the first opening. */
 const follow = async (page: Page, href: string) => {
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible(); // the data is open
+  await expect(page.locator("#contenu h1")).toBeVisible(); // the data is open
   await page.evaluate((address) => {
     const link = document.createElement("a");
     link.href = address;
