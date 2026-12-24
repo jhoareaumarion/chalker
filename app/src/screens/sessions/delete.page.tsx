@@ -21,7 +21,7 @@ function Delete({ id }: { id: string }) {
   );
 }
 
-function Asked({ data, row: { session }, heading, names, unchanged, conflict, failed }: Versioned) {
+function Asked({ data, row: { session }, heading, names, unchanged, conflict, failed, records }: Versioned) {
   const [busy, setBusy] = useState(false);
   const count = session.parts.length;
   const submit = async () => {
@@ -51,7 +51,10 @@ function Asked({ data, row: { session }, heading, names, unchanged, conflict, fa
         </p>
       </div>
       <Alert kind="warn">
-        {count === 1 ? correctTexts("Delete.Warning.One") : correctTexts("Delete.Warning.Other", String(count))}
+        {count === 1 ? correctTexts("Delete.Warning.One") : correctTexts("Delete.Warning.Other", String(count))}{" "}
+        {records === 0 && correctTexts("Delete.Records.None")}
+        {records === 1 && correctTexts("Delete.Records.One")}
+        {records > 1 && correctTexts("Delete.Records.Other", String(records))}
       </Alert>
       <ActionBar>
         <LinkButton look="ghost" href={BACK}>

@@ -3,6 +3,7 @@ import { partTextNames, partTextType } from "../../rules/part-text";
 import { sessionDateHeading } from "../../rules/session-date";
 import { sessionSummaryOf } from "../../rules/session-summary";
 import type { Database } from "../../storage/database";
+import { records } from "../../storage/tables";
 import { correctTexts } from "../correct/words";
 import { rowsOf } from "./readSessions";
 import { partWords } from "./words";
@@ -18,6 +19,8 @@ export async function readEdited(data: Database, id: string) {
     gone: false,
     data,
     row,
+    /** How many PRs came from it: its deletion takes them (ADR 0045). */
+    records: (await data.all(records, "session_id = ?", id)).length,
     /** « Jeudi 3 décembre 2026 · 18:30 ». */
     heading: sessionDateHeading(session.performedOn, format, session.performedAt),
     names: partTextNames(

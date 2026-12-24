@@ -8,7 +8,9 @@ import { readDraft } from "../../src/data/sessionDrafts";
 import { allMovements } from "../../src/data/shared";
 import { back, followLinks, open, places } from "../../src/navigation";
 import { newAthlete } from "../../src/rules/athlete";
+import { Decimal } from "../../src/rules/decimal";
 import { newSessionRecord } from "../../src/rules/new-session";
+import type { RepMaxRecord } from "../../src/rules/rep-max-record";
 import type { Session, SessionPart } from "../../src/rules/session";
 import { newPartForm, newQuantityForm, newSetForm, type PartForm } from "../../src/rules/session-form";
 import type { Workout } from "../../src/rules/workout";
@@ -237,19 +239,69 @@ it("a session changed while its correction is open says so before it is replaced
   await act(() => vi.waitFor(async () => expect((await saved(session)).notes).toBe("La mienne"), 4_000));
 });
 
-it("deleting asks first, and takes the records of the session with it", async () => {
-  const session = await awkward();
-  expect((await data.all(records)).length).toBeGreaterThan(0);
+/** A record written beside the pages: by hand without a session, else one more of that session. */
+const byHand = async (sessionId: string | null = null) => {
+  const at = "2026-01-02T10:00:00.000Z";
+  const record: RepMaxRecord = {
+    id: newId(),
+    movementId: await id("Deadlift"),
+    sessionId,
+    reps: 1,
+    loadKg: Decimal.of("140"),
+    performedOn: "2026-01-02",
+    note: null,
+    notifiedAt: null,
+    createdAt: at,
+    updatedAt: at,
+  };
+  await data.write(save(records, record));
+  return record.id;
+};
+
+const asksToDelete = async (session: Session) => {
   await act(async () => open(`/sessions/${session.id}`));
   await act(() => vi.waitFor(() => expect(all("a[aria-label=Supprimer]")).toHaveLength(1), 4_000));
   await link("Supprimer");
   await shows("Supprimer cette séance ?");
-  expect(textOf(page())).toContain("3 parties");
-  expect(await data.all(sessions)).toHaveLength(1);
+};
+const deleted = async () => {
   await press("Supprimer");
   await act(() => vi.waitFor(async () => expect(await data.all(sessions)).toHaveLength(0), 4_000));
-  expect(await data.all(records)).toHaveLength(0);
+  return (await data.all(records)).map((record) => record.id);
+};
+
+it("deleting asks first, says how many PRs go with the session, and takes those only", async () => {
+  const kept = await byHand();
+  const session = await awkward();
+  await byHand(session.id);
+  const made = (await data.all(records, "session_id = ?", session.id)).length;
+  expect(made).toBe(2);
+  await asksToDelete(session);
+  expect(textOf(page())).toContain("3 parties");
+  expect(textOf(page())).toContain(`Les ${made} PR enregistrés avec cette séance seront supprimés aussi.`);
+  expect(textOf(page())).not.toContain("Tes PRs ne changent pas.");
+  expect(await data.all(sessions)).toHaveLength(1);
+  expect(await deleted()).toEqual([kept]);
   expect(places.get().map(({ address }) => address)).toEqual(["/", "/sessions"]);
+});
+
+it("a single PR of the session is said in the singular", async () => {
+  const session = await awkward();
+  expect(await data.all(records, "session_id = ?", session.id)).toHaveLength(1);
+  await asksToDelete(session);
+  expect(textOf(page())).toContain("Le PR enregistré avec cette séance sera supprimé aussi.");
+  expect(await deleted()).toEqual([]);
+});
+
+it("deleting a session without a PR says that they do not change, and they do not", async () => {
+  const kept = await byHand();
+  const session = await awkward();
+  const made = await data.all(records, "session_id = ?", session.id);
+  await data.write(...made.map((record) => remove(records, record.id)));
+  await asksToDelete(session);
+  expect(textOf(page())).toContain("Tes PRs ne changent pas.");
+  expect(textOf(page())).not.toContain("supprimé");
+  expect(await deleted()).toEqual([kept]);
 });
 
 it("the effort and the duration are given in one page each", async () => {
