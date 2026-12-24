@@ -117,6 +117,7 @@ const Screen = ({ title, children }: { title: string; children: ReactNode }) => 
 );
 
 function Running({ step }: Pick<Extract<CopyState, { at: "running" }>, "step">) {
+  useScreenOn();
   return (
     <div className="stack">
       <div className="stack-sm">
@@ -132,6 +133,15 @@ function Running({ step }: Pick<Extract<CopyState, { at: "running" }>, "step">) 
       </ActionBar>
     </div>
   );
+}
+
+/** The phone does not go to sleep in the middle: Android would soon cut the network. */
+function useScreenOn() {
+  useEffect(() => {
+    // Refused with a low battery, and absent from an old WebView: the athlete keeps the screen on.
+    const lock = navigator.wakeLock?.request("screen").catch(() => null);
+    return () => void lock?.then((held) => held?.release());
+  }, []);
 }
 
 function Download(step: { done: number; total: number }) {
