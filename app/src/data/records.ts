@@ -13,6 +13,7 @@ import {
 import { type Database, remove, save } from "../storage/database";
 import { newId } from "../storage/ids";
 import { dismissals, records, sessions } from "../storage/tables";
+import { theLiftingSessions } from "./lifting";
 import { allMovements, allRecords, shared } from "./shared";
 
 // What the athlete writes of their records, one `database.write` for each action.
@@ -87,14 +88,11 @@ export async function ignoreAttempts(data: Database, liftId: string, reps: numbe
 }
 
 /**
- * What « PR trouvés » is worked out from: the done sessions that have sets to record, of any date, the records and the
- * lifts. Read once until something changes: the board counts the offers too.
+ * What « PR trouvés » is worked out from: the lifting of every done session, the records and the lifts. Read once until
+ * something changes: the board counts the offers too.
  */
 export const offersData = shared(async (data: Database) => ({
-  sessions: await data.all(
-    sessions,
-    "is_planned = 0 and id in (select session_id from session_parts where type in ('strength', 'accessory'))",
-  ),
+  sessions: await theLiftingSessions(data),
   records: await allRecords(data),
   lifts: new Set([...(await allMovements(data)).values()].filter((m) => m.isLift).map((m) => m.id)),
 }));
@@ -122,5 +120,7 @@ export async function addAllOffers(data: Database): Promise<void> {
 /** « Ignorer » a line of « PR trouvés »: the set is not offered any more. */
 export async function declineOffer(data: Database, setId: string): Promise<void> {
   const offer = await offerOf(data, setId);
-  if (offer) await data.write(save(sessions, automaticPrsDecline(offer.session, setId)));
+  // The offer holds the lifting of its session alone: the whole of it is what is written.
+  const whole = offer && (await data.find(sessions, offer.session.id));
+  if (whole) await data.write(save(sessions, automaticPrsDecline(whole, setId)));
 }

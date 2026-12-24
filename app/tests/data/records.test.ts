@@ -129,6 +129,16 @@ describe("« PR trouvés »", () => {
     expect(await readOffers(data)).toEqual([]);
     expect(await data.all(records)).toEqual([]);
   });
+
+  it("keeps the rest of the session whose set is declined", async () => {
+    const made = await done("2026-12-01", 100);
+    await data.write(save(sessions, { ...made, notes: "Dur", rpe: 8 }));
+    const [offer] = await readOffers(data);
+
+    await declineOffer(data, offer?.set.id ?? "");
+
+    expect(await data.find(sessions, made.id)).toMatchObject({ notes: "Dur", rpe: 8 });
+  });
 });
 
 describe("« Ignorer » a PR to attempt", () => {
