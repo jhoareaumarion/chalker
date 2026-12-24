@@ -84,6 +84,11 @@ html:has(.cal ~ ul > .session-fold) {
   }
 }
 
+/* The six marks of 3rem under a level slider are wider than a phone at 200 % text: they share its width. */
+.lv-scale {
+  min-width: 0;
+}
+
 /* With a text twice as large, the loads of « PR à tenter » are wider than what is left beside the pictogram: the page
    then scrolled sideways. The text goes under the pictogram, and each figure under the one before. */
 .pr-try-line {
@@ -102,6 +107,22 @@ html:has(.cal ~ ul > .session-fold) {
   }
   .pr-try-gains .prog-gain {
     text-align: left;
+  }
+}
+
+/* « PR à cette date » of « PR trouvés » did not fit a small screen with a text twice as large. */
+.lift-head > .lift-max {
+  white-space: normal;
+}
+
+/* With a text twice as large, the date and « Modifier » left no room to the load of a record, written one letter a line:
+   all of it then goes one under the other. */
+.list:has(> .record) {
+  container-type: inline-size;
+}
+@container (max-width: 14rem) {
+  .record {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

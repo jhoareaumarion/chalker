@@ -1,4 +1,5 @@
 import { memo, useDeferredValue, useMemo, useRef, useState } from "react";
+import { catalogues } from "../../../catalogues";
 import { useToday } from "../../../clock";
 import { Button } from "../../../components/Button";
 import { ErrorMessage } from "../../../components/ErrorMessage";
@@ -8,7 +9,7 @@ import { Picks } from "../../../components/Picks";
 import { SearchField } from "../../../components/SearchField";
 import { readLiftMaxes } from "../../../data/liftMaxes";
 import { useData } from "../../../data/useData";
-import { type MovementChoice, movementChoicesSearchKey } from "../../../rules/movement-choices";
+import { type MovementChoice, movementChoicesSearchKey, movementMatcherFind } from "../../../rules/movement-choices";
 import { MOVEMENT_NAME_MAX_LENGTH, MOVEMENT_NAME_MIN_LENGTH } from "../../../rules/movement-rules";
 import { NEW_MOVEMENT_PREFIX } from "../../../rules/new-session";
 import { PART_MOVEMENT_MAX_PER_PART } from "../../../rules/session";
@@ -40,9 +41,13 @@ export function MovesStep() {
   const searched = useDeferredValue(asked.trim());
   const found = useMemo(() => {
     const fits = stepsFinds(searched);
+    // Another spelling of a movement that the search misses, a plural: it shows rather than being added again.
+    const meant = movementMatcherFind(searched, source.choices, catalogues.aliases)?.id;
     return source.groups.map(({ group, movements }) => ({
       group,
-      movements: movements.filter(({ id, isLift }) => fits(source.keys.get(id) ?? "") && (isLift || !isForce)),
+      movements: movements.filter(
+        ({ id, isLift }) => (fits(source.keys.get(id) ?? "") || id === meant) && (isLift || !isForce),
+      ),
     }));
   }, [searched, source, isForce]);
   const pause = part.type === "accessory" ? source.choices.all.find(({ isRest }) => isRest) : undefined;

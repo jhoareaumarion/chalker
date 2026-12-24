@@ -1,0 +1,10 @@
+{
+  "Add.Title": "Il manque un lift ?",
+  "Add.Name": "Nom du lift",
+  "Add.Hint": "De 2 à 60 caractères, de préférence le nom anglais habituel. Le lift restera sur ce téléphone.",
+  "Add.Submit": "Ajouter au catalogue",
+  "Add.Open": "Ouvrir {0}",
+  "Add.Error.Length": "Le nom du lift fait de 2 à 60 caractères.",
+  "Add.Error.Duplicate": "« {0} » existe déjà dans le catalogue.",
+  "Added": "{0} a été ajouté à ton catalogue, sur ce téléphone."
+}

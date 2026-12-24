@@ -1,8 +1,12 @@
+import { ActionBar } from "../../components/ActionBar";
 import { EmptyState } from "../../components/EmptyState";
+import { Icon } from "../../components/Icon";
 import { LiftGroup } from "../../components/LiftGroup";
 import { LiftRow } from "../../components/LiftRow";
+import { LinkButton } from "../../components/LinkButton";
 import type { PrBoardGroup, PrBoardRow } from "../../rules/pr-board";
 import { REP_MAX_RECORD_REP_CHOICES } from "../../rules/rep-max-record";
+import { recordTexts } from "./recordTexts";
 import { SectionTabs } from "./SectionTabs";
 import { amount, numericDay, repsName, sourceText, texts } from "./words";
 
@@ -31,14 +35,43 @@ function Lift({ liftId, name, prs, attempts, source }: PrBoardRow) {
   );
 }
 
-export function PrBoardView({ groups, showsProgress }: { groups: readonly PrBoardGroup[]; showsProgress: boolean }) {
+/** The way to « PR trouvés », while older sessions have PRs to add. */
+function Offers({ count }: { count: number }) {
+  return (
+    <a className="card card-link row" href="#/records/offers">
+      <span className="row-main">
+        <span className="row-title">
+          {recordTexts(count === 1 ? "Board.Offers.One" : "Board.Offers.Many", String(count))}
+        </span>
+        <span className="muted small">{recordTexts("Board.Offers.Text")}</span>
+      </span>
+      <Icon name="i-chevron" />
+    </a>
+  );
+}
+
+const record = (block: boolean) => (
+  <LinkButton look="primary" block={block} icon="i-plus" href="#/prs/new">
+    {recordTexts("Lift.Record")}
+  </LinkButton>
+);
+
+export interface PrBoardViewProps {
+  groups: readonly PrBoardGroup[];
+  showsProgress: boolean;
+  offers?: number;
+}
+
+export function PrBoardView({ groups, showsProgress, offers = 0 }: PrBoardViewProps) {
   return (
     <div className="stack">
       <h1>{texts("Board.Title")}</h1>
       <SectionTabs current="/prs" showsProgress={showsProgress} />
+      {offers > 0 && <Offers count={offers} />}
       {groups.length === 0 ? (
         <EmptyState picture="i-prs" title={texts("Board.Empty.Title")}>
           <p>{texts("Board.Empty.Text")}</p>
+          {record(true)}
         </EmptyState>
       ) : (
         <>
@@ -54,6 +87,7 @@ export function PrBoardView({ groups, showsProgress }: { groups: readonly PrBoar
               </li>
             ))}
           </ul>
+          <ActionBar>{record(false)}</ActionBar>
         </>
       )}
     </div>

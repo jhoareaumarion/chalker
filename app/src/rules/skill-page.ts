@@ -18,6 +18,9 @@ import { type SkillWords, skillTextFraction, skillTextState } from "./skill-text
 
 // Skill.cshtml.cs and Remove.cshtml.cs: the page of one skill, where the athlete sets their level with a slider.
 
+/** How many lines « Cheer.1 », « Cheer.2 »... of the texts can follow a raised level: one is drawn each time. */
+export const SKILL_MODEL_CHEERS = 12;
+
 /** A skill in the small tree of the page, with where the athlete stands on it. */
 export interface SkillModelRow {
   readonly skill: Skill;
