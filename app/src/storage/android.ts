@@ -1,3 +1,4 @@
+import { registerPlugin } from "@capacitor/core";
 import { CapacitorSQLite } from "@capacitor-community/sqlite";
 import type { Sqlite, SqliteFile, Statement } from "./sqlite";
 
@@ -5,12 +6,15 @@ import type { Sqlite, SqliteFile, Statement } from "./sqlite";
 // - not its own upgrades: they copy the file while it is open, delete the copy, and open a newer database as if it were
 //   not one (open.ts);
 // - `executeSet` rather than `execute`, which cuts a text into statements and gets triggers and comments wrong;
+// - not its `deleteDatabase`, which opens the file first, and so keeps a damaged one for ever (DatabaseFile.java);
 // - no transaction over several calls: a failure in between would leave it open.
 // No column may be called last_modified or sql_deleted: the plugin would then turn deletions into updates.
 
+const databaseFile = registerPlugin<{ remove(options: { database: string }): Promise<void> }>("DatabaseFile");
+
 /** A connection outlives the page, which Android may load again. */
 async function connect(database: string) {
-  await CapacitorSQLite.closeConnection({ database, readonly: false }).catch(() => {});
+  await disconnect(database).catch(() => {}); // there was none
   await CapacitorSQLite.createConnection({
     database,
     version: 1, // for the upgrades of the plugin
@@ -43,8 +47,7 @@ export const androidSqlite: Sqlite = {
     };
   },
   async remove(database) {
-    await connect(database);
-    await CapacitorSQLite.deleteDatabase({ database, readonly: false });
-    await disconnect(database);
+    await disconnect(database).catch(() => {}); // there was none
+    await databaseFile.remove({ database });
   },
 };

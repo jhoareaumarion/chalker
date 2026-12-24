@@ -40,7 +40,9 @@ dependencies {
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation "com.google.android.play:app-update:$playAppUpdateVersion"
+    implementation "com.google.crypto.tink:tink-android:$tinkVersion"
     implementation project(':capacitor-android')
+    testImplementation "junit:junit:$junitVersion"
 }
 
 apply from: 'capacitor.build.gradle'

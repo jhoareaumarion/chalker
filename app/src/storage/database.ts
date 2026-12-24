@@ -3,7 +3,7 @@ import type { Movements } from "../rules/movement";
 import type { MovementAliases } from "../rules/movement-aliases";
 import type { MovementCatalogue } from "../rules/movement-catalogue";
 import { seedStatements } from "./seed";
-import type { SqliteFile, Statement, Value } from "./sqlite";
+import { type SqliteFile, type Statement, statement, type Value } from "./sqlite";
 import { athletes, type Kind, movements } from "./tables";
 
 /** What a change does, made by `save` and `remove`. */
@@ -63,6 +63,11 @@ export class Database {
       const statements = await seedStatements(this.#file, catalogue, aliases, now);
       if (statements.length > 0) await this.#file.run(statements);
     });
+  }
+
+  /** Writes the whole database in another file, where there is none: as it is between two changes. */
+  copyTo(path: string): Promise<void> {
+    return this.#inTurn(() => this.#file.runAlone(statement("vacuum into ?", path)));
   }
 
   close(): Promise<void> {

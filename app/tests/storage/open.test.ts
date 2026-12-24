@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { followedTables } from "../../src/storage/changes";
 import { Database } from "../../src/storage/database";
 import { migrations } from "../../src/storage/migrations/migrations";
 import { COPY, MigrationError, NAME, NewerDatabaseError, openFile } from "../../src/storage/open";
 import { type Sqlite, type SqliteFile, statement } from "../../src/storage/sqlite";
 import { sessions } from "../../src/storage/tables";
+import { everything, held } from "./held";
 import { allSessions, fill } from "./made-up";
 import { newSqlite } from "./node";
 
@@ -21,27 +21,6 @@ async function filled(): Promise<{ sqlite: Sqlite; before: unknown }> {
   const before = await everything(file);
   await file.close();
   return { sqlite, before };
-}
-
-/** The version, the schema and every row. */
-async function everything(file: SqliteFile) {
-  const rows: Record<string, unknown> = {};
-  for (const table of [...followedTables, "deletions"]) {
-    rows[table] = await file.query(`select * from ${table} order by rowid`);
-  }
-  return {
-    version: await file.query("pragma user_version"),
-    schema: await file.query("select type, name, sql from sqlite_schema where sql is not null order by type, name"),
-    rows,
-  };
-}
-
-/** What a database holds, opened as it is. */
-async function held(sqlite: Sqlite, name = NAME) {
-  const file = await sqlite.open(name);
-  const all = await everything(file);
-  await file.close();
-  return all;
 }
 
 describe("Opening", () => {

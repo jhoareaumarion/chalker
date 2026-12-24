@@ -480,6 +480,8 @@ Triggers keep both (`app/src/storage/changes.ts`), so they also hold for the row
 
 The version of the database is its `user_version`. Before a migration the app keeps a copy, `chalker-before`, until the next one. A migration that fails leaves the data as it was, and the app says so instead of opening; it does the same with a database from a later version of the app. [How to write one](../how-to/write-a-migration-of-the-app.md).
 
+Two other databases exist for a while: `chalker-snapshot`, the copy a [backup](backup-file.md) is made from, deleted once it is made, and `chalker-restored`, what was read from one, until it is put in place or discarded. When Android stops the app in between, they stay in its private storage until the next backup or restore. `chalker-before` is that of the database in use alone: it is not in a backup, and reading one leaves it.
+
 The history of an athlete comes from the site in these forms: [the export](athlete-export.md). A table or a column added here is added there, or left out by name: a test fails until then.
 
 ## Derived values
