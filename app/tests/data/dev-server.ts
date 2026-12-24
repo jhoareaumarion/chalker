@@ -11,18 +11,17 @@ type Asked = ["open" | "close" | "remove", string] | ["query", string, string, V
 type AskedToRun = ["run", string, Statement[]] | ["runAlone", string, Statement];
 
 /**
- * The made-up years behind `npm run dev`, up to today: made at the first question, kept until the server stops.
+ * The made-up years behind `npm run dev`, up to today: made before the server answers, as a page waits for its data to
+ * draw anything (vite.config.ts), and kept until it stops.
  * `CHALKER_YEARS=0` gives the empty database of a new athlete.
  */
-export function devDatabase(years = Number(process.env.CHALKER_YEARS ?? 3)) {
+export async function devDatabase(years = Number(process.env.CHALKER_YEARS ?? 3)) {
   const folder = mkdtempSync(join(tmpdir(), "chalker-dev-"));
   const sqlite = nodeSqlite(folder);
   const files = new Map<string, SqliteFile>();
-  let made: Promise<void> | undefined;
+  await yearsIn(folder, today(), years);
 
   async function answer([method, name, ...given]: Asked | AskedToRun): Promise<unknown> {
-    made ??= yearsIn(folder, today(), years);
-    await made;
     if (method === "open") {
       // As on the phone, the page may have been loaded again without closing it.
       await files.get(name)?.close();
