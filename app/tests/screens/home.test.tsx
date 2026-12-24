@@ -21,14 +21,15 @@ it("writes the cards of « À faire », with no button of the next milestones", 
   expect(words(html)).toContain("Hier · 9t + 12|");
   expect(words(html)).toContain("Prévue dim. 20 déc., à valider|");
   expect(words(html)).toContain("3 PR trouvés|Dans tes anciennes séances, plus lourds que ton PR.|Voir les PR|");
-  expect(html).not.toMatch(/Lancer|Valider<|Nouvelle séance|\/rpe|\/run|\/edit/);
+  expect(html).not.toMatch(/Lancer|Valider<|\/rpe|\/run|\/edit/);
 });
 
 it("says that there is nothing to do", () => {
   const html = renderToStaticMarkup(
     <HomeToDo {...toDo} offers={0} toDo={{ shown: null, toRate: [], pastPlans: [] }} />,
   );
-  expect(words(html)).toBe("|À faire|Rien de prévu aujourd’hui.|");
+  expect(words(html)).toBe("|À faire|Rien de prévu aujourd’hui.|Nouvelle séance|");
+  expect(html).toContain(`class="btn btn-primary" href="#/sessions/choose"`);
 });
 
 it("writes the four tiles of « Forme », two without a watch app", () => {

@@ -11,13 +11,8 @@ test("a WOD left halfway goes on where it was, and is saved", async ({ page }) =
   const start = async () => {
     await page.goto("/");
     await title("Accueil");
-    // No page leads to the entry yet: its button is on « Accueil » and « Séances ».
-    await page.evaluate(() => {
-      const link = document.createElement("a");
-      link.href = "#/sessions/choose/wod";
-      document.body.append(link);
-      link.click();
-    });
+    await page.getByRole("link", { name: "Nouvelle séance" }).click();
+    await page.getByRole("link", { name: /^WOD/ }).click();
     await page.getByRole("link", { name: "Libre" }).click();
   };
   const fits = async () => expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);

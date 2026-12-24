@@ -10,7 +10,7 @@ import type { Movements } from "../../rules/movement";
 import { type PartText, partTextLiftName, partTextNames, partTextTitle } from "../../rules/part-text";
 import type { Session } from "../../rules/session";
 import { sessionDateTime } from "../../rules/session-date";
-import { texts } from "./texts";
+import { stepsTexts, texts } from "./texts";
 
 export interface HomeToDoProps {
   toDo: ToDo;
@@ -21,9 +21,17 @@ export interface HomeToDoProps {
   movements: Movements;
 }
 
-/** « À faire ». « Nouvelle séance », « Valider » and « RPE » come with M53, « Lancer » with M54. */
+/** « À faire ». « Valider » and « RPE » come with M53, « Lancer » with M54. */
 export function HomeToDo({ toDo, offers, today, words, movements }: HomeToDoProps) {
   const sessions = [...(toDo.shown ? [toDo.shown] : []), ...toDo.toRate, ...toDo.pastPlans];
+  // « Nouvelle séance » in every case (ADR 0052): the action of the page unless a session of today waits.
+  const add = (
+    <div className="btn-row">
+      <LinkButton look={toDo.shown ? undefined : "primary"} icon="i-plus" href="#/sessions/choose">
+        {stepsTexts("New.Button")}
+      </LinkButton>
+    </div>
+  );
   if (sessions.length === 0 && offers === 0) {
     return (
       <section className="stack-sm">
@@ -31,11 +39,12 @@ export function HomeToDo({ toDo, offers, today, words, movements }: HomeToDoProp
           <h2>{texts("ToDo.Title")}</h2>
         </TitleRow>
         <p className="muted">{texts("ToDo.Nothing")}</p>
+        {add}
       </section>
     );
   }
   return (
-    <ToDoRow title={texts("ToDo.Title")}>
+    <ToDoRow title={texts("ToDo.Title")} after={add}>
       {sessions.map((session) => (
         <SessionToDo key={session.id} session={session} today={today} words={words} movements={movements} />
       ))}
