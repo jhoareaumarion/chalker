@@ -11,8 +11,8 @@ export interface AlertProps {
   kind?: keyof typeof icons;
   /** Replaces the icon of its kind. */
   icon?: IconName;
-  /** Read by a screen reader when it appears: "status" after a save, "alert" for a form that is refused. */
-  role?: "status" | "alert";
+  /** Read by a screen reader when it appears: "status" after a save, "alert" for a form that is refused. "note" beside a text. */
+  role?: "status" | "alert" | "note";
   /** A button at the end. */
   action?: ReactNode;
 }

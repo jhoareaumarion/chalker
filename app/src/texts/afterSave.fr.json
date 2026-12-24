@@ -1,0 +1,17 @@
+{
+  "Prs.Recorded.One": "1 nouveau PR enregistré !",
+  "Prs.Recorded.Many": "{0} nouveaux PR enregistrés !",
+  "Prs.Recorded.Lift": "{0} · {1}RM",
+  "Prs.Recorded.Gain": "+{0} kg",
+  "Prs.Recorded.Hint": "Ils sont dans tes PRs. Une série comptée par erreur ? Supprime le record depuis la page du lift.",
+  "Prs.Recorded.Board": "Voir mes PRs",
+  "Prs.Recorded.Ratio": ", soit {0} × ton poids",
+  "Load": "{0} kg",
+  "Try.Part.Amrap": "AMRAP",
+  "Try.Part.ForTime": "For Time",
+  "Try.Part.Emom": "EMOM",
+  "Try.Part.Renfo": "Renfo",
+  "Try.Part.Force": "Force",
+  "Try.Saved.Title": "Nouveau PR à tenter : {0}",
+  "Try.Saved.Text": "D’après {0} × {1} kg du {2}. Un WOD ne fait pas de record : ses séries ont pu être coupées."
+}
