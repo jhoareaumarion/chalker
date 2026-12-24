@@ -5,7 +5,7 @@ import { store } from "./store";
 
 /**
  * Whether there is a logbook on this phone; null until the data is open. Without one, the app has only the screen that
- * begins it. A browser has no data, and shows the app as if there were.
+ * begins it. In a browser, `npm run dev` alone, the app is shown as if there were.
  */
 export const logbook = store<boolean | null>(Capacitor.isNativePlatform() ? null : true);
 

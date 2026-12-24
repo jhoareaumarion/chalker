@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { android } from "./android";
+import { androidWithYears } from "./years";
 
 const title = (page: Page, name: string) => page.getByRole("heading", { level: 1, name, exact: true });
 const tab = (page: Page, name: string) =>
@@ -29,7 +30,7 @@ test("the app opens, with nothing from elsewhere", async ({ page, baseURL }) => 
   page.on("pageerror", (error) => problems.push(error.message));
   page.on("request", (request) => requests.push(request.url()));
 
-  await android(page);
+  await androidWithYears(page);
   await page.goto("/");
 
   await expect(title(page, "Accueil")).toBeVisible();
@@ -52,7 +53,7 @@ test("the app opens, with nothing from elsewhere", async ({ page, baseURL }) => 
 for (const width of [320, 390]) {
   test(`the tabs hold at ${width} px, with a large text too`, async ({ page }) => {
     await page.setViewportSize({ width, height: 700 });
-    await android(page);
+    await androidWithYears(page);
     await page.goto("/");
     for (const size of ["100%", "200%"]) {
       await page.evaluate((fontSize) => {
@@ -61,13 +62,14 @@ for (const width of [320, 390]) {
       for (const name of ["Accueil", "Séances", "Haltéro", "Skills", "Profil"]) {
         await tab(page, name).click();
         await expect(title(page, name)).toBeVisible();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
       }
-      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     }
   });
 }
 
 test("the tabs are reached with the keyboard, and the title of the page is said", async ({ page }) => {
+  await android(page);
   await page.goto("/");
   // The key would be lost before the first render, which may come after the page is loaded.
   const skip = page.getByRole("link", { name: "Aller au contenu" });
@@ -111,6 +113,7 @@ test("back goes from a page to its tab, from a tab to Accueil, then is left to A
 
 test("nothing is drawn under the clock of the phone", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 700 });
+  await android(page);
   const chromium = await page.context().newCDPSession(page);
   await chromium.send("Emulation.setSafeAreaInsetsOverride", { insets: { top: 50, bottom: 30 } });
   await page.goto("/");
