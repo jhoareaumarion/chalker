@@ -1,4 +1,6 @@
+import type { ReactNode } from "react";
 import { LinkButton } from "../../components/LinkButton";
+import { RateChip } from "../../components/RateChip";
 import { type Rpe, RpeChip } from "../../components/RpeChip";
 import { TitleRow } from "../../components/TitleRow";
 import { ToDoCard } from "../../components/ToDoCard";
@@ -10,6 +12,7 @@ import type { Movements } from "../../rules/movement";
 import { type PartText, partTextLiftName, partTextNames, partTextTitle } from "../../rules/part-text";
 import type { Session } from "../../rules/session";
 import { sessionDateTime } from "../../rules/session-date";
+import { dateShown } from "../sessions/words";
 import { stepsTexts, texts } from "./texts";
 
 export interface HomeToDoProps {
@@ -21,7 +24,7 @@ export interface HomeToDoProps {
   movements: Movements;
 }
 
-/** « À faire ». « Valider » and « RPE » come with M53, « Lancer » with M54. */
+/** « À faire ». « Lancer » comes with M54. */
 export function HomeToDo({ toDo, offers, today, words, movements }: HomeToDoProps) {
   const sessions = [...(toDo.shown ? [toDo.shown] : []), ...toDo.toRate, ...toDo.pastPlans];
   // « Nouvelle séance » in every case (ADR 0052): the action of the page unless a session of today waits.
@@ -75,20 +78,37 @@ function SessionToDo({ session, today, words, movements }: SessionToDoProps) {
   const lifts = session.plannedLifts.map((id) => partTextLiftName(movements, id));
   const title = partTextNames(words, session.plannedSkills, lifts, parts, (part) => partTextTitle(words, part));
   const planned = session.isPlanned ? toDoCardMovements(parts, movements) : null;
+  const name = title.join(" + ");
+  const href = `#/sessions/${session.id}`;
+  const day = dateShown(session.performedOn);
   let context: string;
+  let action: ReactNode = null;
   if (session.isPlanned) {
     context =
       session.performedOn === today
         ? texts("ToDo.PlannedToday")
         : texts("ToDo.Plan", frenchDay(session.performedOn, texts("ToDo.PlanDate")));
+    if (session.performedOn !== today) {
+      action = (
+        <LinkButton small icon="i-check" href={`${href}/edit`} name={texts("ToDo.Validate.Label", name, day)}>
+          {texts("ToDo.Validate")}
+        </LinkButton>
+      );
+    }
   } else {
     const result = toDoCardResult(words, parts, movements) ?? sessionDateTime(session.performedAt);
     context = `${texts(session.performedOn === today ? "ToDo.DoneToday" : "ToDo.DoneYesterday")} · ${result}`;
+    action =
+      session.rpe === null ? (
+        <RateChip href={`${href}/rpe`} session={name} day={day} />
+      ) : (
+        <RpeChip rpe={session.rpe as Rpe} />
+      );
   }
   return (
     <ToDoCard
-      href={`#/sessions/${session.id}`}
-      title={title.join(" + ")}
+      href={href}
+      title={name}
       context={context}
       {...(planned &&
         planned.names.length > 0 && {
@@ -97,7 +117,7 @@ function SessionToDo({ session, today, words, movements }: SessionToDoProps) {
             ...(planned.more > 0 && { more: texts("ToDo.More", String(planned.more)) }),
           },
         })}
-      action={!session.isPlanned && session.rpe !== null && <RpeChip rpe={session.rpe as Rpe} />}
+      action={action}
     />
   );
 }
