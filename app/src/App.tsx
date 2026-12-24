@@ -4,6 +4,7 @@ import { TopBar } from "./components/TopBar";
 import "./design";
 import "./app.css";
 import { BACK, focusTitle, places, tabOf } from "./navigation";
+import { PageFailure } from "./PageFailure";
 import { pageAt } from "./pages";
 import { NoScreen } from "./screens/NoScreen";
 import { storageProblem } from "./storage/problem";
@@ -42,7 +43,9 @@ function Frame() {
       {open.toReversed().map((place) => (
         <Activity key={place.key} mode={place === onScreen ? "visible" : "hidden"}>
           <main {...(place === onScreen && { id: "contenu", className: "page" })}>
-            <Content address={place.address} />
+            <PageFailure address={place.address}>
+              <Content address={place.address} />
+            </PageFailure>
           </main>
         </Activity>
       ))}
