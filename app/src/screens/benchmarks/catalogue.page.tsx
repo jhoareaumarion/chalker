@@ -66,7 +66,7 @@ function Catalogue() {
                         note={row.summary}
                         end={
                           <>
-                            {row.latest !== null && <span className="muted small num">{row.latest}</span>}
+                            {row.latest !== null && <span className="muted small num bench-latest">{row.latest}</span>}
                             <Icon name="i-chevron" />
                           </>
                         }
