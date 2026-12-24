@@ -1,9 +1,11 @@
 import { Capacitor } from "@capacitor/core";
-import { restart } from "./navigation";
+import { closeOthers, places, restart } from "./navigation";
 import { leaveCards } from "./run/phone";
 import { runToReopen } from "./run/reopen";
 import { forgetArrival } from "./screens/start/draft";
 import { sessionInProgress } from "./sessionInProgress";
+import type { Logbook } from "./storage/database";
+import { IMPORTED, RESTORED } from "./storage/open";
 import { storageProblem } from "./storage/problem";
 import { database, hasLogbook } from "./storage/storage";
 import { store } from "./store";
@@ -39,6 +41,21 @@ export function startAgain() {
   restart(START);
 }
 
+/** The page that puts a logbook in place, by the database aside that it comes from. */
+const ways: Readonly<Record<string, string>> = { [IMPORTED]: "/import", [RESTORED]: "/restore" };
+
+/**
+ * Another logbook was put in place, wherever the athlete was: the copy of the site goes on when its page is left. All
+ * that was open of the former one closes, a run with its notification and its sounds, a session half typed. The page
+ * that did it says how it ended.
+ */
+export function closeFormer({ from }: Logbook) {
+  const way = from === null ? undefined : ways[from];
+  if (!way || logbook.get() !== true) return; // the first arrival has nothing open
+  if (places.get().at(-1)?.address === way) closeOthers();
+  else restart("/", way);
+}
+
 /** Back to the run that was going on when the app was stopped (#1121). The app opens on Accueil when this fails. */
 async function reopenRun() {
   try {
@@ -56,6 +73,8 @@ export async function followLogbook() {
   if (!Capacitor.isNativePlatform()) return;
   try {
     const has = await hasLogbook();
+    const data = await database();
+    data.logbook.subscribe(() => closeFormer(data.logbook.get()));
     // The arrival may have been left in the middle for a copy of the site, and the app stopped at the end of it.
     if (has) {
       forgetArrival();

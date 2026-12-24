@@ -1,10 +1,12 @@
 import type { Page } from "@playwright/test";
 import type { Problem } from "../src/account/phone";
+import type { BackupFiles } from "../src/backup/backup";
 import type { BackupProblem, BackupState, StoredBackup } from "../src/backup/phone";
 import { Database, save } from "../src/storage/database";
 import { openFile } from "../src/storage/open";
 import type { Sqlite, SqliteFile } from "../src/storage/sqlite";
 import { athletes } from "../src/storage/tables";
+import { newFiles } from "../tests/backup/node-files";
 import { nodeSqlite } from "../tests/storage/node";
 
 /** What Google Play answers, in the numbers of src/update/googlePlay.ts. */
@@ -21,6 +23,12 @@ export interface Backups {
   key?: string;
   /** What the homelab has. */
   stored?: StoredBackup[];
+  /** The files of `stored`, one for each; the first one is the newest. */
+  files?: { path: string; size: number; sha256: string }[];
+  /** Why the next one does not arrive. */
+  receives?: string;
+  /** What the file of the key holds. */
+  keyFile?: string;
   /** Why the next one fails. */
   fails?: BackupProblem;
 }
@@ -47,6 +55,7 @@ export interface Homelab {
 export async function android(page: Page, version?: Play, given?: Sqlite, homelab: Homelab = {}) {
   const sqlite = given ?? (await begun(nodeSqlite()));
   await page.exposeFunction("sqlitePlugin", sqlitePlugin(sqlite));
+  await page.exposeFunction("openBackup", openBackup);
   await page.addInitScript(
     ({ given, homelab }) => {
       const listeners: Record<string, (data: unknown) => void> = {};
@@ -108,7 +117,37 @@ export async function android(page: Page, version?: Play, given?: Sqlite, homela
         };
         listeners["Backup.changed"]?.({});
       };
-      const backup: Record<string, (options: { candidate: string; erase: boolean }) => unknown> = {
+      const listFiles = () => backups.stored.map((one, at) => ({ ...one, sha256: "", ...backups.files?.[at] }));
+      type Given = { candidate: string; erase: boolean; id: string; key?: string; account: string; receivedAt: string };
+      const backup: Record<string, (options: Given) => unknown> = {
+        restorable: () => (phone.homelab.name === undefined ? refuse("signed-out") : { backups: listFiles() }),
+        receive: ({ id }) => {
+          if (backups.receives) return refuse(backups.receives);
+          const file = listFiles().find((one) => one.id === id);
+          listeners["Backup.received"]?.({ done: file?.size, total: file?.size });
+          return { path: file && "path" in file ? file.path : "" };
+        },
+        stopReceiving: () => {},
+        open: async (options) => {
+          const given = { ...options, ...("kept" in options && { key: backups.key }) };
+          const code = await (
+            window as unknown as { openBackup: (given: object) => Promise<string | null> }
+          ).openBackup(given);
+          if (code) refuse(code);
+        },
+        restoring: () => {},
+        notRestored: () => {},
+        restored: ({ id, receivedAt, key }) => {
+          const ownKey = key !== undefined && backups.key !== undefined && key !== backups.key;
+          if (key !== undefined && !ownKey) backups.key = key;
+          backups.state = { on: true, ended: 0, late: false, last: { id, receivedAt, size: 1 } };
+          return { ...backups.state, ownKey };
+        },
+        takeOver: () => {
+          setTimeout(nextBackup, 50);
+          return backups.state;
+        },
+        openKeyFile: () => (backups.keyFile === undefined ? {} : { text: backups.keyFile }),
         follow: () => backups.state,
         state: () => backups.state,
         setUpKey: ({ candidate }) => {
@@ -188,7 +227,7 @@ export async function android(page: Page, version?: Play, given?: Sqlite, homela
               ],
             },
             { name: "Account", methods: [callback, ...Object.keys(account).map(promise)] },
-            { name: "Backup", methods: [callback, ...Object.keys(backup).map(promise)] },
+            { name: "Backup", methods: [callback, promise("removeListener"), ...Object.keys(backup).map(promise)] },
             { name: "PlayUpdate", methods: [callback, promise("check"), promise("start"), promise("restart")] },
           ],
           nativePromise: async (plugin: string, method: string, options: object) => {
@@ -205,7 +244,7 @@ export async function android(page: Page, version?: Play, given?: Sqlite, homela
             }
             if (plugin === "Backup") {
               phone.calls.push(`${plugin}.${method}`);
-              return backup[method]?.(options as { candidate: string; erase: boolean });
+              return backup[method]?.(options as Given);
             }
             phone.calls.push(method);
             return answers[method]?.(options ?? {});
@@ -262,6 +301,16 @@ export async function android(page: Page, version?: Play, given?: Sqlite, homela
     leaveAndReturn: () => page.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))),
   };
 }
+
+/** What Backup.java does of `open`, on the disk of the test: the code of its refusal, or null. */
+const openBackup = async (options: Parameters<BackupFiles["open"]>[0]): Promise<string | null> => {
+  try {
+    await newFiles().open(options);
+    return null;
+  } catch (error) {
+    return (error as { code?: string }).code ?? String(error);
+  }
+};
 
 /** With the settings of an athlete who chose « Commencer un nouveau carnet ». */
 export async function begun(sqlite: Sqlite) {

@@ -73,6 +73,13 @@ export function restart(first: string, ...others: readonly string[]) {
   current.set([place(first), ...others.map(place)]);
 }
 
+/** Closes the pages under the one on screen, which stays as it is. */
+export function closeOthers() {
+  const [home, ...others] = current.get();
+  const onScreen = others.at(-1);
+  if (onScreen) current.set([place(home.address), onScreen]);
+}
+
 /** « replaced » on what is open: once a form is saved, back does not return to it. */
 export const openInPlace = (old: (address: string) => boolean, address: string) =>
   go(replaced(current.get(), old, address));

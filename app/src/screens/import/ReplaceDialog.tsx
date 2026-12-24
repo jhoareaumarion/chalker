@@ -27,7 +27,7 @@ export function ReplaceDialog({ open, entries, copiedAt, onClose, onConfirm }: R
       </ConfirmDialog>
     );
   }
-  const erased = entries && eraseText(entries, copiedAt !== null);
+  const erased = entries && eraseText(entries, copiedAt === null ? "Here" : "Since");
   return (
     <ConfirmDialog
       open={open}

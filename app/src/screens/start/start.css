@@ -78,15 +78,6 @@
 .arr-nav > .btn-primary {
   flex: 1 1 8rem;
 }
-.arr-row {
-  width: 100%;
-  font: inherit;
-  color: inherit;
-  text-align: left;
-  background: none;
-  border: 0;
-  cursor: pointer;
-}
 /* The padding and the drawing grow with the text: at twice the size they cut « Continuer » on a small phone. */
 .page-alone .actionbar {
   container-type: inline-size;

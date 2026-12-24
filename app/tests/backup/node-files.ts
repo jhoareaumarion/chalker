@@ -78,7 +78,8 @@ export function unsealed(file: Buffer, key: string, newest: number): Buffer {
   }
 }
 
-export const newFiles = (): BackupFiles => {
+/** `kept` is the key of this phone. */
+export const newFiles = (kept?: string): BackupFiles => {
   const made: string[] = [];
   return {
     async make({ database, key }) {
@@ -88,7 +89,11 @@ export const newFiles = (): BackupFiles => {
       made.push(path);
       return { path, size: file.length, sha256: createHash("sha256").update(file).digest("hex"), format: FORMAT };
     },
-    open: async ({ path, key, newest, into }) => writeFileSync(into, unsealed(readFileSync(path), key, newest)),
+    open: async ({ path, newest, into, ...given }) => {
+      const key = "key" in given ? given.key : kept;
+      if (key === undefined) throw refuse("no-key");
+      writeFileSync(into, unsealed(readFileSync(path), key, newest));
+    },
     remove: async () => {
       for (const path of made.splice(0)) rmSync(path, { force: true });
     },

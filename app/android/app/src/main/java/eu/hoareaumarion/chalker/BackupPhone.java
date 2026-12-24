@@ -117,15 +117,21 @@ final class BackupPhone implements Backups.Phone {
     @Override
     public Backups.Answer send(String method, String path, Map<String, String> headers, Homelab.Body body)
         throws Backups.Refused, IOException {
+        HttpURLConnection connection = connect(context, method, path, headers, body);
         try {
-            HttpURLConnection connection = Account.homelab(context).send(method, path, headers, body);
-            try {
-                int status = connection.getResponseCode();
-                InputStream answer = status < 400 ? connection.getInputStream() : connection.getErrorStream();
-                return new Backups.Answer(status, answer == null ? "" : read(answer));
-            } finally {
-                connection.disconnect();
-            }
+            int status = connection.getResponseCode();
+            InputStream answer = status < 400 ? connection.getInputStream() : connection.getErrorStream();
+            return new Backups.Answer(status, answer == null ? "" : read(answer));
+        } finally {
+            connection.disconnect();
+        }
+    }
+
+    /** The answer is open: the caller disconnects it. */
+    static HttpURLConnection connect(Context context, String method, String path, Map<String, String> headers, Homelab.Body body)
+        throws Backups.Refused, IOException {
+        try {
+            return Account.homelab(context).send(method, path, headers, body);
         } catch (Homelab.Refused refused) {
             throw new Backups.Refused(
                 switch (refused.problem) {

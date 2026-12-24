@@ -14,6 +14,8 @@ export type BackupProblem =
   | "refused"
   /** They go to the account that turned them on, `owner`, and another one is signed in. */
   | "other-account"
+  /** The newest one of the homelab is of another phone, which took over. */
+  | "other-phone"
   /** The homelab does not answer as it should. */
   | "unavailable"
   /** It began to leave, and the homelab does not have all of it. */
@@ -32,6 +34,11 @@ export interface StoredBackup {
   readonly id: string;
   readonly receivedAt: string;
   readonly size: number;
+}
+
+/** One that can be restored, with what its file is checked against. */
+export interface RestorableBackup extends StoredBackup {
+  readonly sha256: string;
 }
 
 export interface Progress {
@@ -70,6 +77,29 @@ export interface BackupPhone {
   /** What the homelab has, the last received first. Refused with a BackupProblem. */
   list(): Promise<{ backups: StoredBackup[] }>;
 
+  /** This phone sends again, in place of the one that took over. Starts one. */
+  takeOver(): Promise<BackupState>;
+
+  /** Those of the account that is signed in, the last received first, whatever the backups of this phone are. */
+  restorable(): Promise<{ backups: RestorableBackup[] }>;
+  /** Downloads one, in place of the one before: whole and checked, or refused with a code. Deleted by `remove`. */
+  receive(options: { id: string; size: number; sha256: string }): Promise<{ path: string }>;
+  stopReceiving(): Promise<void>;
+  /**
+   * The logbook is about to be replaced: no backup is made until `restored` or `notRestored`. `id`, `receivedAt` and
+   * `size` are of the newest one of the homelab.
+   */
+  restoring(options: StoredBackup & { account: string }): Promise<void>;
+  /** The logbook is as it was. */
+  notRestored(): Promise<void>;
+  /**
+   * The logbook is now that of a backup: they are on, for this account. With the key of the phone when it has made
+   * backups, `ownKey` when `key` is another one; else with `key`. Nothing leaves before a change.
+   */
+  restored(options: StoredBackup & { account: string; key?: string }): Promise<BackupState & { ownKey: boolean }>;
+  /** The text of a file that the athlete chooses; none when they leave the window. */
+  openKeyFile(): Promise<{ text?: string }>;
+
   /**
    * The key of this phone; `candidate` when it has none. One that has already made a backup is only given once the phone
    * is unlocked, with `title` in the window of Android: refused with "locked" otherwise.
@@ -90,6 +120,8 @@ export interface BackupPhone {
   /** The answer to "copy". */
   copied(options: { done: boolean }): Promise<void>;
   addListener(name: "changed", listener: () => void): Promise<PluginListenerHandle>;
+  /** Of `receive`. */
+  addListener(name: "received", listener: (progress: Progress) => void): Promise<PluginListenerHandle>;
   addListener(name: "progress", listener: (progress: Progress) => void): Promise<PluginListenerHandle>;
   /** The worker wants a copy of the database there, where there is none: on screen, only the page may write it. */
   addListener(name: "copy", listener: (options: { path: string }) => void): Promise<PluginListenerHandle>;

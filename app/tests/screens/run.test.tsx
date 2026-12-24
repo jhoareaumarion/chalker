@@ -16,10 +16,12 @@ import type { Workout } from "../../src/rules/workout";
 import type { RunCard, RunCards } from "../../src/run/cards";
 import { theRun } from "../../src/run/openRun";
 import type { CardPressed } from "../../src/run/phone";
+import { sounds } from "../../src/run/sounds";
 import { sessionInProgress } from "../../src/sessionInProgress";
 import { Database, remove, save } from "../../src/storage/database";
 import { newId } from "../../src/storage/ids";
-import { openFile } from "../../src/storage/open";
+import { freePath, IMPORTED, openFile, RESTORED } from "../../src/storage/open";
+import type { Sqlite } from "../../src/storage/sqlite";
 import { athletes, nights, records, sessionDrafts, sessions, workouts } from "../../src/storage/tables";
 import {
   accessory,
@@ -100,6 +102,7 @@ vi.mock("@capacitor/core", async (original) => {
 
 const START = new Date("2026-12-24T18:30:00").getTime();
 let data: Database;
+let sqlite: Sqlite;
 let root: Root;
 
 const page = () => document.querySelector("#contenu") as HTMLElement;
@@ -158,10 +161,16 @@ beforeEach(async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   vi.useFakeTimers({ toFake: ["Date"], now: START });
   window.scrollTo = () => {};
-  data = new Database(await openFile(nodeSqlite()));
+  sqlite = nodeSqlite();
+  data = new Database(await openFile(sqlite));
   await data.addSeed(catalogues.movements, catalogues.aliases, new Date().toISOString());
   await data.write(save(athletes, newAthlete()));
   const write = data.write.bind(data);
+  const writeIn = data.writeIn.bind(data);
+  data.writeIn = async (...changes) => {
+    if (phone.fails) throw new Error("The disk is full");
+    return writeIn(...changes);
+  };
   data.write = async (...changes) => {
     if (phone.fails) throw new Error("The disk is full");
     await write(...changes);
@@ -882,6 +891,51 @@ describe("with the service of the phone", () => {
   beforeEach(() => {
     timerPhone.starts = true;
   });
+
+  for (const [name, way] of [
+    [RESTORED, "/restore"],
+    [IMPORTED, "/import"],
+  ] as const) {
+    it(`a logbook put in place from ${way} closes the run that is open, and gets nothing of it`, async () => {
+      const planned = await plan([rows()]);
+      // The worst case: the other logbook has the same session, still planned.
+      await data.copyTo(await freePath(sqlite, name));
+      await act(() => followLogbook());
+      await openRun(planned);
+      await press("Commencer");
+      await press("Série terminée");
+      expect(step()[0]).toBe("Récupère");
+      await isKept(planned);
+      const run = theRun.get();
+      const [listener] = timerPhone.presses;
+      const id = ++timerPhone.pressed;
+      const waiting = { run: planned.id, key: card()?.key ?? "", press: "main", at: Date.now(), id } as const;
+      expect(timerPhone.shown).not.toBeNull();
+
+      await act(() => data.replaceWith(sqlite, name));
+      expect(places.get().map(({ address }) => address)).toEqual(["/", way]);
+      expect(theRun.get()).toBeNull();
+      expect(sessionInProgress.get()).toBeNull();
+      expect(phone.screen).toBe(false);
+      await wait(() => expect(timerPhone.shown).toBeNull());
+      expect(timerPhone.presses.size).toBe(0);
+      const given = timerPhone.given;
+      const beeps = (Object.keys(sounds) as (keyof typeof sounds)[]).map((sound) => vi.spyOn(sounds, sound));
+      await goes(200); // past the rest
+      // A button that the page hears of late does nothing, and is answered: the notification would wait for it.
+      await act(async () => listener?.(waiting));
+      expect(timerPhone.answered).toContain(id);
+      run?.press("pause");
+      expect(await run?.save(null)).toEqual({ problem: "gone", scores: [] });
+      expect(timerPhone.given).toBe(given);
+      for (const beep of beeps) {
+        expect(beep).not.toHaveBeenCalled();
+        beep.mockRestore();
+      }
+      expect(await kept(planned)).toBeNull();
+      expect((await saved(planned)).isPlanned).toBe(true);
+    });
+  }
 
   it("the notification follows the run, and its buttons do what those of the screen do", async () => {
     const planned = await plan([rows()]);

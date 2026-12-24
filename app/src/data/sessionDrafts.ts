@@ -46,13 +46,14 @@ export interface DraftKeeper {
   stop(): Promise<void>;
 }
 
-/** `exists`: whether the draft is there already. `failed` is told when one could not be written. */
+/** For the logbook that is there now: nothing is written in another one. `exists`: whether the draft is there already. `failed` is told when one could not be written. */
 export function draftKeeper(
   data: Database,
   id: string,
   exists: boolean,
   failed: (error: unknown) => void,
 ): DraftKeeper {
+  const logbook = data.logbook.get();
   let there = exists;
   let waiting: { readonly content: string | null } | null = null;
   let pause: ReturnType<typeof setTimeout> | undefined;
@@ -67,12 +68,12 @@ export function draftKeeper(
     last = last
       .then(async () => {
         if (content === null) {
-          if (there) await data.write(forgotten(id));
+          if (there) await data.writeIn(logbook, forgotten(id));
           there = false;
           return;
         }
-        if (there) return data.keepDraft(id, content);
-        await data.write(save(sessionDrafts, { id, content }));
+        if (there) return data.keepDraft(id, content, logbook);
+        await data.writeIn(logbook, save(sessionDrafts, { id, content }));
         there = true;
       })
       .catch(failed);

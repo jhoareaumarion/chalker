@@ -63,7 +63,7 @@ import { runCatchUp } from "../rules/run-timeline";
 import type { Session } from "../rules/session";
 import { type Workout, workoutLink } from "../rules/workout";
 import { sessionInProgress } from "../sessionInProgress";
-import { type Database, remove, save } from "../storage/database";
+import { type Database, type Logbook, remove, save } from "../storage/database";
 import { newId } from "../storage/ids";
 import { records, sessions, workouts } from "../storage/tables";
 import { type Store, store } from "../store";
@@ -174,6 +174,8 @@ export type RunSaved =
 
 export class OpenRun {
   readonly source: RunSource;
+  /** The one that the session is in. */
+  readonly #logbook: Logbook;
   readonly #state: Store<RunState>;
   readonly state: Pick<Store<RunState>, "get" | "subscribe">;
   /** Moves about ten times a second while the run is on screen: what is drawn of the time follows it. */
@@ -195,6 +197,7 @@ export class OpenRun {
 
   constructor(source: RunSource) {
     this.source = source;
+    this.#logbook = source.data.logbook.get();
     this.#followed = source.isFollowed;
     const { state, acted } = opened(source, Date.now());
     this.#state = store(state);
@@ -232,8 +235,13 @@ export class OpenRun {
     if (theRun.get() === this) theRun.set(null);
     // The athlete was told that what was kept is of no use, and leaves without beginning again.
     if (!this.#over && this.#state.get().lost) {
-      void this.source.data.write(forgotten(runDraft(this.source.session.id))).catch(() => {});
+      void this.source.data.writeIn(this.#logbook, forgotten(runDraft(this.source.session.id))).catch(() => {});
     }
+  }
+
+  /** Saved or left, or its logbook was replaced by another one. */
+  #isOver(): boolean {
+    return this.#over || this.source.data.logbook.get() !== this.#logbook;
   }
 
   /** The timer that runs, with the instant it ends; null when none does. */
@@ -249,7 +257,7 @@ export class OpenRun {
 
   #show(again = false) {
     const { plan, progress } = this.#state.get();
-    if (this.#over || progress.startedAt === null) return;
+    if (this.#isOver() || progress.startedAt === null) return;
     const cards = runCards(plan, progress, this.#clock);
     // What is typed of a score changes nothing of it.
     const shown = JSON.stringify([cards.cards.map(({ at, ...card }) => card), cards.rings]);
@@ -271,7 +279,7 @@ export class OpenRun {
    * page may hear of it late, after it caught up with what followed: a pause pressed in a rest is still a pause.
    */
   readonly #pressCard = ({ run, key, press, at }: CardPressed) => {
-    if (this.#over || run !== this.source.session.id) return;
+    if (this.#isOver() || run !== this.source.session.id) return;
     this.#followClock();
     const now = this.#clock;
     const when = Math.min(at, now);
@@ -302,7 +310,7 @@ export class OpenRun {
   }
 
   press(press: RunPress) {
-    if (this.#over) return;
+    if (this.#isOver()) return;
     unlockSounds();
     this.#followClock();
     const now = this.#clock;
@@ -351,7 +359,7 @@ export class OpenRun {
   /** At once: the app may be stopped at any moment. */
   #keep() {
     const { progress, adjustment, key, rpe } = this.#state.get();
-    if (this.#over || progress.startedAt === null) return;
+    if (this.#isOver() || progress.startedAt === null) return;
     const plannedAt = this.source.session.updatedAt;
     this.#keeper.keep(writeRun({ plannedAt, key, adjustment, progress, rpe, at: this.#clock }));
     this.#keeper.flush();
@@ -427,7 +435,7 @@ export class OpenRun {
     this.#over = true;
     try {
       await this.#keeper.stop();
-      await this.source.data.write(forgotten(runDraft(this.source.session.id)));
+      await this.source.data.writeIn(this.#logbook, forgotten(runDraft(this.source.session.id)));
       this.#hide();
     } catch (error) {
       this.#over = false;
@@ -472,7 +480,8 @@ export class OpenRun {
     this.#over = true;
     try {
       await this.#keeper.stop();
-      await data.write(
+      const written = await data.writeIn(
+        this.#logbook,
         save(sessions, saved.session),
         ...prs.removed.map(({ id }) => remove(records, id)),
         ...prs.added.map((record) => save(records, record)),
@@ -481,6 +490,7 @@ export class OpenRun {
         // What was typed of its validation, before it was run.
         forgotten(session.id),
       );
+      if (!written) return { problem: "gone", scores: [] };
     } catch (error) {
       this.#over = false;
       throw error;

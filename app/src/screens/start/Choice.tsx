@@ -22,7 +22,12 @@ export function Choice({ onNew }: { onNew: () => void }) {
             title={siteTexts("Start.Site")}
             note={siteTexts("Start.Site.Note")}
           />
-          {/* A backup comes here (#1094). */}
+          <Row
+            href="#/restore"
+            start={<Icon name="i-copy" />}
+            title={siteTexts("Start.Backup")}
+            note={siteTexts("Start.Backup.Note")}
+          />
         </List>
       </div>
       <p className="muted">{texts("Start.New.Note")}</p>

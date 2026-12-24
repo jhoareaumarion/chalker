@@ -17,7 +17,6 @@ import { allMovements } from "../../data/shared";
 import { useData } from "../../data/useData";
 import { logbook, logbookBegun, START } from "../../logbook";
 import { close, focusTitle, open, restart, useBack } from "../../navigation";
-import { isOnScreen } from "../../onScreen";
 import { page } from "../../page";
 import type { Entries } from "../../site-copy/check";
 import { type CopyState, megabytes } from "../../site-copy/copying";
@@ -40,6 +39,7 @@ import { update } from "../../update/update";
 import { TurnOn } from "../backup/TurnOn";
 import { Facts } from "./Facts";
 import { ReplaceDialog } from "./ReplaceDialog";
+import { useScreenOn } from "./useScreenOn";
 
 /** The copy from the site, once signed in (3 to 5b of carnet-du-site-ecrans.html). */
 function Import() {
@@ -145,29 +145,6 @@ function Running({ step }: Pick<Extract<CopyState, { at: "running" }>, "step">) 
       </ActionBar>
     </div>
   );
-}
-
-/** The phone does not go to sleep in the middle: Android would soon cut the network. */
-function useScreenOn() {
-  useEffect(() => {
-    let copying = true;
-    let held: WakeLockSentinel | undefined;
-    const hold = async () => {
-      if (!isOnScreen()) return;
-      // Refused with a low battery, and absent from an old WebView: the athlete keeps the screen on.
-      const lock = await navigator.wakeLock?.request("screen").catch(() => undefined);
-      if (!copying) return void lock?.release();
-      held = lock;
-    };
-    void hold();
-    // Android takes it back when the athlete leaves the app.
-    document.addEventListener("visibilitychange", hold);
-    return () => {
-      copying = false;
-      document.removeEventListener("visibilitychange", hold);
-      void held?.release();
-    };
-  }, []);
 }
 
 function Download(step: { done: number; total: number }) {
