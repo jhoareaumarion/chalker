@@ -247,11 +247,15 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-          cache: gradle
-          cache-dependency-path: |
-            app/android/**/*.gradle
-            app/android/gradle/wrapper/gradle-wrapper.properties
-            app/package-lock.json
+      # Not the cache of setup-java: after any change of the key it starts from nothing, and Maven Central refuses the
+      # hundreds of downloads that follow (429). Here the former libraries are taken, and only the new ones are fetched.
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('app/android/**/*.gradle', 'app/android/gradle/wrapper/gradle-wrapper.properties', 'app/package-lock.json') }}
+          restore-keys: gradle-${{ runner.os }}-
       - run: npm ci
       - run: npm run build:android
       # Capacitor writes the list of its plugins there, which must be committed with package.json.
