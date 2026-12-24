@@ -1,7 +1,7 @@
 import { frenchDay } from "./french";
-import { partFormParseNumber } from "./session-form";
+import { partFormNumber, partFormParseNumber } from "./session-form";
 import type { SessionError } from "./session-input";
-import type { StepsBlock, StepsLine, StepsPart, StepsSetLine } from "./session-steps";
+import type { StepsBlock, StepsLift, StepsLine, StepsPart, StepsSetLine } from "./session-steps";
 import { type StepsEntry, stepsIsFreeAlone } from "./steps-flow";
 import {
   type StepsProblem,
@@ -9,6 +9,8 @@ import {
   stepsExtraOf,
   stepsInBlocks,
   stepsIsCapped,
+  stepsMaxOf,
+  stepsPercentOf,
   stepsRoundsGiven,
   stepsSecondsOf,
   stepsSoleRounds,
@@ -54,6 +56,9 @@ export type StepsTextKey =
   | "Steps.Round.Empty"
   | "Steps.Round.MaxAlone"
   | "Steps.Force.Empty"
+  | "Steps.Force.NoMax"
+  | "Steps.Force.Hint"
+  | "Steps.Force.Hint.Estimated"
   | "Steps.Emom.Minute.One"
   | "Steps.Emom.Minute.Two"
   | "Steps.Emom.Minute.Other"
@@ -129,6 +134,10 @@ function plainTitle(part: StepsPart, words: StepsText): string {
 }
 
 // --- A movement ---
+
+/** The name of a movement on its line: « Repos » for a rest. */
+export const stepsNameOf = ({ rests, name }: StepsLine, words: StepsText) =>
+  rests ? stepsTypeName("rest", words) : name;
 
 /** The side goes after the reps, on a line of its own on a tile. */
 const sided = (words: string, side: string, short: boolean) => (side ? `${words}${short ? "\n" : " "}${side}` : words);
@@ -206,6 +215,15 @@ export function stepsSetsSaid({ sets, reps, pct, warm }: StepsSetLine, { text, w
   return warm && warmupEnabled ? `${line} ${text("Set.Warmup")}` : line;
 }
 
+/** Under the load of the sets of a lift, where it comes from: « 75 % de 120 kg, arrondi à 2,5 kg. »; blank without a %. */
+export function stepsLoadHint(lift: StepsLift, pct: string, { text }: StepsText): string {
+  const [max, percent] = [stepsMaxOf(lift), stepsPercentOf(pct)];
+  if (!max) return text("Steps.Force.NoMax");
+  if (percent === null) return "";
+  const key = lift.estimated ? "Steps.Force.Hint.Estimated" : "Steps.Force.Hint";
+  return text(key, String(percent), `${partFormNumber(max)} kg`);
+}
+
 // --- The tiles of a part ---
 
 export interface StepsTile {
@@ -266,7 +284,7 @@ export function stepsBlockSaid(part: StepsPart, place: number, words: StepsText)
     ...(rounds === null ? [] : [words.text(rounds === 1 ? "Block.Rounds.One" : "Block.Rounds.Other", String(rounds))]),
   ].join(" · ");
   const lines = (block ? linesOf(block) : []).map((line) => {
-    const { rests, count, seconds, n, name } = line;
+    const { rests, count, seconds, n } = line;
     const amount = rests
       ? clock(Number(rests[0]))
       : count === "s"
@@ -274,7 +292,9 @@ export function stepsBlockSaid(part: StepsPart, place: number, words: StepsText)
         : count === "reps"
           ? n
           : `${n} ${count}`;
-    return [amount, name, count === "reps" ? sideOf(part, line, words) : ""].filter(Boolean).join(" ");
+    return [amount, stepsNameOf(line, words), count === "reps" ? sideOf(part, line, words) : ""]
+      .filter(Boolean)
+      .join(" ");
   });
   return { title, lines: lines.join(", ") };
 }

@@ -47,7 +47,8 @@ test("the calendar follows the list, leads to a day of years ago, and back retur
   // A day that is not in the list yet.
   const day = main(page).getByRole("link", { name: /^mercredi 24 janvier 2024/ });
   await day.click();
-  await expect(marked(page)).toHaveAccessibleName(/^mercredi 24 janvier 2024/);
+  // Some 700 cards are drawn first: 1 to 3 s, and up to 7 s on a computer that is busy.
+  await expect(marked(page)).toHaveAccessibleName(/^mercredi 24 janvier 2024/, { timeout: 15_000 });
   const card = main(page).locator(".session-fold:has(a:focus)");
   await expect(card).toContainText("Mer. 24 janv. 2024");
   expect((await card.boundingBox())?.y).toBeLessThan(740 / 2 + 60);
