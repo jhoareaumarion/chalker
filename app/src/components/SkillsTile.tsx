@@ -20,8 +20,8 @@ export interface SkillsTileProps {
     /** Its levels, once it is started. */
     levels?: readonly GaugeCell[];
   };
-  /** « Tirage · 3/5 reps ». */
-  note: string;
+  /** « Tirage · 3/5 reps »; none once they are all achieved. */
+  note?: string | undefined;
 }
 
 /** The skill to work on next: an item of a <ul className="kpi-grid">. */
@@ -41,7 +41,7 @@ export function SkillsTile({ href, label, name, value, next, note }: SkillsTileP
         </p>
       )}
       {next?.levels && <Gauge look="skill" cells={next.levels} />}
-      <p className="kpi-sub small muted num">{note}</p>
+      {note && <p className="kpi-sub small muted num">{note}</p>}
     </li>
   );
 }

@@ -3,8 +3,15 @@ import { trainingTexts } from "../texts/texts";
 import { IconButton } from "./IconButton";
 import { reachOf, stopsOf, useSwipeRow } from "./useSwipeRow";
 
+interface ToDoRowProps {
+  title: string;
+  children: ReactNode;
+  /** Under the row, in the same section. */
+  after?: ReactNode;
+}
+
 /** « À faire »: its title, then ToDoCard elements on one row. When they do not fit, two arrows and the place, « 1 / 4 ». */
-export function ToDoRow({ title, children }: { title: string; children: ReactNode }) {
+export function ToDoRow({ title, children, after }: ToDoRowProps) {
   const id = useId();
   const total = Children.count(children);
   const { row, move } = useSwipeRow();
@@ -55,6 +62,7 @@ export function ToDoRow({ title, children }: { title: string; children: ReactNod
       <ul className="family-tiles todo-row" ref={row} onScroll={see}>
         {children}
       </ul>
+      {after}
     </section>
   );
 }
