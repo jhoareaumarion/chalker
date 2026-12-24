@@ -1,8 +1,10 @@
 import json
 import pathlib
 import unittest
+from unittest import mock
 
-from changelog import app_versions, files, minors, of_the_app_alone, parse, site_history, version_tags, versions_after
+import changelog
+from changelog import app_versions, build, descriptions, minors, of_the_app_alone, parse, version_tags, versions_after
 from test_changes import GitRepository
 
 
@@ -116,14 +118,48 @@ class AppVersionsTests(GitRepository):
         self.git("tag", "app-v0.1.1")
         self.assertEqual(expected, self.versions("0.1.1"))
 
-    def test_the_history_of_the_site_leaves_out_the_lines_of_the_app_alone(self):
+    def built(self, answer):
+        """The entries that build writes when GitHub answers `answer`, one pull request a line."""
         self.git("tag", "v1.0.0", "HEAD")
         path = pathlib.Path("src/Chalker.Web/Changelog/changelog.json")
-        path.parent.mkdir(parents=True)
+        path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps({"through": "0.0.0", "entries": []}), encoding="utf-8")
-        history = site_history("1.0.0", None, lambda number: f"Changelog: Profil | {number}",
-                               lambda merge: not of_the_app_alone(files(merge)))
-        self.assertEqual(["1", "3"], sorted(entry["text"] for entry in history["entries"]))
+        with mock.patch.object(changelog, "run", self.answering(answer)):
+            build("x/y", "1.0.0")
+        return sorted(entry["text"] for entry in json.loads(path.read_text(encoding="utf-8"))["entries"])
+
+    def answering(self, answer):
+        real = changelog.run
+        self.calls = []
+
+        def run(*command):
+            if command[0] != "gh":
+                return real(*command)
+            self.calls.append(command)
+            return answer
+
+        return run
+
+    @staticmethod
+    def pull(number, body):
+        return json.dumps({"number": number, "body": body}, ensure_ascii=False) + "\n"
+
+    def test_the_history_of_the_site_leaves_out_the_lines_of_the_app_alone_and_reads_in_bulk(self):
+        answer = "".join(self.pull(number, f"Changelog: Profil | {number}") for number in range(1, 5))
+        self.assertEqual(["1", "3"], self.built(answer))
+        self.assertEqual(1, len(self.calls))
+        self.assertIn("--paginate", self.calls[0])
+
+    def test_a_missing_or_empty_description_and_an_unanswered_pull_request_give_no_line(self):
+        for first in (self.pull(1, None), self.pull(1, ""), ""):
+            with self.subTest(first=first):
+                self.assertEqual(["3"], self.built(first + self.pull(3, "Changelog: Profil | 3")))
+                self.git("tag", "-d", "v1.0.0")
+        self.assertEqual([], self.built(""))
+
+    def test_a_line_separator_in_a_description_is_no_end_of_answer(self):
+        with mock.patch.object(changelog, "run", self.answering(self.pull(7, "a\u2028b") + self.pull(8, None))):
+            self.assertEqual({"7": "a\u2028b", "8": None}, descriptions("x/y"))
 
 
 if __name__ == "__main__":
