@@ -1,12 +1,14 @@
 import type { BenchmarkCatalogue } from "./benchmark-catalogue";
 import { type FilledData, filledEntryPartsOf } from "./filled-entry";
+import { kilogramsParse } from "./kilograms";
 import type { Movement } from "./movement";
 import { type MovementChoice, movementChoicesFind, newMovementChoices } from "./movement-choices";
 import { NEW_MOVEMENT_PREFIX, newSessionResolve } from "./new-session";
 import { type Draw, planMove } from "./plan-draw";
 import { type Plan, type PlanSummary, planPropose } from "./plan-proposal";
-import { newPartForm } from "./session-form";
-import type { StepsBlock, StepsLine, StepsPart, StepsSource } from "./session-steps";
+import type { LiftSets } from "./session";
+import { newPartForm, type PartForm } from "./session-form";
+import type { StepsBlock, StepsLine, StepsPart, StepsSetLine, StepsSource } from "./session-steps";
 import { stepsShapeOf } from "./steps-correct";
 import { stepsPartForms } from "./steps-rules";
 
@@ -28,18 +30,60 @@ export function planStepsOf(
 ): { readonly parts: readonly StepsPart[]; readonly summary: PlanSummary | null } | null {
   const { parts, summary } = planPropose(plan);
   if (!summary) return { parts: [], summary };
-  const steps = filledEntryPartsOf(parts, data, now, localNow, newId);
+  const steps = proposedParts(parts, data, { now, localNow }, newId);
+  return steps && { summary, parts: steps };
+}
+
+/** The parts of a proposal as steps, each marked as proposed; those of a PR session too. */
+export function proposedParts(
+  forms: readonly PartForm[],
+  data: FilledData,
+  { now, localNow }: PlanStepsNow,
+  newId: () => string,
+): readonly StepsPart[] | null {
   return (
-    steps && {
-      summary,
-      parts: steps.map((part) => {
-        const marked = isDrawn(part)
-          ? withLines(part, (line) => (line.rests ? line : { ...line, proposed: true }))
-          : part;
-        return { ...marked, proposed: { shape: stepsShapeOf(part), drawn: [] } };
-      }),
-    }
+    filledEntryPartsOf(forms, data, now, localNow, newId)?.map((part) => {
+      const marked = isDrawn(part)
+        ? withLines(part, (line) => (line.rests ? line : { ...line, proposed: true }))
+        : part;
+      return { ...marked, proposed: { shape: stepsShapeOf(part), drawn: [] } };
+    }) ?? null
   );
+}
+
+/**
+ * The sets of a proposed Force part of one lift as they stand, for its card; null for any other part, and for one
+ * whose sets cannot be read.
+ */
+export function planStepsLiftSets(part: StepsPart): LiftSets | null {
+  const [block, ...others] = part.blocks;
+  const lift = block?.lift;
+  if (part.proposed === undefined || part.type !== "strength" || !lift || others.length > 0) return null;
+  const sets = block.lines
+    .filter((line): line is StepsSetLine => "sets" in line)
+    .flatMap((line) => Array.from({ length: Number(line.sets) || 0 }, () => line))
+    .map((line) => ({
+      reps: Number(line.reps),
+      load: kilogramsParse(line.load.trim(), true),
+      isWarmup: line.warm,
+    }));
+  if (sets.length === 0 || sets.some((s) => s.load.problem !== null || !(s.reps > 0))) return null;
+  return {
+    sets: sets.map(({ reps, load, isWarmup }, position) => ({
+      movementId: lift.id,
+      position,
+      reps,
+      loadKg: load.value,
+      isWarmup,
+    })),
+  };
+}
+
+/** How long a PR session takes, the caps of its parts; null once a part is not a Force, or without a lift. */
+export function planStepsPrLength(parts: readonly StepsPart[]): { lifts: number; minutes: number } | null {
+  const lifts = parts.flatMap((p) => (p.type === "strength" ? p.blocks.flatMap((b) => b.lift ?? []) : []));
+  if (lifts.length === 0 || parts.some((p) => p.type !== "strength")) return null;
+  return { lifts: lifts.length, minutes: parts.reduce((sum, p) => sum + Number(p.duration), 0) };
 }
 
 /** A part whose movements can be drawn: a Renfo of the proposal, unless it is the warm-up. */
