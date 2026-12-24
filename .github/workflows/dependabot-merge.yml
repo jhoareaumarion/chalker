@@ -1,0 +1,52 @@
+name: dependabot merge
+
+# Enables auto-merge on the pull requests of Dependabot that hold only patch or minor updates, or new digests of Docker
+# images (#1198). GitHub then merges them once the required checks pass. A major update, or one whose type is unknown,
+# stays for the owner. The code of the pull request is never checked out.
+# The token is the owner's, a Dependabot secret: a merge made with GITHUB_TOKEN would not start CI on main, so nothing
+# would be released. How to create it: docs/how-to/let-dependabot-merge.md.
+
+on: pull_request
+
+permissions: {}
+
+jobs:
+  auto-merge:
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read # the commit of Dependabot, which describes the updates
+    steps:
+      - name: Updates of the pull request
+        id: metadata
+        continue-on-error: true # it fails when it finds no update: the next step then leaves the pull request alone
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+      - name: Patch, minor or digest only
+        id: updates
+        # Reads each update rather than the output update-type, which ignores an update of unknown type beside a known
+        # one. Dependabot gives no type for the digest of some tags, and the action then calls it major; but it writes
+        # a digest as the previous version, `6a14ece` in backquotes, only when the tag stays the same.
+        env:
+          UPDATES: ${{ steps.metadata.outputs.updated-dependencies-json }}
+        run: |
+          printf '%s' "$UPDATES" | jq -r '.[] | "\(.dependencyName): \(.updateType) (\(.prevVersion) to \(.newVersion))"'
+          if printf '%s' "$UPDATES" | jq -se '
+            (.[0] // []) | length > 0 and all(.[];
+              .updateType == "version-update:semver-patch"
+              or .updateType == "version-update:semver-minor"
+              or (.packageEcosystem == "docker" and ((.prevVersion // "") | test("^`[0-9a-f]{7}`$"))))' > /dev/null; then
+            echo "merge=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::A major update, or one of unknown type: the owner merges this pull request."
+          fi
+      - name: Enable auto-merge
+        if: steps.updates.outputs.merge == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.DEPENDABOT_MERGE_TOKEN }}
+          URL: ${{ github.event.pull_request.html_url }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::notice::Auto-merge not enabled: no Dependabot secret DEPENDABOT_MERGE_TOKEN in this run (docs/how-to/let-dependabot-merge.md)."
+            exit 0
+          fi
+          gh pr merge "$URL" --auto --merge
