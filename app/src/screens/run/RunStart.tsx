@@ -1,0 +1,102 @@
+import { catalogues } from "../../catalogues";
+import { AdjustedValue } from "../../components/AdjustedValue";
+import { Alert } from "../../components/Alert";
+import { Button } from "../../components/Button";
+import { RunPartRow } from "../../components/RunPartRow";
+import { MOVEMENT_CATALOGUE_IMPLEMENT_NAMES } from "../../rules/movement-catalogue-rules";
+import { runPartStatus } from "../../rules/run-screen";
+import { runChange } from "../../rules/run-text";
+import { sessionEquipmentFor } from "../../rules/session-equipment";
+import { runWords } from "../../run/words";
+import { Gears } from "./Gears";
+import { KINDS, Prep } from "./Prep";
+import { RunTitle } from "./RunTitle";
+import type { RunRead } from "./readRun";
+import type { RunScreenProps } from "./screen";
+import { texts } from "./words";
+
+/** « Ta séance »: what the run is made of, before it begins and each time the athlete comes back to its parts. */
+export function RunStart({
+  run,
+  state,
+  press,
+  onQuit,
+  nights,
+  wait,
+}: RunScreenProps & Pick<RunRead, "nights" | "wait">) {
+  const { plan, progress, adjustment, adjusted, blocks, lost } = state;
+  const { movements } = run.source;
+  const isBegun = progress.startedAt !== null;
+  const suggestion = nights?.suggestion ?? "none";
+  const suggested = !isBegun && adjustment === null && suggestion !== "none" ? suggestion : null;
+  const equipment = sessionEquipmentFor(
+    adjusted.session,
+    movements,
+    catalogues.movements,
+    MOVEMENT_CATALOGUE_IMPLEMENT_NAMES,
+  );
+  return (
+    <section className="stack">
+      <RunTitle onQuit={onQuit}>{texts("Run.Title")}</RunTitle>
+      {lost && (
+        <Alert kind="warn" role="alert">
+          {texts(lost === "changed" ? "Run.Problem.changed" : "Run.Lost.unreadable")}
+        </Alert>
+      )}
+      <p className="muted">{texts("Run.Kept")}</p>
+      <Prep nights={nights} wait={wait} applied={adjustment} onCancel={isBegun ? null : () => run.adjust(null)} />
+      {equipment.length > 0 && (
+        <div className="card stack-sm">
+          <h2>{texts("Run.Equipment")}</h2>
+          <Gears
+            run={run}
+            state={state}
+            equipment={equipment}
+            steps={blocks.flatMap((block) => block.steps)}
+            onBar={(bar) => press({ bar })}
+          />
+        </div>
+      )}
+      {adjusted.replaced.length > 0 && (
+        <ol className="run-list stack-sm" aria-label={texts("Prep.Replaced")}>
+          {adjusted.replaced.map((name) => (
+            <li key={name} className="card prep-off">
+              <h3>{name}</h3>
+            </li>
+          ))}
+        </ol>
+      )}
+      <ol className="run-list stack-sm">
+        {plan.parts.map(({ part, title }, i) => (
+          <li key={part.id}>
+            <RunPartRow
+              title={title}
+              status={runPartStatus(runWords, plan, progress, i)}
+              onOpen={() => press({ open: i })}
+            />
+            {adjusted.changes
+              .filter((change) => change.part.id === part.id)
+              .map((change) => {
+                const { name, from, to } = runChange(runWords, change, movements);
+                return (
+                  <p key={`${name}${from}${to}`} className="muted">
+                    {name} <AdjustedValue from={from} to={to} />
+                  </p>
+                );
+              })}
+          </li>
+        ))}
+      </ol>
+      <div className="actionbar actionbar-run">
+        {suggested && (
+          <Button look="primary" block onClick={() => run.adjust(suggested)}>
+            {texts(`Prep.Do.${KINDS[suggested]}`)}
+          </Button>
+        )}
+        <Button look={suggested ? undefined : "primary"} block onClick={() => press("begin")}>
+          {texts(isBegun ? "Run.Again" : suggested ? "Prep.Begin.Anyway" : "Run.Begin")}
+        </Button>
+      </div>
+    </section>
+  );
+}

@@ -695,9 +695,9 @@ export default {
     {
       section: "s-prep",
       without: {
-        ".prep-mini": charts,
-        ".prep-legend": "the legend of a chart",
-        ".run-list": "the run is its own issue; AdjustedValue is below",
+        ".prep-mini": "drawn from the nights by src/screens/run/NightCharts.tsx",
+        ".prep-legend": "the legend of these drawings",
+        ".run-list": "below",
       },
       render: () => (
         <>
@@ -730,7 +730,6 @@ export default {
     {
       section: "s-prep",
       only: ".run-list",
-      without: { ".prep-off": "the run is its own issue" },
       render: () => (
         <ol className="run-list stack-sm">
           <li className="card stack-sm">
@@ -738,6 +737,9 @@ export default {
             <p className="muted">
               Back squat <AdjustedValue from="100" to="75 kg" />
             </p>
+          </li>
+          <li className="card prep-off">
+            <h3>For Time B</h3>
           </li>
         </ol>
       ),

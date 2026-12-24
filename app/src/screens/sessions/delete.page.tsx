@@ -4,7 +4,7 @@ import { Alert } from "../../components/Alert";
 import { BackTitle } from "../../components/BackTitle";
 import { Button } from "../../components/Button";
 import { LinkButton } from "../../components/LinkButton";
-import { forgotten } from "../../data/sessionDrafts";
+import { forgotten, runDraft } from "../../data/sessionDrafts";
 import { BACK, openInPlace } from "../../navigation";
 import { page } from "../../page";
 import { remove } from "../../storage/database";
@@ -30,7 +30,7 @@ function Asked({ data, row: { session }, heading, names, unchanged, conflict, fa
     try {
       if (!unchanged(await data.find(sessions, session.id))) return;
       // Its parts and the records that came from it go with it, and its watch workout is no longer linked.
-      await data.write(remove(sessions, session.id), forgotten(session.id));
+      await data.write(remove(sessions, session.id), forgotten(session.id), forgotten(runDraft(session.id)));
       openInPlace((address) => address.startsWith(`/sessions/${session.id}`), "/sessions");
     } catch {
       failed(true);

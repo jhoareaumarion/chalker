@@ -7,9 +7,11 @@ import { DieButton } from "../src/components/DieButton";
 import type { EffortPillProps } from "../src/components/EffortPill";
 import { ForceTile } from "../src/components/ForceTile";
 import { Gauge } from "../src/components/Gauge";
+import { Icon } from "../src/components/Icon";
 import { KpiTile } from "../src/components/KpiTile";
 import { LiftHead } from "../src/components/LiftHead";
 import { LinkButton } from "../src/components/LinkButton";
+import { LoadedBar } from "../src/components/LoadedBar";
 import { MiniTree } from "../src/components/MiniTree";
 import { MoreFields } from "../src/components/MoreFields";
 import { MovementLine } from "../src/components/MovementLine";
@@ -23,9 +25,18 @@ import { Pick } from "../src/components/Pick";
 import { Picks } from "../src/components/Picks";
 import { RateChip } from "../src/components/RateChip";
 import { type RenfoType, RenfoTypePictogram } from "../src/components/RenfoTypePictogram";
+import { RoundBubbles } from "../src/components/RoundBubbles";
 import { type Rpe, RpeChip } from "../src/components/RpeChip";
 import { RpeField } from "../src/components/RpeField";
+import { RunButtons } from "../src/components/RunBar";
 import { RunChip } from "../src/components/RunChip";
+import { RunNext } from "../src/components/RunNext";
+import { RunPartRow } from "../src/components/RunPartRow";
+import { RunScale } from "../src/components/RunScale";
+import { RunStepper } from "../src/components/RunStepper";
+import { RunTabs } from "../src/components/RunTabs";
+import { RunTime } from "../src/components/RunTime";
+import { RunVariant } from "../src/components/RunVariant";
 import { ScoreBand } from "../src/components/ScoreBand";
 import { SessionCard } from "../src/components/SessionCard";
 import { SetLines } from "../src/components/SetLines";
@@ -59,6 +70,21 @@ const levels = (done: number) =>
 
 const toStrengthen = { muscles: { hamstrings: 3, calves: 3, pecs: 3, glutes: 1 }, title: "À renforcer" } as const;
 
+/** A round of a push and a pull. */
+const round = (isCurrent: boolean, ...done: [boolean, boolean]) => ({
+  isCurrent,
+  sets: [
+    { skillset: "pushing", isDone: done[0] },
+    { skillset: "pulling", isDone: done[1] },
+  ],
+});
+const correcting = (unit: string) => ({
+  less: `Moins de ${unit}`,
+  more: `Plus de ${unit}`,
+  onLess: nothing,
+  onMore: nothing,
+});
+
 export default {
   specimen: "app-components",
   leftOut: {
@@ -67,9 +93,92 @@ export default {
     "s-tiles": gone,
     "s-review-tile": gone,
     "s-goal": "the drawing of the skill tree comes with its screen",
-    "s-run": "the run is its own issue",
   },
   examples: [
+    {
+      section: "s-run",
+      without: {
+        ".part-fold-actions": "RunChip leads to the run",
+        ".run-steps-list": "a class of the stylesheet, used as it is",
+        ".run-set > .muted": "the name of the movement is the one of the card",
+      },
+      render: () => (
+        <>
+          <RunTabs
+            name="Parties"
+            onOpen={nothing}
+            tabs={[
+              { short: "Éch.", name: "Échauffement", state: "done", done: true, changed: true, word: null },
+              { short: "A", name: "Renfo A", state: "current", done: false, changed: false, word: "en cours" },
+              { short: "B", name: "AMRAP B", state: "next", done: false, changed: false, word: "ensuite" },
+            ]}
+          />
+          <ol className="run-list stack-sm">
+            <li>
+              <RunPartRow title="Renfo A" status="À faire" onOpen={nothing} />
+            </li>
+          </ol>
+          <RunTime name="Temps écoulé sur la durée prévue" planned={{ share: 0.4, end: "Fin prévue à 19:12" }}>
+            18:00/45:00
+          </RunTime>
+          <div className="run-head">
+            <h3>Renfo A</h3>
+            <RoundBubbles
+              name="Tour 2 sur 3"
+              rounds={[round(false, true, true), round(true, true, false), round(false, false, false)]}
+            />
+          </div>
+          <div className="card stack-sm run-card">
+            <p className="eyebrow">À toi</p>
+            <p className="run-name">Planche</p>
+            <p className="run-target">0:30</p>
+            <p className="run-timer">1:30</p>
+            <div className="stack-sm">
+              <div className="run-set">
+                <RunStepper value="10" unit="reps" changed {...correcting("reps")} />
+                <RunStepper value="20" unit="kg" changed={false} {...correcting("kg")} />
+                <LoadedBar side={[]} name="25 + 5 par côté" />
+                <LoadedBar side={[25, 15, 2.5]} name="25 + 15 + 2,5 par côté" />
+              </div>
+            </div>
+          </div>
+          <div className="card stack-sm run-card">
+            <p className="eyebrow">À toi</p>
+            <p className="run-name">Box pike push-up</p>
+            <RunVariant place="Variante 4 sur 7" back="Revenir à Push-up" onBack={nothing} />
+            <p className="run-target">60 cm</p>
+            <RunScale
+              easier={{ text: "Plus facile", movement: "Pike push-up", onChoose: nothing }}
+              harder={{ text: "Plus dur", movement: "Kipping handstand push-up", onChoose: nothing }}
+            />
+          </div>
+          <RunNext title="Ensuite" name="Devil press" detail="12 reps · 20 kg" />
+          <div className="actionbar-run stack-sm">
+            <RunButtons
+              main={{ text: "Série terminée", onPress: nothing }}
+              fail={{ text: "Échec", onPress: nothing }}
+            />
+            <button type="button" className="btn btn-primary btn-block run-main">
+              Passer le repos
+            </button>
+            <RunButtons
+              controls={{
+                undo: { text: "Série précédente", onPress: nothing },
+                pause: { text: "Pause", paused: false, onPress: nothing },
+                more: { text: "+ 15 s", disabled: true, onPress: nothing },
+                skip: { text: "Passer la série", onPress: nothing },
+              }}
+            />
+          </div>
+          <button type="button" className="btn btn-timer-solid btn-block run-main">
+            Lancer le chrono
+          </button>
+          <button type="button" className="btn btn-timer" aria-label="Reprendre">
+            <Icon name="i-play" />
+          </button>
+        </>
+      ),
+    },
     {
       section: "s-mv",
       without: { "li > .mv-fold": longForm, "li > .mv-change": longForm, "li > .line-menu": longForm },

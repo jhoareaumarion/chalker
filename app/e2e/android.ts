@@ -112,6 +112,7 @@ export async function android(page: Page, version?: Play, given?: Sqlite, homela
             },
             { name: "DatabaseFile", methods: [promise("remove")] },
             { name: "Backup", methods: [promise("remove")] },
+            { name: "ScreenOn", methods: [promise("keepOn")] },
             { name: "Account", methods: [callback, ...Object.keys(account).map(promise)] },
             { name: "PlayUpdate", methods: [callback, promise("check"), promise("start"), promise("restart")] },
           ],

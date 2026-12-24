@@ -52,6 +52,9 @@
          ask for it. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- The end of a timer of a run vibrates (src/run/sounds.ts, #1119). Android grants it without asking. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+
     <!-- The app asks for no other permission. Those that a library brings for a feature Chalker does not use are removed;
          CI fails when a new one appears (app_package.py). -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" tools:node="remove" />
