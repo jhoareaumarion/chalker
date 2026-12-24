@@ -1,4 +1,5 @@
 import { type Skill, type SkillGoal, type SkillState, skillFull } from "./skill-catalogue";
+import { skillProgressStateAt } from "./skill-progress";
 
 // SkillLevelText.cs and SkillGoalText.cs: how a level and a goal of a skill are written, with the texts of `Skills`.
 
@@ -37,3 +38,15 @@ export const skillTextSet = (skill: Skill, level: number, text: SkillWords) =>
 /** The best set against the goal: « 5/10 reps ». */
 export const skillTextFraction = (skill: Skill, level: number, text: SkillWords) =>
   `${level}/${skillTextSet(skill, skillFull(skill), text)}`;
+
+/** What the slider of a skill says at each of its positions, « Pas encore » first. */
+export const skillTextSliderWords = (skill: Skill, text: SkillWords): string[] => [
+  text("Level.None"),
+  ...skill.levels.map((level) =>
+    text(
+      "Level.Words",
+      skillTextState(skill, skillProgressStateAt(skill, level), text),
+      skillTextSet(skill, level, text),
+    ),
+  ),
+];
