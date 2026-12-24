@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- That of src/main, and localhost, which is the phone itself: « Chalker test » can be tried with a Keycloak and a
+     Chalker of one's own (docs/how-to/let-the-app-sign-in.md). -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors />
+    </base-config>
+    <domain-config>
+        <domain includeSubdomains="false">auth.hoareau-marion.eu</domain>
+        <domain includeSubdomains="false">chalker.hoareau-marion.eu</domain>
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </domain-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">localhost</domain>
+    </domain-config>
+</network-security-config>
