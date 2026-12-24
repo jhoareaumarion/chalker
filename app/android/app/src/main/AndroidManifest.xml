@@ -46,6 +46,17 @@
                 <data android:scheme="${applicationId}" />
             </intent-filter>
         </activity>
+
+        <!-- The run being done, in a notification (RunService.java, #1122). Google Play reads why:
+             docs/how-to/publish-the-android-app.md. -->
+        <service
+            android:name=".RunService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Workout timer started by the user: shows the current set or rest with its countdown, and alerts on time at its end while the phone is locked." />
+        </service>
     </application>
 
     <!-- To sign in and to call Chalker (Homelab.java), and no other server (network_security_config.xml). Android does not
@@ -54,6 +65,15 @@
 
     <!-- The end of a timer of a run vibrates (src/run/sounds.ts, #1119). Android grants it without asking. -->
     <uses-permission android:name="android.permission.VIBRATE" />
+
+    <!-- The run in a notification, on time with the phone locked (RunService.java, #1122). Android asks the athlete for the
+         first one alone. In order: to show it; the service that keeps the app going, and its type; the processor awake
+         until a timer ends; the notification first and open, with its time at the top of the screen, from Android 16. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
 
     <!-- The app asks for no other permission. Those that a library brings for a feature Chalker does not use are removed;
          CI fails when a new one appears (app_package.py). -->
