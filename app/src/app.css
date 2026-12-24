@@ -14,7 +14,7 @@ h1[tabindex="-1"]:focus {
 .page-alone {
   padding-bottom: calc(var(--s6) + env(safe-area-inset-bottom, 0px));
 }
-.page-alone:has(.actionbar) {
+.page.page-alone:has(.actionbar) {
   padding-bottom: 0;
 }
 
