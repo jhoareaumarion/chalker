@@ -21,7 +21,7 @@ import { benchmarkTexts } from "./words";
 const TYPES = { for_time: "Type.ForTime", amrap: "Type.Amrap", emom: "Type.Emom" } as const;
 
 /** Step 2: the version, and « Homme » or « Femme » while the athlete has not chosen: BenchmarkVersions.cshtml. */
-function Versions({ key: benchmarkKey }: { key: string }) {
+function Versions({ benchmark: benchmarkKey }: { benchmark: string }) {
   const read = useData(readVersions, benchmarkKey, null);
   const [version, setVersion] = useState<BenchmarkLevel | null>(null);
   const [sex, setSex] = useState<Sex | null>(null);
@@ -126,4 +126,4 @@ function Versions({ key: benchmarkKey }: { key: string }) {
   );
 }
 
-export default page("/sessions/benchmarks/:key", Versions);
+export default page("/sessions/benchmarks/:benchmark", Versions);

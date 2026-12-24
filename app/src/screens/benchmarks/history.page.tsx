@@ -14,7 +14,7 @@ import { readHistory } from "./readBenchmarks";
 import { benchmarkTexts } from "./words";
 
 /** « Précédents résultats » of a benchmark, every version: BenchmarkHistory.cshtml. */
-function History({ key: benchmarkKey }: { key: string }) {
+function History({ benchmark: benchmarkKey }: { benchmark: string }) {
   const today = useToday();
   const read = useData(readHistory, benchmarkKey);
   if (read === null) {
@@ -55,4 +55,4 @@ function History({ key: benchmarkKey }: { key: string }) {
   );
 }
 
-export default page("/sessions/benchmarks/:key/history", History);
+export default page("/sessions/benchmarks/:benchmark/history", History);
