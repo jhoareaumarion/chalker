@@ -17,11 +17,12 @@ import { PRS_TO_ATTEMPT_WOD_MAX_REPS, type PrToAttempt } from "../../rules/prs-t
 import { REP_MAX_RECORD_REP_CHOICES } from "../../rules/rep-max-record";
 import musclesFr from "../../texts/muscles.fr.json";
 import { reader } from "../../texts/texts";
+import { prChoiceAddress } from "../plan/addresses";
 import { recordTexts } from "./recordTexts";
 import { WeightCard } from "./WeightCard";
 import { amount, load, partName, ratioText, repsName, shortDay, sourceDay, texts, weight } from "./words";
 
-// The page of a lift (Lifts/Lift.cshtml). Planning a PR session is M54.
+// The page of a lift (Lifts/Lift.cshtml).
 
 const muscleText = reader(musclesFr);
 
@@ -39,7 +40,7 @@ function Muscles({ muscles }: { muscles: MuscleLevels }) {
   );
 }
 
-function Attempt({ reps, estimateKg, source, onIgnore, busy }: PrToAttempt & Ignore) {
+function Attempt({ liftId, reps, estimateKg, source, onIgnore, busy }: PrToAttempt & Ignore & { liftId: string }) {
   const wod = source.part === "amrap" || source.part === "forTime" || source.part === "emom";
   const day = sourceDay(source.on);
   // The abbreviated month may end with a dot: one full stop, not two.
@@ -49,11 +50,16 @@ function Attempt({ reps, estimateKg, source, onIgnore, busy }: PrToAttempt & Ign
       estimate={`${amount(estimateKg)}\u00a0${texts("Unit.Kg")}`}
       possible={texts("Try.Possible", String(reps))}
       actions={
-        onIgnore && (
-          <Button small look="ghost" disabled={busy} onClick={() => onIgnore(reps)}>
-            {recordTexts("Try.Ignore")}
-          </Button>
-        )
+        <>
+          <LinkButton small icon="i-trophy" href={`#${prChoiceAddress(liftId, reps)}`}>
+            {texts("Try.Plan")}
+          </LinkButton>
+          {onIgnore && (
+            <Button small look="ghost" disabled={busy} onClick={() => onIgnore(reps)}>
+              {recordTexts("Try.Ignore")}
+            </Button>
+          )}
+        </>
       }
     >
       {texts("Try.From", String(source.reps), amount(source.loadKg))}{" "}
@@ -157,7 +163,7 @@ export function LiftView({ page, repsHref, notice, onIgnore, busy }: LiftViewPro
               </span>
             </p>
           )}
-          {attempt && <Attempt {...attempt} onIgnore={onIgnore} busy={busy} />}
+          {attempt && <Attempt {...attempt} liftId={page.liftId} onIgnore={onIgnore} busy={busy} />}
           <p className="muted small">
             {texts("History.Legend")}
             {history.some((row) => row.ratio) && ` ${texts("History.Legend.Weight")}`}

@@ -52,5 +52,11 @@
   "Plan.Types.Help.transfer": "Le skill (ou sa version plus facile) en début de séance, quelques séries loin de l’échec, puis un ou deux mouvements lourds. Pour un skill que tu as commencé à réussir.",
   "Plan.Types.Lost": "Changer un type refait la proposition : ce que tu y as modifié est perdu.",
   "Plan.Types.Submit": "Refaire la proposition",
-  "Plan.Types.Cancel": "Retour sans changer"
+  "Plan.Types.Cancel": "Retour sans changer",
+  "Choose.Lifts": "Renfo Haltéro",
+  "Choose.Lifts.Hint": "Faire monter 1 ou 2 PR",
+  "Choose.Pr": "PR",
+  "Choose.Pr.Hint": "Tenter un PR sur 1 à 3 lifts",
+  "Filled.Lifts": "Renfo Haltéro",
+  "Filled.Pr": "Séance PR"
 }

@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
+import { FigurePictogram } from "../../components/FigurePictogram";
 import { SkillsetPictogram } from "../../components/SkillsetPictogram";
 import { proposalTexts } from "../entry/proposal";
-import { RENFO_CHOICE } from "../plan/addresses";
+import { LIFTS_CHOICE, PR_CHOICE, RENFO_CHOICE } from "../plan/addresses";
 
 /** A kind of session that Chalker prepares. */
 export interface Proposed {
@@ -13,15 +14,24 @@ export interface Proposed {
   readonly picture: ReactNode;
 }
 
-/**
- * « Séance proposée » of « Quel type de séance ? », in the order of the site: Renfo Haltéro (#1118), Renfo Skill, PR
- * (#1118). A kind adds itself here once its page exists; the section shows with the first one.
- */
+/** « Séance proposée » of « Quel type de séance ? », in the order of the site: Renfo Haltéro, Renfo Skill, PR. */
 export const proposed: readonly Proposed[] = [
+  {
+    href: `#${LIFTS_CHOICE}`,
+    name: proposalTexts("Choose.Lifts"),
+    note: proposalTexts("Choose.Lifts.Hint"),
+    picture: <FigurePictogram movement="Deadlift" />,
+  },
   {
     href: `#${RENFO_CHOICE}`,
     name: proposalTexts("Choose.Skill"),
     note: proposalTexts("Choose.Skill.Hint"),
     picture: <SkillsetPictogram skillset="pulling" />,
+  },
+  {
+    href: `#${PR_CHOICE}`,
+    name: proposalTexts("Choose.Pr"),
+    note: proposalTexts("Choose.Pr.Hint"),
+    picture: <FigurePictogram movement="Snatch" />,
   },
 ];

@@ -23,6 +23,7 @@ import { errorOf, useStep } from "../step";
 import { movesOf } from "./LineItem";
 import { PartEntry } from "./PartEntry";
 import { ProposalBasis, ProposalRows } from "./ProposalBasis";
+import { useProposalLifts } from "./ProposalLifts";
 import { useMenuFocus } from "./useMenuFocus";
 
 /** All that was entered, each thing leading to its page, and the button that saves. */
@@ -32,6 +33,7 @@ export function SummaryStep() {
   const { proposal } = entry;
   const data = { ...source, catalogue: catalogues.movements, benchmarks: catalogues.benchmarks };
   const { parts, rpe, title, said } = entry;
+  const lifted = useProposalLifts(proposal, parts);
   /** The score and the RPE come before the session is saved. */
   const asks = stepsAsksFirst(entry, ahead);
   /** An entry that opened with its parts lists them nowhere else: one is added, moved and removed here. */
@@ -84,7 +86,8 @@ export function SummaryStep() {
         </>
       }
     >
-      {proposal && <ProposalBasis proposal={proposal} />}
+      {proposal && (lifted.basis ?? <ProposalBasis proposal={proposal} />)}
+      {lifted.advice}
       {said !== null ? (
         <p className="muted">{said}</p>
       ) : (
@@ -97,6 +100,7 @@ export function SummaryStep() {
             // biome-ignore lint/suspicious/noArrayIndexKey: two parts may be the same.
             key={p}
             part={part}
+            card={lifted.card(part)}
             onOpen={() => go(stepsFirstOf(entry, p, "summary"))}
             tag={planStepsIsChanged(part) && <Tag look="modified">{trainingTexts("Modified")}</Tag>}
             changes={

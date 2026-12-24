@@ -47,7 +47,8 @@ export function ProposalRows({ proposal, children }: { proposal: StepsProposal; 
   const { proposal: own } = useStep();
   const { skills, types, area, lifts } = proposal;
   const [asked, setAsked] = useState<(() => void) | null>(null);
-  if (lifts.length > 0) return <ul className="list">{children}</ul>;
+  // Only a Renfo for skills has a place and a type of work.
+  if (skills.length === 0 || lifts.length > 0) return <ul className="list">{children}</ul>;
   const nameOf = (key: string) => catalogues.skills.byKey.get(key)?.name ?? key;
 
   const choosePlace = () => openInPlace((address) => address !== RENFO_CHOICE, RENFO_CHOICE);
