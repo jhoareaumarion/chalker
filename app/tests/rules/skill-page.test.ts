@@ -1,8 +1,16 @@
 import { describe, expect, it } from "vitest";
 import type { SkillAchievement } from "../../src/rules/skill-achievement";
 import { skillCatalogueGet } from "../../src/rules/skill-catalogue";
-import { removeModelFind, skillModelLoad, skillModelPost, skillModelSavedPosition } from "../../src/rules/skill-page";
+import {
+  removeModelFind,
+  skillModelLoad,
+  skillModelPost,
+  skillModelSavedPosition,
+  skillModelStatus,
+} from "../../src/rules/skill-page";
 import { newSkillProgress } from "../../src/rules/skill-progress";
+import skillPages from "../../src/texts/skillPages.fr.json";
+import { reader } from "../../src/texts/texts";
 import { CREATED, newId, skillCatalogue } from "../comparison/made-up";
 
 // The rules of Skill.cshtml.cs and Remove.cshtml.cs, which the C# runs on a database: no comparison.
@@ -146,5 +154,24 @@ describe("the page of a skill", () => {
     expect(find("ring-row", { "ring-row": 1 })).toStrictEqual({ after: "available", hasFollowers: false });
     expect(find(next.key, { [next.key]: 1 })).toStrictEqual({ after: "locked", hasFollowers: false });
     expect(find(end.key, { [end.key]: 1000 }).hasFollowers).toBe(false);
+  });
+});
+
+describe("the line under the name of a skill", () => {
+  const texts = reader<string>(skillPages);
+  const skill = ringRow;
+  const status = (state: "available" | "firstRep" | "achieved", level: number | null, date: string | null) =>
+    skillModelStatus(skill, state, level, date, texts);
+
+  it("is the state alone without a saved level", () => {
+    expect(status("available", null, null)).toBe("Disponible");
+  });
+
+  it("says the best set of a started skill against its goal, and since when", () => {
+    expect(status("firstRep", 1, "2 octobre 2026")).toBe("1re rep · 1/10 reps, depuis le 2 octobre 2026");
+  });
+
+  it("says since when an achieved skill is", () => {
+    expect(status("achieved", 10, "2 octobre 2026")).toBe("Acquis, depuis le 2 octobre 2026");
   });
 });
