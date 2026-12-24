@@ -1,5 +1,6 @@
 import { type FormEvent, type ReactNode, useRef, useState } from "react";
 import { ActionBar } from "../../components/ActionBar";
+import { Alert } from "../../components/Alert";
 import { BackTitle } from "../../components/BackTitle";
 import { Button } from "../../components/Button";
 import { DateField } from "../../components/DateField";
@@ -13,6 +14,7 @@ import type { Day } from "../../rules/days";
 import { frenchDay } from "../../rules/french";
 import { REP_MAX_RECORD_REP_CHOICES } from "../../rules/rep-max-record";
 import { REP_MAX_RECORD_NOTE_MAX_LENGTH, type RepMaxError } from "../../rules/rep-max-record-rules";
+import { common } from "../../texts/texts";
 import { recordTexts as texts } from "./recordTexts";
 import { useAction } from "./useAction";
 
@@ -48,6 +50,7 @@ export interface RecordFormProps {
 export function RecordForm({ title, today, initial, lift, submit, onSubmit, children }: RecordFormProps) {
   const [values, setValues] = useState(initial);
   const [refused, setRefused] = useState<{ times: number; errors: readonly RepMaxError[] }>({ times: 0, errors: [] });
+  const [failed, setFailed] = useState(false);
   const { busy, run } = useAction();
   const form = useRef<HTMLFormElement>(null);
 
@@ -64,14 +67,25 @@ export function RecordForm({ title, today, initial, lift, submit, onSubmit, chil
   function send(event: FormEvent) {
     event.preventDefault();
     run(async () => {
-      const errors = await onSubmit(values);
-      if (errors) setRefused(({ times }) => ({ times: times + 1, errors }));
+      setFailed(false);
+      try {
+        const errors = await onSubmit(values);
+        if (errors) setRefused(({ times }) => ({ times: times + 1, errors }));
+      } catch {
+        // Nothing was written: the form stays, with what was typed.
+        setFailed(true);
+      }
     });
   }
 
   return (
     <form ref={form} className="stack-lg" noValidate onSubmit={send}>
       <BackTitle href={BACK} title={title} />
+      {failed && (
+        <Alert kind="error" role="alert" title={common("Page.Failed")}>
+          <p>{common("Page.Failed.Note")}</p>
+        </Alert>
+      )}
       {refused.errors.length > 0 && (
         <ErrorSummary
           key={refused.times}
