@@ -129,6 +129,7 @@ The next version goes to Play. Without these two variables the job `app-play` is
   adb shell am force-stop eu.hoareaumarion.chalker.test
   adb shell am start -n eu.hoareaumarion.chalker.test/eu.hoareaumarion.chalker.MainActivity --es update works
   ```
+- **Nouveautés.** The page of the app holds, for each version, the `Changelog:` lines of its pull requests ([ADR 0033](../explanation/adr/0033-changelog-from-pull-requests.md#the-android-app-1113)). A version without a line is not listed; the installed version is named at the top all the same.
 - **A failed run** can be started again as often as needed: a commit keeps its version, and what is already published is left as it is.
 
 ## When something is lost or leaked
