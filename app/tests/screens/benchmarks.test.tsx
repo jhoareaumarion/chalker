@@ -146,3 +146,12 @@ it("a benchmark done twice is compared, listed with its best, unmarked and marke
   const marks = (await data.all(sessions)).map((s) => s.parts[0]?.benchmarkVersion);
   expect(marks.sort()).toEqual(["rx", "scaled"]);
 });
+
+it("a choice that cannot be written is said, not lost without a word", async () => {
+  await go("/sessions/benchmarks/fran");
+  await shows("Pas encore fait");
+  await choose("Femme");
+  vi.spyOn(data, "write").mockRejectedValueOnce(new Error("disk full"));
+  await press("Continuer");
+  await shows("Erreur inattendue");
+});

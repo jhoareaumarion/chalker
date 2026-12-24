@@ -13,13 +13,9 @@ test("the benchmarks fit the smallest phone, and back finds the list where it wa
   await androidWithYears(page);
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: "Accueil" })).toBeVisible();
-  // No page leads to a new session yet: its button is on « Accueil » and « Séances ».
-  await page.evaluate(() => {
-    const link = document.createElement("a");
-    link.href = "#/sessions/choose/wod";
-    document.body.append(link);
-    link.click();
-  });
+  await page.getByRole("link", { name: "Séances", exact: true }).click();
+  await page.getByRole("link", { name: "Nouvelle séance" }).click();
+  await page.getByRole("link", { name: /^WOD/ }).click();
   await main(page)
     .getByRole("link", { name: /^Benchmark/ })
     .click();

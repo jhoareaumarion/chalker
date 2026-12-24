@@ -17,6 +17,7 @@ import type { Database } from "../../storage/database";
 import { sessions } from "../../storage/tables";
 import { common, partTexts } from "../../texts/texts";
 import { NoScreen } from "../NoScreen";
+import { useAction } from "../prs/useAction";
 import { partWords } from "../sessions/words";
 import { marked } from "./marked";
 import { markPart } from "./markPart";
@@ -45,7 +46,7 @@ function Mark({ id, position }: { id: string; position: string }) {
   const [level, setLevel] = useState<BenchmarkLevel | null>(null);
   const [key, setKey] = useState<string | null>(null);
   const [missing, setMissing] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const { busy, run } = useAction();
   const name = useId();
   const error = useId();
   if (read === null) {
@@ -62,21 +63,18 @@ function Mark({ id, position }: { id: string; position: string }) {
   const version = level ?? read.level ?? "rx";
   const choices = benchmarkMarkChoices(catalogues.benchmarks, read.type, benchmarkTexts);
 
-  async function submit(marking: number) {
+  function submit(marking: number) {
     const benchmark = chosen === null ? undefined : catalogues.benchmarks.byKey.get(chosen);
     const prescribed = benchmark?.versions.find((v) => v.level === version);
     if (!benchmark || !prescribed) {
       setMissing(true);
       return;
     }
-    setBusy(true);
-    try {
+    run(async () => {
       await markPart(id, marking, benchmark.key, version);
       marked.set({ sessionId: id, name: partTextBenchmarkName(partWords, benchmark, prescribed) });
       back();
-    } finally {
-      setBusy(false);
-    }
+    });
   }
 
   return (

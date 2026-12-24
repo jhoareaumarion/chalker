@@ -6,6 +6,7 @@ import { benchmarkCanMark } from "../../rules/benchmark-pages";
 import { partTextBenchmarkOf } from "../../rules/part-text";
 import type { Session, SessionPart } from "../../rules/session";
 import { useStore } from "../../store";
+import { useAction } from "../prs/useAction";
 import { partWords } from "../sessions/words";
 import { marked } from "./marked";
 import { unmarkPart } from "./markPart";
@@ -13,6 +14,7 @@ import { benchmarkTexts } from "./words";
 
 /** Under a part of a done session that could be an attempt: mark it, or take its mark away. */
 export function MarkButton({ session, part }: { session: Session; part: SessionPart }) {
+  const { busy, run } = useAction();
   if (session.isPlanned || !benchmarkCanMark(part)) return null;
   return (
     <div>
@@ -21,7 +23,13 @@ export function MarkButton({ session, part }: { session: Session; part: SessionP
           {benchmarkTexts("Mark.Button")}
         </LinkButton>
       ) : (
-        <Button small look="ghost" icon="i-x" onClick={() => unmarkPart(session.id, part.position)}>
+        <Button
+          small
+          look="ghost"
+          icon="i-x"
+          busy={busy}
+          onClick={() => run(() => unmarkPart(session.id, part.position))}
+        >
           {benchmarkTexts("Mark.Remove")}
         </Button>
       )}

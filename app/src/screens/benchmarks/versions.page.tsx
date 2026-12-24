@@ -14,22 +14,23 @@ import { database } from "../../storage/storage";
 import { athletes } from "../../storage/tables";
 import { common, partTexts } from "../../texts/texts";
 import { NoScreen } from "../NoScreen";
+import { useAction } from "../prs/useAction";
 import { readVersions } from "./readBenchmarks";
 import { startBenchmark } from "./start";
 import { benchmarkTexts } from "./words";
 
 const TYPES = { for_time: "Type.ForTime", amrap: "Type.Amrap", emom: "Type.Emom" } as const;
 
-/** Step 2: the version, and « Homme » or « Femme » while the athlete has not chosen: BenchmarkVersions.cshtml. */
 /** After the link that ends the sentence. */
 const END = ".";
 
+/** Step 2: the version, and « Homme » or « Femme » while the athlete has not chosen: BenchmarkVersions.cshtml. */
 function Versions({ benchmark: benchmarkKey }: { benchmark: string }) {
   const read = useData(readVersions, benchmarkKey, null);
   const [version, setVersion] = useState<BenchmarkLevel | null>(null);
   const [sex, setSex] = useState<Sex | null>(null);
   const [refused, setRefused] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const { busy, run } = useAction();
   const name = useId();
   if (read === null) {
     return (
@@ -45,22 +46,19 @@ function Versions({ benchmark: benchmarkKey }: { benchmark: string }) {
   const loads = read.sex ?? sex;
   const type = partTexts(TYPES[benchmark.type as keyof typeof TYPES]);
 
-  async function go() {
+  function go() {
     if (!loads) {
       setRefused(true);
       return;
     }
-    setBusy(true);
-    try {
+    run(async () => {
       // Asked here, the choice is kept as the athlete's: the one Profil shows.
       if (!read?.sex) {
         const data = await database();
         await data.write(save(athletes, athleteChooseSex(await data.athlete(), loads)));
       }
       await startBenchmark(benchmark, chosen, loads);
-    } finally {
-      setBusy(false);
-    }
+    });
   }
 
   return (
