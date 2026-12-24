@@ -1,5 +1,6 @@
 import { page } from "../page";
 import { common } from "../texts/texts";
+import { ChangelogLink } from "./changelog/ChangelogLink";
 import { NoScreen } from "./NoScreen";
 
 function Profile() {
@@ -7,6 +8,7 @@ function Profile() {
     <div className="stack">
       <h1>{common("Nav.Profile")}</h1>
       <NoScreen icon="i-profile" />
+      <ChangelogLink />
     </div>
   );
 }
