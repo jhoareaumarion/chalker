@@ -1,6 +1,6 @@
 import type { Athlete } from "../../src/rules/athlete";
-import type { NewSessionData } from "../../src/rules/new-session";
 import { newAthlete } from "../../src/rules/athlete";
+import type { NewSessionData } from "../../src/rules/new-session";
 import type { RepMaxRecord } from "../../src/rules/rep-max-record";
 import type { Session } from "../../src/rules/session";
 import { sessionCorrect } from "../../src/rules/session-correct";

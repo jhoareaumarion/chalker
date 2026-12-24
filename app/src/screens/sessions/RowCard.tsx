@@ -1,7 +1,9 @@
 import { memo } from "react";
+import { useToday } from "../../clock";
 import { ChangedValue } from "../../components/ChangedValue";
 import { MovementTile } from "../../components/MovementTile";
 import { PartTiles } from "../../components/PartTiles";
+import { RateChip } from "../../components/RateChip";
 import { type Rpe, RpeChip } from "../../components/RpeChip";
 import { SessionCard } from "../../components/SessionCard";
 import { ZoneBar, type ZoneBarProps } from "../../components/ZoneBar";
@@ -13,6 +15,7 @@ import { sessionLoadMinutes } from "../../rules/session-load";
 import { sessionPartWritten } from "../../rules/session-part-view";
 import {
   type SessionRow,
+  sessionRowAsksRating,
   sessionRowDifferencesOf,
   sessionRowIsModified,
   sessionRowLoad,
@@ -35,7 +38,8 @@ export interface RowCardProps {
 export const RowCard = memo(function RowCard({ row, movements }: RowCardProps) {
   const { session, parts, watch } = row;
   const scores = sessionRowScores(row, movements, partWords);
-  const band = scores.length > 0 || session.rpe !== null;
+  const asks = sessionRowAsksRating(row, useToday());
+  const band = scores.length > 0 || session.rpe !== null || asks;
   return (
     <SessionCard
       href={`#/sessions/${session.id}`}
@@ -47,7 +51,18 @@ export const RowCard = memo(function RowCard({ row, movements }: RowCardProps) {
       {...(watch && { source: watchSource(watch.provider, watch.device) })}
       band={
         <>
-          {band && <Scores scores={scores}>{session.rpe !== null && <RpeChip rpe={session.rpe as Rpe} />}</Scores>}
+          {band && (
+            <Scores scores={scores}>
+              {session.rpe !== null && <RpeChip rpe={session.rpe as Rpe} />}
+              {asks && (
+                <RateChip
+                  href={`#/sessions/${session.id}/rpe`}
+                  session={sessionRowName(row, movements, partWords)}
+                  day={dateShown(session.performedOn)}
+                />
+              )}
+            </Scores>
+          )}
           {watch && <Watched workout={watch} load={sessionRowLoad(row)} />}
         </>
       }

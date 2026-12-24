@@ -3,8 +3,9 @@ import { FigurePictogram } from "./FigurePictogram";
 import { IconButton } from "./IconButton";
 
 export interface MovementRowProps {
-  /** Where its reps and its load are changed. */
-  href: string;
+  /** Where its reps and its load are changed: an address, or `onOpen` for a page that has none. */
+  href?: string;
+  onOpen?: () => void;
   /** « Wall ball ». */
   movement: string;
   /** « 15 reps · 9 kg ». */
@@ -19,10 +20,29 @@ export interface MovementRowProps {
 }
 
 /** A movement of a part that is being corrected: an item of an ordered List. */
-export function MovementRow({ href, movement, summary, onUp, onDown, onRemove, fresh }: MovementRowProps) {
+export function MovementRow({
+  href = "#",
+  onOpen,
+  movement,
+  summary,
+  onUp,
+  onDown,
+  onRemove,
+  fresh,
+}: MovementRowProps) {
   return (
     <li className="mv-item mv-row" data-new={fresh ? "" : undefined}>
-      <a className="row mv-head" href={href}>
+      <a
+        className="row mv-head"
+        href={href}
+        onClick={
+          onOpen &&
+          ((event) => {
+            event.preventDefault();
+            onOpen();
+          })
+        }
+      >
         <FigurePictogram movement={movement} />
         <span className="mv-title">
           <span className="row-title">{movement}</span> <span className="mv-sum num">{summary}</span>

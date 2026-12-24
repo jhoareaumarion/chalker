@@ -3,7 +3,7 @@ import { trainingTexts } from "../texts/texts";
 export interface LiftMaxProps {
   /** « 180 kg ». */
   max: string;
-  /** « (3RM) », when it is estimated. */
+  /** « (3RM) », when it is estimated; blank for an estimate whose source is not said. */
   estimatedFrom?: string | undefined;
 }
 
@@ -12,14 +12,14 @@ export function LiftMax({ max, estimatedFrom }: LiftMaxProps) {
   return (
     <p className="lift-max">
       {trainingTexts("Max")}{" "}
-      {estimatedFrom && (
+      {estimatedFrom !== undefined && (
         <>
           <span aria-hidden="true">{"≈\u00a0"}</span>
           <span className="visually-hidden">{trainingTexts("Max.About")} </span>
         </>
       )}
       {max}
-      {estimatedFrom && (
+      {estimatedFrom !== undefined && (
         <>
           {" "}
           <span>{estimatedFrom}</span>

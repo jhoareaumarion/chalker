@@ -87,12 +87,7 @@ export function newSessionResolve(
 }
 
 /** What the forms post, once their new movements are added: `Submit` of SessionFormModel.cs, up to the check. */
-export function newSessionFields(
-  forms: readonly PartForm[],
-  data: NewSessionData,
-  now: string,
-  newId: () => string,
-) {
+export function newSessionFields(forms: readonly PartForm[], data: NewSessionData, now: string, newId: () => string) {
   const { parts, added } = newSessionResolve(forms, data.movements, data.athleteId, now, newId);
   const movements = [...data.movements.values(), ...added];
   const choices = newMovementChoices(movements, data.catalogue);

@@ -1,4 +1,4 @@
-import { createContext, useContext } from "react";
+import { createContext, type ReactNode, useContext } from "react";
 import type { SessionError } from "../../rules/session-input";
 import type { StepsPart } from "../../rules/session-steps";
 import type { StepsEntry, StepsField, StepsPlace } from "../../rules/steps-flow";
@@ -35,6 +35,16 @@ export interface Step {
   /** Begins again with this entry: nothing to go back to. */
   readonly restart: (entry: StepsEntry) => void;
   readonly save: () => void;
+  /** The line above the title, when the entry is not that of a new session. */
+  readonly eyebrow?: string;
+  /** What the page of the date and the scores says when a session is being corrected. */
+  readonly end?: {
+    readonly title: (dateOnly: boolean) => string;
+    /** Under the date: only a plan can be given a date to come. */
+    readonly hint: boolean;
+    readonly after: ReactNode;
+    readonly submit: string;
+  };
 }
 
 export const StepContext = createContext<Step | null>(null);

@@ -1,6 +1,6 @@
 import type { Movements } from "./movement";
 import type { Session, SessionPart } from "./session";
-import { type PartForm, newPartForm, partFormFrom } from "./session-form";
+import { newPartForm, type PartForm, partFormFrom } from "./session-form";
 import { type StepsPart, type StepsSource, sessionStepsOf } from "./session-steps";
 import { stepsIsScored, stepsPartForm } from "./steps-rules";
 
@@ -68,12 +68,13 @@ export const stepsCorrectionIsRescored = (part: StepsCorrected) =>
   part.origin !== undefined && keyOf(part).score !== part.origin.score;
 
 /**
- * The forms to save, and for each the part of `session` that stays as it is, else null. `ahead`: the session stays a
- * plan, without score. `validating`: a plan is being done, so its scores are what the pages say.
+ * The forms to save, and for each the part of `session` that stays as it is, else null. `session` is the one saved
+ * now. `ahead`: it stays a plan, without score. `validating`: a plan is being done, so its scores are what the pages say.
  */
 export function stepsCorrectionForms(
   parts: readonly StepsCorrected[],
   session: Session,
+  movements: Movements,
   ahead: boolean,
   validating: boolean,
 ): { readonly forms: readonly PartForm[]; readonly kept: readonly (SessionPart | null)[] } {
@@ -83,8 +84,10 @@ export function stepsCorrectionForms(
     if ((validating && stepsIsScored(part)) || stepsCorrectionIsRescored(part)) {
       return { form: { ...origin.form, ...scoreOf(stepsPartForm(part, ahead)) } as PartForm, kept: null };
     }
-    // Changed elsewhere since it was read, the session no longer has it: its form says what it was.
-    return { form: origin.form, kept: session.parts.find(({ id }) => id === origin.id) ?? null };
+    // Changed elsewhere since it was read, the part saved is no longer the one that was shown: its form says what it was.
+    const read = session.parts.find(({ id }) => id === origin.id);
+    const same = read && JSON.stringify(partFormFrom(read, movements)) === JSON.stringify(origin.form);
+    return { form: origin.form, kept: same ? read : null };
   });
   return { forms: each.map(({ form }) => form), kept: each.map(({ kept }) => kept) };
 }
