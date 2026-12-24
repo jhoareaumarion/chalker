@@ -1,14 +1,20 @@
 import { describe, expect, it } from "vitest";
+import aliasesFile from "../../../seed/movement-aliases.json?raw";
 import { newAthlete } from "../../src/rules/athlete";
 import { Decimal } from "../../src/rules/decimal";
+import type { Movement } from "../../src/rules/movement";
+import { movementAliasesParse } from "../../src/rules/movement-aliases";
 import { newMovementCatalogue } from "../../src/rules/movement-catalogue";
+import type { RepMaxRecord } from "../../src/rules/rep-max-record";
 import type { Session, SessionPart } from "../../src/rules/session";
 import { followedTables } from "../../src/storage/changes";
 import { Database, remove, save } from "../../src/storage/database";
 import { newId, seededMovementId } from "../../src/storage/ids";
 import { openFile } from "../../src/storage/open";
+import { MOVEMENT_TABLES } from "../../src/storage/seed";
 import { type SqliteFile, statement } from "../../src/storage/sqlite";
 import {
+  ATHLETE_ID,
   achievements,
   bodyWeights,
   dismissals,
@@ -25,6 +31,8 @@ import { allSessions, athlete, fill, record, rows, someMovements, weight, workou
 import { newSqlite } from "./node";
 
 // These tests also run on a phone: docs/how-to/write-a-migration-of-the-app.md.
+
+const aliases = movementAliasesParse(aliasesFile, new Set(movementCatalogue.all.map((m) => m.name)));
 
 async function filled(): Promise<{ file: SqliteFile; database: Database }> {
   const file = await openFile(await newSqlite());
@@ -226,7 +234,7 @@ describe("The movements of the seed", () => {
 
   it("are added once, with the same ids on every phone", async () => {
     const phone = new Database(await openFile(await newSqlite()));
-    await phone.addSeed(movementCatalogue, now);
+    await phone.addSeed(movementCatalogue, aliases, now);
     const added = await phone.all(movements);
     expect(added.length).toBe(movementCatalogue.all.length);
     const squat = added.find((m) => m.nameKey === "back squat");
@@ -236,7 +244,7 @@ describe("The movements of the seed", () => {
       id: "baca925a-24f4-8b43-a147-a45aad698266",
       createdAt: now,
     });
-    await phone.addSeed(movementCatalogue, "2027-01-01T08:00:00.000Z");
+    await phone.addSeed(movementCatalogue, aliases, "2027-01-01T08:00:00.000Z");
     expect(await phone.all(movements)).toEqual(added);
     await phone.close();
   });
@@ -246,9 +254,201 @@ describe("The movements of the seed", () => {
     const own = someMovements.at(-1);
     const seed = movementCatalogue.all[0];
     if (!own || !seed) throw new Error("No movement");
-    await database.addSeed(newMovementCatalogue([{ ...seed, name: "Tirage du Mercredi" }]), now);
+    await database.addSeed(newMovementCatalogue([{ ...seed, name: "Tirage du Mercredi" }]), aliases, now);
     expect(await database.find(movements, own.id)).toEqual(own);
     expect((await database.all(movements)).length).toBe(someMovements.length);
+    await database.close();
+  });
+});
+
+describe("The movements the athlete added, with the sessions that use them", () => {
+  const now = "2026-12-24T08:00:00.000Z";
+  const lift = (id: string, name: string): Movement => ({
+    ...movement("Back squat"),
+    id,
+    name,
+    nameKey: name.toLowerCase(),
+    createdByAthleteId: ATHLETE_ID,
+    completedAt: null,
+  });
+
+  /** Every table that names a movement, naming `id`. */
+  function using(id: string) {
+    const blank = { notes: null, rpe: null, durationSeconds: null, durationSource: null, areaKey: null };
+    const session: Session = {
+      ...blank,
+      id: newId(),
+      performedOn: "2026-12-01",
+      performedAt: "18:00:00",
+      createdAt: now,
+      updatedAt: now,
+      isPlanned: false,
+      plannedSkills: [],
+      plannedLifts: [id],
+      remindedBeforeAt: null,
+      remindedAfterAt: null,
+      plannedSets: [
+        {
+          id: newId(),
+          position: 0,
+          movementId: id,
+          reps: 3,
+          loadKg: null,
+          pair: false,
+          seconds: null,
+          heldSeconds: null,
+          isWarmup: false,
+        },
+      ],
+      parts: [...allSessions.values()]
+        .flatMap((s) => s.parts)
+        .filter((part) => part.type === "strength")
+        .slice(0, 1)
+        .map((part) => ({
+          ...part,
+          id: newId(),
+          position: 0,
+          sets: part.sets.slice(0, 1).map((set) => ({ ...set, id: newId(), position: 0, movementId: id })),
+          movements: [...allSessions.values()]
+            .flatMap((s) => s.parts)
+            .flatMap((p) => p.movements)
+            .slice(0, 1)
+            .map((line) => ({ ...line, id: newId(), position: 0, setPosition: 0, movementId: id, quantities: [] })),
+        })),
+    };
+    return session;
+  }
+
+  const newRecord = (movementId: string): RepMaxRecord => ({ ...record, id: newId(), movementId, sessionId: null });
+  const dismissal = (movementId: string, reps: number, createdAt: string) => ({
+    id: newId(),
+    movementId,
+    reps,
+    estimateKg: Decimal.of("80"),
+    createdAt,
+  });
+
+  /** Where `id` is named, table by table. */
+  async function named(file: SqliteFile, id: string) {
+    const counts: number[] = [];
+    for (const table of MOVEMENT_TABLES) {
+      counts.push((await file.query(`select id from ${table} where movement_id = ?`, [id])).length);
+    }
+    counts.push((await file.query("select id from sessions where instr(planned_lifts, ?) > 0", [id])).length);
+    return counts;
+  }
+
+  async function empty() {
+    const file = await openFile(await newSqlite());
+    return { file, database: new Database(file) };
+  }
+
+  it("every table that names a movement is moved", async () => {
+    const { file, database } = await empty();
+    const found: string[] = [];
+    for (const table of followedTables) {
+      const keys = await file.query(`select "table" as target from pragma_foreign_key_list('${table}')`);
+      if (keys.some((key) => key.target === "movements")) found.push(table);
+    }
+    expect(found.toSorted()).toEqual([...MOVEMENT_TABLES].toSorted());
+    await database.close();
+  });
+
+  it("added, then completed: the same movement, and nothing else changes", async () => {
+    const { file, database } = await empty();
+    const added = lift("own", "front squat");
+    await database.write(save(movements, added), save(sessions, using("own")), save(records, newRecord("own")));
+    const before = await content(file);
+    await later();
+    await database.addSeed(movementCatalogue, aliases, now);
+    expect(await database.find(movements, "own")).toEqual({ ...added, completedAt: now });
+    const after = await content(file);
+    for (const table of followedTables.filter((t) => t !== "movements")) expect(after[table]).toEqual(before[table]);
+    await database.close();
+  });
+
+  it("renamed: it keeps its id, and so its sessions", async () => {
+    const { file, database } = await empty();
+    await database.write(save(movements, lift("own", "Squat arrière")), save(sessions, using("own")));
+    await database.addSeed(movementCatalogue, aliases, now);
+    expect(await database.find(movements, "own")).toEqual({
+      ...lift("own", "Back squat"),
+      nameKey: "back squat",
+      completedAt: now,
+    });
+    expect(await named(file, "own")).toEqual([1, 1, 1, 0, 0, 1]);
+    expect((await database.all(movements)).length).toBe(movementCatalogue.all.length);
+    await database.close();
+  });
+
+  it("merged: everything that named it names the movement of the seed", async () => {
+    const { file, database } = await empty();
+    await database.addSeed(movementCatalogue, aliases, now);
+    const squat = (await database.all(movements, "name_key = 'back squat'"))[0];
+    if (!squat) throw new Error("No squat");
+    const session = using("own");
+    const both = { ...using(squat.id), plannedLifts: ["own", "other", squat.id] };
+    const newer = "2026-12-20T08:00:00.000Z";
+    const older = "2026-12-10T08:00:00.000Z";
+    const kept = [dismissal("own", 1, newer), dismissal(squat.id, 3, newer), dismissal("own", 5, older)];
+    const beaten = [dismissal(squat.id, 1, older), dismissal("own", 3, older)];
+    await database.write(
+      save(movements, lift("own", "Squat arrière")),
+      save(sessions, session),
+      save(sessions, both),
+      save(records, newRecord("own")),
+      save(records, newRecord(squat.id)),
+      ...[...kept, ...beaten].map((row) => save(dismissals, row)),
+    );
+    await later();
+    await database.addSeed(movementCatalogue, aliases, "2027-01-01T08:00:00.000Z");
+
+    expect(await database.find(movements, "own")).toBe(null);
+    expect(await named(file, "own")).toEqual([0, 0, 0, 0, 0, 0]);
+    expect(await named(file, squat.id)).toEqual([2, 2, 2, 2, 3, 2]);
+    expect((await database.find(sessions, session.id))?.plannedLifts).toEqual([squat.id]);
+    expect((await database.find(sessions, both.id))?.plannedLifts).toEqual([squat.id, "other"]);
+    expect((await database.find(sessions, both.id))?.updatedAt).toBe(now);
+    expect((await database.all(dismissals)).map((d) => d.id).toSorted()).toEqual(kept.map((d) => d.id).toSorted());
+    expect(await database.find(movements, squat.id)).toEqual(squat);
+    await database.close();
+  });
+
+  it("all or nothing", async () => {
+    const { file, database } = await empty();
+    await database.write(
+      save(movements, lift("own", "front squat")),
+      save(movements, lift("lost", "Squat arrière")),
+      save(movements, lift("kept", "Back squat")),
+      save(sessions, using("lost")),
+    );
+    await file.run([statement("create trigger no before delete on movements begin select raise(abort, 'no'); end")]);
+    const before = await content(file);
+    await expect(database.addSeed(movementCatalogue, aliases, now)).rejects.toThrow();
+    expect(await content(file)).toEqual(before);
+    await database.close();
+  });
+
+  it("writes nothing when nothing changes", async () => {
+    const { file, database } = await empty();
+    await database.write(save(movements, lift("own", "Squat arrière")), save(movements, lift("other", "Inconnu")));
+    await database.addSeed(movementCatalogue, aliases, now);
+    const before = await content(file);
+    let runs = 0;
+    const counted = new Database({ ...file, run: async () => void runs++ });
+    await counted.addSeed(movementCatalogue, aliases, "2027-01-01T08:00:00.000Z");
+    expect(runs).toBe(0);
+    expect(await content(file)).toEqual(before);
+    await database.close();
+  });
+
+  it("a name of the seed used again gets a movement of its own", async () => {
+    const { database } = await empty();
+    const id = await seededMovementId("back squat");
+    await database.write(save(movements, { ...lift(id, "Tirage du mercredi"), createdByAthleteId: null }));
+    await database.addSeed(movementCatalogue, aliases, now);
+    expect((await database.find(movements, id))?.name).toBe("Tirage du mercredi");
+    expect((await database.all(movements, "name_key = 'back squat'")).length).toBe(1);
     await database.close();
   });
 });
