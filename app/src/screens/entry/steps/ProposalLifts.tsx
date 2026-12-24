@@ -42,6 +42,7 @@ import { trainingTexts } from "../../../texts/texts";
 import { correctTexts } from "../../correct/words";
 import { liftsProposalAddress, picksOf, picksText } from "../../plan/addresses";
 import { interferenceReason, liftTexts as texts } from "../../plan/liftWords";
+import { useAction } from "../../prs/useAction";
 import { useStep } from "../step";
 
 // The lifts of a proposed session on its summary (Sessions/_LiftCard.cshtml, _PlanLiftCard.cshtml, _PrPairs.cshtml,
@@ -460,6 +461,7 @@ function RenfoAdvice({ plan, parts }: { plan: Plan; parts: readonly StepsPart[] 
 function KeepFirst({ id, name }: { id: string; name: string }) {
   const { proposal: own } = useStep();
   const [asked, setAsked] = useState(false);
+  const { busy, run } = useAction();
   const keep = () => {
     const here = places.get().at(-1)?.address;
     openInPlace((address) => address === here, liftsProposalAddress([id]));
@@ -476,7 +478,12 @@ function KeepFirst({ id, name }: { id: string; name: string }) {
         confirm={{
           text: correctTexts("Edit.Ok"),
           look: "danger-solid",
-          onClick: () => void own?.forget().then(keep),
+          busy,
+          onClick: () =>
+            run(async () => {
+              await own?.forget();
+              keep();
+            }),
         }}
       >
         {null}

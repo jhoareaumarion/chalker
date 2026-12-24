@@ -6,7 +6,21 @@ import type { Session } from "../../src/rules/session";
 import { save } from "../../src/storage/database";
 import { records, sessions } from "../../src/storage/tables";
 import { record } from "../comparison/made-up";
-import { all, aNewPhone, data, draft, error, eyebrow, page, press, shows, textOf, texts, tick } from "./entry-pages";
+import {
+  all,
+  aNewPhone,
+  data,
+  draft,
+  error,
+  eyebrow,
+  link,
+  page,
+  press,
+  shows,
+  textOf,
+  texts,
+  tick,
+} from "./entry-pages";
 
 // A PR session and a Renfo for lifts, planned on the phone: Prs/Session.cshtml, Prs/Renfo.cshtml, Sessions/PrPlan.cshtml
 // and Sessions/Plan.cshtml. It is 24 December 2026, 18:30.
@@ -103,4 +117,22 @@ it("proposes a Renfo for two lifts, says which hinders which, and keeps the firs
   await press("Planifier");
   await says("Planifiée");
   expect((await only()).plannedLifts).toEqual([await lift("Back squat")]);
+});
+
+it("says when the types of work cannot be changed", async () => {
+  await act(async () => open("/skills/renfo"));
+  await shows("Que veux-tu améliorer ?");
+  await tick("Tirage");
+  await press("Choisir les skills");
+  await shows("Quels skills ?");
+  await tick("Ring row");
+  await press("Proposer un renfo");
+  await shows("Ta séance");
+  await link("Type de travail");
+  await shows("Type de travail");
+  vi.spyOn(data, "write").mockRejectedValueOnce(new Error("The disk is full"));
+  const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+  await press("Refaire la proposition");
+  await vi.waitFor(() => expect(error()).toHaveLength(1));
+  logged.mockRestore();
 });

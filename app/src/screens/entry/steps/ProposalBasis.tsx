@@ -8,6 +8,7 @@ import type { StepsProposal } from "../../../rules/steps-flow";
 import { planTexts } from "../../../texts/texts";
 import { correctTexts } from "../../correct/words";
 import { planTypesAddress, proposalAddress, RENFO_CHOICE } from "../../plan/addresses";
+import { useAction } from "../../prs/useAction";
 import { proposalTexts } from "../proposal";
 import { StepLink } from "../StepLink";
 import { useStep } from "../step";
@@ -47,6 +48,7 @@ export function ProposalRows({ proposal, children }: { proposal: StepsProposal; 
   const { proposal: own } = useStep();
   const { skills, types, area, lifts } = proposal;
   const [asked, setAsked] = useState<(() => void) | null>(null);
+  const { busy, run } = useAction();
   // Only a Renfo for skills has a place and a type of work.
   if (skills.length === 0 || lifts.length > 0) return <ul className="list">{children}</ul>;
   const nameOf = (key: string) => catalogues.skills.byKey.get(key)?.name ?? key;
@@ -88,7 +90,12 @@ export function ProposalRows({ proposal, children }: { proposal: StepsProposal; 
         confirm={{
           text: correctTexts("Edit.Ok"),
           look: "danger-solid",
-          onClick: () => void own?.forget().then(() => asked?.()),
+          busy,
+          onClick: () =>
+            run(async () => {
+              await own?.forget();
+              asked?.();
+            }),
         }}
       >
         {null}
