@@ -17,3 +17,14 @@ test("the page of examples is not in the built app", () => {
   expect(files("dist").map(({ name }) => name)).toContain("index.html");
   expect(marked("dist")).toEqual([]);
 });
+
+test("nothing made up is in the built app", () => {
+  // A movement of the made-up athlete, the database of the development server, and an id of the made-up rows.
+  const marks = ["Tirage au sangle", "/dev-database", "made-"];
+  const marked = (directory: string) =>
+    marks.filter((mark) => files(directory).some(({ text }) => text.includes(mark)));
+
+  expect(marked("tests")).toEqual(marks);
+  expect(files("dist").some(({ text }) => text.includes("CapacitorSQLite"))).toBe(true);
+  expect(marked("dist")).toEqual([]);
+});
