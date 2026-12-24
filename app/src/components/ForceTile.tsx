@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { buttonClass } from "./buttonLook";
-import { Icon } from "./Icon";
+import { Icon, type IconName } from "./Icon";
 import { LiftPictogram } from "./LiftPictogram";
 import { StretchedLink } from "./StretchedLink";
 
@@ -21,7 +21,7 @@ export interface ForceTileProps {
   /** « + 2 autres PR à tenter »: a TextLink. */
   more?: ReactNode;
   /** « Prévoir »; `name` for a screen reader: « Prévoir une séance PR de Back squat ». */
-  action?: { text: string; href: string; name?: string };
+  action?: { text: string; href: string; name?: string; icon?: IconName };
 }
 
 /** The lift to work on next: the first item of a <ul className="kpi-grid">, across its width. */
@@ -54,7 +54,7 @@ export function ForceTile({ href, label, name, lift, subject, value, gain, more,
           {more ? <span className="small">{more}</span> : <span />}
           {action && (
             <a className={buttonClass({ small: true }, "prog-action")} href={action.href} aria-label={action.name}>
-              <Icon name="i-trophy" />
+              <Icon name={action.icon ?? "i-trophy"} />
               {action.text}
             </a>
           )}

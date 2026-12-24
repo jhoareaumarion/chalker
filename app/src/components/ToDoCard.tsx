@@ -11,8 +11,8 @@ export interface ToDoCardProps {
   context: string;
   /** The movements of a plan: « Back squat, Walking lunge, Arch hold », and how many more: « +2 ». */
   movements?: { names: string; more?: string };
-  /** RunChip, RateChip, RpeChip or a small LinkButton. */
-  action: ReactNode;
+  /** RunChip, RateChip, RpeChip or a small LinkButton; none while there is nothing to do with it. */
+  action?: ReactNode;
 }
 
 /** Something to do now: an item of ToDoRow. */
@@ -36,7 +36,7 @@ export function ToDoCard({ title, href, context, movements, action }: ToDoCardPr
             )}
           </p>
         )}
-        <p className="todo-action">{action}</p>
+        {action && <p className="todo-action">{action}</p>}
       </article>
     </li>
   );
