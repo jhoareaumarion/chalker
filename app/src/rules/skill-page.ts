@@ -14,6 +14,7 @@ import {
   skillCatalogueLeadsTo,
 } from "./skill-catalogue";
 import { type SkillProgress, skillProgressLevelOf, skillProgressStateOf } from "./skill-progress";
+import { type SkillWords, skillTextFraction, skillTextState } from "./skill-text";
 
 // Skill.cshtml.cs and Remove.cshtml.cs: the page of one skill, where the athlete sets their level with a slider.
 
@@ -46,6 +47,21 @@ export function skillModelLoad(catalogue: SkillCatalogue, progress: SkillProgres
     /** After marking: what became available. */
     unlocked: leadsTo.filter((r) => r.state === "available").map((r) => r.skill),
   };
+}
+
+/** The line under the name of a skill: its state, and since when. `date` is the day of the saved level, written. */
+export function skillModelStatus(
+  skill: Skill,
+  state: SkillState,
+  level: number | null,
+  date: string | null,
+  text: SkillWords,
+): string {
+  const word = skillTextState(skill, state, text);
+  if (date === null || level === null) return word;
+  return state === "achieved"
+    ? text("AchievedOn", date)
+    : text("ReachedOn", word, skillTextFraction(skill, level, text), date);
 }
 
 /** The position of the slider for a level: 0 for none, else the rank of the highest level of the skill it reaches. */
