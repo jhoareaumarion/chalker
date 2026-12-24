@@ -36,6 +36,13 @@ export function left(places: Places): Places {
   return [home, ...others.slice(0, -1)];
 }
 
+/** After a change: the pages on top that it has made old are closed, then this one is opened. */
+export function replaced(places: Places, old: (address: string) => boolean, address: string): Places {
+  const [home, ...others] = places;
+  while (others.length > 0 && old(others.at(-1)?.address ?? "")) others.pop();
+  return opened([home, ...others], address);
+}
+
 /** The tab that is marked: the one the page was opened from. */
 export function tabOf([home, second]: Places): string {
   return second && isTab(second.address) ? second.address : home.address;
@@ -57,6 +64,10 @@ function go(next: Places) {
 export function open(address: string) {
   go(opened(current.get(), address));
 }
+
+/** « replaced » on what is open: once a form is saved, back does not return to it. */
+export const openInPlace = (old: (address: string) => boolean, address: string) =>
+  go(replaced(current.get(), old, address));
 
 /** The address of a link that does what the back button of Android does: `<BackTitle href={BACK} … />`. */
 export const BACK = "#back";
