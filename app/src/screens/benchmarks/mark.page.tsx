@@ -18,8 +18,8 @@ import { sessions } from "../../storage/tables";
 import { common, partTexts } from "../../texts/texts";
 import { NoScreen } from "../NoScreen";
 import { partWords } from "../sessions/words";
-import { markPart } from "./markPart";
 import { marked } from "./marked";
+import { markPart } from "./markPart";
 import { benchmarkTexts } from "./words";
 
 const TYPES = { for_time: "Type.ForTime", amrap: "Type.Amrap", emom: "Type.Emom" } as const;

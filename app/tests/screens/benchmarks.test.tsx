@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { App } from "../../src/App";
 import { catalogues } from "../../src/catalogues";
 import { back, followLinks, open, places } from "../../src/navigation";
-import type { ForTimePart } from "../../src/rules/session";
+import type { ForTimePart, Session } from "../../src/rules/session";
 import { Database } from "../../src/storage/database";
 import { openFile } from "../../src/storage/open";
 import { athletes, sessions } from "../../src/storage/tables";
@@ -121,7 +121,7 @@ it("a benchmark done twice is compared, listed with its best, unmarked and marke
   expect(words()).toContain("Ton premier Fran · Rx. Rien à comparer pour l'instant.");
   const [first] = await data.all(sessions);
   expect(first?.parts[0]).toMatchObject({ benchmarkKey: "fran", benchmarkVersion: "rx", times: 1, blockRounds: null });
-  expect((first?.parts[0] as ForTimePart).timeSeconds).toBe(310);
+  expect((first as Session).parts[0] as ForTimePart).toHaveProperty("timeSeconds", 310);
 
   // The time of day of a session orders the tries of one day.
   vi.setSystemTime(new Date("2026-12-24T18:30:00Z"));

@@ -1,7 +1,12 @@
 import { catalogues } from "../../catalogues";
 import { allMovements, shared, theAthlete } from "../../data/shared";
-import { benchmarkGroupsOf, benchmarkHistoryOf, benchmarkHistoryRow, benchmarkVersionsOf } from "../../rules/benchmark-pages";
 import { benchmarkComparisonBestOfEachVersion } from "../../rules/benchmark-comparison";
+import {
+  benchmarkGroupsOf,
+  benchmarkHistoryOf,
+  benchmarkHistoryRow,
+  benchmarkVersionsOf,
+} from "../../rules/benchmark-pages";
 import { benchmarkAttemptOf } from "../../rules/comparison-view";
 import type { Database } from "../../storage/database";
 import { sessions } from "../../storage/tables";
@@ -51,7 +56,12 @@ export async function readHistory(data: Database, key: string) {
   const benchmark = catalogues.benchmarks.byKey.get(key);
   if (!benchmark) return null;
   const rows = await rowsOf(data, "id in (select session_id from session_parts where benchmark_key = ?)", key);
-  const kept = new Set(benchmarkHistoryOf(rows.map(({ session }) => session), key).map(({ id }) => id));
+  const kept = new Set(
+    benchmarkHistoryOf(
+      rows.map(({ session }) => session),
+      key,
+    ).map(({ id }) => id),
+  );
   return {
     name: benchmark.name,
     movements: await allMovements(data),

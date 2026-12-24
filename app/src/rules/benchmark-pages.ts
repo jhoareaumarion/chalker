@@ -11,21 +11,15 @@ import { BENCHMARK_CATALOGUE_LEVELS, benchmarkCatalogueLevelFromCode } from "./b
 import { type BenchmarkComparisonAttempt, benchmarkComparisonBest } from "./benchmark-comparison";
 import { addDays, type Day } from "./days";
 import { frenchDay } from "./french";
+import type { Movements } from "./movement";
 import type { MovementChoices } from "./movement-choices";
 import { movementChoicesSearchKey } from "./movement-choices";
-import type { Movements } from "./movement";
 import { type PartText, partTextQuantityText, partTextScore } from "./part-text";
-import {
-  amrapPartHasBuyIn,
-  emomPartInTurn,
-  type PartType,
-  type Session,
-  type SessionPart,
-} from "./session";
+import { amrapPartHasBuyIn, emomPartInTurn, type PartType, type Session, type SessionPart } from "./session";
 import { partFormForBenchmark, partFormToFields } from "./session-form";
 import { sessionInputValidate } from "./session-input";
-import { sessionCreate } from "./session-rules";
 import type { SessionRow } from "./session-rows";
+import { sessionCreate } from "./session-rules";
 import { type StepsPart, type StepsSource, sessionStepsOf } from "./session-steps";
 import type { Sex } from "./sex";
 import { trim } from "./strings";
@@ -54,9 +48,7 @@ export function benchmarkTextLines(version: BenchmarkVersion, loads: Sex | null)
     else groups.push({ scheme, names: [name] });
   }
   const several = groups.some((g) => g.scheme.includes("-"));
-  return groups
-    .map((g) => `${g.scheme === "" ? "" : `${g.scheme} `}${g.names.join(", ")}`)
-    .join(several ? "; " : ", ");
+  return groups.map((g) => `${g.scheme === "" ? "" : `${g.scheme} `}${g.names.join(", ")}`).join(several ? "; " : ", ");
 }
 
 function quantityOf(line: BenchmarkLine, loads: Sex | null): string {

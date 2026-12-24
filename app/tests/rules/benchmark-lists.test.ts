@@ -81,8 +81,7 @@ describe("the catalogue of the benchmarks", () => {
 });
 
 describe("the versions of a benchmark", () => {
-  const of = (asked: string | null, done = attempts) =>
-    benchmarkVersionsOf(fran, asked, done, movements, text, words);
+  const of = (asked: string | null, done = attempts) => benchmarkVersionsOf(fran, asked, done, movements, text, words);
 
   it("says the best of each version, and none of one never done", () => {
     expect(of(null).cards.map((card) => card.best)).toEqual([

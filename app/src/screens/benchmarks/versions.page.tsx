@@ -21,6 +21,9 @@ import { benchmarkTexts } from "./words";
 const TYPES = { for_time: "Type.ForTime", amrap: "Type.Amrap", emom: "Type.Emom" } as const;
 
 /** Step 2: the version, and « Homme » or « Femme » while the athlete has not chosen: BenchmarkVersions.cshtml. */
+/** After the link that ends the sentence. */
+const END = ".";
+
 function Versions({ benchmark: benchmarkKey }: { benchmark: string }) {
   const read = useData(readVersions, benchmarkKey, null);
   const [version, setVersion] = useState<BenchmarkLevel | null>(null);
@@ -96,9 +99,7 @@ function Versions({ benchmark: benchmarkKey }: { benchmark: string }) {
                   <span className="muted small">{loads ? card[loads] : card.plain}</span>
                   <br />
                   {card.best ? (
-                    <span className="small num">
-                      {benchmarkTexts("Bench.Best", card.best.score, card.best.date)}
-                    </span>
+                    <span className="small num">{benchmarkTexts("Bench.Best", card.best.score, card.best.date)}</span>
                   ) : (
                     <span className="small muted">{benchmarkTexts("Bench.NotYet")}</span>
                   )}
@@ -114,7 +115,7 @@ function Versions({ benchmark: benchmarkKey }: { benchmark: string }) {
           <a className="text-link" href="#/profile">
             {benchmarkTexts("Bench.Profile")}
           </a>
-          .
+          {END}
         </p>
       )}
       <ActionBar>

@@ -7,8 +7,8 @@ import { partTextBenchmarkOf } from "../../rules/part-text";
 import type { Session, SessionPart } from "../../rules/session";
 import { useStore } from "../../store";
 import { partWords } from "../sessions/words";
-import { unmarkPart } from "./markPart";
 import { marked } from "./marked";
+import { unmarkPart } from "./markPart";
 import { benchmarkTexts } from "./words";
 
 /** Under a part of a done session that could be an attempt: mark it, or take its mark away. */

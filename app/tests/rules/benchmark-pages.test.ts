@@ -2,8 +2,8 @@ import type { BenchmarkLevel, BenchmarkVersion } from "../../src/rules/benchmark
 import { benchmarkVersion } from "../../src/rules/benchmark-catalogue";
 import { benchmarkStepsOf, benchmarkTextLines, benchmarkTextSummary } from "../../src/rules/benchmark-pages";
 import { newMovementChoices } from "../../src/rules/movement-choices";
-import { type StepsMovement, stepsFormModelCountOf, stepsFormModelLoadOf } from "../../src/rules/steps-form-model";
 import type { Sex } from "../../src/rules/sex";
+import type { StepsMovement } from "../../src/rules/steps-form-model";
 import sessions from "../../src/texts/benchmarks.fr.json";
 import { reader } from "../../src/texts/texts";
 import { compare } from "../comparison/compare";
@@ -38,7 +38,8 @@ compare("benchmark-pages", (input: Input) => {
       movement: (id) => used.find((m) => m.id === id) ?? null,
       figure: (name) => used.find((m) => m.name === name)?.figure ?? "neutral",
       max: () => ({ max: "", estimated: false }),
-      attempt: () => `${benchmark.name} · ${input.level === "rx" ? "Rx" : input.level === "scaled" ? "Scaled" : "Beginner"}`,
+      attempt: () =>
+        `${benchmark.name} · ${input.level === "rx" ? "Rx" : input.level === "scaled" ? "Scaled" : "Beginner"}`,
     },
     benchmarkCatalogue,
     "2026-12-10T18:30:00.000Z",
