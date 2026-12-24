@@ -1,11 +1,9 @@
 // @vitest-environment happy-dom
 import { act } from "react";
-import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 import { back, open } from "../../src/navigation";
 import { Decimal } from "../../src/rules/decimal";
 import type { AccessoryPart, StrengthPart } from "../../src/rules/session";
-import { AfterSave } from "../../src/screens/entry/AfterSave";
 import { RENFO_ENTRY } from "../../src/screens/entry/openEntry";
 import { save } from "../../src/storage/database";
 import { records } from "../../src/storage/tables";
@@ -160,16 +158,9 @@ it("a Force part is entered lift by lift, with the load that the % gives", async
   const added = (await data.all(records)).filter((record) => record.sessionId !== null);
   expect(added.map((record) => `${record.reps} @ ${record.loadKg}`).toSorted()).toEqual(["3 @ 100", "5 @ 40.5"]);
 
-  // The page of the session tells them, as on the site.
-  const place = document.body.appendChild(document.createElement("div"));
-  const root = createRoot(place);
-  await act(async () => root.render(<AfterSave sessionId={added[0]?.sessionId ?? ""} />));
-  await vi.waitFor(() => expect(textOf(place)).toContain("2 nouveaux PR enregistrés !"));
-  expect([...place.querySelectorAll("li")].map(textOf).toSorted()).toEqual([
-    "Back squat · 3RM 100 kg",
-    "Push press · 5RM 40,5 kg",
-  ]);
-  await act(async () => root.unmount());
+  // The page of the session, where the save leads, tells them as on the site.
+  await vi.waitFor(() => expect(textOf(page())).toContain("2 nouveaux PR enregistrés !"));
+  expect(texts(".alert li").toSorted()).toEqual(["Back squat · 3RM 100 kg", "Push press · 5RM 40,5 kg"]);
 });
 
 it("an estimated 1RM says so, and a lift chosen twice shows the sets it has", async () => {
