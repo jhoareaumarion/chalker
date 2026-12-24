@@ -61,6 +61,10 @@ class Sides(unittest.TestCase):
     def test_a_comparison_case_is_checked_in_both_languages_and_changes_nothing_in_the_site(self):
         self.assert_needs(["comparison/cases/days.json"], site=False, app=True, csharp=True)
 
+    def test_the_answers_of_the_site_that_the_app_is_tested_with_are_checked_by_both(self):
+        self.assert_needs(["app/tests/site-copy/from-the-server/export.json"], site=True, app=True, csharp=True)
+        self.assert_needs(["app/tests/site-copy/copy.test.ts"], site=False, app=True, csharp=False)
+
     def test_the_design_system_needs_the_app_and_its_assets_both(self):
         self.assert_needs(["docs/ui-design/design-system/css/tokens.css"], site=False, app=True, csharp=False)
         self.assert_needs(["docs/ui-design/design-system/assets/icons.svg"], site=True, app=True, csharp=True)

@@ -56,6 +56,20 @@ The raw archive, too large for one answer: `{ "format": 1, "wearableRecords": [.
 
 The server may read a watch between two parts: a night of the last 3 days may be replaced or deleted, and a new one may come. The list `wearableRecords` of the export says what belongs to its state: a record that is not in it is to be ignored, and when one of it did not come, or came with another `fetchedAt`, the export is to be asked again.
 
+## What the app does with it
+
+`app/src/site-copy/` (#1090) writes both answers, as they arrive, in a database aside, and puts it in place once it is whole and checked ([data model](data-model.md#in-the-android-app)). Until then nothing changes on the phone.
+
+- **Movements.** One whose `nameKey` the app has takes the identifier of the app, wherever it is named; the others come with their own. Then the seed is completed, as at each opening.
+- **The check.** The app compares `check` with what it works out from its own rows: the counts, the sums, the PRs and the skills by the rules of `app/src/rules/`. It is made before the seed is completed, which may merge two movements that are two on the site. A skill is compared by its level; its state only when both trees have the same skills. The athlete sees each difference, and chooses whether to keep the copy.
+- **The archive.** Only the records of the list are kept. When one is missing or has changed, the app asks for the export again, up to 3 times in all, and only for the records it does not have yet.
+
+`app/tests/site-copy/from-the-server/` holds an answer of each address, which the tests of the app load. `AppExportTests` compares them with what the server answers. After a change of the shape:
+
+```sh
+CHALKER_WRITE_EXPORT=1 dotnet test --project tests/Chalker.Web.Tests --filter-class '*AppExportTests'
+```
+
 ## What stays on the site
 
 | Left out | Why |

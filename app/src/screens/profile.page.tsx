@@ -12,6 +12,7 @@ import { useStore } from "../store";
 import { common } from "../texts/texts";
 import { ChangelogLink } from "./changelog/ChangelogLink";
 import { DeviceSection } from "./profile/DeviceSection";
+import { Logbook } from "./profile/Logbook";
 import { useNotice } from "./profile/notice";
 import { ProfileSections } from "./profile/ProfileSections";
 import { Reset } from "./profile/Reset";
@@ -59,6 +60,7 @@ function Profile() {
         </Alert>
       )}
       {unfinished && signedIn.state === "signed-out" && <SignInAlert end={unfinished.end} />}
+      <Logbook />
       {signedIn.state !== "opening" && (
         <section className="stack-sm" aria-labelledby="connection">
           <SectionHead id="connection" title={texts("Connection")} />

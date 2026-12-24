@@ -5,7 +5,7 @@ import { catalogues } from "../../src/catalogues";
 import { eraseEverything, readErasure, StillSignedInError, UnknownErasureError } from "../../src/data/erase";
 import { Database, save } from "../../src/storage/database";
 import { erasedRows } from "../../src/storage/erase";
-import { COPY, NAME, openFile, RESTORED, SNAPSHOT } from "../../src/storage/open";
+import { COPY, IMPORTED, NAME, openFile, RESTORED, SNAPSHOT } from "../../src/storage/open";
 import { type Sqlite, type SqliteFile, statement } from "../../src/storage/sqlite";
 import { achievements } from "../../src/storage/tables";
 import { newFiles } from "../backup/node-files";
@@ -94,7 +94,7 @@ it("leaves only the catalogue, also once the app is opened again", async () => {
 
 it("removes the copies, so that a lost database is not filled from one", async () => {
   const { sqlite, data, erase } = await begun();
-  for (const name of [COPY, SNAPSHOT, RESTORED]) {
+  for (const name of [COPY, SNAPSHOT, RESTORED, IMPORTED]) {
     const made = await sqlite.open(name);
     await made.close();
     await sqlite.remove(name);
@@ -103,7 +103,7 @@ it("removes the copies, so that a lost database is not filled from one", async (
 
   await erase();
 
-  for (const name of [COPY, SNAPSHOT, RESTORED]) {
+  for (const name of [COPY, SNAPSHOT, RESTORED, IMPORTED]) {
     const file = await sqlite.open(name);
     // Made again by opening it: nothing was there.
     expect(Number((await file.query("pragma user_version"))[0]?.user_version)).toBe(0);

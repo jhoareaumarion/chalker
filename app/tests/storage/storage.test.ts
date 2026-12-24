@@ -182,10 +182,10 @@ describe("The time of a change and the mark of a deletion", () => {
 
   it("for every table", async () => {
     const { file, database } = await filled();
-    const all = await file.query(
-      "select name from sqlite_schema where type = 'table' and name not in ('deletions', 'session_drafts')",
-    );
-    expect(all.map(({ name }) => String(name)).toSorted()).toEqual([...followedTables].toSorted());
+    const all = await file.query("select name from sqlite_schema where type = 'table' and name <> 'deletions'");
+    // What is typed, and what this phone copied from the site: no other device is to have them.
+    const own = ["session_drafts", "site_copies"];
+    expect(all.map(({ name }) => String(name)).toSorted()).toEqual([...followedTables, ...own].toSorted());
     for (const table of tables) {
       const read = () => file.query(`select id, changed_at from ${table} order by id`);
       const before = await read();

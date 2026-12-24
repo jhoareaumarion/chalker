@@ -15,8 +15,10 @@ import {
   movements,
   nights,
   records,
+  type SiteCopy,
   sessionDrafts,
   sessions,
+  siteCopies,
   type WearableRecord,
   wearableRecords,
   workouts,
@@ -214,6 +216,12 @@ export const someMovements = [
   },
 ];
 
+export const siteCopy: SiteCopy = {
+  copiedAt: CREATED,
+  figures: { sessions: 2, records: 2, prs: 2, skills: 1, totalKg: "1234.5", addedMovements: 1, watch: 4 },
+  differences: [{ area: "prs", site: "3", here: "2", unit: null, missing: ["Power clean, 3RM"], changed: [] }],
+};
+
 const removed = { ...weight, id: id(), measuredOn: "2026-12-01" };
 
 /** What fills every table, a deletion included. */
@@ -229,6 +237,7 @@ export const everything: readonly Change[] = [
   ...rows.workouts.map((row) => save(workouts, row)),
   ...rows.nights.map((row) => save(nights, row)),
   save(sessionDrafts, { id: "new", content: '{"parts":[]}' }),
+  save(siteCopies, siteCopy),
   save(bodyWeights, removed),
   remove(bodyWeights, removed.id),
 ];
