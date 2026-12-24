@@ -105,7 +105,7 @@ export function FiguresStep() {
     <StepPage
       title={line.name}
       picture={
-        <span className="lift-picks">
+        <span className="lift-picks step-figure">
           <FigurePictogram movement={line.name} />
         </span>
       }

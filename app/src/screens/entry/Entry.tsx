@@ -51,13 +51,24 @@ function Drafted({ asked, source }: { asked: StepsEntry; source: EntrySource }) 
     source.draft === null ? null : stepsEntryRead(source.draft, source.choices, catalogues.aliases),
   );
   const [taken, setTaken] = useState(false);
+  // The button that was pressed is gone with what it was about.
+  const answered = useRef(false);
+  useEffect(() => {
+    if (!answered.current) return;
+    answered.current = false;
+    focusTitle();
+  });
   const erase = async () => {
     await source.data.write(forgotten(NEW_SESSION));
+    answered.current = true;
     setDraft(null);
   };
   const same = draft !== null && draft.renfo === asked.renfo && draft.title === asked.title;
   if (draft && !same && !taken) {
-    return <Waiting asked={asked} draft={draft} onTakeUp={() => setTaken(true)} onErase={erase} />;
+    return <Waiting asked={asked} draft={draft} onTakeUp={() => {
+          answered.current = true;
+          setTaken(true);
+        }} onErase={erase} />;
   }
   return (
     <Pages
