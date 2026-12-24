@@ -1,6 +1,7 @@
 import { Alert } from "../components/Alert";
 import { page } from "../page";
 import { common } from "../texts/texts";
+import { ChangelogLink } from "./changelog/ChangelogLink";
 import { useNotice } from "./profile/notice";
 import { ProfileSections } from "./profile/ProfileSections";
 
@@ -15,6 +16,7 @@ function Profile() {
         </Alert>
       )}
       <ProfileSections />
+      <ChangelogLink />
     </div>
   );
 }

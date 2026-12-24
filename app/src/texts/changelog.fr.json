@@ -1,0 +1,17 @@
+{
+  "Title": "Nouveautés",
+  "Installed": "Version installée : {0}",
+  "App": "L'application",
+  "Site": "Le site",
+  "Versions.One": "{0} version",
+  "Versions.Many": "{0} versions",
+  "Since": "Depuis la version {0}",
+  "Deliveries": "Mises à jour",
+  "Previous": "Versions précédentes",
+  "Delivery.Titled": "Version {0} · {1} · {2}",
+  "Delivery.Version": "Version {0}",
+  "Delivery.Untitled": "{0} · {1}",
+  "Entries.One": "{0} nouveauté",
+  "Entries.Many": "{0} nouveautés",
+  "Also": "(aussi {0})"
+}

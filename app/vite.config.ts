@@ -73,5 +73,9 @@ export default defineConfig({
   server: { fs: { allow: [".", "../docs/ui-design", "../seed"] } },
   // Never as data: URLs, which the policy refuses and <use> cannot read.
   build: { assetsInlineLimit: 0 },
-  test: { include: ["tests/**/*.test.{ts,tsx}"] },
+  test: {
+    include: ["tests/**/*.test.{ts,tsx}"],
+    // Tests that only compute or draw pages have passed 5 s on a loaded computer. A hang is reported after this long.
+    testTimeout: 20_000,
+  },
 });

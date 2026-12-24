@@ -22,11 +22,11 @@ import re
 import subprocess
 import sys
 
-from changes import ASSETS, DESIGN, changed, key
+from changes import ASSETS, DESIGN, SITE_CHANGELOG, changed, key
 
 ENVIRONMENT = "android-release"
 PACKAGE = pathlib.Path(__file__).parents[2] / "app" / "package.json"
-SHIPPED = ("app/", "seed/", DESIGN + "css/", ASSETS)
+SHIPPED = ("app/", "seed/", DESIGN + "css/", ASSETS, SITE_CHANGELOG)
 NOT_SHIPPED = ("app/tests/", "app/e2e/")
 IMPORTANT = re.compile(r"^App-Update:[ \t]*important[ \t\r]*$", flags=re.MULTILINE | re.IGNORECASE)
 
