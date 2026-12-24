@@ -1,9 +1,10 @@
 import "../../backup/backup.test";
 import "../open.test";
 import "../storage.test";
+import "../../data/speed.test";
 import { tests } from "./vitest";
 
-// Runs the tests of the storage and of the backups one after the other and writes what they gave, in the page and in its title.
+// Runs the tests of the storage and of the backups, then the measures, one after the other and writes what they gave, in the page and in its title.
 
 const list = document.querySelector("ul");
 const heading = document.querySelector("h1");
