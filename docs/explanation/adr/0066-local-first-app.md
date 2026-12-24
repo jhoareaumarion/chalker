@@ -24,7 +24,7 @@ The site and its model are frozen during the move, apart from blocking bugs, so 
 - React for the screens, the most widely used and documented choice, and `@capacitor-community/sqlite` for the database, as in the prototype. React was not tried in it.
 - Installed from Google Play, or from an APK until the Play account is ready. The two may be signed with different keys: moving from one to the other then means uninstalling, so a backup and a restore.
 - SQLite in the app's private storage.
-- The timer of a run in a notification, by a small Kotlin module; reminders as local notifications.
+- The timer of a run in a notification, by a small Java module; reminders as local notifications.
 - Backups in the background.
 
 The rules of `Chalker.Domain`, and those that live in the pages (`SessionForm`, `Plan`, `PartText`...), are ported. The C# is the reference: both run the same made-up cases in CI, and a difference fails it.
