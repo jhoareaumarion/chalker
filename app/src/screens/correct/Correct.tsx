@@ -83,6 +83,8 @@ const isOwn = (place: CorrectPlace): place is OwnPlace =>
 
 /** What the pages of the correction have beside what every step has. */
 export interface Correction {
+  /** What the pages of the entry read, under the id of the session. */
+  readonly source: CorrectionRead["source"];
   readonly session: Session;
   readonly entry: StepsEntry;
   readonly place: CorrectPlace;
@@ -468,6 +470,7 @@ function Pages({ read, opensParts }: { read: CorrectionRead; opensParts: boolean
 
   const correction: Correction = {
     session,
+    source,
     entry,
     place,
     heading,
