@@ -1,10 +1,11 @@
 """Completes the changelog from the pull request descriptions (ADR 0033) and the minor versions (ADR 0050).
 
-  build  the file of the site, before its image is built.
+  build  the file of the site, before its image is built. A pull request that changes the app alone is left out: the
+         app is not offered to athletes yet (#1225).
   app    what the app shows, before it is built for a release (#1113): its own versions, tagged app-vX.Y.Z, then the
-         history of the site. The files a pull request changes say whom its line is for: it is the app's when they
-         include something the app ships (app_release.py), and it is left out of the site's history when they include
-         app/ and nothing the site is made of.
+         history of the site as build writes it. The files a pull request changes say whom its line is for: it is the
+         app's when they include something the app ships (app_release.py), and the site's unless they include app/ and
+         nothing the site is made of.
   check  the lines of one pull request.
 """
 import argparse
@@ -135,7 +136,7 @@ def lines(number, body, version, date):
     return [{"version": version, "date": date, "area": area, "text": text} for area, text in entries]
 
 
-def site_history(current, head, description_of, kept=lambda commit: True):
+def site_history(current, head, description_of):
     """The file of the site, completed up to `current`. head: what is being built, for its minor, or None."""
     changelog = json.loads(FILE.read_text(encoding="utf-8"))
     changelog["minors"] = minors(version_tags(), head)
@@ -145,23 +146,23 @@ def site_history(current, head, description_of, kept=lambda commit: True):
             continue
         date = date_of(commit)
         for number, merge in merges(commits):
-            if kept(merge):
+            if not of_the_app_alone(files(merge)):
                 changelog["entries"] += lines(number, description_of(number), version, date)
     return changelog
 
 
 def build(repo, current, message=""):
     head = (current, date_of("HEAD"), message) if message else None
-    changelog = site_history(current, head, lambda number: description(repo, number))
+    changelog = site_history(current, head, descriptions(repo).get)
     FILE.write_text(json.dumps(changelog, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
 def descriptions(repo):
-    """The description of every closed pull request, by number. A hundred a call: one by one, the history of the site
-    would take most of the calls an hour that GitHub gives a run, which the image already uses twice."""
+    """The description of every closed pull request, by number. A hundred a call: one call each would take most of the
+    calls an hour that GitHub gives a workflow. A pull request that is not in the answer has no line."""
     out = run("gh", "api", "--paginate", f"repos/{repo}/pulls?state=closed&per_page=100",
               "--jq", ".[] | {number, body}")
-    return {str(pull["number"]): pull["body"] for pull in map(json.loads, out.splitlines())}
+    return {str(pull["number"]): pull["body"] for pull in map(json.loads, filter(None, out.split("\n")))}
 
 
 def app_versions(current, description_of):
@@ -188,7 +189,7 @@ def build_app(repo, current):
     built = {
         "installed": current,
         "versions": app_versions(current, body),
-        "site": site_history(latest, None, body, lambda merge: not of_the_app_alone(files(merge))) if latest else None,
+        "site": site_history(latest, None, body) if latest else None,
     }
     APP_FILE.write_text(json.dumps(built, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
