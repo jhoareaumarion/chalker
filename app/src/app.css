@@ -316,3 +316,39 @@ h4.eyebrow {
     white-space: normal;
   }
 }
+
+/* At a large text, the name of a line goes under its figure and its buttons, on the whole width: below 8rem beside them,
+   it would have a letter or two on each line. */
+.mv-item {
+  --mv-buttons: calc(var(--tap) + var(--s3));
+}
+.mv-item.has-die {
+  --mv-buttons: calc(2 * var(--tap) + var(--s4));
+}
+.mv-item > a.mv-head {
+  flex-wrap: wrap;
+}
+.mv-item > a.mv-head > .mv-title {
+  flex: 1;
+  min-width: clamp(0px, (8rem - 100%) * 999, 100% + var(--mv-buttons) - var(--s3));
+  margin-right: clamp(var(--s3) - var(--mv-buttons), (100% - 8rem) * 999, 0px);
+}
+.mv-item > a.mv-head > svg {
+  min-height: var(--tap);
+}
+
+/* « modifié » goes under the title of its part when both do not fit, and under its menu too. */
+.part-label:has(> .tag) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--s2);
+}
+.part-label:has(> .tag) > .part-kind {
+  display: flex;
+  align-items: center;
+  min-height: var(--tap);
+}
+.part-label > .tag {
+  white-space: nowrap;
+}

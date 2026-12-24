@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { readPlan } from "../../src/data/plan";
 import { Database, save } from "../../src/storage/database";
 import { openFile } from "../../src/storage/open";
 import { bodyWeights, sessions, workouts } from "../../src/storage/tables";
@@ -83,6 +84,17 @@ for (const time of ["first", "second"]) {
     `Speed: work out as much as the home page, ${time} time`,
     async () => {
       expect(workOutLikeHome(home, today).attempts.length > 0).toBe(true);
+    },
+    LIMIT,
+  );
+}
+
+for (const time of ["first", "second"]) {
+  it(
+    `Speed: read what a Renfo is proposed from, ${time} time`,
+    async () => {
+      const asked = { skills: ["strict-pull-up"], types: {}, lifts: [], area: "mvp-floor" };
+      expect(await readPlan(data, asked, today)).not.toBeNull();
     },
     LIMIT,
   );

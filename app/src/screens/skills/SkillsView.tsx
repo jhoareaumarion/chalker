@@ -2,6 +2,7 @@ import type { MouseEvent } from "react";
 import { ChipLinks } from "../../components/ChipLinks";
 import { Icon } from "../../components/Icon";
 import { IconLink } from "../../components/IconLink";
+import { LinkButton } from "../../components/LinkButton";
 import { SkillLegend } from "../../components/SkillLegend";
 import { SkillsetPicker } from "../../components/SkillsetPicker";
 import type { Skillset } from "../../components/skillset";
@@ -10,6 +11,8 @@ import type { SkillCatalogue } from "../../rules/skill-catalogue";
 import type { SkillProgress } from "../../rules/skill-progress";
 import { skillTreeCounts, skillTreeMarkupAll, skillTreeMarkupSkillset } from "../../rules/skill-tree-markup";
 import { common, skillsetName } from "../../texts/texts";
+import { proposalTexts } from "../entry/proposal";
+import { RENFO_CHOICE } from "../plan/addresses";
 import { SkillTree } from "./SkillTree";
 import { skillPageTexts as texts } from "./texts";
 
@@ -24,8 +27,16 @@ export interface SkillsViewProps {
 export function SkillsView({ catalogue, progress, skillset }: SkillsViewProps) {
   return (
     <div className="stack">
-      {/* The Renfo comes with M54. */}
-      <TitleRow actions={<IconLink href="#/skills/order" icon="i-sort" name={texts("Order.Button")} />}>
+      <TitleRow
+        actions={
+          <>
+            <IconLink href="#/skills/order" icon="i-sort" name={texts("Order.Button")} />
+            <LinkButton small href={`#${RENFO_CHOICE}`} icon="i-plus">
+              {proposalTexts("Renfo.Button")}
+            </LinkButton>
+          </>
+        }
+      >
         <h1>{common("Nav.Skills")}</h1>
       </TitleRow>
       {skillset === "all" ? (

@@ -54,6 +54,9 @@ function keyOf(part: StepsPart) {
   return { shape: JSON.stringify({ ...form, ...scoreOf(newPartForm()) }), score: JSON.stringify(score) };
 }
 
+/** What the pages give of a part but its score, to tell whether it was changed. */
+export const stepsShapeOf = (part: StepsPart): string => keyOf(part).shape;
+
 /** The parts of a session to correct; null when one of its movements is no longer in the athlete's catalogue. */
 export function stepsCorrectionOf(
   session: Session,

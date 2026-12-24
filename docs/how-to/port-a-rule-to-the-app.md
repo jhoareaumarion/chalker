@@ -136,4 +136,7 @@ The cases hold the catalogues of `seed/`: after a change there, write them again
 
 The C# is right, even when it looks wrong: the site is frozen, and athletes will compare the two. Port what it does and report the oddity in an issue. A blocking bug is fixed in both, with the case that shows it.
 
-One difference is accepted. The site answers with an error page to a load or a quantity typed with digits of another script, or with a line break at its end; the app says that it is not a number.
+Two differences are accepted:
+
+- The site answers with an error page to a load or a quantity typed with digits of another script, or with a line break at its end; the app says that it is not a number.
+- For a place that limits the barbell, the site reads a proposed load of 52,5 kg as 525 and leaves the movement out; the app reads 52.5 (#1117). The comparison of the plans leaves out the athletes this happens to, and a test of the app takes their place.

@@ -69,6 +69,8 @@ export type StepsTextKey =
   | "Steps.Title"
   | "Choose.Free"
   | "New.Eyebrow.Renfo"
+  | "Filled.Skills.Eyebrow"
+  | "Filled.Lifts.Eyebrow"
   | "Part"
   | "Steps.Parts.One"
   | "Steps.Parts.Other"
@@ -368,9 +370,13 @@ export function stepsProblemSaid(problem: StepsProblem, { text }: StepsText): st
 /** Above the title of each page: « WOD libre · Partie 2 · For Time ». The page of the RPE has its own. */
 export function stepsEyebrow(entry: StepsEntry, words: StepsText): string {
   const { text } = words;
-  const { at, parts, renfo, title } = entry;
+  const { at, parts, renfo, title, proposal } = entry;
   const part = parts[at.part];
   const number = text("Part", String(at.part + 1));
+  if (proposal && (at.step === "summary" || at.step === "end")) {
+    return text(proposal.lifts.length > 0 ? "Filled.Lifts.Eyebrow" : "Filled.Skills.Eyebrow");
+  }
+  if (at.step === "part") return number;
   const ofPart = [number, ...(at.step !== "type" && part ? [stepsTypeName(part.type, words)] : [])];
   if (title !== null) return ["parts", "end", "rpe", "summary"].includes(at.step) ? title : ofPart.join(" · ");
   if (stepsIsFreeAlone(entry) && at.step !== "type") {

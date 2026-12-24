@@ -1,11 +1,12 @@
 import { catalogues } from "../../catalogues";
+import { theMovementChoices } from "../../data/plan";
 import { NEW_SESSION, readDraft } from "../../data/sessionDrafts";
 import { allMovements, allRecords, shared, theAthlete } from "../../data/shared";
 import type { Athlete } from "../../rules/athlete";
 import type { Day } from "../../rules/days";
 import { type Movements, movementKeyOf } from "../../rules/movement";
 import { movementCatalogueFind } from "../../rules/movement-catalogue";
-import { type MovementChoices, movementChoicesFind, newMovementChoices } from "../../rules/movement-choices";
+import { type MovementChoices, movementChoicesFind } from "../../rules/movement-choices";
 import { partTextBenchmarkName, partTextBenchmarkOf } from "../../rules/part-text";
 import { RENFO_PLANNER_HOLD_SECONDS, RENFO_PLANNER_MAX_HOLD_SECONDS } from "../../rules/renfo-planner";
 import { sessionMaxesOfAll } from "../../rules/session-maxes";
@@ -30,7 +31,7 @@ export const words: StepsText = {
 };
 
 const theChoices = shared(async (data) => {
-  const choices = newMovementChoices((await allMovements(data)).values(), catalogues.movements);
+  const choices = await theMovementChoices(data);
   return { choices, groups: stepsGroupsOf(choices), keys: stepsSearchKeysOf(choices, catalogues.aliases) };
 });
 
