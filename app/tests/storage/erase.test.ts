@@ -29,12 +29,16 @@ async function begun(change?: (file: SqliteFile) => SqliteFile) {
   await data.addSeed(catalogues.movements, catalogues.aliases, now);
   const backups = new Backups(sqlite, newFiles(), async () => data);
   /** The phone, signed in to the homelab. */
-  const phone = { signedIn: true, refuses: false };
+  const phone = { signedIn: true, refuses: false, forgotten: false, deaf: false };
   const signOut = async () => {
     if (phone.refuses) throw new Error("No");
     phone.signedIn = false;
   };
-  const erase = () => eraseEverything(data, () => backups.eraseCopies(), signOut, now);
+  const forgetReminders = async () => {
+    phone.forgotten = true;
+    if (phone.deaf) throw new Error("No");
+  };
+  const erase = () => eraseEverything(data, () => backups.eraseCopies(), signOut, forgetReminders, now);
   return { sqlite, file, data, backups, phone, signOut, erase };
 }
 
@@ -160,11 +164,23 @@ it("erases nothing of the database when a copy cannot be removed", async () => {
         throw new Error("No");
       },
       signOut,
+      async () => {},
     ),
   );
 
   expect(await rows(data)).toEqual(before);
   expect(phone.signedIn).toBe(true);
+});
+
+it("has the phone forget its reminders, and is done all the same when that fails", async () => {
+  const { data, phone, erase } = await begun();
+  phone.deaf = true;
+
+  await erase();
+
+  expect(phone.forgotten).toBe(true);
+  expect(phone.signedIn).toBe(false);
+  expect(await data.count("sessions")).toBe(0);
 });
 
 it("signs out, and is not done while the phone is still signed in", async () => {

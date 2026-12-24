@@ -40,8 +40,18 @@ public class Reminders extends Plugin {
 
     @PluginMethod
     public void set(PluginCall call) {
-        ReminderCenter.replace(getContext(), call.getData().toString());
-        call.resolve();
+        try {
+            ReminderCenter.replace(getContext(), call.getData().toString());
+            call.resolve();
+        } catch (IllegalArgumentException error) {
+            call.reject(error.getMessage(), error);
+        }
+    }
+
+    @PluginMethod
+    public void forget(PluginCall call) {
+        ReminderCenter.forget(getContext());
+        call.resolve(currentState());
     }
 
     @PluginMethod
@@ -79,7 +89,7 @@ public class Reminders extends Plugin {
             call.reject("Notifications are blocked");
             return;
         }
-        ReminderCenter.show(getContext(), "test", call.getString("title"), call.getString("body"), call.getString("address"));
+        ReminderCenter.show(getContext(), ReminderCenter.TEST, call.getString("title"), call.getString("body"), call.getString("address"));
         call.resolve();
     }
 

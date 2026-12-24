@@ -40,7 +40,7 @@ async function isErased(data: Database): Promise<boolean> {
 }
 
 /**
- * Erases everything of the athlete's on the phone (#1112), then signs it out of the homelab. An UnknownErasureError and a
+ * Erases everything of the athlete's on the phone (#1112), its reminders included, then signs it out of the homelab. An UnknownErasureError and a
  * StillSignedInError apart, it fails only when the data is all still there, and the sign-in too: so the sign-out comes
  * after. What comes last tidies up, and the app does it again when it can.
  */
@@ -48,6 +48,7 @@ export async function eraseEverything(
   data: Database,
   eraseCopies: () => Promise<void>,
   signOut: () => Promise<void>,
+  forgetReminders: () => Promise<void>,
   now = new Date().toISOString(),
 ): Promise<void> {
   await eraseCopies();
@@ -58,6 +59,9 @@ export async function eraseEverything(
     });
     if (!done) throw error;
   });
+  // Kept by the phone, outside the database. A failure is not said: the data is gone, and the plans of the list with it
+  // at the next change or opening (src/reminders).
+  await forgetReminders().catch(() => {});
   const signedOut = await signOut().then(
     () => null,
     (error: unknown) => new StillSignedInError(error),

@@ -9,17 +9,13 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
+import android.util.Log;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 import java.time.ZoneId;
-import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Random;
 import java.util.Set;
-import org.json.JSONArray;
-import org.json.JSONException;
-import org.json.JSONObject;
 
 /**
  * Makes the phone match the list of reminders the page gave (app/src/reminders): shows what is due, takes away what was
@@ -36,6 +32,7 @@ final class ReminderCenter {
     static final String OPEN = "eu.hoareaumarion.chalker.OPEN";
     static final String ADDRESS = "address";
     private static final long WINDOW = 10 * 60 * 1000;
+    static final String TEST = "test";
     private static final int NOTIFICATION = 1;
     private static final Object LOCK = new Object();
     private static final Random RANDOM = new Random();
@@ -65,11 +62,28 @@ final class ReminderCenter {
         }
     }
 
-    /** The list and the words of the page, which replace those of before. */
+    /**
+     * The list and the words of the page, which replace those of before.
+     *
+     * @throws IllegalArgumentException when it cannot be read: nothing is changed.
+     */
     static void replace(Context context, String list) {
         synchronized (LOCK) {
+            ReminderSchedule.read(list);
             kept(context).edit().putString("list", list).apply();
             refresh(context);
+        }
+    }
+
+    /** For erasing everything: no list, nothing shown, no alarm, and off, as at the first opening. */
+    static void forget(Context context) {
+        synchronized (LOCK) {
+            NotificationManagerCompat notifications = NotificationManagerCompat.from(context);
+            for (String key : kept(context).getStringSet("shown", Set.of())) notifications.cancel(key, NOTIFICATION);
+            notifications.cancel(TEST, NOTIFICATION);
+            // Not `asked`: what Android was answered stays in Android.
+            kept(context).edit().remove("list").remove("shown").remove("enabled").apply();
+            arm(context, null);
         }
     }
 
@@ -87,74 +101,56 @@ final class ReminderCenter {
         return channel == null || channel.getImportance() != NotificationManager.IMPORTANCE_NONE;
     }
 
+    /**
+     * A list that is kept and cannot be read is dropped, with its alarms: this also runs when the app is closed, at each
+     * boot and update, where a failure would be a crash each time. The app gives a new list when it opens.
+     */
     static void refresh(Context context) {
         synchronized (LOCK) {
             SharedPreferences kept = kept(context);
-            NotificationManagerCompat notifications = NotificationManagerCompat.from(context);
+            ReminderSchedule.Listed list;
             try {
-                JSONObject list = new JSONObject(kept.getString("list", "{}"));
-                List<ReminderSchedule.Reminder> reminders = new ArrayList<>();
-                List<JSONObject> words = new ArrayList<>();
-                Set<String> keys = new HashSet<>();
-                JSONArray given = list.optJSONArray("reminders");
-                for (int i = 0; given != null && i < given.length(); i++) {
-                    JSONObject one = given.getJSONObject(i);
-                    reminders.add(
-                        new ReminderSchedule.Reminder(
-                            one.getString("key"),
-                            one.getString("session"),
-                            one.getString("date"),
-                            one.getString("time"),
-                            one.getLong("from"),
-                            one.getLong("until")
-                        )
-                    );
-                    words.add(one);
-                    keys.add(one.getString("key"));
-                }
+                list = ReminderSchedule.read(kept.getString("list", "{}"));
+            } catch (IllegalArgumentException | ClassCastException error) {
+                Log.w("Reminders", "The list of the reminders is dropped", error);
+                kept.edit().remove("list").apply();
+                arm(context, null);
+                return;
+            }
+            NotificationManagerCompat notifications = NotificationManagerCompat.from(context);
+            Set<String> keys = new HashSet<>();
+            for (ReminderSchedule.Reminder reminder : list.reminders) keys.add(reminder.key);
 
-                // A plan moved, done or deleted has other keys, or none: what was shown of it goes.
-                Set<String> shown = new HashSet<>();
-                for (String key : kept.getStringSet("shown", Set.of())) {
-                    if (keys.contains(key)) shown.add(key);
-                    else notifications.cancel(key, NOTIFICATION);
-                }
+            // A plan moved, done or deleted has other keys, or none: what was shown of it goes.
+            Set<String> shown = new HashSet<>();
+            for (String key : kept.getStringSet("shown", Set.of())) {
+                if (keys.contains(key)) shown.add(key);
+                else notifications.cancel(key, NOTIFICATION);
+            }
 
-                Long next = null;
-                if (!enabled(context)) {
-                    for (String key : shown) notifications.cancel(key, NOTIFICATION);
-                } else {
-                    String held = list.isNull("held") ? null : list.optString("held");
-                    ReminderSchedule.Plan plan = ReminderSchedule.plan(
-                        reminders,
-                        shown,
-                        held,
-                        System.currentTimeMillis(),
-                        ZoneId.systemDefault()
-                    );
-                    next = plan.next;
-                    // Refused, it is not marked: given back in Android's settings, it is shown if still due.
-                    if (!plan.due.isEmpty() && allowed(context)) {
-                        channel(context, list.getString("channel"));
-                        for (ReminderSchedule.Reminder due : plan.due) {
-                            JSONObject one = words.get(reminders.indexOf(due));
-                            JSONArray bodies = list.getJSONObject("bodies").getJSONArray(one.getString("kind"));
-                            shown.add(due.key);
-                            show(
-                                context,
-                                due.key,
-                                one.getString("title"),
-                                bodies.getString(RANDOM.nextInt(bodies.length())),
-                                one.getString("address")
-                            );
-                        }
+            Long next = null;
+            if (!enabled(context)) {
+                for (String key : shown) notifications.cancel(key, NOTIFICATION);
+            } else {
+                ReminderSchedule.Plan plan = ReminderSchedule.plan(
+                    list.reminders,
+                    shown,
+                    list.held,
+                    System.currentTimeMillis(),
+                    ZoneId.systemDefault()
+                );
+                next = plan.next;
+                // Refused, it is not marked: given back in Android's settings, it is shown if still due.
+                if (!plan.due.isEmpty() && allowed(context)) {
+                    channel(context, list.channel);
+                    for (ReminderSchedule.Reminder due : plan.due) {
+                        shown.add(due.key);
+                        show(context, due.key, due.title, due.bodies.get(RANDOM.nextInt(due.bodies.size())), due.address);
                     }
                 }
-                kept.edit().putStringSet("shown", shown).apply();
-                arm(context, next);
-            } catch (JSONException error) {
-                throw new IllegalStateException("The list of the reminders cannot be read", error);
             }
+            kept.edit().putStringSet("shown", shown).apply();
+            arm(context, next);
         }
     }
 

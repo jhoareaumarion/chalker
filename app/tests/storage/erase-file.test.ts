@@ -42,6 +42,7 @@ it("leaves no text of what was deleted in the file", async () => {
     data,
     async () => {},
     async () => {},
+    async () => {},
   );
 
   expect(read()).toBe(false);

@@ -46,6 +46,12 @@ export async function turnRemindersOff() {
   reminderState.set((await phone.turnOff()).state);
 }
 
+/** For erasing everything: the phone keeps no reminder and shows none, and they are off. */
+export async function forgetReminders() {
+  if (!Capacitor.isNativePlatform()) return;
+  reminderState.set((await phone.forget()).state);
+}
+
 /** A notification as a reminder, whose tap opens Profil. */
 export const testReminders = () =>
   phone.test({ title: texts("Push.Test.Title"), body: texts("Push.Test.Body"), address: "/profile" });

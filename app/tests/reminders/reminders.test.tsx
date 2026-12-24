@@ -5,7 +5,13 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { eraseEverything } from "../../src/data/erase";
 import { places, restart } from "../../src/navigation";
 import type { ReminderList } from "../../src/reminders/list";
-import { followReminders, holdReminders, openReminder, reminderState } from "../../src/reminders/reminders";
+import {
+  followReminders,
+  forgetReminders,
+  holdReminders,
+  openReminder,
+  reminderState,
+} from "../../src/reminders/reminders";
 import type { Session } from "../../src/rules/session";
 import Notifications from "../../src/screens/profile/notifications.page";
 import { sessionInProgress } from "../../src/sessionInProgress";
@@ -20,6 +26,7 @@ const phone = vi.hoisted(() => ({
   state: vi.fn(async () => ({ state: "off" as const })),
   turnOn: vi.fn(async () => ({ state: "denied" as const })),
   turnOff: vi.fn(async () => ({ state: "off" as const })),
+  forget: vi.fn(async () => ({ state: "off" as const })),
   test: vi.fn(async () => {}),
   addListener: vi.fn(async () => ({ remove: async () => {} })),
 }));
@@ -100,7 +107,9 @@ it("gives the phone the reminders after each change, down to none once everythin
     data,
     async () => {},
     async () => {},
+    forgetReminders,
   );
+  expect(phone.forget).toHaveBeenCalled();
   await becomes([]);
 });
 

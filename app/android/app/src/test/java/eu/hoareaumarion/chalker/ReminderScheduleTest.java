@@ -2,6 +2,7 @@ package eu.hoareaumarion.chalker;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertThrows;
 
 import java.time.Instant;
 import java.time.ZoneId;
@@ -17,9 +18,46 @@ public class ReminderScheduleTest {
 
     /** Those of a plan of 24 December at noon, as the page lists them. */
     private static final ReminderSchedule.Reminder BEFORE =
-        new ReminderSchedule.Reminder("a|before", "a", "2026-12-24", "12:00:00", -HOUR, 0);
+        reminder("a|before", -HOUR, 0);
     private static final ReminderSchedule.Reminder AFTER =
-        new ReminderSchedule.Reminder("a|after", "a", "2026-12-24", "12:00:00", HOUR, 13 * HOUR);
+        reminder("a|after", HOUR, 13 * HOUR);
+
+    private static ReminderSchedule.Reminder reminder(String key, long from, long until) {
+        return new ReminderSchedule.Reminder(key, "a", "2026-12-24", "12:00:00", from, until, "Titre", List.of("Texte"), "/sessions/a");
+    }
+
+    private static final String LIST =
+        "{\"channel\":\"Rappels\",\"held\":null,\"bodies\":{\"before\":[\"Un\",\"Deux\"]},\"reminders\":[{\"key\":\"a|before\","
+        + "\"session\":\"a\",\"kind\":\"before\",\"date\":\"2026-12-24\",\"time\":\"12:00:00\",\"from\":-3600000,\"until\":0,"
+        + "\"title\":\"Titre\",\"address\":\"/sessions/a\"}]}";
+
+    @Test
+    public void theListOfThePageIsRead() {
+        ReminderSchedule.Listed listed = ReminderSchedule.read(LIST);
+
+        assertEquals("Rappels", listed.channel);
+        assertNull(listed.held);
+        assertEquals(List.of("Un", "Deux"), listed.reminders.get(0).bodies);
+        assertEquals(-HOUR, listed.reminders.get(0).from);
+        assertEquals(List.of(), ReminderSchedule.read("{}").reminders);
+    }
+
+    /** As one written by another version may be: the phone then drops it (ReminderCenter.refresh). */
+    @Test
+    public void aListThatCannotBeReadIsRefusedWhole() {
+        for (String broken : new String[] {
+            "",
+            "[1]",
+            LIST.substring(0, 40),
+            LIST.replace("2026-12-24", "24/12/2026"),
+            LIST.replace("12:00:00", "midi"),
+            LIST.replace("\"from\":-3600000,", ""),
+            LIST.replace("\"kind\":\"before\"", "\"kind\":\"later\""),
+            LIST.replace("[\"Un\",\"Deux\"]", "[]"),
+        }) {
+            assertThrows(broken, IllegalArgumentException.class, () -> ReminderSchedule.read(broken));
+        }
+    }
 
     private static long at(String instant) {
         return Instant.parse(instant).toEpochMilli();

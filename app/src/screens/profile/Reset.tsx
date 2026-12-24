@@ -10,6 +10,7 @@ import { TextField } from "../../components/TextField";
 import { eraseEverything, readErasure, StillSignedInError, UnknownErasureError } from "../../data/erase";
 import { useData } from "../../data/useData";
 import { startAgain } from "../../logbook";
+import { forgetReminders } from "../../reminders/reminders";
 import { database } from "../../storage/storage";
 import { useStore } from "../../store";
 import eraseFr from "../../texts/erase.fr.json";
@@ -63,7 +64,7 @@ function Question({ onClose }: { onClose: () => void }) {
     run(async () => {
       setFailed(undefined);
       try {
-        await eraseEverything(await database(), () => backups.eraseCopies(), signOut);
+        await eraseEverything(await database(), () => backups.eraseCopies(), signOut, forgetReminders);
       } catch (error) {
         if (error instanceof StillSignedInError) return setFailed("StillSignedIn"); // the word stays: only try again
         setFailed(error instanceof UnknownErasureError ? "Unknown" : "Failed");
