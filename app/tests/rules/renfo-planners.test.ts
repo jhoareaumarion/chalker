@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { Decimal } from "../../src/rules/decimal";
 import { movementKeyOf } from "../../src/rules/movement";
 import { movementCatalogueFind, type SeedMovement, seedMovementGesture } from "../../src/rules/movement-catalogue";
+import { movementCatalogueOfSkill } from "../../src/rules/movement-catalogue-rules";
 import { type TrainingArea, trainingAreaAllows } from "../../src/rules/place-catalogue";
 import {
   PRESCRIPTION_BASE,
@@ -26,13 +27,7 @@ const seed = (name: string): SeedMovement => {
 
 const skill = (key: string) => skillCatalogueGet(tree, key);
 
-/** `MovementCatalogue.OfSkill`, which #1074 ports. */
-const ofSkill = ({ name }: Skill) => {
-  const spaced = (text: string) => movementKeyOf(text.replaceAll("-", " "));
-  return (
-    movementCatalogueFind(movements, movementKeyOf(name)) ?? seeds.find((m) => spaced(m.name) === spaced(name)) ?? null
-  );
-};
+const ofSkill = (of: Skill) => movementCatalogueOfSkill(movements, of);
 
 const same = (kg: Decimal | number): planner.LiftMaxes =>
   Object.fromEntries(seeds.filter((m) => m.isLift).map((m) => [movementKeyOf(m.name), Decimal.of(kg.toString())]));

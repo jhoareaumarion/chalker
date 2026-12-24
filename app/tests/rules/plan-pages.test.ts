@@ -1,0 +1,467 @@
+import { describe, expect, it } from "vitest";
+import { type Athlete, newAthlete } from "../../src/rules/athlete";
+import type { Movement } from "../../src/rules/movement";
+import { type MovementChoice, movementChoicesFind, newMovementChoices } from "../../src/rules/movement-choices";
+import { placeCatalogueFindArea } from "../../src/rules/place-catalogue-rules";
+import { type Draw, type DrawnPart, planCanDraw, planDraw, planMove, planReplaced } from "../../src/rules/plan-draw";
+import { PLAN_HISTORY_SESSIONS, planHistory } from "../../src/rules/plan-loads";
+import {
+  type Plan,
+  type PlanSetup,
+  planForLifts,
+  planForSkills,
+  planLiftChanged,
+  planLiftsAdvice,
+  planPropose,
+} from "../../src/rules/plan-proposal";
+import type { RepMaxRecord } from "../../src/rules/rep-max-record";
+import type { PlannedSet, Session, StrengthSet } from "../../src/rules/session";
+import { newPartForm, type PartForm } from "../../src/rules/session-form";
+import { skillCatalogueGet, skillFull } from "../../src/rules/skill-catalogue";
+import { newSkillProgress } from "../../src/rules/skill-progress";
+import {
+  SKILL_RENFO_DEFAULT_AREA,
+  skillRenfoChoose,
+  skillRenfoSkills,
+  skillRenfoSkillsets,
+} from "../../src/rules/skill-renfo";
+import { planTexts } from "../../src/texts/texts";
+import {
+  benchmarkCatalogue,
+  movement,
+  movementCatalogue,
+  movements,
+  placeCatalogue,
+  record,
+  session,
+  set,
+  skillCatalogue,
+  strength,
+} from "../comparison/made-up";
+
+// PlanRenfoTests.cs and LiftRenfoTests.cs: the site puts a proposal together, and changes a line of it, as it reads the
+// database, so what they give is written here and not in a comparison.
+
+const today = "2026-12-14";
+
+interface More {
+  records?: readonly RepMaxRecord[];
+  levels?: Readonly<Record<string, number>>;
+  history?: readonly Session[];
+  athlete?: Partial<Athlete>;
+  area?: string;
+  asked?: Readonly<Record<string, string>>;
+  warmupEnabled?: boolean;
+  added?: Movement;
+}
+
+function setup({ records = [], levels = {}, history = [], athlete, warmupEnabled = true, added }: More): PlanSetup {
+  const all = new Map(added ? [...movements, [added.id, added]] : movements);
+  return {
+    data: { catalogue: movementCatalogue, movements: all, records, history, today },
+    choices: newMovementChoices(all.values(), movementCatalogue),
+    tree: skillCatalogue,
+    progress: newSkillProgress(skillCatalogue, levels),
+    athlete: { ...newAthlete(), ...athlete },
+    warmupEnabled,
+    text: planTexts,
+  };
+}
+
+const areaOf = (key: string | undefined) => placeCatalogueFindArea(placeCatalogue, key ?? null);
+
+const forSkills = (keys: readonly string[], more: More = {}) =>
+  planForSkills(setup(more), keys, more.asked ?? {}, areaOf(more.area));
+
+const forLifts = (names: readonly string[], more: More = {}) =>
+  planForLifts(
+    setup(more),
+    names.map((name) => movement(name).id),
+    areaOf(more.area),
+  );
+
+function made(plan: Plan | null): Plan {
+  if (!plan) throw new Error("The choice is refused");
+  return plan;
+}
+
+const done = (...keys: string[]) =>
+  Object.fromEntries(keys.map((key) => [key, skillFull(skillCatalogueGet(skillCatalogue, key))]));
+
+const nameOf = (id: string | null | undefined) => (id ? movements.get(id)?.name : undefined);
+
+/** A part in a line: its sets, its movements with their reps, load and rest, and what it says. */
+function shown(part: PartForm | undefined): string {
+  if (!part) return "";
+  if (part.type === "strength") {
+    const sets = part.sets.map((s) => `${s.warmup ? "w" : ""}${s.reps}x${s.load}`).join(" ");
+    return `${nameOf(part.lifts[0])}, ${part.forceCapMin} min: ${sets}`;
+  }
+  const lines = part.movements.map((id, line) => {
+    const { value, unit, pair } = part.qty.find((q) => q.line === line) ?? { value: null, unit: null, pair: false };
+    const load = value ? ` ${value} ${unit}${pair ? " x 2" : ""}` : "";
+    return `${nameOf(id)}${part.reps[line] ? ` ${part.reps[line]}` : ""}${load}`;
+  });
+  return `${part.times ?? 1} x ${lines.join(", ")}: ${part.description}`;
+}
+
+const propose = (plan: Plan | null) => planPropose(made(plan)).parts.map(shown);
+
+const bench = record("Bench press", 1, 100, today);
+
+const BASE = "Base · 12 à 15 reps, en gardant 1 à 3 reps en réserve.";
+const STRENGTH = "Force · 3 à 6 reps, en gardant 1 à 3 reps en réserve.";
+const POWER = "Puissance · 3 reps rapides, loin de l'échec.";
+
+describe("a Renfo for skills", () => {
+  it("is in base without a 1RM, in strength with one, and in the type asked for", () => {
+    const [, first] = propose(forSkills(["ring-row"]));
+    expect(first).toBe(`4 x DB Row 12 12,5 kg, Bicep curl 12 12,5 kg, Rest 1:30: Superset A · ${BASE}`);
+    expect(propose(forSkills(["ring-row"], { records: [bench] })).slice(1, 3)).toEqual([
+      `5 x Pendlay row 5 70 kg, Rest 2:30: ${STRENGTH}`,
+      `4 x Bicep curl 12 12,5 kg, Rest 1:30: ${BASE}`,
+    ]);
+    expect(propose(forSkills(["ring-row"], { records: [bench], asked: { "ring-row": "base" } }))[1]).toMatch(/^4 x /);
+    expect(made(forSkills(["ring-row"], { records: [bench], asked: { "ring-row": "power" } })).types).toEqual({
+      "ring-row": "strength",
+    });
+  });
+
+  it("starts with a warm-up, unless the site proposes none", () => {
+    const plan = made(forSkills(["ring-row", "knee-push-up"]));
+    const { parts, summary } = planPropose(plan);
+    expect(parts.map((p) => p.warmup)).toEqual([true, ...parts.slice(1).map(() => false)]);
+    expect(summary?.warmupMinutes).toBe(10);
+    const without = planPropose({ ...plan, warmupEnabled: false });
+    expect(without.parts.map(shown)).toEqual(parts.slice(1).map(shown));
+    expect(without.summary).toEqual({ ...summary, minutes: (summary?.minutes ?? 0) - 10, warmupMinutes: 0 });
+  });
+
+  it("letters its supersets, and rounds its minutes up", () => {
+    const { parts, summary } = planPropose(made(forSkills(["ring-row", "knee-push-up"])));
+    expect(parts.slice(1).map((p) => p.description?.split(" · ")[0])).toEqual(["Superset A", "Superset B"]);
+    expect(summary).toEqual({ minutes: 38, warmupMinutes: 10, movements: 4 });
+  });
+
+  it("puts the power movements first, at a share of the 1RM", () => {
+    const records = [record("Hang power clean", 1, 100, today)];
+    const parts = propose(forSkills(["double-under"], { records, levels: done("single-under") }));
+    expect(parts[1]).toBe(`5 x Hang power clean 3 65 kg, Rest 2:00: ${POWER}`);
+    expect(parts[2]).toMatch(/^5 x Push jerk 3/);
+    expect(parts[3]).toMatch(/^4 x Standing calf raise 12/);
+  });
+
+  it("loads a movement from its reference lift, and a carry in each hand", () => {
+    const shrug = propose(forSkills(["half-wall-walk"], { records: [record("Strict press", 1, 100, today)] }));
+    expect(shrug.join()).toContain("Overhead shrug 12 60 kg");
+    const carry = propose(forSkills(["box-knee-raise"], { records: [record("Deadlift", 1, 100, today)] }));
+    expect(carry.join()).toContain("Farmer carry 32 kg x 2");
+  });
+
+  it("practises a skill that is started", () => {
+    const plan = made(forSkills(["push-up"], { levels: { ...done("knee-push-up"), "push-up": 2 } }));
+    expect(plan.types).toEqual({ "push-up": "transfer" });
+    expect(shown(planPropose(plan).parts[1])).toMatch(
+      /^5 x Push-up 1, Rest .*: Transfert · 1 reps par série, la moitié de ton meilleur enchaînement\.$/,
+    );
+  });
+
+  it("has nothing when the place allows nothing of what the skills need", () => {
+    expect(planPropose(made(forSkills(["rope-foot-lock"], { area: "home" })))).toEqual({ parts: [], summary: null });
+    expect(propose(forSkills(["rope-foot-lock"])).length).toBeGreaterThan(1);
+  });
+
+  it("refuses a skill that is locked, unknown or without a Renfo", () => {
+    for (const keys of [[], ["bar-dip"], ["air-squat"], ["unknown"]]) expect(forSkills(keys)).toBeNull();
+  });
+});
+
+describe("a Renfo for lifts", () => {
+  const records = [record("Back squat", 1, 105, today), record("Deadlift", 1, 130, today)];
+
+  it("has the Force part of each lift in the order chosen, then their supports", () => {
+    const { parts, summary } = planPropose(made(forLifts(["Deadlift", "Back squat"], { records })));
+    expect(parts.map((p) => p.type)).toEqual(["accessory", "strength", "strength", "accessory"]);
+    expect(parts.slice(1, 3).map(shown)).toEqual([
+      "Deadlift, 20 min: w5x65 w3x90 3x110 3x110 3x110 3x110",
+      "Back squat, 20 min: w5x52,5 w3x72,5 3x90 3x90 3x90 3x90",
+    ]);
+    expect(summary?.warmupMinutes).toBe(10);
+    const unmarked = planPropose(made(forLifts(["Back squat"], { records, warmupEnabled: false }))).parts;
+    expect(shown(unmarked[0])).toBe("Back squat, 20 min: 5x52,5 3x72,5 3x90 3x90 3x90 3x90");
+    // 56 and a half, rounded up.
+    expect(planPropose(made(forLifts(["Clean"], { records }))).summary?.minutes).toBe(57);
+  });
+
+  it("starts a lift without a record from an estimate, else from a base", () => {
+    const clean = forLifts(["Clean"], { records: [record("Power clean", 1, "67.5", today)] })?.lifts[0];
+    expect([clean?.max.kind, clean?.max.from, clean?.attempt.basis]).toEqual(["estimate", "Power clean", "estimate"]);
+    const base = forLifts(["Back squat"], { athlete: { sex: "men" } })?.lifts[0];
+    expect([base?.max.loadKg.toString(), base?.attempt.basis]).toEqual(["40", "start"]);
+  });
+
+  it("refuses more than two lifts, the same twice, one without a Renfo, or one the place cannot hold", () => {
+    expect(forLifts(["Back squat"], { area: "mvp-floor" })).not.toBeNull();
+    expect(forLifts(["Back squat"], { area: "home" })).toBeNull();
+    for (const names of [[], ["Back squat", "Back squat"], ["Back squat", "Deadlift", "Clean"], ["Pull-up"]]) {
+      expect(forLifts(names)).toBeNull();
+    }
+    expect(planForLifts(setup({}), ["unknown"], null)).toBeNull();
+    const own = { ...movement("Back squat"), createdByAthleteId: "someone" };
+    expect(forLifts(["Back squat"], { added: own })).toBeNull();
+  });
+
+  it("follows the sets that the athlete changes, with no target", () => {
+    const plan = made(forLifts(["Back squat", "Deadlift"], { records }));
+    const changed = (sets: readonly StrengthSet[], of = plan) => {
+      const part = strength(sets);
+      return planLiftChanged(of, { ...part, sets: part.sets.toReversed() });
+    };
+    const warm = [set("Back squat", 5, "52.5", { isWarmup: true }), set("Back squat", 3, "72.5", { isWarmup: true })];
+    const work = (...loads: (number | string)[]) => loads.map((kg) => set("Back squat", 3, kg));
+    const card = changed([...warm, ...work(95, 95)]);
+    expect(card?.changed).toBe(true);
+    expect(card?.attempt.sets.map((s) => [s.kind, s.loadKg.toString(), s.restSeconds])).toEqual([
+      ["warmup", "52.5", 90],
+      ["warmup", "72.5", 90],
+      ["attempt", "95", 180],
+      ["attempt", "95", 0],
+    ]);
+    expect(card?.attempt.targetKg).toBeNull();
+    // The warm-up is not a change, nor are the same working sets.
+    expect(changed(work(90, 90, 90, 90))?.changed).toBe(false);
+    expect(changed(work(90, 90, 90))?.changed).toBe(true);
+    expect(changed(work(90, 90, 90, "92.5"))?.changed).toBe(true);
+    expect(changed([...work(90, 90, 90), set("Back squat", 2, 90)])?.changed).toBe(true);
+    // Without the feature, a set lighter than the working sets proposed is one of the warm-up.
+    const unmarked = changed([...work(60, 90, 90, 90, 90)], { ...plan, warmupEnabled: false });
+    expect([unmarked?.changed, unmarked?.attempt.sets[0]?.kind]).toEqual([false, "warmup"]);
+    expect(changed([set("Clean", 3, 60)])).toBeNull();
+    expect(changed([...work(90), set("Deadlift", 3, 60)])).toBeNull();
+    expect(changed([])).toBeNull();
+  });
+
+  it("says what to choose rather than a second lift of the same half of the body", () => {
+    const seeds = (...names: string[]) =>
+      made(forLifts(names)).lifts.map((l) => l.seed) as [Plan["lifts"][0]["seed"], Plan["lifts"][0]["seed"]];
+    expect(planLiftsAdvice(...seeds("Back squat", "Deadlift"))).toBe("upper");
+    expect(planLiftsAdvice(...seeds("Strict press", "Bench press"))).toBe("lower");
+    expect(planLiftsAdvice(...seeds("Back squat", "Clean"))).toBeNull();
+    expect(planLiftsAdvice(...seeds("Bench press", "Clean"))).toBeNull();
+  });
+});
+
+describe("another movement on a line", () => {
+  const first: Draw = () => 0;
+  const choice = (plan: Plan, name: string): MovementChoice => {
+    const found = movementChoicesFind(plan.choices, movement(name).id);
+    if (!found) throw new Error(`${name} is not a choice`);
+    return found;
+  };
+  const move = (
+    plan: Plan,
+    parts: readonly PartForm[],
+    index: number,
+    line: number,
+    next: MovementChoice | Draw,
+    drawn: readonly string[] = [],
+  ) => planMove(plan, parts, index, line, drawn, next, benchmarkCatalogue);
+  const changed = (result: ReturnType<typeof move>): DrawnPart => {
+    if (!result?.part) throw new Error("Nothing changed");
+    return result;
+  };
+
+  it("brings its own sets, rest, reps, load and target when it is alone in its part", () => {
+    const records = [record("Hang power clean", 1, 100, today)];
+    const plan = made(forSkills(["double-under"], { records, levels: done("single-under") }));
+    const { parts } = planPropose(plan);
+    const picked = changed(move(plan, parts, 1, 0, choice(plan, "Bench press")));
+    expect(shown(picked.part)).toBe(`4 x Bench press 12, Rest 1:30: ${BASE}`);
+    expect(picked.drawn).toEqual([]);
+    const back = changed(move(plan, [parts[0] ?? newPartForm(), picked.part], 1, 0, choice(plan, "Hang power clean")));
+    expect(shown(back.part)).toBe(`5 x Hang power clean 3 65 kg, Rest 2:00: ${POWER}`);
+  });
+
+  it("keeps the sets of a superset, and a text that the athlete wrote", () => {
+    const plan = made(forSkills(["ring-row"]));
+    const { parts } = planPropose(plan);
+    const row = changed(move(plan, parts, 1, 0, choice(plan, "Pendlay row")));
+    expect(shown(row.part)).toBe(`4 x Pendlay row 12, Bicep curl 12 12,5 kg, Rest 1:30: Superset A · ${BASE}`);
+    const held = changed(move(plan, parts, 1, 1, choice(plan, "Plank")));
+    expect(shown(held.part)).toBe(
+      "4 x DB Row 12 12,5 kg, Plank 30 s, Rest 1:30: Superset A · Base · 12 à 15 reps, en gardant 1 à 3 reps en réserve. Tenues : 30 à 45 s.",
+    );
+    const mine = parts.map((p, i) => (i === 1 ? { ...p, description: "Lentement" } : p));
+    expect(changed(move(plan, mine, 1, 0, choice(plan, "Pendlay row"))).part.description).toBe("Lentement");
+  });
+
+  it("is drawn among those that are not in the session, each once before they come back", () => {
+    const plan = made(forSkills(["ring-row"], { records: [bench] }));
+    const { parts } = planPropose(plan);
+    const inSession = parts.flatMap((p) => p.movements.map(nameOf));
+    let now = parts;
+    let drawn: readonly string[] = [];
+    const names: (string | undefined)[] = [];
+    for (let i = 0; i < 40; i++) {
+      const next = changed(move(plan, now, 1, 0, (count) => i % count, drawn));
+      now = now.map((p, at) => (at === 1 ? next.part : p));
+      names.push(nameOf(next.part.movements[0]));
+      if (next.drawn.length < drawn.length) break;
+      drawn = next.drawn;
+    }
+    // Every row but the one of the session, then the list starts again.
+    expect(new Set(names.slice(0, -1)).size).toBe(names.length - 1);
+    expect(inSession).not.toContain(names[0]);
+    expect(names.length).toBeGreaterThan(3);
+    expect(names.length).toBeLessThan(40);
+  });
+
+  it("takes the reps and the sets of its prescription, a superset keeping its sets", () => {
+    const plan = made(forSkills(["ring-row"]));
+    const { parts } = planPropose(plan);
+    const power = changed(move(plan, parts, 1, 0, choice(plan, "Hang power clean")));
+    expect(shown(power.part)).toBe(
+      `4 x Hang power clean 3, Bicep curl 12 12,5 kg, Rest 1:30: Superset A · Base + Puissance · 12 à 15 reps, en gardant 1 à 3 reps en réserve. 3 reps rapides, loin de l'échec.`,
+    );
+    expect(changed(move(plan, parts, 1, 0, choice(plan, "Row erg"))).part.reps[0]).toBeNull();
+  });
+
+  it("works for the type of the movement it replaces", () => {
+    const plan = made(forSkills(["ring-row"], { records: [bench] }));
+    const { parts } = planPropose(plan);
+    const picked = changed(move(plan, parts, 1, 0, choice(plan, "Bench press"))).part;
+    expect(shown(picked)).toBe(`5 x Bench press 5 85 kg, Rest 2:30: ${STRENGTH}`);
+    const drawn = changed(move(plan, parts, 1, 0, choice(plan, "DB Row"))).part;
+    expect(shown(drawn)).toMatch(/^4 x DB Row 12 .* kg.*, Rest 1:30: Base · /);
+  });
+
+  it("counts a part of a single block in times", () => {
+    const plan = made(forSkills(["ring-row"], { records: [bench] }));
+    const [, part] = planPropose(plan).parts;
+    if (!part) throw new Error("No part");
+    const rounds = { ...part, times: "1", blockRounds: ["5"], blockOf: [0, 0] };
+    const replaced = planReplaced(plan, rounds, 0, choice(plan, "DB Row"), choice(plan, "Pendlay row"));
+    expect([replaced.times, replaced.blockRounds, replaced.blockOf]).toEqual(["4", [], []]);
+    const two = { ...rounds, blockRounds: ["3", "2"], blockOf: [0, 1] };
+    expect(planReplaced(plan, two, 0, choice(plan, "DB Row"), choice(plan, "Pendlay row")).blockRounds).toEqual([
+      "3",
+      "2",
+    ]);
+  });
+
+  it("takes the index that the draw gives", () => {
+    const plan = made(forSkills(["push-up"], { records: [bench], levels: done("knee-push-up") }));
+    const { parts } = planPropose(plan);
+    let count = 0;
+    move(plan, parts, 1, 0, (of) => {
+      count = of;
+      return 0;
+    });
+    const names = Array.from({ length: count }, (_, i) =>
+      nameOf(changed(move(plan, parts, 1, 0, () => i)).part.movements[0]),
+    );
+    expect(new Set(names).size).toBe(count);
+    expect(count).toBeGreaterThan(1);
+    expect(() => move(plan, parts, 1, 0, () => count)).toThrow(RangeError);
+  });
+
+  it("has nothing to draw for a movement that an athlete added", () => {
+    const added: Movement = { ...movement("Zercher carry"), id: "added", name: "Towel push", nameKey: "towel push" };
+    const plan = made(forSkills(["box-knee-raise"], { added }));
+    const { parts } = planPropose(plan);
+    const alone = newPartForm({ type: "accessory", times: "3", movements: ["added"], reps: ["10"] });
+    expect(planCanDraw(plan, [...parts, alone], parts.length, 0)).toBe(false);
+    expect(move(plan, [...parts, alone], parts.length, 0, first, ["Plank"])).toEqual({ part: null, drawn: ["Plank"] });
+    const chosen = movementChoicesFind(plan.choices, "added");
+    if (!chosen) throw new Error("Not a choice");
+    expect(changed(move(plan, parts, 1, 0, chosen)).part.movements[0]).toBe("added");
+  });
+
+  it("is refused for a warm-up, a rest, a Force part, or a line or a part that is not there", () => {
+    const records = [record("Back squat", 1, 105, today), record("Deadlift", 1, 130, today)];
+    const plan = made(forLifts(["Back squat"], { records }));
+    const { parts } = planPropose(plan);
+    const rest = parts[2]?.movements.length ?? 0;
+    for (const [index, line] of [
+      [0, 0],
+      [1, 0],
+      [2, rest - 1],
+      [2, 99],
+      [2, -1],
+      [99, 0],
+    ] as const) {
+      expect(move(plan, parts, index, line, first)).toBeNull();
+    }
+    expect(move(plan, parts, 2, 0, choice(plan, "Rest"))).toBeNull();
+    expect(planCanDraw(plan, parts, 2, rest - 1)).toBe(false);
+    expect(planCanDraw(plan, parts, 99, 0)).toBe(false);
+    expect(planDraw(plan, parts, 0, 1, [], first)).toBeNull();
+    const broken = parts.map((p, i) => (i === 2 ? { ...p, times: "0" } : p));
+    expect(move(plan, broken, 2, 0, first)).toBeNull();
+    // For a lift, a support works for strength, and the lift itself is never drawn.
+    expect(changed(move(plan, parts, 2, 0, choice(plan, "Deadlift"))).part.reps[0]).toBe("5");
+  });
+});
+
+describe("the sessions that tell what was lifted", () => {
+  const planned: PlannedSet = { movementId: "a" } as PlannedSet;
+  const of = (id: string, day: string, more: Partial<Session> = {}) =>
+    session(day, [], { id, plannedSets: [planned], ...more });
+
+  it("are the plans done, the most recent first", () => {
+    const all = [
+      of("old", "2026-12-01"),
+      of("morning", "2026-12-10", { performedAt: "08:00:00" }),
+      of("evening", "2026-12-10", { performedAt: "18:00:00" }),
+      of("written later", "2026-12-10", { performedAt: "18:00:00", createdAt: "2026-12-11T08:00:00.000Z" }),
+      of("to come", "2026-12-20", { isPlanned: true }),
+      of("not from a plan", "2026-12-12", { plannedSets: [] }),
+    ];
+    expect(planHistory(all).map((s) => s.id)).toEqual(["written later", "evening", "morning", "old"]);
+  });
+
+  it("are thirty at most", () => {
+    const all = Array.from({ length: 31 }, (_, i) => of(String(i), `2026-10-${String(i + 1).padStart(2, "0")}`));
+    const kept = planHistory(all);
+    expect([kept.length, kept.at(-1)?.id]).toEqual([PLAN_HISTORY_SESSIONS, "1"]);
+  });
+});
+
+describe("the picker of a Renfo for skills", () => {
+  const none = newSkillProgress(skillCatalogue, {});
+  const keys = (levels: Readonly<Record<string, number>>, ...skillsets: string[]) =>
+    skillRenfoSkills(skillCatalogue, newSkillProgress(skillCatalogue, levels), skillsets)?.map((f) =>
+      f.skills.map((s) => s.key),
+    );
+
+  it("offers the skillsets that have a skill to plan", () => {
+    const offered = skillRenfoSkillsets(skillCatalogue, none);
+    expect(offered.map((f) => f.skillset.key)).toEqual(["pulling", "pushing", "inversion", "core", "rope", "cardio"]);
+    const pulling = skillRenfoSkillsets(
+      skillCatalogue,
+      newSkillProgress(skillCatalogue, { ...done("ring-row"), "box-pull-up": 1 }),
+    )[0];
+    expect([pulling?.achieved, pulling?.started]).toEqual([1, 1]);
+  });
+
+  it("offers in each the skills that are not locked, the achieved ones last", () => {
+    expect(keys(done("ring-row"), "pulling")).toEqual([["box-pull-up", "ring-row"]]);
+    expect(keys({}, "pulling", "unknown")).toEqual([["ring-row"]]);
+    expect(keys({}, "pulling", "pushing")).toHaveLength(2);
+    for (const skillsets of [[], ["legs"], ["pulling", "pushing", "core"]])
+      expect(keys({}, ...skillsets)).toBeUndefined();
+  });
+
+  it("accepts one or two skills in each skillset chosen, at a place that exists", () => {
+    const choose = (skillsets: string[], skills: string[], area = SKILL_RENFO_DEFAULT_AREA) =>
+      skillRenfoChoose(skillCatalogue, none, placeCatalogue, { skillsets, skills, area })?.map((s) => s.key);
+    expect(choose(["pulling", "pushing"], ["knee-push-up", "ring-row"])).toEqual(["ring-row", "knee-push-up"]);
+    expect(choose(["pulling"], ["ring-row"], "home")).toEqual(["ring-row"]);
+    expect(choose(["pulling", "pushing"], ["ring-row"])).toBeUndefined();
+    expect(choose(["pulling"], ["ring-row", "knee-push-up"])).toBeUndefined();
+    expect(choose(["pulling"], [])).toBeUndefined();
+    expect(choose([], ["ring-row"])).toBeUndefined();
+    expect(choose(["pulling"], ["box-pull-up"])).toBeUndefined();
+    expect(choose(["pulling"], ["ring-row"], "garage")).toBeUndefined();
+  });
+});

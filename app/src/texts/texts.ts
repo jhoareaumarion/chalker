@@ -2,6 +2,7 @@ import commonFr from "./common.fr.json";
 import componentsFr from "./components.fr.json";
 import movementPickerFr from "./movementPicker.fr.json";
 import partTextFr from "./partText.fr.json";
+import planTextFr from "./planText.fr.json";
 import skillsFr from "./skills.fr.json";
 import skillsetsFr from "./skillsets.fr.json";
 import trainingFr from "./training.fr.json";
@@ -29,6 +30,9 @@ export const trainingTexts = reader(trainingFr);
 
 /** The words of a session, by the keys of the site, whose texts they are: `PartText.text` of src/rules. */
 export const partTexts = reader(partTextFr);
+
+/** What a proposed Renfo is written with, by the keys of the site: `PlanText` of src/rules. */
+export const planTexts = reader(planTextFr);
 
 /** The name of a skillset, by its key: `PartText.skillsetName` of src/rules. */
 export function skillsetName(key: string): string {
