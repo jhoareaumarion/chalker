@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The brand mark (ic_launcher_foreground.xml), in one colour: Android keeps the shape of a small icon alone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="28"
+    android:viewportHeight="28">
+    <group android:translateY="-1">
+        <group android:pivotX="11.5" android:pivotY="14.5" android:rotation="-18">
+            <path android:fillColor="#FFFFFFFF"
+                android:pathData="M5.5,9h12a2.5,2.5 0 0 1 2.5,2.5v6a2.5,2.5 0 0 1 -2.5,2.5h-12a2.5,2.5 0 0 1 -2.5,-2.5v-6a2.5,2.5 0 0 1 2.5,-2.5z" />
+        </group>
+        <path android:fillColor="#FFFFFFFF"
+            android:pathData="M21.4,21a1.6,1.6 0 1 0 3.2,0a1.6,1.6 0 1 0 -3.2,0zM23.9,15.5a1.1,1.1 0 1 0 2.2,0a1.1,1.1 0 1 0 -2.2,0zM18.4,24.5a1.1,1.1 0 1 0 2.2,0a1.1,1.1 0 1 0 -2.2,0z" />
+    </group>
+</vector>

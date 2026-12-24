@@ -10,7 +10,7 @@ GH = """#!/usr/bin/env bash
 echo "$2" >> "$STATE/calls"
 case $2 in
   view) if [ -f "$STATE/release" ]; then cat "$STATE/release"; else echo "release not found" >&2; exit 1; fi ;;
-  create) echo true > "$STATE/release" ;;
+  create) echo true > "$STATE/release"; printf '%s\\n' "$@" > "$STATE/created" ;;
   delete) rm "$STATE/release" ;;
   edit) git ls-remote --exit-code origin "refs/tags/$3" > /dev/null && echo false > "$STATE/release" ;;
 esac
@@ -46,6 +46,11 @@ class Publish(GitRepository):
         self.assertEqual((0, ["view", "create", "edit"]), self.publish())
         self.assertEqual([f"{self.head()}\trefs/tags/app-v0.1.0"], self.tags())
         self.assertEqual("false\n", (self.state / "release").read_text())
+
+    def test_the_release_holds_the_bundle_for_google_play_alone(self):
+        self.publish()
+        created = (self.state / "created").read_text().splitlines()
+        self.assertEqual(["signed/chalker-0.1.0.aab"], [arg for arg in created if arg.startswith("signed/")])
 
     def test_a_published_release_is_left_as_it_is(self):
         self.publish()

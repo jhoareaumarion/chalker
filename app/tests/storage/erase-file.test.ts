@@ -42,6 +42,7 @@ it("leaves no text of what was deleted in the file", async () => {
     eraseCopies: async () => {},
     backing: { stop: async () => async () => {}, forget: async () => {} },
     eraseBackups: false,
+    forgetReminders: async () => {},
     signOut: async () => {},
   });
 

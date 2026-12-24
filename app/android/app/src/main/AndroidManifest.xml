@@ -46,17 +46,32 @@
                 <data android:scheme="${applicationId}" />
             </intent-filter>
         </activity>
+
+        <!-- The alarms of the reminders (ReminderCenter.java), and what takes them away or moves their instants. Android
+             alone sends the latter. -->
+        <receiver android:name=".ReminderReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
     </application>
 
     <!-- To sign in and to call Chalker (Homelab.java), and no other server (network_security_config.xml). Android does not
          ask for it. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- To show the reminders of the planned sessions (#1123), asked when the athlete turns them on. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <!-- The end of a timer of a run vibrates (src/run/sounds.ts, #1119). Android grants it without asking. -->
     <uses-permission android:name="android.permission.VIBRATE" />
 
     <!-- For the backups that are made on their own (#1093), all by WorkManager: to start only when there is a network, to
-         stay awake until the end, and to be planned again after a restart of the phone. -->
+         stay awake until the end, and to be planned again after a restart of the phone. The reminders (#1123) also set
+         their alarm again after a restart, which forgets it. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
