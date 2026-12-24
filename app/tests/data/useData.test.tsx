@@ -183,7 +183,7 @@ it("the title that comes with the data takes the focus", async () => {
 it("what is shared is read once by several readers, and again after a change", async () => {
   const movements = await allMovements(data);
   expect(await allMovements(data)).toBe(movements);
-  await weigh("2026-12-01");
+  await act(() => weigh("2026-12-01"));
   expect(await allMovements(data)).not.toBe(movements);
 });
 
