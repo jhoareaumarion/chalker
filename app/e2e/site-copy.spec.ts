@@ -69,6 +69,7 @@ async function copied(page: Page, homelab = answering()) {
 
 async function toItsPage(page: Page) {
   await button(page, "Continuer").click();
+  await button(page, "Continuer sans sauvegarde").click();
   await button(page, "Aller à l’accueil").click();
   await tabs(page).getByRole("link", { name: "Profil", exact: true }).click();
   await page.getByRole("link", { name: "Carnet du site" }).click();
@@ -97,6 +98,7 @@ test("the logbook of the site comes, is checked and shown, then the app opens on
   const arrival = () => page.evaluate(() => localStorage.getItem("arrival"));
   expect(await arrival()).toContain("choice");
   await button(page, "Continuer").click();
+  await button(page, "Continuer sans sauvegarde").click();
   await expect(title(page, "Ton carnet est prêt")).toBeFocused();
   await button(page, "Aller à l’accueil").click();
   await expect(title(page, "Accueil")).toBeVisible();
@@ -384,6 +386,7 @@ test("a session being typed is never erased without a word, and does not come ba
 
   // One that was copied: its page asks.
   await button(page, "Continuer").click();
+  await button(page, "Continuer sans sauvegarde").click();
   await button(page, "Aller à l’accueil").click();
   await type();
   await toProfile();

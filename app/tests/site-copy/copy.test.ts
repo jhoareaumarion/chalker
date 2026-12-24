@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { runDraft } from "../../src/data/sessionDrafts";
 import { Decimal } from "../../src/rules/decimal";
 import { entriesSince } from "../../src/site-copy/check";
 import { type CopyProblem, type CopySource, type CopyStep, makeCopy } from "../../src/site-copy/copy";
@@ -440,7 +441,7 @@ describe("What was noted in the app since", () => {
     await database.replaceWith(sqlite, IMPORTED);
     const since = copy?.copiedAt ?? "";
     const count = () => entriesSince(database, since);
-    expect(await count()).toEqual({ sessions: 0, others: 0, drafts: 0 });
+    expect(await count()).toEqual({ sessions: 0, others: 0, drafts: 0, run: false });
     await new Promise((resolve) => setTimeout(resolve, 5));
     const now = new Date().toISOString();
 
@@ -449,7 +450,7 @@ describe("What was noted in the app since", () => {
     const [workout] = await database.all(workouts);
     if (!first || !workout) throw new Error("The copy has none");
     await database.write(save(records, { ...first, notifiedAt: now }), save(workouts, { ...workout, device: null }));
-    expect(await count()).toEqual({ sessions: 0, others: 0, drafts: 0 });
+    expect(await count()).toEqual({ sessions: 0, others: 0, drafts: 0, run: false });
 
     const [session] = await database.all(sessions, "is_planned = 0");
     if (!session) throw new Error("The copy has none");
@@ -463,21 +464,23 @@ describe("What was noted in the app since", () => {
       save(records, { ...record, id: newId(), movementId, sessionId: null, createdAt: now, updatedAt: now }),
       save(bodyWeights, { ...weight, id: newId(), measuredOn: "2027-01-01", createdAt: now, updatedAt: now }),
     );
-    expect(await count()).toEqual({ sessions: 2, others: 2, drafts: 0 });
+    expect(await count()).toEqual({ sessions: 2, others: 2, drafts: 0, run: false });
     // One of the copy, corrected.
     await database.write(save(sessions, { ...session, rpe: 9, updatedAt: now }));
-    expect(await count()).toEqual({ sessions: 2, others: 3, drafts: 0 });
+    expect(await count()).toEqual({ sessions: 2, others: 3, drafts: 0, run: false });
     // A session being typed has no time: the copy erases it whenever it was begun.
     await database.write(save(sessionDrafts, { id: "new", content: "{}" }));
-    expect(await count()).toEqual({ sessions: 2, others: 3, drafts: 1 });
+    expect(await count()).toEqual({ sessions: 2, others: 3, drafts: 1, run: false });
+    await database.write(save(sessionDrafts, { id: runDraft(session.id), content: "{}" }));
+    expect(await count()).toEqual({ sessions: 2, others: 3, drafts: 1, run: true });
     await database.close();
   });
 
   it("is nothing in a new logbook", async () => {
     const database = new Database(await openFile(await newSqlite()));
-    expect(await entriesSince(database, null)).toEqual({ sessions: 0, others: 0, drafts: 0 });
+    expect(await entriesSince(database, null)).toEqual({ sessions: 0, others: 0, drafts: 0, run: false });
     await database.addSeed(copyCatalogues.movements, copyCatalogues.aliases, new Date().toISOString());
-    expect(await entriesSince(database, null)).toEqual({ sessions: 0, others: 0, drafts: 0 });
+    expect(await entriesSince(database, null)).toEqual({ sessions: 0, others: 0, drafts: 0, run: false });
     await database.close();
   });
 

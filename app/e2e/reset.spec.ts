@@ -59,7 +59,7 @@ test("counts, asks for the word, erases, and finds nothing when opened again", a
   await expect(arrival(page)).toBeFocused();
   await expect(page.getByRole("status")).toHaveText("Tes données ont été effacées.");
   await expect(page.getByRole("navigation")).toHaveCount(0);
-  expect(await phone.calls()).toContain("remove");
+  expect(await phone.calls()).toEqual(expect.arrayContaining(["Backup.remove", "Backup.forget"]));
 
   await page.reload();
   await expect(arrival(page)).toBeVisible();

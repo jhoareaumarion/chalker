@@ -32,6 +32,37 @@ export class StillSignedInError extends Error {
   }
 }
 
+/** The data is erased, but the phone still has the recovery key of the backups. Erasing again tries again. */
+export class KeyKeptError extends Error {
+  constructor(cause: unknown) {
+    super("The data was erased, the recovery key was not", { cause });
+  }
+}
+
+/** Those that were made could not all be deleted from the homelab. Nothing else was erased. */
+export class BackupsKeptError extends Error {
+  constructor(cause: unknown) {
+    super("The backups were not all deleted", { cause });
+  }
+}
+
+/** What makes the backups (`backing` of src/backup/automatically.ts). */
+export interface Backing {
+  stop: (erase: boolean) => Promise<() => Promise<void>>;
+  forget: () => Promise<void>;
+}
+
+export interface Erasing {
+  /** The copies of the data that are on the phone. */
+  eraseCopies: () => Promise<void>;
+  backing: Backing;
+  /** Those that the homelab has go too. */
+  eraseBackups: boolean;
+  /** The list of the reminders and what is shown of it (src/reminders). */
+  forgetReminders: () => Promise<void>;
+  signOut: () => Promise<void>;
+}
+
 /** Nothing that the erasing takes away is there. */
 async function isErased(data: Database): Promise<boolean> {
   for (const { table, where } of erasedRows) {
@@ -41,25 +72,36 @@ async function isErased(data: Database): Promise<boolean> {
 }
 
 /**
- * Erases everything of the athlete's on the phone (#1112), its reminders included, then signs it out of the homelab. An UnknownErasureError and a
- * StillSignedInError apart, it fails only when the data is all still there, and the sign-in too: so the sign-out comes
- * after. What comes last tidies up, and the app does it again when it can.
+ * Erases everything of the athlete's on the phone (#1112), then the recovery key and the reminders, then signs it out of
+ * the homelab. An UnknownErasureError, a KeyKeptError and a StillSignedInError apart, it fails only when the data is all
+ * still there, and the key and the sign-in too: so these come after. The backups stop first, or one could leave
+ * meanwhile; `eraseBackups` deletes those that were made, which needs the sign-in. What comes last tidies up, and the app
+ * does it again when it can.
  */
 export async function eraseEverything(
   data: Database,
-  eraseCopies: () => Promise<void>,
-  signOut: () => Promise<void>,
-  forgetReminders: () => Promise<void>,
+  { eraseCopies, backing, eraseBackups, forgetReminders, signOut }: Erasing,
   now = new Date().toISOString(),
 ): Promise<void> {
-  await eraseCopies();
+  const again = await backing.stop(eraseBackups).catch((error: unknown) => {
+    throw eraseBackups ? new BackupsKeptError(error) : error;
+  });
+  const goOn = async (error: unknown) => {
+    await again().catch(() => {});
+    throw error;
+  };
+  await eraseCopies().catch(goOn);
   await data.write(erasure).catch(async (error: unknown) => {
     // A write can fail once its commit went through (database.ts): only the database knows.
     const done = await isErased(data).catch(() => {
       throw new UnknownErasureError(error);
     });
-    if (!done) throw error;
+    if (!done) await goOn(error);
   });
+  const forgotten = await backing.forget().then(
+    () => null,
+    (error: unknown) => new KeyKeptError(error),
+  );
   // Kept by the phone, outside the database. A failure is not said: the data is gone, and the plans of the list with it
   // at the next change or opening (src/reminders).
   await forgetReminders().catch(() => {});
@@ -72,4 +114,5 @@ export async function eraseEverything(
   // A movement the athlete added may be one of the catalogue: back at once, and in any case when the app opens again.
   await data.addSeed(catalogues.movements, catalogues.aliases, now).catch(() => {});
   if (signedOut) throw signedOut;
+  if (forgotten) throw forgotten;
 }

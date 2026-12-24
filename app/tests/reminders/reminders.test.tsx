@@ -101,12 +101,13 @@ it("gives the phone the reminders after each change, down to none once everythin
   sessionInProgress.set("plan");
   await vi.waitFor(() => expect(given()?.held).toBe("plan"));
 
-  await eraseEverything(
-    data,
-    async () => {},
-    async () => {},
+  await eraseEverything(data, {
+    eraseCopies: async () => {},
+    backing: { stop: async () => async () => {}, forget: async () => {} },
+    eraseBackups: false,
     forgetReminders,
-  );
+    signOut: async () => {},
+  });
   expect(phone.forget).toHaveBeenCalled();
   await becomes([]);
 });

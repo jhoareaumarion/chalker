@@ -97,11 +97,12 @@ test("nothing shows during a session, and the offer waits for its end", async ({
   await expect(page.getByRole("status")).toBeVisible();
   await session("made-up");
   await expect(page.locator(".alert")).toHaveCount(0);
-  const asked = (await phone.calls()).length;
+  const offers = async () => (await phone.calls()).filter((call) => !call.startsWith("Backup."));
+  const asked = (await offers()).length;
   await phone.leaveAndReturn();
   await phone.progress({ status: 11 });
   await expect(page.locator(".alert")).toHaveCount(0);
-  expect(await phone.calls()).toHaveLength(asked);
+  expect(await offers()).toHaveLength(asked);
   await session(null);
   await expect(page.getByRole("status")).toBeVisible();
 });

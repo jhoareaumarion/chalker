@@ -1,10 +1,11 @@
+import { draftKind, draftKinds } from "../data/sessionDrafts";
 import { Decimal } from "../rules/decimal";
 import { prRulesCurrentPr } from "../rules/pr-rules";
 import type { RepMaxRecord } from "../rules/rep-max-record";
 import type { SkillCatalogue } from "../rules/skill-catalogue";
 import { newSkillProgress, skillProgressLevelOf, skillProgressStateOf } from "../rules/skill-progress";
 import type { Database } from "../storage/database";
-import { achievements, type CopyDifference, type CopyFigures, records } from "../storage/tables";
+import { achievements, type CopyDifference, type CopyFigures, records, sessionDrafts } from "../storage/tables";
 import type { MovementIds, SiteFigures } from "./site-rows";
 
 // Whether the database holds what the site does. Everything here is counted in the database, and worked out by the rules
@@ -190,6 +191,8 @@ export interface Entries {
   readonly others: number;
   /** Sessions being typed, whenever they were begun: no copy brings one. */
   readonly drafts: number;
+  /** A session is half done: the copy erases its progress. */
+  readonly run: boolean;
 }
 
 export async function entriesSince(database: Database, copiedAt: string | null): Promise<Entries> {
@@ -211,10 +214,11 @@ export async function entriesSince(database: Database, copiedAt: string | null):
   ];
   let sum = 0;
   for (const rows of others) sum += await number(rows);
-  const [typed] = await database.query("select count(*) as n from session_drafts");
+  const drafts = (await database.all(sessionDrafts)).filter(({ id }) => draftKind(id) === "typed");
   return {
     sessions: await number(`sessions where ${later} and created_at > ?1`),
     others: sum,
-    drafts: Number(typed?.n),
+    drafts: drafts.length,
+    run: (await draftKinds(database)).run,
   };
 }

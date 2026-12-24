@@ -3,7 +3,7 @@
 
 /** Without I, L, O and U: what is typed in their place is understood below. Their number is a power of two. */
 const symbols = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
-const LENGTH = 24;
+export const LENGTH = 24;
 
 declare const checked: unique symbol;
 /** A key as the backups take it: 24 capital letters and digits, whose last one is right. */
@@ -27,13 +27,17 @@ export function newRecoveryKey(): RecoveryKey {
   return [...values, lastOf(values)].map((value) => symbols[value]).join("") as RecoveryKey;
 }
 
-/** The key that was typed, whatever its capitals, spaces and dashes, or null when it holds a typing error. */
-export function readRecoveryKey(typed: string): RecoveryKey | null {
-  const key = typed
+/** What was typed, a key or a part of one, whatever its capitals, spaces and dashes. */
+export const typedSymbols = (typed: string): string =>
+  typed
     .toUpperCase()
     .replace(/[\s\p{Pd}]/gu, "")
     .replace(/O/g, "0")
     .replace(/[IL]/g, "1");
+
+/** The key that was typed, or null when it holds a typing error. */
+export function readRecoveryKey(typed: string): RecoveryKey | null {
+  const key = typedSymbols(typed);
   const values = Array.from(key, (symbol) => symbols.indexOf(symbol));
   if (values.length !== LENGTH || values.includes(-1)) return null;
   return values.pop() === lastOf(values) ? (key as RecoveryKey) : null;

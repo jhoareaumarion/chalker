@@ -235,6 +235,27 @@ h4.eyebrow {
   overflow-x: auto;
 }
 
+/* The button of a message goes under its text (sauvegarde-ecrans.html, 4d). */
+.alert-body > .title-row {
+  margin-top: var(--s2);
+}
+
+/* The recovery key by its groups, three to a line, or two when the text is large (sauvegarde-ecrans.html, 2). */
+.recovery-key {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(max(4.5ch, 28%), 1fr));
+  gap: var(--s2);
+  font-family: var(--font-mono);
+  font-size: var(--text-xl);
+  font-weight: 700;
+  text-align: center;
+}
+.recovery-key-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+  gap: var(--tap-gap);
+}
+
 /* The menu in the corner of a card head keeps its place when large text sends the end of the head to a second line. */
 .session-head:has(> .line-menu) {
   padding-right: 3rem;
