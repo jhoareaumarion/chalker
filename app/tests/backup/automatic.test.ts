@@ -1,4 +1,4 @@
-import { beforeEach, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import type { Account } from "../../src/account/homelab";
 import { automaticBackups } from "../../src/backup/automatic";
 import type { BackupPhone, BackupState } from "../../src/backup/phone";
@@ -56,6 +56,10 @@ const says = async (next: BackupState) => {
   listeners.changed?.({});
   await settled();
 };
+
+// The hours are those of the phone.
+beforeAll(() => void vi.stubEnv("TZ", "Europe/Paris"));
+afterAll(() => void vi.unstubAllEnvs());
 
 beforeEach(() => {
   state = on;
