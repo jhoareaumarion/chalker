@@ -3,6 +3,7 @@ import { Button } from "../src/components/Button";
 import { ButtonRow } from "../src/components/ButtonRow";
 import { DateField } from "../src/components/DateField";
 import { DayHeading } from "../src/components/DayHeading";
+import { DieButton } from "../src/components/DieButton";
 import type { EffortPillProps } from "../src/components/EffortPill";
 import { ForceTile } from "../src/components/ForceTile";
 import { Gauge } from "../src/components/Gauge";
@@ -87,7 +88,6 @@ const correcting = (unit: string) => ({
 export default {
   specimen: "app-components",
   leftOut: {
-    "s-mv": longForm,
     "s-types": longForm,
     "s-fold 2": "replaced by the session card that leads to its page: SessionCard",
     "s-tiles": gone,
@@ -177,6 +177,22 @@ export default {
             <Icon name="i-play" />
           </button>
         </>
+      ),
+    },
+    {
+      section: "s-mv",
+      without: { "li > .mv-fold": longForm, "li > .mv-change": longForm, "li > .line-menu": longForm },
+      render: () => (
+        <ul className="list">
+          <li className="mv-item has-die">
+            <DieButton
+              name="Changer au hasard le mouvement Barbell row"
+              title="Au hasard"
+              onRoll={() => {}}
+              rolls={1}
+            />
+          </li>
+        </ul>
       ),
     },
     {

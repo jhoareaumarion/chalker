@@ -72,7 +72,8 @@ it("writes the three tiles of « Progression » as the site", () => {
   expect(words(html)).toContain("Ischio-jambiers, mollets |+1|");
   expect(words(html)).toContain("Une suggestion, pas une mesure. Sur 9 jours d’historique.");
   expect(words(html)).toContain(`18 / ${progression.skills.total}`);
-  expect(html).not.toMatch(/Prévoir|Retester|Enregistrer/);
+  expect(names(html)).toContain("Prévoir une séance PR de Back squat");
+  expect(html).not.toMatch(/Enregistrer/);
 });
 
 it("says what to do without a record, a session or a skill left", () => {

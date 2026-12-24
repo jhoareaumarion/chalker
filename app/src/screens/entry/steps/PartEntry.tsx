@@ -12,12 +12,16 @@ export interface PartEntryProps {
   /** At the end of the title: the score, or a menu. */
   end?: ReactNode;
   onOpen: () => void;
+  /** After the title: « modifié ». */
+  tag?: ReactNode;
   /** Between the title and the movements: what an attempt changes of its benchmark. */
   changes?: ReactNode;
+  /** A proposed lift: its own title, and its card in place of the movements. */
+  card?: { readonly title: string; readonly content: ReactNode } | undefined;
 }
 
 /** A part that was entered, on a card that opens its first page. */
-export function PartEntry({ part, end, onOpen, changes }: PartEntryProps) {
+export function PartEntry({ part, end, onOpen, tag, changes, card }: PartEntryProps) {
   return (
     <CardLink gap="sm">
       <div className="session-head">
@@ -28,13 +32,14 @@ export function PartEntry({ part, end, onOpen, changes }: PartEntryProps) {
               onOpen();
             }}
           >
-            {stepsTitleOf(part, words)}
+            {card?.title ?? stepsTitleOf(part, words)}
           </StepLink>
+          {tag && <> {tag}</>}
         </h2>
         {end}
       </div>
       {changes}
-      <Content part={part} />
+      {card?.content ?? <Content part={part} />}
     </CardLink>
   );
 }

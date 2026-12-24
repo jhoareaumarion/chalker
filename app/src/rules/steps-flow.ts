@@ -1,3 +1,5 @@
+import type { Day } from "./days";
+import type { PlanSummary } from "./plan-proposal";
 import type { PartType } from "./session";
 import type { SessionError } from "./session-input";
 import type { StepsBlock, StepsLine, StepsPart, StepsSetLine } from "./session-steps";
@@ -15,10 +17,12 @@ import {
 } from "./steps-rules";
 
 // wwwroot/assets/steps.js, the order of its pages: which one comes next, which one back leads to, and where a field that
-// was refused is. A new session only: what steps-edit.js adds to correct one is not here.
+// was refused is. A new session only: what steps-edit.js adds to correct one is not here, but the page of one part, which
+// a proposed session has too.
 
 export const STEPS = [
   "type",
+  "part",
   "time",
   "rest",
   "text",
@@ -59,6 +63,23 @@ export interface StepsPlace {
   readonly from?: "parts" | "summary" | "end" | undefined;
 }
 
+/** What a proposed session was made from: it is kept with the plan, and another movement is drawn from it. */
+export interface StepsProposal {
+  /** The keys of the skills it is for, in the order of the tree; none when it is for lifts. */
+  readonly skills: readonly string[];
+  /** The type of work of each skill. */
+  readonly types: Readonly<Record<string, string>>;
+  /** The ids of the lifts of a proposed Renfo; a saved plan keeps them. */
+  readonly lifts: readonly string[];
+  /** The lifts of a PR session and the rep count attempted on each; a saved plan keeps nothing of them. */
+  readonly picks?: readonly { readonly movementId: string; readonly reps: number }[];
+  readonly area: string | null;
+  /** The day it was made: its date and its loads are not those of another day. */
+  readonly day: Day;
+  /** The estimate of the proposal as made, not of what was changed since. */
+  readonly summary: PlanSummary;
+}
+
 /** What is being entered, whole: it is kept as it is until the session is saved. */
 export interface StepsEntry {
   /** « Renfo libre » is the same pages, opened on a Renfo. */
@@ -81,6 +102,8 @@ export interface StepsEntry {
   readonly at: StepsPlace;
   /** The movement or the sets being typed, kept in the part once their page is left by its button. */
   readonly typed: { readonly at: StepsPlace; readonly line: StepsLine | StepsSetLine } | null;
+  /** For a session that was proposed: it is a plan, whatever its time. */
+  readonly proposal: StepsProposal | null;
 }
 
 /** An entry just opened: the type of its first part, or the movements of « Renfo libre ». */
@@ -97,6 +120,7 @@ export const newStepsEntry = (renfo: boolean): StepsEntry => ({
   notes: "",
   at: { step: renfo ? "round" : "type", part: 0 },
   typed: null,
+  proposal: null,
 });
 
 /** An entry opened with its parts, on its date and its score: a benchmark. */
@@ -120,6 +144,22 @@ export const newStepsSummaryEntry = (
   onSummary: true,
   at: { step: "summary", part: 0 },
 });
+
+/** A session that Chalker proposes, on its summary: `origin` tells one proposal from another. */
+export const newStepsProposalEntry = (
+  parts: readonly StepsPart[],
+  title: string,
+  origin: string,
+  proposal: StepsProposal,
+): StepsEntry => ({ ...newStepsSummaryEntry(parts, title, { origin, said: null, date: null }), proposal });
+
+/** A draft of a proposal made on an earlier day is not taken up again. */
+export const stepsEntryIsPast = ({ proposal }: StepsEntry, today: Day) => proposal !== null && proposal.day !== today;
+
+const enteredOf = ({ parts, date, notes, typed }: StepsEntry) => JSON.stringify({ parts, date, notes, typed });
+
+/** Whether the athlete changed something of the proposal: one that was only looked at leaves no draft. */
+export const stepsEntryIsChanged = (entry: StepsEntry, asked: StepsEntry) => enteredOf(entry) !== enteredOf(asked);
 
 /** Whether a draft goes on with what is asked for: the same kind of entry, made of the same thing. */
 export const stepsEntryIsSame = (draft: StepsEntry, asked: StepsEntry) =>
@@ -240,7 +280,7 @@ const here = ({ part, buyIn, block }: StepsPlace, to: Omit<StepsPlace, "part" | 
 
 /** The first page of a part, to correct it. */
 export function stepsFirstOf({ parts }: StepsEntry, part: number, from: StepsPlace["from"]): StepsPlace {
-  const step = stepsSoleStep(parts[part]);
+  const step = stepsSoleStep(parts[part]) ?? (parts[part]?.proposed && "part");
   if (step) return { step, part, from };
   return isRenfo(parts[part]) ? { step: "round", part, block: 0, from } : { step: "time", part, from };
 }
@@ -279,6 +319,8 @@ export function stepsNext(entry: StepsEntry, ahead: boolean): StepsPlace | null 
       return at.back ? null : here(at, { step: listOf(at), from: at.from });
     case "series":
       return at.back ? null : { step: "lift", part: at.part, block: at.block, from: at.from };
+    case "part":
+      return { step: "summary", part: 0 };
     case "parts":
       return { step: "end", part: 0 };
     case "end":
@@ -311,6 +353,8 @@ export function stepsBefore(entry: StepsEntry, ahead: boolean): StepsPlace | nul
       return stepsIsFreeAlone(entry) ? { step: "round", part: 0 } : { step: "parts", part: 0 };
     case "rpe":
       return { step: "end", part: 0 };
+    case "part":
+      return { step: "summary", part: 0 };
     case "summary":
       return entry.onSummary ? null : { step: ahead ? "end" : "rpe", part: 0 };
     case "parts": {
@@ -357,8 +401,18 @@ function forcePlace(part: StepsPart, to: StepsPlace): StepsPlace {
 
 const OF_THE_SESSION: readonly StepsStep[] = ["parts", "end", "rpe", "summary"];
 
-/** The page asked for, or the one to show first: a part or a movement may be gone, and one left unfinished is asked for. */
-function possible({ parts }: StepsEntry, to: StepsPlace): StepsPlace {
+/**
+ * The page asked for, or the one to show first: a part or a movement may be gone, and one left unfinished is asked for. A
+ * part that was proposed has one page for its lists.
+ */
+function possible(entry: StepsEntry, to: StepsPlace): StepsPlace {
+  const list = isForce(entry.parts[to.part]) ? "lift" : "round";
+  const at = possibleOf(entry, to.step === "part" ? { ...to, step: list } : to);
+  const lists = at.step === "round" || at.step === "lift";
+  return lists && entry.parts[at.part]?.proposed ? { step: "part", part: at.part, from: at.from } : at;
+}
+
+function possibleOf({ parts }: StepsEntry, to: StepsPlace): StepsPlace {
   if (parts.length === 0 && to.step !== "type") return { step: "type", part: 0 };
   // The type of a part to come is asked for the next place only.
   if (to.step === "type") return { step: "type", part: Math.min(to.part, parts.length), from: to.from };
@@ -398,7 +452,7 @@ function possible({ parts }: StepsEntry, to: StepsPlace): StepsPlace {
     return { step: "round", part: to.part, block: part.blocks.length - 1, from: to.from };
   }
   if (to.buyIn && !part.withBuyIn) return { step: "time", part: to.part };
-  return to.step === "figures" && gone ? list : to;
+  return (to.step === "figures" || to.step === "moves") && gone ? list : to;
 }
 
 /**
@@ -546,6 +600,7 @@ function forceRefusedAt(part: StepsPart, p: number, field: string): StepsRefused
 
 const ORDER: readonly StepsStep[] = [
   "type",
+  "part",
   "time",
   "rest",
   "text",

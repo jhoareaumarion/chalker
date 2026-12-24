@@ -1,23 +1,26 @@
 import { useId } from "react";
 import { BackTitle } from "../../components/BackTitle";
 import { Button } from "../../components/Button";
+import { LinkButton } from "../../components/LinkButton";
 import { PrTryCounts } from "../../components/PrTryCounts";
 import { PrTryLine } from "../../components/PrTryLine";
 import { BACK } from "../../navigation";
-import { frenchNumber } from "../../rules/french";
+import { frenchDay, frenchNumber } from "../../rules/french";
 import type { PrAttemptsCard, PrAttemptsPage, PrRetestCard } from "../../rules/pr-attempts-page";
 import { prToAttemptGain } from "../../rules/prs-to-attempt";
+import { texts as homeTexts } from "../home/texts";
+import { prChoiceAddress } from "../plan/addresses";
 import { recordTexts } from "./recordTexts";
 import { amount, load, repsName, sourceText, texts } from "./words";
 
-// « PR à tenter » (Prs/Attempts.cshtml). « Prévoir » and « Retester » plan a session (M54), « Ignorer » hides the lift.
+// « PR à tenter » (Prs/Attempts.cshtml). « Prévoir » and « Retester » plan a session, « Ignorer » hides the lift.
 
 interface Ignore {
   onIgnore?: ((liftId: string) => void) | undefined;
   busy?: boolean | undefined;
 }
 
-function Card({ liftId, name, attempts, source, onIgnore, busy }: PrAttemptsCard & Ignore) {
+function Card({ liftId, name, attempts, best, source, planned, onIgnore, busy }: PrAttemptsCard & Ignore) {
   const text = sourceText(source);
   return (
     <PrTryLine
@@ -27,11 +30,36 @@ function Card({ liftId, name, attempts, source, onIgnore, busy }: PrAttemptsCard
       source={text.endsWith(".") ? text : `${text}.`}
       sourceHref={`#/sessions/${source.sessionId}`}
       actions={
-        onIgnore && (
-          <Button small look="ghost" disabled={busy} onClick={() => onIgnore(liftId)}>
-            {recordTexts("Try.Ignore")}
-          </Button>
-        )
+        <>
+          {planned ? (
+            <LinkButton small icon="i-check" href={`#/sessions/${planned.id}`}>
+              {homeTexts(
+                "Progression.Force.Planned",
+                frenchDay(planned.performedOn, homeTexts("Progression.Force.PlannedDate")),
+              )}
+            </LinkButton>
+          ) : (
+            <LinkButton
+              small
+              icon="i-trophy"
+              href={`#${prChoiceAddress(liftId, best.reps)}`}
+              name={homeTexts("Progression.Force.Plan.Label", name)}
+            >
+              {homeTexts("Progression.Force.Plan")}
+            </LinkButton>
+          )}
+          {onIgnore && (
+            <Button
+              small
+              look="ghost"
+              disabled={busy}
+              name={texts("Try.Page.IgnoreLabel", name)}
+              onClick={() => onIgnore(liftId)}
+            >
+              {recordTexts("Try.Ignore")}
+            </Button>
+          )}
+        </>
       }
     >
       <PrTryCounts
@@ -48,7 +76,21 @@ function Card({ liftId, name, attempts, source, onIgnore, busy }: PrAttemptsCard
 
 function Retest({ liftId, name, reps, loadKg, months }: PrRetestCard) {
   return (
-    <PrTryLine lift={name} href={`#/lifts/${liftId}`} source={texts("Try.Page.Retest.Age", String(months))}>
+    <PrTryLine
+      lift={name}
+      href={`#/lifts/${liftId}`}
+      source={texts("Try.Page.Retest.Age", String(months))}
+      actions={
+        <LinkButton
+          small
+          icon="i-trophy"
+          href={`#${prChoiceAddress(liftId, reps)}`}
+          name={homeTexts("Progression.Force.Retest.Label", repsName(reps), name)}
+        >
+          {homeTexts("Progression.Force.Retest")}
+        </LinkButton>
+      }
+    >
       <span className="num">{texts("Try.Page.Retest.Pr", repsName(reps), amount(loadKg))}</span>
     </PrTryLine>
   );

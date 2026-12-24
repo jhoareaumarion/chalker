@@ -26,6 +26,7 @@ import {
   line,
   movements as madeUp,
   quantity,
+  record,
   restLine,
   session,
   set,
@@ -662,6 +663,53 @@ it("a failed attempt is told, and a lighter one is offered", async () => {
   const lighter = all(".alert-warn button").map(named);
   expect(lighter.length).toBeGreaterThan(1);
   expect(lighter.at(-1)).toBe("Arrêter ce lift");
+});
+
+it("a proposed PR session is run: a load fails, a lower one too, the lift is stopped, and the PR made before is saved", async () => {
+  const lift = [...(await allMovements(data)).values()].find(({ name }) => name === "Back squat")?.id ?? "";
+  await data.write(save(records, { ...record("Back squat", 1, 100, "2026-12-01"), movementId: lift }));
+  await act(async () => open(`/prs/session/${lift}/1`));
+  await shows("Quels lifts ?");
+  await says("À battre : 100 kg");
+  await press("Voir la séance");
+  await shows("Ta séance");
+  await says("Planifier");
+  await press("Planifier");
+  await says("Planifiée");
+  const [planned] = (await data.all(sessions)) as [Session];
+  await openRun(planned);
+  await press("Commencer");
+  const heavier = async () => {
+    for (const _ of [1, 2]) await press("Plus de kg, Back squat");
+  };
+  const rested = async () => {
+    while (step()[0] === "Récupère") await press("Passer le repos");
+  };
+  await skipTo("100");
+  await heavier();
+  await press("Série terminée");
+  await rested();
+  await heavier();
+  await press("Échec");
+  await says("Échec à 110 kg");
+  await press("Baisser à 107,5 kg (−2,5 %)");
+  await rested();
+  expect(all(".run-stepper strong").map(textOf)).toEqual(["1", "107,5"]);
+  await press("Échec");
+  await press("Arrêter ce lift");
+  await shows("Récapitulatif");
+  await press("Valider la séance");
+  await says("1 nouveau PR enregistré !Back squat · 1RM 105 kg");
+
+  const [done] = (await saved(planned)).parts;
+  expect(
+    done?.type === "strength" &&
+      done.sets.filter(({ isWarmup }) => !isWarmup).map(({ loadKg, failed }) => `${loadKg}${failed ? " failed" : ""}`),
+  ).toEqual(["105", "110 failed", "107.5 failed"]);
+  expect((await data.all(records)).map(({ reps, loadKg, sessionId }) => [reps, `${loadKg}`, sessionId])).toEqual([
+    [1, "100", null],
+    [1, "105", planned.id],
+  ]);
 });
 
 it("the search of a first max asks what was left, and its best set becomes the PR", async () => {

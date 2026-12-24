@@ -37,6 +37,13 @@ export interface Step {
   readonly save: () => void;
   /** The line above the title, when the entry is not that of a new session. */
   readonly eyebrow?: string;
+  /** For a session that was proposed. */
+  readonly proposal?: {
+    /** Something is no longer as it was proposed. */
+    readonly changed: boolean;
+    /** Takes its draft away: another proposal is asked for. */
+    readonly forget: () => Promise<void>;
+  };
   /** What the page of the date and the scores says when a session is being corrected. */
   readonly end?: {
     readonly title: (dateOnly: boolean) => string;

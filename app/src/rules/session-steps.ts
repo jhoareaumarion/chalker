@@ -57,6 +57,8 @@ export interface StepsLine {
   readonly slot: string | null;
   /** A loaded hold of a planned Renfo: it asks for its load alone. */
   readonly hold: boolean;
+  /** The proposal holds it, or put it in place of one that it held: another one can be drawn. */
+  readonly proposed?: true;
 }
 
 /** One set: a number for each of the `cols`, blank for none. `was` is what was saved. */
@@ -142,6 +144,15 @@ export interface StepsPart {
   readonly every: string | null;
   readonly count: string;
   readonly score: StepsScore;
+  /** For a part of a proposed session, not one that the athlete added. */
+  readonly proposed?: StepsProposed;
+}
+
+export interface StepsProposed {
+  /** What the pages gave of the part as it was proposed (`stepsShapeOf`): it is « modifié » when they give another. */
+  readonly shape: string;
+  /** The movements that draws took off it, which come back only once every other was drawn. */
+  readonly drawn: readonly string[];
 }
 
 /** What the steps take from the rest of the app. */

@@ -70,7 +70,9 @@ function planOf(given: Athlete): Plan {
 
 const loadText = (load: PlannedLoad | null) => (load ? `${load.value} ${load.unit}${load.pair ? " x 2" : ""}` : "-");
 
-const kgText = (kg: Decimal | null) => kg?.round(2, "awayFromZero").toString() ?? "-";
+/** « half »: the site misreads such a load, see « a load with half a kilo » in plan-pages.test.ts. */
+const kgText = (kg: Decimal | null) =>
+  kg === null ? "-" : kg.remainder(Decimal.of(1)).equals(Decimal.of(0)) ? kg.toString() : "half";
 
 const short = (p: Prescription) =>
   prescriptionEquals(p, PRESCRIPTION_STRENGTH) ? "S" : prescriptionEquals(p, PRESCRIPTION_POWER) ? "P" : "B";
