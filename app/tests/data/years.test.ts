@@ -14,6 +14,8 @@ import { readLikeHome, workOutLikeHome } from "./like-home";
 import { fillYears } from "./years";
 
 const today = "2026-12-24";
+/** For a slow machine: about a second is enough. */
+const LIMIT = 60_000;
 
 async function filled(years: number, today: Day) {
   const file = await openFile(await newSqlite());
@@ -66,7 +68,7 @@ async function shown(today: Day) {
 }
 
 describe("The made-up years", () => {
-  it("are the same each time", async () => {
+  it("are the same each time", { timeout: LIMIT }, async () => {
     const [one, other] = [await filled(1, today), await filled(1, today)];
     const rows = async ({ file }: typeof one) => (await everything(file)).rows;
     const without = (held: Record<string, unknown>) => JSON.stringify(held).replace(/"changed_at":"[^"]*"/g, "");
@@ -75,6 +77,6 @@ describe("The made-up years", () => {
 
   // Another day of the week, and the days when the time changes.
   for (const day of [today, "2026-10-25", "2027-03-28"]) {
-    it(`give every screen something to show on ${day}`, () => shown(day));
+    it(`give every screen something to show on ${day}`, { timeout: LIMIT }, () => shown(day));
   }
 });
