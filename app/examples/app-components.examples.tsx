@@ -170,16 +170,6 @@ export default {
               }}
             />
           </div>
-          <div className="actionbar-run stack-sm">
-            <RunButtons
-              main={{ text: "Partir maintenant", timer: true, onPress: nothing }}
-              pause={{ text: "Pause", paused: false, onPress: nothing }}
-            />
-            <RunButtons
-              main={{ text: "Terminé", onPress: nothing }}
-              pause={{ text: "Reprendre", paused: true, onPress: nothing }}
-            />
-          </div>
           <button type="button" className="btn btn-timer-solid btn-block run-main">
             Lancer le chrono
           </button>
