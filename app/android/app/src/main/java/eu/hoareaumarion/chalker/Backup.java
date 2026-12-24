@@ -53,7 +53,8 @@ public class Backup extends Plugin {
     private volatile CompletableFuture<Boolean> copying;
     /** The recovery key, as long as the page shows it. */
     private volatile String shown;
-    private volatile BackupDownload receiving;
+    /** Of the process: a page that is made again stops what the one before received. */
+    private static volatile BackupDownload receiving;
     /** A key is being typed. */
     private volatile boolean typed;
 
@@ -176,9 +177,30 @@ public class Backup extends Plugin {
         });
     }
 
+    /** The logbook is about to be replaced: `restored` or `notRestored` comes next. */
+    @PluginMethod
+    public void restoring(PluginCall call) {
+        run(threads, call, () -> {
+            backups().restoring(given(call, "account"), newest(call));
+            return new JSObject();
+        });
+    }
+
+    @PluginMethod
+    public void notRestored(PluginCall call) {
+        run(threads, call, () -> {
+            backups().notRestored();
+            return new JSObject();
+        });
+    }
+
+    private Backups.Stored newest(PluginCall call) {
+        return new Backups.Stored(given(call, "id"), given(call, "receivedAt"), call.getData().optLong("size"), null);
+    }
+
     /**
-     * The logbook of a backup is in place: they go on from this phone, with the key that opened it, `key` when it was
-     * typed. A failure leaves them as they were.
+     * The logbook of a backup is in place: they go on from this phone. With its own key when that has made backups, since
+     * nothing else may open them; else with `key`, which was typed. A failure leaves the key as it was.
      */
     @PluginMethod
     public void restored(PluginCall call) {
@@ -186,18 +208,19 @@ public class Backup extends Plugin {
             String key = call.getString("key");
             String former = RecoveryKey.read(getContext());
             if (key == null && former == null) throw new Backups.Refused(Backups.Problem.NO_KEY);
-            Backups.Stored newest = new Backups.Stored(given(call, "id"), given(call, "receivedAt"), call.getData().optLong("size"), null);
-            boolean other = key != null && !key.equals(former);
+            boolean own = key != null && former != null && !key.equals(former) && backups().keyUsed();
+            boolean other = key != null && !key.equals(former) && !own;
             try {
                 if (other && !RecoveryKey.write(getContext(), key)) throw new IOException("The key could not be kept");
-                backups().restored(given(call, "account"), newest);
+                backups().restored(given(call, "account"), newest(call));
             } catch (Exception failure) {
                 if (other && former == null) RecoveryKey.forget(getContext());
                 else if (other) RecoveryKey.write(getContext(), former);
+                backups().letGo();
                 throw failure;
             }
             BackupWorker.everyNight(getContext());
-            return state();
+            return state().put("ownKey", own);
         });
     }
 

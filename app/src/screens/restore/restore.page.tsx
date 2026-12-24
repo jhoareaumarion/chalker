@@ -94,12 +94,16 @@ function Restore() {
     setNow({ step: "lost" });
   };
 
-  const typing = now.step === "key" || state.at === "key";
-  useBack(state.at === "none" ? now.step === "key" || now.step === "lost" : state.at === "key", () => {
-    if (now.step === "lost") return setNow({ step: "key" });
+  const backToTheList = () => {
     setTyped("");
     restore.leave();
     setNow({ step: "list", all: listed });
+  };
+
+  const typing = now.step === "key" || state.at === "key";
+  useBack(state.at === "none" ? now.step === "key" || now.step === "lost" : state.at === "key", () => {
+    if (now.step === "lost") setNow({ step: "key" });
+    else backToTheList();
   });
 
   switch (state.at) {
@@ -120,7 +124,9 @@ function Restore() {
         />
       );
   }
-  if (typing && now.step !== "lost") {
+  // The question comes over the list, where « Annuler » leads.
+  const asks = state.at === "question";
+  if (typing && now.step !== "lost" && !asks) {
     return (
       <Key
         of={picked?.receivedAt ? texts("Key.Of", moment(picked.receivedAt)) : ""}
@@ -138,9 +144,14 @@ function Restore() {
   const toTheStart = now.step === "list" && now.all?.length === 0 && unfinished !== null && unfinished.end !== "left";
   return (
     <>
-      {now.step === "lost" && <Lost />}
-      {now.step === "list" && !toTheStart && (
-        <Choose all={now.all} name={name} onChoose={choose} onAnother={() => void signIn.start(true)} />
+      {now.step === "lost" && !asks && <Lost />}
+      {(asks || (now.step === "list" && !toTheStart)) && (
+        <Choose
+          all={now.step === "list" ? now.all : listed}
+          name={name}
+          onChoose={choose}
+          onAnother={() => void signIn.start(true)}
+        />
       )}
       {(now.step === "start" || toTheStart) && (
         <Start
@@ -153,7 +164,7 @@ function Restore() {
           }}
         />
       )}
-      {state.at === "question" && <ReplaceQuestion {...state} />}
+      {asks && <ReplaceQuestion {...state} onClose={backToTheList} />}
     </>
   );
 }

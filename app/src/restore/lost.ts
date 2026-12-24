@@ -28,8 +28,13 @@ async function settingsOf(data: Database): Promise<string> {
   return JSON.stringify({ ...row, changed_at: null });
 }
 
+export interface Lost extends Entries {
+  /** Nights, workouts or weights that came from other applications. */
+  readonly received: boolean;
+}
+
 /** What is on this phone and not in the backup, in its last state: restoring erases it. Each row counts once. */
-export async function lostBy(here: Database, backup: Database): Promise<Entries> {
+export async function lostBy(here: Database, backup: Database): Promise<Lost> {
   const missing = async (table: string, column: string, where?: string) => {
     const there = await rowsOf(backup, table, column, where);
     const absent = new Set<string>();
@@ -55,6 +60,13 @@ export async function lostBy(here: Database, backup: Database): Promise<Entries>
   const related = sessions.absent.size < (await here.count("sessions"));
   const settings = related && (await settingsOf(here)) !== (await settingsOf(backup));
 
+  const received = [
+    await missing("workouts", "changed_at"),
+    await missing("nights", "changed_at"),
+    await missing("wearable_records", "changed_at"),
+    await missing("body_weights", "changed_at", "source is not null"),
+  ].some(({ absent }) => absent.size > 0);
+
   const kept = new Map((await backup.all(sessionDrafts)).map(({ id, content }) => [id, content]));
   const drafts = (await here.all(sessionDrafts)).filter(({ id, content }) => kept.get(id) !== content);
   const others = [skills, weights, movements].reduce((sum, { absent, corrected }) => sum + absent.size + corrected, 0);
@@ -64,5 +76,6 @@ export async function lostBy(here: Database, backup: Database): Promise<Entries>
       others + sessions.corrected + records.absent.size + records.corrected - withTheirs.length + Number(settings),
     drafts: drafts.filter(({ id }) => draftKind(id) === "typed").length,
     run: drafts.some(({ id }) => draftKind(id) === "run"),
+    received,
   };
 }

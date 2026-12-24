@@ -3,14 +3,15 @@ import type { RecoveryKey } from "../backup/recovery-key";
 import type { MovementAliases } from "../rules/movement-aliases";
 import type { MovementCatalogue } from "../rules/movement-catalogue";
 import type { SkillCatalogue } from "../rules/skill-catalogue";
-import { type Entries, figuresOf } from "../site-copy/check";
-import { isFull } from "../site-copy/copy";
+import { figuresOf } from "../site-copy/check";
+import { isBegun } from "../storage/begun";
 import type { Database } from "../storage/database";
+import { isFull } from "../storage/full";
 import { RESTORED } from "../storage/open";
 import type { Sqlite } from "../storage/sqlite";
 import type { CopyFigures } from "../storage/tables";
 import { store } from "../store";
-import { lostBy, type Summary, summaryOf } from "./lost";
+import { type Lost, lostBy, type Summary, summaryOf } from "./lost";
 
 /** A backup to restore, wherever its file comes from: the homelab here, one that the athlete kept for #1095. */
 export interface Picked {
@@ -20,8 +21,15 @@ export interface Picked {
   file(onProgress: (done: number, total: number) => void, signal: AbortSignal): Promise<string>;
   /** Deletes what `file` brought. */
   release(): Promise<void>;
-  /** Once the logbook is in place: the backups go on from this phone. Left out, they stay as they are. */
-  goOn?(key: RecoveryKey | typeof KEPT): Promise<void>;
+  /** Left out, the backups of this phone stay as they are. */
+  readonly backups?: {
+    /** Just before the logbook is replaced: none is made until one of the two others. */
+    hold(): Promise<void>;
+    /** The logbook is as it was. */
+    release(): Promise<void>;
+    /** The logbook is in place: they go on from this phone, with the key that opened it or, "own", with that of the phone. */
+    goOn(key: RecoveryKey | typeof KEPT): Promise<"same" | "own">;
+  };
 }
 
 export type RestoreProblem =
@@ -46,14 +54,14 @@ export type RestoreState =
   /** The key has to be typed: `wrong` when one was, null when it is only that this phone has not the right one. */
   | { readonly at: "key"; readonly wrong: boolean }
   /** There is a logbook on this phone: the athlete decides. `lost` is null when the backup has everything. */
-  | { readonly at: "question"; readonly here: Summary; readonly there: Summary; readonly lost: Entries | null }
+  | { readonly at: "question"; readonly here: Summary; readonly there: Summary; readonly lost: Lost | null }
   | { readonly at: "failed"; readonly problem: RestoreProblem }
   | {
       readonly at: "restored";
       readonly figures: CopyFigures;
       readonly last: string | null;
-      /** Whether the backups go on; null when they were not asked to. */
-      readonly backups: boolean | null;
+      /** With which key the backups go on; "off" when they could not, null when they were not asked to. */
+      readonly backups: "same" | "own" | "off" | null;
     };
 
 export interface RestoreCatalogues {
@@ -114,15 +122,16 @@ export function restoring(
 
   async function place({ key, figures, there }: NonNullable<typeof read>, from: Picked) {
     running({ step: "place" });
-    await (await data()).replaceWith(sqlite, RESTORED);
-    // The logbook is there, whatever comes next.
-    let goOn: boolean | null = null;
-    if (from.goOn) {
-      goOn = await from.goOn(key).then(
-        () => true,
-        () => false,
-      );
+    const held = from.backups;
+    await held?.hold();
+    try {
+      await (await data()).replaceWith(sqlite, RESTORED);
+    } catch (error) {
+      await held?.release().catch(() => {});
+      throw error;
     }
+    // The logbook is there, whatever comes next.
+    const goOn = (await held?.goOn(key).catch(() => "off" as const)) ?? null;
     await from.release().catch(() => {});
     state.set({ at: "restored", figures, last: there.last, backups: goOn });
     picked = null;
@@ -142,9 +151,9 @@ export function restoring(
       const there = await summaryOf(aside);
       read = { key, figures: await figuresOf(aside, skills), there };
       const here = await data();
-      if ((await here.count("athletes")) + (await here.count("sessions")) > 0) {
+      if (await isBegun(here)) {
         const lost = await lostBy(here, aside);
-        const any = lost.sessions + lost.others + lost.drafts > 0 || lost.run;
+        const any = lost.sessions + lost.others + lost.drafts > 0 || lost.run || lost.received;
         question = { at: "question", here: await summaryOf(here), there, lost: any ? lost : null };
       }
     } finally {

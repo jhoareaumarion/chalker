@@ -1,4 +1,5 @@
 import { triggers } from "./changes";
+import { isFull } from "./full";
 import { migrations as published } from "./migrations/migrations";
 import { type Sqlite, type SqliteFile, statement } from "./sqlite";
 
@@ -60,8 +61,9 @@ export async function openFile(sqlite: Sqlite, migrations = published): Promise<
  * from before a migration is that of the database in use, and stays.
  */
 export async function openRestored(sqlite: Sqlite, migrations = published): Promise<SqliteFile> {
-  const file = await sqlite.open(RESTORED).catch(async () => {
+  const file = await sqlite.open(RESTORED).catch(async (cause) => {
     await sqlite.remove(RESTORED);
+    if (isFull(cause)) throw cause; // the phone, not the backup
     throw new DamagedDatabaseError(); // not a database
   });
   try {
@@ -72,6 +74,7 @@ export async function openRestored(sqlite: Sqlite, migrations = published): Prom
     if ((await file.query("pragma foreign_key_check")).length > 0) throw new DamagedDatabaseError();
     // Also at the newest version: whatever made the file, the foreign keys hold and the triggers are those of the app.
     await migrate(file, migrations, version).catch((cause) => {
+      if (isFull(cause)) throw cause;
       if (version === migrations.length) throw new DamagedDatabaseError();
       throw new MigrationError(`From version ${version} to ${migrations.length}`, { cause });
     });

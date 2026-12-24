@@ -195,6 +195,86 @@ public class BackupsOfTwoPhonesTest {
         assertEquals(List.of("old 1", "old 2", "old 3"), sent);
     }
 
+    @Test
+    public void thePageOfAPausedPhoneShowsNoBackupOfTheOther() throws Exception {
+        former.backups.turnOn(false);
+        former.night("old 1");
+        restore(next, former, 0);
+        now += 3_600_000;
+        next.night("new 1"); // the same day: that of the former phone goes
+        assertEquals(1, former.backups.list().size());
+        assertEquals(Problem.OTHER_PHONE, former.backups.view().failed());
+        assertNull(former.backups.view().last());
+        former.restart();
+        assertNull(former.backups.view().last());
+        now += 8 * DAY;
+        former.mark = "old 2";
+        former.backups.view();
+        now += 2 * DAY;
+        former.backups.list(); // looking at the page does not put the warning off
+        assertTrue(former.backups.view().late());
+    }
+
+    @Test
+    public void theAppStoppedJustAfterTheReplacementSendsNothing() throws Exception {
+        former.backups.turnOn(false);
+        former.night("old 1");
+        now += DAY;
+        former.night("old 2");
+        Backups.Stored newest = former.backups.restorable().get(0);
+        former.backups.restoring(former.account(), newest);
+        former.mark = "old 1";
+        former.restart();
+        former.night("old 1");
+        assertNull(former.backups.view().failed());
+        assertEquals(2, sent.size());
+        now += DAY;
+        former.night("new 1");
+        assertEquals(List.of("old 1", "old 2", "new 1"), sent);
+    }
+
+    @Test
+    public void theAppStoppedJustBeforeTheReplacementGoesOnAsBefore() throws Exception {
+        former.backups.turnOn(false);
+        former.night("old 1");
+        former.mark = "old 2";
+        former.backups.restoring(former.account(), former.backups.restorable().get(0));
+        former.restart();
+        former.night("old 2");
+        assertEquals(List.of("old 1", "old 2"), sent);
+    }
+
+    @Test
+    public void noBackupIsMadeWhileTheLogbookIsReplaced() throws Exception {
+        former.backups.turnOn(false);
+        former.night("old 1");
+        former.backups.restoring(former.account(), former.backups.restorable().get(0));
+        assertFalse(former.night("old 2"));
+        assertEquals(1, sent.size());
+        former.backups.notRestored();
+        former.night("old 2");
+        assertEquals(2, sent.size());
+    }
+
+    @Test
+    public void oneThatArrivedThoughItWasStoppedIsNotAnotherPhone() throws Exception {
+        former.backups.turnOn(false);
+        former.night("old 1");
+        Backups.Stored listed = former.backups.restorable().get(0);
+        now += DAY;
+        former.losesTheAnswer = true;
+        former.night("old 2");
+        former.losesTheAnswer = false;
+        former.mark = "old 1";
+        former.backups.restored(former.account(), listed);
+        now += DAY;
+        former.night("old 1");
+        assertNull(former.backups.view().failed());
+        assertEquals(2, sent.size());
+        former.night("new 1");
+        assertEquals("new 1", sent.get(2));
+    }
+
     private void restore(APhone on, APhone from, int which) throws Exception {
         on.mark = sent.get(which);
         on.backups.restored(from.account(), on.backups.restorable().get(0));

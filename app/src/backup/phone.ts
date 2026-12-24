@@ -86,10 +86,17 @@ export interface BackupPhone {
   receive(options: { id: string; size: number; sha256: string }): Promise<{ path: string }>;
   stopReceiving(): Promise<void>;
   /**
-   * The logbook is now that of a backup: they are on, for this account, with `key`, or that of the phone. `id`,
-   * `receivedAt` and `size` are of the newest one of the homelab. Nothing leaves before a change.
+   * The logbook is about to be replaced: no backup is made until `restored` or `notRestored`. `id`, `receivedAt` and
+   * `size` are of the newest one of the homelab.
    */
-  restored(options: StoredBackup & { account: string; key?: string }): Promise<BackupState>;
+  restoring(options: StoredBackup & { account: string }): Promise<void>;
+  /** The logbook is as it was. */
+  notRestored(): Promise<void>;
+  /**
+   * The logbook is now that of a backup: they are on, for this account. With the key of the phone when it has made
+   * backups, `ownKey` when `key` is another one; else with `key`. Nothing leaves before a change.
+   */
+  restored(options: StoredBackup & { account: string; key?: string }): Promise<BackupState & { ownKey: boolean }>;
   /** The text of a file that the athlete chooses; none when they leave the window. */
   openKeyFile(): Promise<{ text?: string }>;
 

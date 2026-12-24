@@ -4,12 +4,13 @@ import { newRecoveryKey, type RecoveryKey } from "../../src/backup/recovery-key"
 import { catalogues } from "../../src/catalogues";
 import { NEW_SESSION, runDraft } from "../../src/data/sessionDrafts";
 import { type Picked, type RestoreState, restoring } from "../../src/restore/restoring";
+import { Decimal } from "../../src/rules/decimal";
 import { Database, remove, save } from "../../src/storage/database";
 import { newId } from "../../src/storage/ids";
 import { migrations } from "../../src/storage/migrations/migrations";
 import { COPY, openFile, RESTORED } from "../../src/storage/open";
 import { type Sqlite, statement } from "../../src/storage/sqlite";
-import { records, sessionDrafts, sessions } from "../../src/storage/tables";
+import { bodyWeights, records, sessionDrafts, sessions } from "../../src/storage/tables";
 import { newFiles } from "../backup/node-files";
 import { everything } from "../storage/held";
 import { allSessions, fill } from "../storage/made-up";
@@ -66,7 +67,14 @@ const from = (path: string, more: Partial<Picked> = {}) => {
       return path;
     },
     release: async () => void calls.push("release"),
-    goOn: async (with_) => void calls.push(with_ === KEPT ? "go on" : "go on with the typed key"),
+    backups: {
+      hold: async () => void calls.push("hold"),
+      release: async () => void calls.push("let go"),
+      goOn: async (with_) => {
+        calls.push(with_ === KEPT ? "go on" : "go on with the typed key");
+        return "same";
+      },
+    },
     ...more,
   };
   return { calls, picked };
@@ -74,6 +82,10 @@ const from = (path: string, more: Partial<Picked> = {}) => {
 
 const refusing = (code: string) => async (): Promise<never> => {
   throw Object.assign(new Error(code), { code });
+};
+
+const refusingFull = async (): Promise<never> => {
+  throw new Error("database or disk is full (code 13 SQLITE_FULL)");
 };
 
 it("on a new phone, it goes in place by itself, then the backups go on", async () => {
@@ -89,8 +101,8 @@ it("on a new phone, it goes in place by itself, then the backups go on", async (
     "restored",
   ]);
   const state = phone.restore.get();
-  expect(state).toMatchObject({ backups: true, figures: { sessions: allSessions.size } });
-  expect(calls).toEqual(["file", "go on with the typed key", "release"]);
+  expect(state).toMatchObject({ backups: "same", figures: { sessions: allSessions.size } });
+  expect(calls).toEqual(["file", "hold", "go on with the typed key", "release"]);
   expect((await phone.data.all(sessions)).length).toBe(allSessions.size);
   expect(await phone.aside()).toBe(0);
 });
@@ -120,7 +132,7 @@ it("the phone that made it has the key; another one asks for it", async () => {
   const { calls, picked } = from(backup.path);
   await same.restore.start(picked, KEPT);
   expect(same.restore.get().at).toBe("restored");
-  expect(calls).toEqual(["file", "go on", "release"]);
+  expect(calls).toEqual(["file", "hold", "go on", "release"]);
   for (const other of [await aPhone(), await aPhone({ kept: newRecoveryKey() })]) {
     await other.restore.start(from(backup.path).picked, KEPT);
     expect(other.restore.get()).toEqual({ at: "key", wrong: false });
@@ -161,6 +173,44 @@ it("asks also when the backup has everything", async () => {
   phone.restore.leave();
   await phone.restore.start(from(backup.path).picked, key);
   expect(phone.restore.get()).toMatchObject({ at: "question", lost: null });
+});
+
+it("says what came from other applications, and asks also for a logbook without settings", async () => {
+  const backup = await aBackup();
+  const phone = await aPhone();
+  await phone.data.write(
+    save(bodyWeights, {
+      id: newId(),
+      weightKg: Decimal.of("70"),
+      source: "withings",
+      sourceAt: "2099-01-01T06:00:00.000Z",
+      fatMassKg: null,
+      muscleMassKg: null,
+      measuredOn: "2099-01-01",
+      measuredAt: null,
+      createdAt: "2099-01-01T06:00:00.000Z",
+      updatedAt: "2099-01-01T06:00:00.000Z",
+    }),
+  );
+  await phone.restore.start(from(backup.path).picked, key);
+  expect(phone.restore.get()).toMatchObject({
+    at: "question",
+    here: { sessions: 0, last: null },
+    lost: { sessions: 0, others: 0, drafts: 0, run: false, received: true },
+  });
+});
+
+it("a phone that fills up while the backup is migrated is not told that it is damaged", async () => {
+  const backup = await aBackup();
+  const phone = await aPhone();
+  const open = phone.sqlite.open.bind(phone.sqlite);
+  phone.sqlite.open = async (name) => {
+    const file = await open(name);
+    if (name === RESTORED) file.run = refusingFull;
+    return file;
+  };
+  await phone.restore.start(from(backup.path).picked, key);
+  expect(phone.restore.get()).toEqual({ at: "failed", problem: "full" });
 });
 
 it("whatever stops it, the logbook of the phone is whole", async () => {
@@ -209,15 +259,20 @@ it("a phone that is full while it is put in place keeps what it had", async () =
   phone.file.run = run;
   expect(phone.restore.get()).toEqual({ at: "failed", problem: "full" });
   expect(await phone.held()).toEqual(before);
-  expect(calls).toEqual(["file"]);
+  expect(calls).toEqual(["file", "hold", "let go"]);
   expect(await phone.aside()).toBe(0);
 });
 
 it("backups that cannot go on do not undo the restore", async () => {
   const backup = await aBackup();
   const phone = await aPhone();
-  await phone.restore.start(from(backup.path, { goOn: refusing("failed") }).picked, key);
-  expect(phone.restore.get()).toMatchObject({ at: "restored", backups: false });
+  await phone.restore.start(
+    from(backup.path, {
+      backups: { hold: async () => {}, release: async () => {}, goOn: refusing("failed") },
+    }).picked,
+    key,
+  );
+  expect(phone.restore.get()).toMatchObject({ at: "restored", backups: "off" });
   expect((await phone.data.all(sessions)).length).toBe(allSessions.size);
 });
 

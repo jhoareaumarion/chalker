@@ -3,6 +3,7 @@ import type { MovementCatalogue } from "../rules/movement-catalogue";
 import type { SkillCatalogue } from "../rules/skill-catalogue";
 import { followedTables } from "../storage/changes";
 import { type Change, Database, save } from "../storage/database";
+import { isFull } from "../storage/full";
 import { IMPORTED, openImported } from "../storage/open";
 import { type Sqlite, statement } from "../storage/sqlite";
 import { type SiteCopy, siteCopies, type WearableRecord, wearableRecords } from "../storage/tables";
@@ -83,9 +84,6 @@ export async function makeCopy(
     throw copyError(error);
   }
 }
-
-/** SQLite says "database or disk is full"; Android adds its own words around it. */
-export const isFull = (error: unknown) => /disk is full|SQLITE_FULL|ENOSPC|no space left/i.test(String(error));
 
 export function copyError(error: unknown): CopyError {
   if (error instanceof CopyError) return error;

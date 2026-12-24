@@ -25,5 +25,9 @@ export const fromTheHomelab = (one: RestorableBackup, newest: RestorableBackup, 
     }
   },
   release: async () => void (await phone.remove()),
-  goOn: (key) => backing.restored(newest, account, key === KEPT ? null : key),
+  backups: {
+    hold: () => phone.restoring({ id: newest.id, receivedAt: newest.receivedAt, size: newest.size, account }),
+    release: () => phone.notRestored(),
+    goOn: (key) => backing.restored(newest, account, key === KEPT ? null : key),
+  },
 });

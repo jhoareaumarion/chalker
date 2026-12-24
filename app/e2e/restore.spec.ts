@@ -75,7 +75,7 @@ test("from the page of the backups, it asks before it replaces the logbook", asy
   const state = { on: true, ended: 0, late: false, failed: "other-phone" as const, last: newest };
   const phone = await android(page, undefined, sqlite, {
     name: "athlete@exemple.fr",
-    backups: { state, key, stored, files },
+    backups: { state, key: newRecoveryKey(), stored, files },
   });
   await page.goto("/");
   await page.getByRole("link", { name: "Profil", exact: true }).click();
@@ -89,13 +89,22 @@ test("from the page of the backups, it asks before it replaces the logbook", asy
 
   await page.getByRole("link", { name: "Restaurer une sauvegarde" }).click();
   await page.getByRole("button", { name: "22 déc. 2026 à 03:05" }).click();
+  // That of this phone does not open it.
+  await expect(page.getByText("Elle a été faite avec une autre clé")).toBeVisible();
+  await button(page, "Je n’ai plus ma clé").click();
+  await page.getByRole("link", { name: "Retour" }).click();
+  await page.getByLabel("Clé", { exact: true }).fill(key);
+  await button(page, "Restaurer").click();
   const question = page.getByRole("dialog");
   await expect(question).toContainText("Remplacer le carnet de ce téléphone");
-  await expect(question).toContainText("Tout ce qui est sur ce téléphone est dans la sauvegarde.");
+  await expect(question).toContainText("Toutes tes séances et tes saisies sont dans la sauvegarde.");
   await phone.back();
   await expect(question).toHaveCount(0);
   await expect(title(page, "Choisis une sauvegarde")).toBeVisible();
   await page.getByRole("button", { name: "22 déc. 2026 à 03:05" }).click();
+  await page.getByLabel("Clé", { exact: true }).fill(key);
+  await button(page, "Restaurer").click();
   await button(page, "Remplacer").click();
   await expect(title(page, "Ton carnet est restauré")).toBeFocused();
+  await expect(page.getByText("Elles continuent, avec la clé de ce téléphone.")).toBeVisible();
 });

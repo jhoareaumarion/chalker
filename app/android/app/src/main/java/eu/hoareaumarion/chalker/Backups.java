@@ -126,6 +126,8 @@ final class Backups {
     /** Held while a backup is made, sent or deleted. */
     private final ReentrantLock turn = new ReentrantLock(true);
     private volatile boolean erasing;
+    /** The page is putting another logbook in place: no backup is made of either meanwhile. */
+    private volatile boolean replacing;
 
     // What is kept, under the lock of this object.
     private boolean on;
@@ -150,6 +152,13 @@ final class Backups {
     /** What was sent last, and what the logbook held then: the homelab may have it without this phone having heard so. */
     private String sending;
     private String sendingMark;
+    /**
+     * A restore was about to change the logbook, which had this mark: whose backup, and the newest one there. Still kept
+     * when the app starts again, it was stopped before {@link #restored}.
+     */
+    private String formerMark;
+    private Stored restoring;
+    private String restoringAccount;
     /** When a change that is in no backup was first seen; 0 without one. */
     private long changedSince;
     private Problem failed;
@@ -177,6 +186,11 @@ final class Backups {
             sending = all.optString("sending", null);
             sendingMark = all.optString("sendingMark", null);
             markSql = all.optString("markSql", null);
+            if (all.optJSONObject("restoring") instanceof JSONObject its) {
+                restoring = stored(its);
+                restoringAccount = its.getString("account");
+                formerMark = its.optString("mark", null);
+            }
             changedSince = all.optLong("changedSince");
             checkedAt = all.optLong("checkedAt");
             for (Problem one : Problem.values()) if (one.code.equals(all.optString("failed"))) failed = one;
@@ -218,6 +232,17 @@ final class Backups {
                         .put("at", lastAt)
                 );
             }
+            if (restoring != null) {
+                all.put(
+                    "restoring",
+                    new JSONObject()
+                        .put("id", restoring.id)
+                        .put("receivedAt", restoring.receivedAt)
+                        .put("size", restoring.size)
+                        .put("account", restoringAccount)
+                        .put("mark", formerMark)
+                );
+            }
             phone.write(all.toString());
         } catch (JSONException impossible) {
             throw new IllegalStateException(impossible);
@@ -240,7 +265,20 @@ final class Backups {
     }
 
     /** The question that gives the mark is that of the tables of this version of the app. */
-    synchronized void follow(String sql) {
+    void follow(String sql) {
+        replacing = false; // by a page that is gone
+        if (isRestoring()) {
+            turn.lock();
+            try {
+                finishRestoring(); // with the former question, which gave the mark
+            } finally {
+                turn.unlock();
+            }
+        }
+        ask(sql);
+    }
+
+    private synchronized void ask(String sql) {
         if (sql.equals(markSql)) return;
         // Another question gives another answer for the same logbook: the next backup is made for nothing, once.
         markSql = sql;
@@ -273,6 +311,73 @@ final class Backups {
     }
 
     /**
+     * The logbook is about to be replaced by that of a backup: one that is being made stops, and none starts until
+     * {@link #restored} or {@link #notRestored}.
+     */
+    void restoring(String account, Stored newest) throws Exception {
+        replacing = true;
+        turn.lock();
+        try {
+            String sql;
+            synchronized (this) {
+                if (!on) return;
+                sql = markSql;
+            }
+            String mark = phone.mark(sql);
+            synchronized (this) {
+                restoring = newest;
+                restoringAccount = account;
+                formerMark = mark;
+                keep();
+            }
+        } catch (Exception failure) {
+            replacing = false;
+            throw failure;
+        } finally {
+            turn.unlock();
+        }
+    }
+
+    /** It was not: the logbook is as it was. */
+    synchronized void notRestored() {
+        replacing = false;
+        restoring = null;
+        keep();
+    }
+
+    /** The logbook was replaced, and the backups could not go on from it now: they do at the next one. */
+    void letGo() {
+        replacing = false;
+    }
+
+    private synchronized boolean isRestoring() {
+        return restoring != null;
+    }
+
+    /** The app was stopped around the moment when the logbook was replaced: what it holds says on which side. */
+    private void finishRestoring() {
+        String sql;
+        synchronized (this) {
+            if (restoring == null) return;
+            sql = markSql;
+        }
+        String mark = null;
+        try {
+            mark = phone.mark(sql);
+        } catch (Exception unreadable) {
+            // as if it had not been replaced
+        }
+        synchronized (this) {
+            if (mark == null || mark.equals(formerMark)) {
+                restoring = null;
+                keep();
+            } else {
+                goOnFrom(restoringAccount, restoring, mark);
+            }
+        }
+    }
+
+    /**
      * The logbook of this phone is now that of a backup: they are on, with the key that opened it. Nothing leaves before a
      * change, so that an old one restored by mistake does not take the place of a good one of the same day.
      *
@@ -287,30 +392,34 @@ final class Backups {
                 sql = markSql;
             }
             String mark = phone.mark(sql);
-            synchronized (this) {
-                // One that this phone made since the list was read is newer.
-                boolean ours = last != null && account.equals(lastAccount) && last.id.equals(seen);
-                if (!ours || millis(last.receivedAt) < millis(newest.receivedAt)) last = newest;
-                seen = last.id;
-                takesOver = false;
-                sending = null;
-                sendingMark = null;
-                lastMark = mark;
-                lastAccount = account;
-                lastAt = 0;
-                owner = account;
-                on = true;
-                onSince = phone.now();
-                changedSince = 0;
-                checkedAt = onSince;
-                failed = null;
-                keyUsed = true;
-                keep();
-            }
+            goOnFrom(account, newest, mark);
         } finally {
+            replacing = false;
             turn.unlock();
         }
         phone.changed();
+    }
+
+    private synchronized void goOnFrom(String account, Stored newest, String mark) {
+        // One that this phone made since the list was read is newer.
+        boolean ours = last != null && account.equals(lastAccount) && last.id.equals(seen);
+        if (!ours || millis(last.receivedAt) < millis(newest.receivedAt)) last = newest;
+        seen = last.id;
+        takesOver = false;
+        // One that was stopped may have arrived all the same: ours, and no reason to send this logbook.
+        if (sending != null) sendingMark = mark;
+        lastMark = mark;
+        lastAccount = account;
+        lastAt = 0;
+        owner = account;
+        on = true;
+        onSince = phone.now();
+        changedSince = 0;
+        checkedAt = onSince;
+        failed = null;
+        keyUsed = true;
+        restoring = null;
+        keep();
     }
 
     /**
@@ -369,6 +478,7 @@ final class Backups {
                 takesOver = false;
                 sending = null;
                 sendingMark = null;
+                restoring = null;
                 keyUsed = false;
                 checkedAt = 0;
                 keep();
@@ -395,10 +505,23 @@ final class Backups {
         boolean changed;
         synchronized (this) {
             // A backup that was confirmed meanwhile may not be in the answer.
-            changed = last == before && adopt(all);
+            changed = last == before && follow(all);
         }
         if (changed) phone.changed();
         return all;
+    }
+
+    private synchronized boolean follow(List<Stored> all) {
+        if (!on || replacing || isConfirmedBy(all) || !isOfAnotherPhone(all)) return adopt(all);
+        pause(all);
+        return true;
+    }
+
+    /** Another phone took over: its backups hold nothing of this one, whose last one may have gone. */
+    private synchronized void pause(List<Stored> there) {
+        failed = Problem.OTHER_PHONE;
+        if (last != null && there.stream().noneMatch(one -> one.id.equals(last.id))) last = null;
+        keep();
     }
 
     /** Those of whoever is signed in, to restore one: they say nothing of the backups of this phone. */
@@ -488,9 +611,10 @@ final class Backups {
      * @return whether to try again soon
      */
     boolean run(long asked, BooleanSupplier stopped) {
-        BooleanSupplier over = () -> stopped.getAsBoolean() || erasing || !isOn();
+        BooleanSupplier over = () -> stopped.getAsBoolean() || erasing || replacing || !isOn();
         turn.lock();
         try {
+            if (!replacing) finishRestoring();
             if (over.getAsBoolean()) return false;
             synchronized (this) {
                 running = true;
@@ -508,7 +632,7 @@ final class Backups {
             synchronized (this) {
                 running = false;
                 ended++;
-                if (erasing || !on) return false;
+                if (erasing || replacing || !on) return false;
                 failed = problem;
                 if (problem == null) checkedAt = phone.now();
                 keep();
@@ -550,7 +674,10 @@ final class Backups {
             throw refused;
         }
         if (isConfirmedBy(there)) changed = notice(mark);
-        if (isOfAnotherPhone(there)) throw new Refused(Problem.OTHER_PHONE);
+        if (isOfAnotherPhone(there)) {
+            pause(there);
+            throw new Refused(Problem.OTHER_PHONE);
+        }
         adopt(there);
         synchronized (this) {
             // The newest one there is ours, and has everything.

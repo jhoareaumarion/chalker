@@ -139,9 +139,12 @@ export function automaticBackups(
       return ask(phone.takeOver());
     },
 
-    /** The logbook of a backup is in place: they go on, with the key that was typed or that of this phone. */
-    restored: ({ id, receivedAt, size }: StoredBackup, account: string, key: string | null) =>
-      ask(phone.restored({ id, receivedAt, size, account, ...(key !== null && { key }) })),
+    /** The logbook of a backup is in place: they go on, with the key that was typed or that of this phone, "own". */
+    async restored({ id, receivedAt, size }: StoredBackup, account: string, key: string | null) {
+      const answer = phone.restored({ id, receivedAt, size, account, ...(key !== null && { key }) });
+      await ask(answer.then(({ ownKey: _, ...state }) => state));
+      return (await answer).ownKey ? "own" : "same";
+    },
 
     /** What the homelab has, or null when it cannot be asked now. */
     list: () =>

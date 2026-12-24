@@ -74,16 +74,22 @@ function Download(step: { done: number; total: number }) {
 }
 
 /** Before a backup takes the place of a logbook, when both are known (6c). */
-export function ReplaceQuestion({ here, there, lost }: Extract<RestoreState, { at: "question" }>) {
-  const erased = lost && eraseText(lost, "Backup");
+export function ReplaceQuestion({
+  here,
+  there,
+  lost,
+  onClose,
+}: Extract<RestoreState, { at: "question" }> & { onClose: () => void }) {
+  const entries = lost && (lost.sessions + lost.others + lost.drafts > 0 || lost.run);
+  const erased = entries ? eraseText(lost, "Backup") : null;
   return (
     <ConfirmDialog
       open
-      onClose={restore.leave}
+      onClose={onClose}
       title={texts("Replace")}
       confirm={{
-        text: texts(erased ? "Replace.Do" : "Replace.Same"),
-        look: erased ? "danger-solid" : "primary",
+        text: texts(lost ? "Replace.Do" : "Replace.Same"),
+        look: lost ? "danger-solid" : "primary",
         onClick: () => void restore.confirm(),
       }}
     >
@@ -97,7 +103,11 @@ export function ReplaceQuestion({ here, there, lost }: Extract<RestoreState, { a
       </Card>
       {erased ? (
         <Alert kind="warn" title={erased.title}>
-          <p>{erased.note}</p>
+          <p>{[erased.note, lost?.received && texts("Replace.Received.Too")].filter(Boolean).join(" ")}</p>
+        </Alert>
+      ) : lost ? (
+        <Alert kind="warn" title={texts("Replace.Received")}>
+          <p>{texts("Replace.Received.Note")}</p>
         </Alert>
       ) : (
         <p>{texts("Replace.Nothing")}</p>
@@ -214,9 +224,9 @@ export function Restored({
         </li>
         {backups !== null && (
           <li>
-            <Icon name={backups ? "i-lock" : "i-warn"} />
+            <Icon name={backups === "off" ? "i-warn" : "i-lock"} />
             <span>
-              <strong>{texts("Backups")}</strong> {texts(backups ? "Backups.On" : "Backups.Failed")}
+              <strong>{texts("Backups")}</strong> {texts(`Backups.${backups}`)}
             </span>
           </li>
         )}

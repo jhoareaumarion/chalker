@@ -134,10 +134,13 @@ export async function android(page: Page, version?: Play, given?: Sqlite, homela
           ).openBackup(given);
           if (code) refuse(code);
         },
+        restoring: () => {},
+        notRestored: () => {},
         restored: ({ id, receivedAt, key }) => {
-          if (key !== undefined) backups.key = key;
+          const ownKey = key !== undefined && backups.key !== undefined && key !== backups.key;
+          if (key !== undefined && !ownKey) backups.key = key;
           backups.state = { on: true, ended: 0, late: false, last: { id, receivedAt, size: 1 } };
-          return backups.state;
+          return { ...backups.state, ownKey };
         },
         takeOver: () => {
           setTimeout(nextBackup, 50);
