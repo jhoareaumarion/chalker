@@ -112,6 +112,8 @@ Everything under `/api` takes an access token of Keycloak in the header `Authori
 | Path | Answer |
 | --- | --- |
 | `GET /api/v1/me` | `{"athlete":{"id":"<uuid>","displayName":"<name>"},"oldestAppVersion":"0.0.0"}`: who is signed in, and the oldest version of the app this server answers |
+| `GET /api/v1/export` | all the athlete's data, for the app that takes over from the site: [its shape](athlete-export.md) |
+| `GET /api/v1/export/wearable-records?after=<uuid>` | a part of the raw archive of their watches; without `after`, the first |
 | `POST /api/v1/backups` | 201 and the backup stored, as in the list. The body is the encrypted file as it is, with two headers: `Chalker-Backup-Format`, its format version, a whole number from 1, and `Chalker-Backup-Sha256`, the SHA-256 of the body in hexadecimal |
 | `GET /api/v1/backups` | `{"backups":[{"id":"<uuid>","receivedAt":"<UTC time>","size":<bytes>,"format":1,"sha256":"<hex>"}]}`, the last received first |
 | `GET /api/v1/backups/{id}` | the bytes sent, with the same two headers, so that the app checks what it received |
@@ -126,13 +128,13 @@ An error is JSON, never a redirect or a page: `{"error":"<code>"}`.
 | 401 | `invalid_token` | no token, or one that is not valid |
 | 403 | `not_a_member` | the account is outside the organization |
 | 403 | `unknown_athlete` | a member who has no athlete: they sign in on the site once |
-| 400 | `bad_request` | a backup without its two headers |
+| 400 | `bad_request` | a backup without its two headers, or an `after` that is not an identifier |
 | 404 | `not_found` | unknown address or method, or no backup of this athlete with this identifier |
 | 408 | `timeout` | nothing of the body came for 30 seconds |
 | 409 | `backups_full` | with this one, the athlete's backups would pass their share: they delete one first |
 | 413 | `too_large` | the backup is over the limit |
 | 422 | `damaged` | the bytes received are not those of the checksum, or there are none |
-| 429 | `busy` | another backup of this athlete is being received: send it again later |
+| 429 | `busy` | another backup of this athlete is being received, or another export of theirs is being sent: ask again later |
 | 503 | `unavailable` | Keycloak, the database or the volume of the backups cannot be reached |
 | 500 | `server_error` | anything else |
 

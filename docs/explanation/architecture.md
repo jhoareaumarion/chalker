@@ -53,6 +53,7 @@ There is one deployable, the `Chalker.Web` image. It contains the whole applicat
 | `Chalker.Web` / Security | Response headers and CSP, antiforgery, rate limiting, public-endpoint list. | [0002](adr/0002-server-rendered-razor-pages-with-htmx.md), [0004](adr/0004-oidc-server-side-session-and-group-gate.md), [0011](adr/0011-runtime-shape.md) |
 | `Chalker.Web` / Operations | Health endpoints on the management port, `migrate` command, logging, configuration validation. | [0011](adr/0011-runtime-shape.md) |
 | `Chalker.Web` / Operations, `BackupStore` | The encrypted backups of the app: receiving, listing, reading, deleting, and the rotation (`BackupRotation`, in the domain). The server cannot read them. | [0066](adr/0066-local-first-app.md) |
+| `Chalker.Web` / Operations, `AppExport` | All the rows of one athlete as JSON, for the app that takes over from the site, with the figures to check the import ([reference](../reference/athlete-export.md)). | [0066](adr/0066-local-first-app.md) |
 | `seed/` | `movements.json` and `skills.json`: the catalogue content signed off by the owner. | [0007](adr/0007-catalogues-and-derived-state.md), [0013](adr/0013-one-movement-catalogue.md) |
 | PostgreSQL 18 | Domain data, sign-in sessions, data-protection keys. | [0003](adr/0003-postgresql-ef-core-and-migrations.md) |
 
