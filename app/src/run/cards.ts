@@ -110,7 +110,9 @@ function cardsOf(plan: RunPlan, { at, progress }: RunSpan): readonly RunCard[] {
   const drawn: RunProgress = inApp ? { ...progress, screen: "step" } : progress;
   const set = currentOf(plan, drawn);
   if (!part || !set) {
-    return [{ ...still, title: plan.parts[index]?.title ?? "", text: "", chip: null, buttons: [] }];
+    // The part is over: what is left is in the app.
+    const title = plan.parts[index]?.title ?? "";
+    return [{ ...still, title, text: texts("Save.Text.Short"), chip: null, buttons: [] }];
   }
   if (part.asks !== null) {
     const title = part.asks === "reserve" ? texts("Reserve") : titleOf(plan, drawn, set);
