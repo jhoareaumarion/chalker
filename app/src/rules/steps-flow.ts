@@ -63,8 +63,16 @@ export interface StepsPlace {
 export interface StepsEntry {
   /** « Renfo libre » is the same pages, opened on a Renfo. */
   readonly renfo: boolean;
-  /** « Benchmark · Fran · Rx » for an entry opened with its parts, which begins with its date and its score; else null. */
+  /** « Benchmark · Fran · Rx » for an entry opened with its parts; else null. */
   readonly title: string | null;
+  /** What it was made of, the id of the session that is done again: another one is another entry. Null for none. */
+  readonly origin: string | null;
+  /** It opens on its summary, which asks the score and the RPE before it saves, and not on its date and its score. */
+  readonly onSummary: boolean;
+  /** On the summary, what it was made of: « Copie de ta séance du… ». */
+  readonly said: string | null;
+  /** The score and the RPE were asked: the summary saves. */
+  readonly asked: boolean;
   readonly parts: readonly StepsPart[];
   /** "2026-12-24T18:30", as chosen; null while the date is left as it was given. */
   readonly date: string | null;
@@ -79,6 +87,10 @@ export interface StepsEntry {
 export const newStepsEntry = (renfo: boolean): StepsEntry => ({
   renfo,
   title: null,
+  origin: null,
+  onSummary: false,
+  said: null,
+  asked: false,
   parts: renfo ? [newStepsFreeRenfo()] : [],
   date: null,
   rpe: null,
@@ -87,13 +99,34 @@ export const newStepsEntry = (renfo: boolean): StepsEntry => ({
   typed: null,
 });
 
-/** An entry opened with its parts: a benchmark, or a session that was proposed. */
+/** An entry opened with its parts, on its date and its score: a benchmark. */
 export const newStepsFilledEntry = (parts: readonly StepsPart[], title: string): StepsEntry => ({
   ...newStepsEntry(false),
   title,
   parts,
   at: { step: "end", part: 0 },
 });
+
+/** An entry opened with its parts, on its summary: a session that is done again, or one that was proposed. */
+export const newStepsSummaryEntry = (
+  parts: readonly StepsPart[],
+  title: string,
+  { origin, said, date }: Pick<StepsEntry, "origin" | "said" | "date">,
+): StepsEntry => ({
+  ...newStepsFilledEntry(parts, title),
+  origin,
+  said,
+  date,
+  onSummary: true,
+  at: { step: "summary", part: 0 },
+});
+
+/** Whether a draft goes on with what is asked for: the same kind of entry, made of the same thing. */
+export const stepsEntryIsSame = (draft: StepsEntry, asked: StepsEntry) =>
+  draft.renfo === asked.renfo && draft.title === asked.title && draft.origin === asked.origin;
+
+/** The summary leads to the score and the RPE before it saves; a session to come has neither. */
+export const stepsAsksFirst = ({ onSummary, asked }: StepsEntry, ahead: boolean) => onSummary && !asked && !ahead;
 
 /** Whether there is anything to keep of it. */
 export const stepsEntryIsStarted = ({ renfo, parts }: StepsEntry) =>
@@ -213,9 +246,11 @@ export function stepsFirstOf({ parts }: StepsEntry, part: number, from: StepsPla
 }
 
 /** The page after the type of a part. */
-export const stepsAfterType = ({ parts }: StepsEntry, part: number): StepsPlace => ({
+export const stepsAfterType = ({ parts, at }: StepsEntry, part: number): StepsPlace => ({
   step: stepsSoleStep(parts[part]) ?? (isRenfo(parts[part]) ? "round" : "time"),
   part,
+  // One added from the summary goes back there.
+  from: at.step === "type" ? at.from : undefined,
 });
 
 function toRound(part: StepsPart, { part: p, from }: StepsPlace): StepsPlace {
@@ -247,6 +282,7 @@ export function stepsNext(entry: StepsEntry, ahead: boolean): StepsPlace | null 
     case "parts":
       return { step: "end", part: 0 };
     case "end":
+      if (stepsAsksFirst(entry, ahead)) return { step: "rpe", part: 0 };
       return { step: at.from ?? (ahead ? "summary" : "rpe"), part: 0 };
     case "rpe":
       return { step: "summary", part: 0 };
@@ -268,14 +304,15 @@ export function stepsBefore(entry: StepsEntry, ahead: boolean): StepsPlace | nul
   const part = parts[at.part];
   switch (at.step) {
     case "type":
-      return at.part > 0 ? { step: "parts", part: 0 } : null;
+      if (at.part === 0) return null;
+      return { step: entry.title === null ? "parts" : "summary", part: 0 };
     case "end":
-      if (entry.title !== null) return null;
+      if (entry.title !== null) return entry.onSummary ? { step: "summary", part: 0 } : null;
       return stepsIsFreeAlone(entry) ? { step: "round", part: 0 } : { step: "parts", part: 0 };
     case "rpe":
       return { step: "end", part: 0 };
     case "summary":
-      return { step: ahead ? "end" : "rpe", part: 0 };
+      return entry.onSummary ? null : { step: ahead ? "end" : "rpe", part: 0 };
     case "parts": {
       const last = parts.length - 1;
       const sole = stepsSoleStep(parts[last]);
@@ -324,7 +361,7 @@ const OF_THE_SESSION: readonly StepsStep[] = ["parts", "end", "rpe", "summary"];
 function possible({ parts }: StepsEntry, to: StepsPlace): StepsPlace {
   if (parts.length === 0 && to.step !== "type") return { step: "type", part: 0 };
   // The type of a part to come is asked for the next place only.
-  if (to.step === "type") return { step: "type", part: Math.min(to.part, parts.length) };
+  if (to.step === "type") return { step: "type", part: Math.min(to.part, parts.length), from: to.from };
   if (OF_THE_SESSION.includes(to.step)) {
     if (stepsOnlyRests(parts)) return { step: "parts", part: 0 };
     for (const [p, part] of parts.entries()) {
@@ -370,7 +407,9 @@ function possible({ parts }: StepsEntry, to: StepsPlace): StepsPlace {
  */
 export function stepsArrive(entry: StepsEntry, to: StepsPlace): StepsEntry {
   let { parts } = entry;
-  const least = to.step === "parts" ? 0 : entry.renfo && to.step === "round" ? to.part + 1 : parts.length;
+  // Where a part is added from.
+  const lists = to.step === "parts" || (to.step === "summary" && entry.title !== null);
+  const least = lists ? 0 : entry.renfo && to.step === "round" ? to.part + 1 : parts.length;
   while (parts.length > least && !stepsIsStarted(parts.at(-1) as StepsPart)) parts = parts.slice(0, -1);
   if (OF_THE_SESSION.includes(to.step)) parts = parts.map(stepsWithoutEmptyBlocks);
   const tidy = { ...entry, parts };
