@@ -72,8 +72,6 @@ function Lift({ id }: { id: string }) {
 
 `tests/data/speed.test.ts` reads 5 years in several ways. On a computer it says little: on a phone, each query crosses the bridge of Capacitor. [Run the tests on Android](write-a-migration-of-the-app.md#3-run-the-tests-on-android): the lines « Speed » give the time of each reading. They use databases of their own; those of « Chalker test » stay.
 
-On an emulator (2026-12-24, on a busy computer), with 5 years: every session whole 0.7 to 1.1 s, the sessions of 3 months 0.1 s, the id, day and types of every session under 0.05 s. A phone is not measured yet.
-
 ## Back
 
 The back button of Android and a link to `BACK` do the same: the page before, then the tab, then Accueil, then out of the app. A dialog or a sheet (`Modal`) closes by itself. For anything else, such as a form in steps:
@@ -81,6 +79,8 @@ The back button of Android and a link to `BACK` do the same: the page before, th
 ```tsx
 useBack(step > 0, () => setStep(step - 1)); // while it is true, back does this and nothing else
 ```
+
+Once a form is saved, `openInPlace(old, address)` of `navigation.ts` closes the pages that the change has made old (those on top for which `old` is true), then opens `address`: back does not return to a form that was sent.
 
 ## During a session
 

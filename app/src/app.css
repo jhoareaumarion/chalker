@@ -32,9 +32,89 @@ body::before {
   bottom: env(safe-area-inset-bottom, 0px);
   max-height: calc(100% - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 2 * var(--s4));
 }
+/* With a large text, what does not fit on a line goes to the next one, in place of cutting words or widening the page.
+   At the usual size nothing moves. */
+.cal-head,
+.session-head,
+.set-row,
+.zone-legend {
+  flex-wrap: wrap;
+}
+.cal-period {
+  flex: 1 1 5rem;
+}
+.session-head > :is(.item-title, .row-main) {
+  flex: 1 1 6rem;
+}
+.set-row > :first-child {
+  flex: 1 1 6.5rem;
+}
+.set-row > .effort {
+  flex-shrink: 1;
+}
+.tag,
+.score-kind,
+.lift-max,
+.delta-up,
+.delta-down,
+.zone-name {
+  white-space: normal;
+}
+.zone-list .num {
+  overflow-wrap: normal;
+}
+
+/* A list of years: only the cards near the screen are laid out, the others have the height of an ordinary one, then their
+   own. What takes its height above the screen does not move what is read. */
+.cal ~ ul > .session-fold {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 26rem;
+}
+html:has(.cal ~ ul > .session-fold) {
+  overflow-anchor: auto;
+}
+.cal {
+  overflow-anchor: none;
+}
+
 /* The top bar is there, with its own colour. */
 @media (min-width: 50rem) {
   body::before {
     background: var(--surface);
   }
+}
+
+/* The tiles keep their number on a line, but at a large text there is room for fewer: a number stays readable, and a
+   word whole. */
+.duration-tiles {
+  grid-template-columns: repeat(auto-fill, minmax(max(3.1rem, (100% - 4 * var(--s2)) / 5), 1fr));
+}
+.duration-tiles-4 {
+  grid-template-columns: repeat(auto-fill, minmax(max(4rem, (100% - 3 * var(--s2)) / 4), 1fr));
+}
+.picks-3 {
+  grid-template-columns: repeat(auto-fill, minmax(max(5.3rem, (100% - 2 * var(--s2)) / 3), 1fr));
+}
+.stepper {
+  flex-wrap: wrap;
+}
+
+/* A label of the tab bar stays on one line: on several, the bar hides the button of the page above it. */
+@media (max-width: 49.99rem) {
+  .mainnav a {
+    font-size: min(var(--text-xs), 3.75vw);
+    white-space: nowrap;
+  }
+}
+
+/* The figure beside the name of a movement leaves its place to the name at a large text. */
+.step-figure {
+  flex: none;
+  max-width: max(0px, (100vw - 14rem) * 99);
+  overflow: hidden;
+}
+
+/* What takes the focus, or says an error, stops above the button of the page, not under it. */
+html:has(#contenu .actionbar) {
+  scroll-padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px) + 6rem);
 }

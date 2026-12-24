@@ -16,6 +16,7 @@ import {
   movements,
   nights,
   records,
+  sessionDrafts,
   sessions,
   wearableRecords,
   workouts,
@@ -56,7 +57,8 @@ it.each(migrations.map((_, index) => index + 1))("version %i becomes the newest 
       .prepare("select name from sqlite_schema where type = 'table'")
       .all()
       .map(({ name }) => [name, count(String(name))]);
-  const before = counts((table) => published.prepare(`select count(*) as n from ${table}`).get()?.n);
+  const count = (table: string) => published.prepare(`select count(*) as n from ${table}`).get()?.n;
+  const before = counts(count);
 
   const file = await openFile(nodeSqlite(folder));
   // Made again from nothing, the schema is the same: no published migration was changed.
@@ -64,7 +66,8 @@ it.each(migrations.map((_, index) => index + 1))("version %i becomes the newest 
   expect(await schema(file)).toEqual(await schema(fresh));
   expect(await file.query("pragma foreign_key_check")).toEqual([]);
   // A migration that removes or adds rows on purpose says so here.
-  expect(counts((table) => published.prepare(`select count(*) as n from ${table}`).get()?.n)).toEqual(before);
+  const added = version < 2 ? [["session_drafts", 0]] : [];
+  expect(counts(count).toSorted()).toEqual([...before, ...added].toSorted());
   // Every row can still be read.
   const database = new Database(file);
   const kinds: readonly Kind<unknown>[] = [
@@ -80,6 +83,7 @@ it.each(migrations.map((_, index) => index + 1))("version %i becomes the newest 
     nights,
   ];
   for (const kind of kinds) expect((await database.all(kind)).length).toBeGreaterThan(0);
+  expect(await database.all(sessionDrafts)).toHaveLength(version < 2 ? 0 : 1);
   published.close();
   await fresh.close();
   await database.close();

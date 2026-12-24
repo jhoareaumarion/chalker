@@ -66,6 +66,8 @@ export async function openRestored(sqlite: Sqlite, migrations = published): Prom
     const version = await versionOf(file).catch(() => 0); // the same, seen later
     if (version > migrations.length) throw new NewerDatabaseError(version, migrations.length);
     if (version === 0 || !(await isSound(file, version))) throw new DamagedDatabaseError();
+    // Before the migrations: they would fail on it, and seem to be at fault.
+    if ((await file.query("pragma foreign_key_check")).length > 0) throw new DamagedDatabaseError();
     // Also at the newest version: whatever made the file, the foreign keys hold and the triggers are those of the app.
     await migrate(file, migrations, version).catch((cause) => {
       if (version === migrations.length) throw new DamagedDatabaseError();

@@ -11,7 +11,7 @@ export interface ButtonProps extends ButtonStyle {
   disabled?: boolean | undefined;
   /** What the button started is not finished: a half ring turns after the label, and it cannot be pressed again. */
   busy?: boolean;
-  onClick?: () => void;
+  onClick?: (() => void) | undefined;
   ref?: Ref<HTMLButtonElement>;
 }
 

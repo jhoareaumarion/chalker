@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { left, opened, type Places, start, tabOf } from "../src/navigation";
+import { left, opened, type Places, replaced, start, tabOf } from "../src/navigation";
 
 const after = (...addresses: string[]) => addresses.reduce<Places>(opened, start());
 const addresses = (places: Places) => places.map(({ address }) => address);
@@ -43,4 +43,16 @@ describe("a tab", () => {
 it("a second tap on the same link opens nothing more", () => {
   const places = after("/sessions/12");
   expect(opened(places, "/sessions/12")).toBe(places);
+});
+
+describe("once a form is sent", () => {
+  it("closes the pages made old on top, then opens one", () => {
+    const sent = replaced(after("/prs", "/lifts/a", "/prs/new/a"), (a) => a !== "/prs", "/lifts/a/saved/r");
+    expect(addresses(sent)).toEqual(["/", "/prs", "/lifts/a/saved/r"]);
+  });
+
+  it("keeps the page under when it is not old", () => {
+    const sent = replaced(after("/prs", "/lifts/a"), (a) => a.startsWith("/lifts/"), "/prs");
+    expect(addresses(sent)).toEqual(["/", "/prs"]);
+  });
 });
