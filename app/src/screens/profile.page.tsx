@@ -1,12 +1,20 @@
+import { Alert } from "../components/Alert";
 import { page } from "../page";
 import { common } from "../texts/texts";
-import { NoScreen } from "./NoScreen";
+import { useNotice } from "./profile/notice";
+import { ProfileSections } from "./profile/ProfileSections";
 
 function Profile() {
+  const notice = useNotice("/profile");
   return (
-    <div className="stack">
+    <div className="stack-lg">
       <h1>{common("Nav.Profile")}</h1>
-      <NoScreen icon="i-profile" />
+      {notice && (
+        <Alert kind="success" role="status">
+          {notice}
+        </Alert>
+      )}
+      <ProfileSections />
     </div>
   );
 }
