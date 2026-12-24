@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Chalker.Domain;
 using Chalker.Web.Data;
 using Chalker.Web.Operations;
@@ -289,6 +290,63 @@ public class AppExportTests(PostgresServer postgres) : IAsyncLifetime
         await AppApiTests.AssertError(await b.Phone.Get(Records + "?after=1' or 1=1"), HttpStatusCode.BadRequest, "bad_request");
     }
 
+    /// <summary>
+    /// The app is tested with what the server really answers (#1090): app/tests/site-copy loads these two files in its database.
+    /// Once the form of the export has changed, or the skills of the seed, CHALKER_WRITE_EXPORT=1 writes them again.
+    /// </summary>
+    [Fact]
+    public async Task The_files_the_app_is_tested_with_are_what_the_server_answers()
+    {
+        await _app.SignedInBrowser(StubUser.Member("a", "Athlete a"));
+        await _app.SignedInBrowser(StubUser.Member("b", "Athlete b"));
+        // The same identifiers at each run, before anything names them.
+        await Query("""
+            update movements set created_at = '2025-01-01T08:00:00Z';
+            update movements set id = '01900000-0000-7000-8000-000000000001' where name = 'Back squat';
+            update movements set id = '01900000-0000-7000-8000-000000000002' where name = 'Wall ball';
+            update movements set id = '01900000-0000-7000-8000-000000000003' where name = 'Deadlift';
+            update movements set id = '01900000-0000-7000-8000-000000000004' where name = 'Pull-up'
+            """);
+        var (a, b) = (await PersonOf("a", "Back squat", steady: true), await PersonOf("b", "Deadlift", steady: true));
+        await Fill("a", a, b, steady: true);
+        // What the app has to match: a movement the athlete added before the catalogue had it, and one
+        // that the app knows by an alias, each named by a record, and the second by a plan too.
+        await Query($"""
+            update movements set created_by_athlete_id = '{a.Id}', completed_at = '2026-01-10T08:00:00Z' where name = 'Pull-up';
+            insert into movements (id, name, name_key, is_lift, created_by_athlete_id, created_at)
+              values ('01900000-0000-7000-8000-000000000005', 'Back squats', 'back squats', true, '{a.Id}', '2026-01-10T08:00:00Z');
+            insert into sessions (id, athlete_id, performed_on, performed_at, is_planned, planned_skills, planned_lifts, created_at, updated_at) values
+              ('01900000-0000-7000-8000-000000000006', '{a.Id}', '2027-01-02', '18:00', true, array[]::text[], array['01900000-0000-7000-8000-000000000005', '{a.Added}', '{a.Lift}']::uuid[], '2026-01-10T08:00:00Z', '2026-01-10T08:00:00Z');
+            insert into rep_max_records (id, athlete_id, movement_id, reps, load_kg, performed_on, created_at, updated_at) values
+              ('01900000-0000-7000-8000-000000000007', '{a.Id}', '01900000-0000-7000-8000-000000000004', 1, 20, '2026-01-10', '2026-01-10T08:00:00Z', '2026-01-10T08:00:00Z'),
+              ('01900000-0000-7000-8000-000000000008', '{a.Id}', '01900000-0000-7000-8000-000000000005', 3, 60.00, '2026-01-10', '2026-01-10T08:00:00Z', '2026-01-10T08:00:00Z'),
+              ('01900000-0000-7000-8000-000000000009', '{a.Id}', '{a.Lift}', 3, 102.5, '2026-01-09', '2026-01-10T08:00:00Z', '2026-01-10T08:00:00Z');
+            """);
+
+        var export = await Text(await a.Phone.Get(Export));
+        export = Regex.Replace(export, "(?<=\"exportedAt\":\")[^\"]+", "2026-01-10T08:00:00.000Z");
+        var archive = await Text(await a.Phone.Get(Records));
+
+        var folder = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!File.Exists(Path.Combine(folder.FullName, "Chalker.slnx")))
+        {
+            folder = folder.Parent!;
+        }
+
+        foreach (var (name, text) in new[] { ("export.json", export), ("archive.json", archive) })
+        {
+            var file = Path.Combine(folder.FullName, "app", "tests", "site-copy", "from-the-server", name);
+            if (Environment.GetEnvironmentVariable("CHALKER_WRITE_EXPORT") == "1")
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+                await File.WriteAllTextAsync(file, text, Cancel);
+            }
+
+            Assert.True(File.Exists(file) && await File.ReadAllTextAsync(file, Cancel) == text,
+                $"app/tests/site-copy/from-the-server/{name} is not what the server answers. Run this test with CHALKER_WRITE_EXPORT=1, then the tests of the app.");
+        }
+    }
+
     [Theory]
     [InlineData(Export)]
     [InlineData(Records)]
@@ -445,25 +503,35 @@ public class AppExportTests(PostgresServer postgres) : IAsyncLifetime
         return (a, b);
     }
 
-    private async Task<Person> PersonOf(string subject, string lift)
+    private async Task<Person> PersonOf(string subject, string lift, bool steady = false)
     {
         var id = Guid.Parse(Assert.Single(await Query($"select id::text from athletes where subject = '{subject}'")));
-        var added = Guid.CreateVersion7();
-        await Query($"""
+        var added = steady ? Guid.Parse($"01900000-0000-7000-8000-00000000000{subject}") : Guid.CreateVersion7();
+        await Query(Steady(steady, $"""
             insert into movements (id, name, name_key, is_lift, created_by_athlete_id, created_at, completed_at, completion_notified_at, completion_seen_at)
             values ('{added}', 'Added By {subject}', 'added by {subject}', false, '{id}', now(), now(), now(), now())
-            """);
+            """));
         return new(id, Phone(subject), Guid.NewGuid(), added, await Seeded(lift), await Seeded("Wall ball"));
 
         async Task<Guid> Seeded(string name) => Guid.Parse(Assert.Single(await Query($"select id::text from movements where name = '{name}'")));
     }
 
-    /// <summary>Made-up rows that fill every column of every table at least once. The text of each says whose it is.</summary>
-    private async Task Fill(string name, Person me, Person other)
+    /// <summary>Statements whose identifiers and times are the same at each run, when asked.</summary>
+    private static string Steady(bool steady, string sql)
     {
-        var (done, plan, strength, wod) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
-        var line = Guid.NewGuid();
-        await Query($$"""
+        var made = 0;
+        return steady
+            ? Regex.Replace(sql, @"gen_random_uuid\(\)", _ => $"'01900000-0000-7000-9000-{++made:x12}'")
+                .Replace("now()", "timestamptz '2026-01-10T08:00:00Z'", StringComparison.Ordinal)
+            : sql;
+    }
+
+    /// <summary>Made-up rows that fill every column of every table at least once. The text of each says whose it is.</summary>
+    private async Task Fill(string name, Person me, Person other, bool steady = false)
+    {
+        var ids = Enumerable.Range(1, 5).Select(n => steady ? Guid.Parse($"01900000-0000-7000-a000-{n:x12}") : Guid.NewGuid()).ToArray();
+        var (done, plan, strength, wod, line) = (ids[0], ids[1], ids[2], ids[3], ids[4]);
+        await Query(Steady(steady, $$"""
             update athletes set time_zone = 'Pacific/Auckland', family_order = array['legs', 'core'], default_box_cm = 75, default_dumbbell_kg = 22.5,
               default_kettlebell_kg = 16, countdown_seconds = 5, part_rest_seconds = 180, weekly_target = 4, bar_kg = 15, sex = 'women', height_cm = 171,
               shows_weight_with_prs = false, polar_sensor = 'chest', garmin_sensor = 'wrist', wearables_user_id = '{{me.WearablesUser}}',
@@ -531,6 +599,6 @@ public class AppExportTests(PostgresServer postgres) : IAsyncLifetime
 
             insert into push_subscriptions (id, athlete_id, endpoint, p256dh, auth, created_at) values (gen_random_uuid(), '{{me.Id}}', 'https://push.example/{{name}}', 'k', 'a', now());
             insert into applied_operations (athlete_id, id, applied_at) values ('{{me.Id}}', gen_random_uuid(), now());
-            """);
+            """));
     }
 }

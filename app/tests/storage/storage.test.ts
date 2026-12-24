@@ -183,7 +183,8 @@ describe("The time of a change and the mark of a deletion", () => {
   it("for every table", async () => {
     const { file, database } = await filled();
     const all = await file.query("select name from sqlite_schema where type = 'table' and name <> 'deletions'");
-    expect(all.map(({ name }) => String(name)).toSorted()).toEqual([...followedTables].toSorted());
+    // The copy of the site tells what this phone did: no other device is to have it.
+    expect(all.map(({ name }) => String(name)).toSorted()).toEqual([...followedTables, "site_copies"].toSorted());
     for (const table of tables) {
       const read = () => file.query(`select id, changed_at from ${table} order by id`);
       const before = await read();

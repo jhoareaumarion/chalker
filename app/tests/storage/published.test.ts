@@ -17,6 +17,7 @@ import {
   nights,
   records,
   sessions,
+  siteCopies,
   wearableRecords,
   workouts,
 } from "../../src/storage/tables";
@@ -51,11 +52,9 @@ it.each(migrations.map((_, index) => index + 1))("version %i becomes the newest 
   const folder = mkdtempSync(join(tmpdir(), "chalker-"));
   const published = new DatabaseSync(join(folder, `${NAME}.db`), { enableForeignKeyConstraints: false });
   published.exec(`begin; ${text} commit;`);
-  const counts = (count: (table: string) => unknown) =>
-    published
-      .prepare("select name from sqlite_schema where type = 'table'")
-      .all()
-      .map(({ name }) => [name, count(String(name))]);
+  // Of the tables of that version.
+  const tables = published.prepare("select name from sqlite_schema where type = 'table'").all();
+  const counts = (count: (table: string) => unknown) => tables.map(({ name }) => [name, count(String(name))]);
   const before = counts((table) => published.prepare(`select count(*) as n from ${table}`).get()?.n);
 
   const file = await openFile(nodeSqlite(folder));
@@ -80,6 +79,8 @@ it.each(migrations.map((_, index) => index + 1))("version %i becomes the newest 
     nights,
   ];
   for (const kind of kinds) expect((await database.all(kind)).length).toBeGreaterThan(0);
+  // Since version 2, and empty before.
+  expect((await database.all(siteCopies)).length).toBe(version >= 2 ? 1 : 0);
   published.close();
   await fresh.close();
   await database.close();

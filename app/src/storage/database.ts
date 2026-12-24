@@ -2,8 +2,9 @@ import { type Athlete, newAthlete } from "../rules/athlete";
 import type { Movements } from "../rules/movement";
 import type { MovementAliases } from "../rules/movement-aliases";
 import type { MovementCatalogue } from "../rules/movement-catalogue";
+import { putInPlace } from "./open";
 import { seedStatements } from "./seed";
-import { type SqliteFile, type Statement, statement, type Value } from "./sqlite";
+import { type Row, type Sqlite, type SqliteFile, type Statement, statement, type Value } from "./sqlite";
 import { athletes, type Kind, movements } from "./tables";
 
 /** What a change does, made by `save` and `remove`. */
@@ -68,6 +69,19 @@ export class Database {
   /** Writes the whole database in another file, where there is none: as it is between two changes. */
   copyTo(path: string): Promise<void> {
     return this.#inTurn(() => this.#file.runAlone(statement("vacuum into ?", path)));
+  }
+
+  /**
+   * Puts a database that was made aside, and closed, in place of everything here (open.ts): all, or nothing and an
+   * error. This Database goes on with the new data; a screen reads it again when it is shown.
+   */
+  replaceWith(sqlite: Sqlite, name: string): Promise<void> {
+    return this.#inTurn(() => putInPlace(sqlite, this.#file, name));
+  }
+
+  /** Figures that no kind gives, a count or a sum, asked in SQL. */
+  query(sql: string, ...values: readonly Value[]): Promise<readonly Row[]> {
+    return this.#inTurn(() => this.#file.query(sql, values));
   }
 
   close(): Promise<void> {

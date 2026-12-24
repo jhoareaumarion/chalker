@@ -8,6 +8,8 @@ export const COPY = "chalker-before";
 /** For the backups (src/backup/backup.ts): what is being saved, and what was read from one. */
 export const SNAPSHOT = "chalker-snapshot";
 export const RESTORED = "chalker-restored";
+/** What comes from the site (src/site-copy/copy.ts), until it is put in place. */
+export const IMPORTED = "chalker-imported";
 
 /** The database was written by a later version of the app. Nothing was changed. */
 export class NewerDatabaseError extends Error {
@@ -66,6 +68,8 @@ export async function openRestored(sqlite: Sqlite, migrations = published): Prom
     const version = await versionOf(file).catch(() => 0); // the same, seen later
     if (version > migrations.length) throw new NewerDatabaseError(version, migrations.length);
     if (version === 0 || !(await isSound(file, version))) throw new DamagedDatabaseError();
+    // Before the migrations: they would fail on it, and seem to be at fault.
+    if ((await file.query("pragma foreign_key_check")).length > 0) throw new DamagedDatabaseError();
     // Also at the newest version: whatever made the file, the foreign keys hold and the triggers are those of the app.
     await migrate(file, migrations, version).catch((cause) => {
       if (version === migrations.length) throw new DamagedDatabaseError();
@@ -77,6 +81,40 @@ export async function openRestored(sqlite: Sqlite, migrations = published): Prom
     await sqlite.remove(RESTORED);
     throw error;
   }
+}
+
+/** A new database aside, `IMPORTED`, in place of what a stopped app left there: close it, then `putInPlace` it. */
+export async function openImported(sqlite: Sqlite, migrations = published): Promise<SqliteFile> {
+  await sqlite.remove(IMPORTED);
+  const file = await sqlite.open(IMPORTED);
+  try {
+    // Nothing here outlives the end of the app, so nothing waits for the disk.
+    await file.runAlone(statement("pragma synchronous = off"));
+    await migrate(file, migrations, 0);
+    return file;
+  } catch (error) {
+    await file.close().catch(() => {});
+    await sqlite.remove(IMPORTED);
+    throw error;
+  }
+}
+
+/**
+ * Puts a database that was made aside, `RESTORED` or `IMPORTED`, in place of all that `file` holds, in one transaction: a
+ * failure, a full phone or the end of the app leaves what was there, whole. It has to be closed, and at the newest
+ * version. It is deleted afterwards, and so is the copy from before the last migration: that one is of the former data,
+ * and would come back if the database were ever found empty.
+ */
+export async function putInPlace(sqlite: Sqlite, file: SqliteFile, name: string, migrations = published) {
+  if (!(await isSoundCopy(sqlite, name, migrations.length))) throw new DamagedDatabaseError();
+  await fillFrom(sqlite, file, name);
+  // Done: what is left behind takes room, and is deleted at the next opening.
+  for (const former of [COPY, name]) await sqlite.remove(former).catch(() => {});
+}
+
+/** Deletes what was being made aside when the app was stopped. */
+export async function removeUnfinished(sqlite: Sqlite) {
+  for (const name of [IMPORTED, RESTORED, SNAPSHOT]) await sqlite.remove(name).catch(() => {});
 }
 
 /** Where a database of this name would be, once the one that is there is deleted. */
@@ -152,19 +190,29 @@ async function putBack(sqlite: Sqlite, file: SqliteFile) {
   }
 }
 
-/** All the copy holds, in one transaction: a database half filled would look whole. */
 async function fillFromCopy(sqlite: Sqlite, empty: SqliteFile) {
-  const copy = await sqlite.open(COPY);
+  if ((await fillFrom(sqlite, empty, COPY)) === 0) await sqlite.remove(COPY); // there was none: opening made it
+}
+
+/**
+ * All that another database holds, in place of what `file` does, in one transaction: a database half filled would look
+ * whole. Nothing is changed when the other one is empty. Gives its version.
+ */
+async function fillFrom(sqlite: Sqlite, file: SqliteFile, name: string): Promise<number> {
+  const copy = await sqlite.open(name);
   const version = await versionOf(copy);
   const made = await copy.query("select type, name, sql from sqlite_schema where sql is not null");
   await copy.close();
-  if (version === 0) return sqlite.remove(COPY); // there was none: opening made it
+  if (version === 0) return 0;
   const tables = made.filter(({ type }) => type === "table");
-  await empty.runAlone(statement("pragma foreign_keys = off"));
-  await empty.runAlone(statement("attach ? as copy", copy.path));
+  // Triggers and indexes go with their table.
+  const former = await file.query("select name from sqlite_schema where type = 'table'");
+  await file.runAlone(statement("pragma foreign_keys = off"));
+  await file.runAlone(statement("attach ? as copy", copy.path));
   try {
-    await empty.run(
+    await file.run(
       [
+        ...former.map((table) => `drop table main.${table.name}`),
         ...tables.map(({ sql }) => String(sql)),
         ...tables.map(({ name }) => `insert into main.${name} select * from copy.${name} order by rowid`),
         ...made.filter(({ type }) => type !== "table").map(({ sql }) => String(sql)),
@@ -172,7 +220,8 @@ async function fillFromCopy(sqlite: Sqlite, empty: SqliteFile) {
       ].map((sql) => statement(sql)),
     );
   } finally {
-    await empty.runAlone(statement("detach copy"));
-    await empty.runAlone(statement("pragma foreign_keys = on"));
+    await file.runAlone(statement("detach copy"));
+    await file.runAlone(statement("pragma foreign_keys = on"));
   }
+  return version;
 }
