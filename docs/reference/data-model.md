@@ -478,6 +478,8 @@ Two things prepare the synchronisation of several devices, and nothing reads the
 
 Triggers keep both (`app/src/storage/changes.ts`), so they also hold for the rows that the deletion of a session takes away or changes.
 
+**`session_drafts`** is a table of the app alone: what is being typed of a session, before it is saved (#1102). `id` is `new` for a new session, or the id of the session being corrected; `content` is JSON, the `StepsEntry` of `app/src/rules/steps-flow.ts`. It is written as the athlete types and deleted in the transaction that saves the session. It has no `changed_at` and leaves no mark in `deletions`: a draft stays on its phone. A copy of the whole database, a backup or `chalker-before`, holds it like any other table; a draft that can no longer be read is dropped, without an error.
+
 The version of the database is its `user_version`. Before a migration the app keeps a copy, `chalker-before`, until the next one. A migration that fails leaves the data as it was, and the app says so instead of opening; it does the same with a database from a later version of the app. [How to write one](../how-to/write-a-migration-of-the-app.md).
 
 Two other databases exist for a while: `chalker-snapshot`, the copy a [backup](backup-file.md) is made from, deleted once it is made, and `chalker-restored`, what was read from one, until it is put in place or discarded. When Android stops the app in between, they stay in its private storage until the next backup or restore. `chalker-before` is that of the database in use alone: it is not in a backup, and reading one leaves it.

@@ -1,0 +1,68 @@
+import type { ReactNode } from "react";
+import { CardLink } from "../../../components/CardLink";
+import { MovementTile } from "../../../components/MovementTile";
+import { TileRow } from "../../../components/TileRow";
+import type { StepsPart } from "../../../rules/session-steps";
+import { stepsTilesOf, stepsTitleOf, stepsTypeName } from "../../../rules/steps-text";
+import { StepLink } from "../StepLink";
+import { words } from "../source";
+
+export interface PartEntryProps {
+  part: StepsPart;
+  /** At the end of the title: the score, or a menu. */
+  end?: ReactNode;
+  onOpen: () => void;
+}
+
+/** A part that was entered, on a card that opens its first page. */
+export function PartEntry({ part, end, onOpen }: PartEntryProps) {
+  return (
+    <CardLink gap="sm">
+      <div className="session-head">
+        <h2 className="part-label">
+          <StepLink
+            className="stretched part-kind"
+            onOpen={() => {
+              onOpen();
+            }}
+          >
+            {stepsTitleOf(part, words)}
+          </StepLink>
+        </h2>
+        {end}
+      </div>
+      <Content part={part} />
+    </CardLink>
+  );
+}
+
+function Content({ part }: { part: StepsPart }) {
+  // A rest has no movement to show; a text is shown as it was written.
+  if (part.type === "rest") return null;
+  if (part.type === "free_form") {
+    const lines = part.text.split("\n").filter((line) => line.trim() !== "");
+    return (
+      <ul className="movement-lines">
+        {lines.map((line, at) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: two lines may be the same.
+          <li key={at}>{line.trim()}</li>
+        ))}
+      </ul>
+    );
+  }
+  return (
+    <div className="part-tiles">
+      <TileRow>
+        {stepsTilesOf(part, words).map(({ movement, rest, scheme }, at) => (
+          <MovementTile
+            // biome-ignore lint/suspicious/noArrayIndexKey: a movement may be there twice.
+            key={at}
+            movement={movement}
+            {...(rest && { name: stepsTypeName("rest", words) })}
+            scheme={scheme.split("\n").flatMap((row, i) => (i > 0 ? [<br key={row} />, row] : [row]))}
+          />
+        ))}
+      </TileRow>
+    </div>
+  );
+}

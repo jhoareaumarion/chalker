@@ -9,13 +9,12 @@ export function TileRow({ children }: { children: ReactNode }) {
   const [fits, setFits] = useState(true);
   const { row, before, after, move, sync } = useSwipeRow();
   const measure = useCallback(() => {
-    if (!nav.current || !row.current) return;
-    // Measured without the arrows, which make it narrower.
-    const arrows = nav.current.querySelectorAll<HTMLElement>(".picker-arrow");
-    for (const arrow of arrows) arrow.hidden = true;
-    const all = row.current.scrollWidth - row.current.clientWidth <= 1;
-    for (const arrow of arrows) arrow.hidden = all;
-    setFits(all);
+    const [first, last] = [row.current?.firstElementChild, row.current?.lastElementChild];
+    if (!nav.current || !first || !last) return;
+    // The room there is without the arrows. Nothing is written here: a list of years has thousands of rows, and each one
+    // would have the whole page laid out again.
+    const width = last.getBoundingClientRect().right - first.getBoundingClientRect().left;
+    setFits(width - nav.current.clientWidth <= 1);
     sync();
   }, [row, sync]);
   useEffect(() => {

@@ -23,7 +23,7 @@ internal sealed class SessionForms : Subject
     private static MovementChoice Choice(string name) => Choices.Find(Of(name).Id.ToString())!;
 
     /// <summary>What the app has of a form. The rest is what the page of the site shows, or the fields of older pages.</summary>
-    private static object Shown(PartForm form) => new
+    internal static object Shown(PartForm form) => new
     {
         form.Type,
         form.Description,
