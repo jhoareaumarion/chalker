@@ -20,6 +20,9 @@ import { sessionTexts } from "./words";
 
 const TYPES = { wod: "Cal.Type.Wod", strength: "Cal.Type.Strength", renfo: "Cal.Type.Renfo" } as const;
 
+/** The frames in which the cards around take their height. */
+const SETTLING = 4;
+
 export interface ListCalendarProps {
   today: Day;
   /** Every session, in the order of the list. */
@@ -87,6 +90,22 @@ export function ListCalendar({ today, sessions, list, loaded, onLoad }: ListCale
     scrollTo({ top: item.getBoundingClientRect().top + scrollY - height - 8, behavior: "instant" });
   };
 
+  /**
+   * The cards that were never near the screen have a supposed height (app.css): those around get theirs once it is there,
+   * and the list is put in place again.
+   */
+  const settle = (at: number) => {
+    scrollToCard(at);
+    held.current = scrollY;
+    let frames = SETTLING;
+    const again = () => {
+      scrollToCard(at);
+      held.current = scrollY;
+      if (--frames > 0) requestAnimationFrame(again);
+    };
+    requestAnimationFrame(again);
+  };
+
   const goTo = (id: string) => {
     const at = sessions.findIndex((session) => session.id === id);
     const session = sessions[at];
@@ -97,8 +116,7 @@ export function ListCalendar({ today, sessions, list, loaded, onLoad }: ListCale
       return;
     }
     wanted.current = undefined;
-    scrollToCard(at);
-    held.current = scrollY;
+    settle(at);
     followed.current = inView()?.id;
     mark(session.performedOn);
     cards()[at]?.querySelector<HTMLElement>("a.stretched")?.focus({ preventScroll: true });
@@ -115,8 +133,11 @@ export function ListCalendar({ today, sessions, list, loaded, onLoad }: ListCale
     if (opened.current) return;
     opened.current = true;
     const first = sessions.findIndex(({ performedOn }) => performedOn <= today);
-    if (first > 0) scrollToCard(first);
-    follow();
+    if (first > 0) settle(first);
+    const session = inView();
+    if (!session) return;
+    followed.current = session.id;
+    mark(session.performedOn);
   }, []);
 
   useEffect(() => {
@@ -133,6 +154,35 @@ export function ListCalendar({ today, sessions, list, loaded, onLoad }: ListCale
       cancelAnimationFrame(frame);
     };
   });
+
+  // A card that takes the focus stops below the calendar, whatever its height (chalker.css).
+  const { view, week: shownWeek, month: shownMonth } = place;
+  const former = useRef(view);
+  // The month is higher than the week, and than another month: it pushes the list, which must not be scrolled to stay in
+  // place (app.css), or another card would come in view and turn the calendar back.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a month has four to six weeks.
+  useLayoutEffect(() => {
+    if (view === "week" && former.current === view) return;
+    former.current = view;
+    const { style } = document.documentElement;
+    style.overflowAnchor = "none";
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => style.removeProperty("overflow-anchor"));
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      style.removeProperty("overflow-anchor");
+    };
+  }, [view, shownWeek, shownMonth]);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a month has four to six weeks.
+  useEffect(() => {
+    const measure = () =>
+      document.documentElement.style.setProperty("--cal-h", `${element.current?.offsetHeight ?? 0}px`);
+    measure();
+    addEventListener("resize", measure);
+    return () => removeEventListener("resize", measure);
+  }, [view, shownWeek, shownMonth]);
 
   const before = calendarPlaceStep(calendar, place, -1);
   const after = calendarPlaceStep(calendar, place, 1);
