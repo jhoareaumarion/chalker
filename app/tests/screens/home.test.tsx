@@ -14,16 +14,27 @@ const words = (html: string) =>
     .replace(/\|+/g, "|");
 const names = (html: string) => [...html.matchAll(/aria-label="([^"]*)"/g)].map(([, name = ""]) => plain(name));
 
-it("writes the cards of « À faire », with no button of the next milestones", () => {
+it("writes the cards of « À faire », with « RPE » and « Valider », not yet « Lancer »", () => {
   const html = renderToStaticMarkup(<HomeToDo {...toDo} />);
   expect(words(html)).toContain("Prévue aujourd’hui|");
   expect(words(html)).toContain("Back squat, Pull-up, Push-up |+1|");
   expect(words(html)).toContain("Hier · 9t + 12|");
   expect(words(html)).toContain("Prévue dim. 20 déc., à valider|");
   expect(words(html)).toContain("3 PR trouvés|Dans tes anciennes séances, plus lourds que ton PR.|Voir les PR|");
-  expect(words(html)).not.toMatch(/Lancer|Valider\|/);
+  expect(words(html)).not.toContain("Lancer");
   // The links alone: in CI the address of the icons holds « /run ».
-  expect(html).not.toMatch(/href="#\/sessions\/[^"]*\/(rpe|run|edit)/);
+  expect(html).not.toMatch(/href="#\/sessions\/[^"]*\/run/);
+  const [, yesterday, past] = [
+    ...(toDo.toDo.shown ? [toDo.toDo.shown] : []),
+    ...toDo.toDo.toRate,
+    ...toDo.toDo.pastPlans,
+  ];
+  const links = [...html.matchAll(/href="#\/sessions\/([^"/]+)\/(rpe|edit)"/g)].map(([, id, page]) => [id, page]);
+  expect(links).toEqual([
+    [yesterday?.id, "rpe"],
+    [past?.id, "edit"],
+  ]);
+  expect(names(html)).toContainEqual(expect.stringMatching(/^Valider /));
 });
 
 it("says that there is nothing to do", () => {

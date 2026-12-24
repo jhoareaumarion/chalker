@@ -1,5 +1,7 @@
 import { type ReactNode, useState } from "react";
+import { useToday } from "../../clock";
 import { BackTitle } from "../../components/BackTitle";
+import { LinkButton } from "../../components/LinkButton";
 import { MuscleCard } from "../../components/MuscleCard";
 import { PartTabs } from "../../components/PartTabs";
 import { Tag } from "../../components/Tag";
@@ -8,6 +10,7 @@ import { muscleCardOf } from "../../rules/muscle-card";
 import { partTextCopied } from "../../rules/part-text";
 import {
   sessionRowDifferencesOf,
+  sessionRowIsDue,
   sessionRowIsModified,
   sessionRowName,
   sessionRowScores,
@@ -15,6 +18,7 @@ import {
 import { watchSource } from "../../rules/watch-texts";
 import { trainingTexts } from "../../texts/texts";
 import { MarkButton, MarkedNotice } from "../benchmarks/MarkButtons";
+import { correctTexts } from "../correct/words";
 import { AfterSave } from "../entry/AfterSave";
 import { ComparisonCard } from "./ComparisonCard";
 import { EffortCard } from "./EffortCard";
@@ -36,6 +40,7 @@ export function SessionView({ row, movements, comparisons, muscles, sensors, are
   const [tab, setTab] = useState<Tab>("seance-contenu");
   const { session, parts, watch } = row;
   const { isPlanned, notes } = session;
+  const due = sessionRowIsDue(row, useToday());
   // The body has no tab when no muscle worked.
   const shown = tab === "corps" && !muscles ? "seance-contenu" : tab;
   const scores = sessionRowScores(row, movements, partWords);
@@ -67,6 +72,8 @@ export function SessionView({ row, movements, comparisons, muscles, sensors, are
         />
       )}
       <SessionHead
+        address={`/sessions/${session.id}`}
+        due={due}
         date={dateShown(session.performedOn)}
         planned={isPlanned}
         copied={() => partTextCopied(partWords, session, movements, (part) => sessionRowDifferencesOf(row, part))}
@@ -90,6 +97,13 @@ export function SessionView({ row, movements, comparisons, muscles, sensors, are
         </Content>
       )}
       {shown === "effort" && <EffortCard id={shown} row={row} sensors={sensors} zone={zone} />}
+      {due && (
+        <div className="btn-row">
+          <LinkButton icon="i-check" href={`#/sessions/${session.id}/edit`}>
+            {correctTexts("Detail.Validate")}
+          </LinkButton>
+        </div>
+      )}
       {shown === "corps" && muscles && (
         <div id={shown}>
           <MuscleCard bare title={muscleTexts("Muscles.Title")} {...muscleCardOf(muscles, "Muscles", muscleTexts)}>

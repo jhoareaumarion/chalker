@@ -12,7 +12,7 @@ import { ScoreFields } from "./ScoreFields";
 /** The date, which plans the session when it is to come, and the score of each part done. */
 export function EndStep() {
   const step = useStep();
-  const { entry, ahead, performed, change, fail, go, next } = step;
+  const { entry, ahead, performed, change, fail, go, next, end } = step;
   const { parts, title } = entry;
   // With no part that has a score to give, the page asks the date only.
   const dateOnly = ahead || !parts.some(stepsIsScored);
@@ -34,11 +34,11 @@ export function EndStep() {
   };
   return (
     <StepPage
-      title={texts(dateOnly ? "Steps.End.Title.Ahead" : "Steps.End.Title")}
+      title={end ? end.title(dateOnly) : texts(dateOnly ? "Steps.End.Title.Ahead" : "Steps.End.Title")}
       onSubmit={check}
       actions={
         <Button type="submit" look="primary">
-          {texts("Steps.Continue")}
+          {end?.submit ?? texts("Steps.Continue")}
         </Button>
       }
     >
@@ -53,7 +53,7 @@ export function EndStep() {
       )}
       <DateTimeField
         label={texts("Field.Date")}
-        hint={texts("Steps.End.Date.Hint")}
+        hint={end && !end.hint ? undefined : texts("Steps.End.Date.Hint")}
         value={performed}
         onChange={(date) => change((now) => ({ ...now, date }))}
         error={errorOf(step, "date")}
@@ -66,6 +66,7 @@ export function EndStep() {
           {parts.map((part, p) => stepsIsScored(part) && <ScoreFields key={p} p={p} />)}
         </div>
       )}
+      {end?.after}
     </StepPage>
   );
 }
