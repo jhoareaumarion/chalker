@@ -61,7 +61,22 @@ it("without a session, the list says what it will show", async () => {
   await go("/sessions");
   await shows("Aucune séance pour l'instant");
   expect(onScreen()?.querySelector(".cal")).toBeNull();
+  newSession(".empty");
 });
+
+it("« Nouvelle séance » is under the list", async () => {
+  await start(1);
+  await go("/sessions");
+  await shows("Aujourd'hui · jeu. 24 déc.");
+  newSession(".actionbar");
+});
+
+/** The only main button: a tap on it is in e2e/entry.spec.ts. */
+function newSession(within: string) {
+  const buttons = [...(onScreen()?.querySelectorAll(".btn-primary") ?? [])];
+  const shown = buttons.map((b) => [b.textContent, b.getAttribute("href"), b.closest(within) !== null]);
+  expect(shown).toEqual([["Nouvelle séance", "#/sessions/choose", true]]);
+}
 
 it("the list reads the sessions it shows and no other, in the order of the calendar", async () => {
   await start(1);
