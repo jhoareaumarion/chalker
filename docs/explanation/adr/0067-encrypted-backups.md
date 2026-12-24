@@ -20,7 +20,7 @@ A backup leaves the phone and stays for years on a server that must not read it 
 
 ### The key on the phone (for #1093)
 
-Accepted, built with #1093:
+Accepted, built with #1093 ([the backups that the app makes on its own](../../reference/backups-of-the-app.md)):
 
 - The recovery key is kept in a file of the app that Android never backs up, encrypted with AES-256-GCM by a key of the **Android Keystore**, which cannot leave the phone. Not the plugin of the database, whose store relies on `security-crypto`, which Google has deprecated.
 - **That key asks for no unlocking**: the backup is made at night, with the phone locked. What protects it is the isolation of the app, as for the database. The key is worth more than the database, though: it also opens the backups that were already made.

@@ -38,11 +38,12 @@ async function noted() {
 it("leaves no text of what was deleted in the file", async () => {
   const { data, read } = await noted();
 
-  await eraseEverything(
-    data,
-    async () => {},
-    async () => {},
-  );
+  await eraseEverything(data, {
+    eraseCopies: async () => {},
+    backing: { stop: async () => async () => {}, forget: async () => {} },
+    eraseBackups: false,
+    signOut: async () => {},
+  });
 
   expect(read()).toBe(false);
 });

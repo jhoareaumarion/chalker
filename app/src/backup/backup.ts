@@ -1,4 +1,3 @@
-import { registerPlugin } from "@capacitor/core";
 import { androidSqlite } from "../storage/android";
 import { Database } from "../storage/database";
 import { migrations as published } from "../storage/migrations/migrations";
@@ -15,6 +14,7 @@ import {
 } from "../storage/open";
 import type { Sqlite } from "../storage/sqlite";
 import { database } from "../storage/storage";
+import { phone } from "./phone";
 import type { RecoveryKey } from "./recovery-key";
 
 /** A backup on the phone, with what the homelab asks for beside it (docs/reference/configuration.md). */
@@ -130,8 +130,5 @@ function backupError(error: unknown): unknown {
   return problem ? new BackupError(problem) : error;
 }
 
-/** In a browser, `npm run dev` alone, there is no file of a backup to delete. */
-const files = registerPlugin<BackupFiles>("Backup", { web: { remove: async () => {} } });
-
 /** Those of the athlete: `await backups.make(key)`, `await backups.open(path, key)`. */
-export const backups = new Backups(androidSqlite, files, database);
+export const backups = new Backups(androidSqlite, phone, database);
