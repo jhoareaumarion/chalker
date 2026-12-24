@@ -12,7 +12,14 @@ interface Input {
   keys: string[];
 }
 
-const files: Record<string, Record<string, string>> = { partText, skillsets, muscles, skillPages, sessions, benchmarks };
+const files: Record<string, Record<string, string>> = {
+  partText,
+  skillsets,
+  muscles,
+  skillPages,
+  sessions,
+  benchmarks,
+};
 
 compare("site-texts", ({ file, keys }: Input) => keys.map((key) => files[file]?.[key]));
 
