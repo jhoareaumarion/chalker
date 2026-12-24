@@ -10,12 +10,15 @@ import { focusTitle, useBack } from "../navigation";
 import { page } from "../page";
 import { useStore } from "../store";
 import { common } from "../texts/texts";
+import { useNotice } from "./profile/notice";
+import { ProfileSections } from "./profile/ProfileSections";
 
 function Profile() {
   const signedIn = useStore(account);
   const [signedOut, setSignedOut] = useState(false);
   const { busy, unfinished, start, forget } = useSignIn(() => {});
   useBack(unfinished?.end === "refused", forget);
+  const notice = useNotice("/profile");
   if (unfinished?.end === "refused") {
     return <AccountRefused account={unfinished} busy={busy} onBack={forget} onAnother={() => void start(true)} />;
   }
@@ -31,8 +34,13 @@ function Profile() {
     void start();
   };
   return (
-    <div className="stack">
+    <div className="stack-lg">
       <h1>{common("Nav.Profile")}</h1>
+      {notice && (
+        <Alert kind="success" role="status">
+          {notice}
+        </Alert>
+      )}
       {signedOut && signedIn.state === "signed-out" && (
         <Alert role="status" title={texts("SignedOut")}>
           <p>{texts("SignedOut.Note")}</p>
@@ -62,6 +70,7 @@ function Profile() {
           </Card>
         </section>
       )}
+      <ProfileSections />
     </div>
   );
 }
