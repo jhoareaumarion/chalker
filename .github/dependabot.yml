@@ -4,6 +4,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     groups:
       dotnet:
         patterns: ["*"]
@@ -29,6 +31,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7 # no effect on mcr.microsoft.com: Dependabot reads publication dates from Docker Hub only
     groups:
       dotnet-images:
         patterns: ["*"]
@@ -36,3 +40,5 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7

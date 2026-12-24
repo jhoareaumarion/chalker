@@ -3,6 +3,7 @@
 // data-auto="screen" on a screen that goes on by itself, data-back="screen" for the back button of Android (data-back-set: the flags it sets),
 // data-when="flag+!flag flag" on what a screen shows only then (one of the groups holds),
 // data-enter="flag" the flags that a screen sets when it shows.
+// A tool button with data-key="lock", "fin" or "coupe" goes to the screen that data-lock (with data-lock-if), data-fin or data-coupe names.
 (function () {
   var all = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var screens = all('[data-screen]'), first = screens[0].dataset.screen, on = screens[0], flags = {}, timer;
@@ -45,7 +46,10 @@
       all('[data-flag]').forEach(function (f) { f.setAttribute('aria-pressed', 'false'); });
       show(first);
     }
-    if (b.dataset.key === 'back' && on.dataset.back) { set(on.dataset.backSet); show(on.dataset.back); }
+    if (b.dataset.key && on.dataset[b.dataset.key]) {
+      if (b.dataset.key === 'back') { set(on.dataset.backSet); }
+      show(target(on.dataset[b.dataset.key], b.dataset.key === 'lock' ? on.dataset.lockIf : ''));
+    }
     if (b.dataset.go) {
       set(b.dataset.set);
       show(target(b.dataset.go, b.dataset.if));
