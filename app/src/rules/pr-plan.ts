@@ -10,7 +10,7 @@ import { prAttemptPlanSets, prAttemptsFor, prAttemptsWith } from "./pr-attempts-
 import { type Beat, beatOf } from "./pr-beat";
 import { prSessionAccepts, prSessionCapMinutes } from "./pr-session";
 import type { RepMaxRecord } from "./rep-max-record";
-import type { StrengthPart } from "./session";
+import type { LiftSets } from "./session";
 import { newPartForm, newSetForm, type PartForm } from "./session-form";
 import { type EffortOf, type SetEffortView, setEffortViewOf } from "./set-effort-view";
 
@@ -92,7 +92,7 @@ export const prPlanParts = (picks: readonly PrPick[], warmupEnabled: boolean): r
   );
 
 /** A chosen lift once the athlete changed the sets of its part; null for a part that is not the one of a chosen lift. */
-export function prPlanLiftChanged(picks: readonly PrPick[], part: StrengthPart, warmupEnabled: boolean): PrPick | null {
+export function prPlanLiftChanged(picks: readonly PrPick[], part: LiftSets, warmupEnabled: boolean): PrPick | null {
   const [id] = part.sets.map((s) => s.movementId);
   const pick = picks.find((p) => p.lift.id === id);
   if (!pick || part.sets.some((s) => s.movementId !== id)) return null;

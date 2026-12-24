@@ -10,6 +10,7 @@ import type { HomeStrength } from "../../rules/home-strength";
 import { muscleCardNames, muscleCardOf } from "../../rules/muscle-card";
 import { type Skill, skillFull } from "../../rules/skill-catalogue";
 import { skillsetName } from "../../texts/texts";
+import { prChoiceAddress } from "../plan/addresses";
 import { kilograms, muscleTexts, skillPageTexts, texts } from "./texts";
 
 export interface HomeForce {
@@ -43,7 +44,6 @@ export function HomeProgression({ force, skills, muscles }: HomeProgressionProps
   );
 }
 
-/** « Prévoir » and « Retester » come with M54. */
 function Force({ force }: { force: HomeForce | null }) {
   const label = texts("Progression.Force");
   if (!force) {
@@ -87,6 +87,11 @@ function Force({ force }: { force: HomeForce | null }) {
         lift={lift}
         subject={texts("Progression.Force.RetestOf", lift, reps, months)}
         value={texts("Progression.Force.Load", load)}
+        action={{
+          text: texts("Progression.Force.Retest"),
+          href: `#${prChoiceAddress(strength.liftId, strength.reps)}`,
+          name: texts("Progression.Force.Retest.Label", reps, lift),
+        }}
       />
     );
   }
@@ -117,13 +122,19 @@ function Force({ force }: { force: HomeForce | null }) {
       value={texts("Progression.Force.Estimate", record, estimate)}
       gain={gain}
       {...(more && { more: <TextLink href="#/prs/attempts">{more}</TextLink> })}
-      {...(planned && {
-        action: {
-          text: texts("Progression.Force.Planned", frenchDay(planned.on, texts("Progression.Force.PlannedDate"))),
-          href: `#/sessions/${planned.sessionId}`,
-          icon: "i-check" as const,
-        },
-      })}
+      action={
+        planned
+          ? {
+              text: texts("Progression.Force.Planned", frenchDay(planned.on, texts("Progression.Force.PlannedDate"))),
+              href: `#/sessions/${planned.sessionId}`,
+              icon: "i-check",
+            }
+          : {
+              text: texts("Progression.Force.Plan"),
+              href: `#${prChoiceAddress(strength.liftId, best.reps)}`,
+              name: texts("Progression.Force.Plan.Label", lift),
+            }
+      }
     />
   );
 }

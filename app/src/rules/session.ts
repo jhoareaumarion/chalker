@@ -148,6 +148,11 @@ export interface StrengthPart extends AnyPart {
   readonly sets: readonly StrengthSet[];
 }
 
+/** What of a Force part says the sets of a lift: all that the card of a proposed lift reads. */
+export interface LiftSets {
+  readonly sets: readonly Pick<StrengthSet, "movementId" | "position" | "reps" | "loadKg" | "isWarmup">[];
+}
+
 /** One set of a Strength part. */
 export interface StrengthSet {
   readonly id: string;

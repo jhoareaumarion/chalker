@@ -1,4 +1,7 @@
+import { useState } from "react";
 import { ActionBar } from "../../components/ActionBar";
+import { ActionSheet } from "../../components/ActionSheet";
+import { Button } from "../../components/Button";
 import { EmptyState } from "../../components/EmptyState";
 import { Icon } from "../../components/Icon";
 import { LiftGroup } from "../../components/LiftGroup";
@@ -6,6 +9,8 @@ import { LiftRow } from "../../components/LiftRow";
 import { LinkButton } from "../../components/LinkButton";
 import type { PrBoardGroup, PrBoardRow } from "../../rules/pr-board";
 import { REP_MAX_RECORD_REP_CHOICES } from "../../rules/rep-max-record";
+import { LIFTS_CHOICE, PR_CHOICE } from "../plan/addresses";
+import { pickerTexts } from "../plan/liftWords";
 import { recordTexts } from "./recordTexts";
 import { SectionTabs } from "./SectionTabs";
 import { amount, numericDay, repsName, sourceText, texts } from "./words";
@@ -62,6 +67,35 @@ export interface PrBoardViewProps {
   offers?: number;
 }
 
+/** « Prévoir »: the two kinds of session around a lift, the most likely one lowest, nearest the thumb. */
+function Plan() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>{pickerTexts("Plan.Title")}</Button>
+      <ActionSheet
+        open={open}
+        onClose={() => setOpen(false)}
+        title={pickerTexts("Plan.Title")}
+        choices={[
+          {
+            href: `#${PR_CHOICE}`,
+            icon: "i-trophy",
+            title: pickerTexts("Session.Title"),
+            note: pickerTexts("Plan.Session.Text"),
+          },
+          {
+            href: `#${LIFTS_CHOICE}`,
+            icon: "i-dumbbell",
+            title: pickerTexts("Plan.Renfo"),
+            note: pickerTexts("Plan.Renfo.Text"),
+          },
+        ]}
+      />
+    </>
+  );
+}
+
 export function PrBoardView({ groups, showsProgress, offers = 0 }: PrBoardViewProps) {
   return (
     <div className="stack">
@@ -87,7 +121,10 @@ export function PrBoardView({ groups, showsProgress, offers = 0 }: PrBoardViewPr
               </li>
             ))}
           </ul>
-          <ActionBar>{record(false)}</ActionBar>
+          <ActionBar>
+            <Plan />
+            {record(false)}
+          </ActionBar>
         </>
       )}
     </div>

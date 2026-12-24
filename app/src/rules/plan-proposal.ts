@@ -45,7 +45,7 @@ import {
   renfoPlannerWarmupSets,
   renfoProposalMovements,
 } from "./renfo-planner-rules";
-import type { StrengthPart } from "./session";
+import type { LiftSets } from "./session";
 import {
   type DefaultFor,
   newLineSetForm,
@@ -188,7 +188,7 @@ function attemptOf({ sets, prescription }: LiftPart, max: LiftStartMax): PrAttem
  * A chosen lift once the athlete changed the sets of its part; `changed` when its working sets are no longer those
  * proposed. Null for a part that is not the one of a chosen lift.
  */
-export function planLiftChanged(plan: Plan, part: StrengthPart): (PlanLift & { readonly changed: boolean }) | null {
+export function planLiftChanged(plan: Plan, part: LiftSets): (PlanLift & { readonly changed: boolean }) | null {
   const [id] = part.sets.map((s) => s.movementId);
   const pick = plan.lifts.find((l) => l.lift.id === id);
   if (!pick || part.sets.some((s) => s.movementId !== id)) return null;

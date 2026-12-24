@@ -31,6 +31,13 @@ function fit<T extends object>(start: T, given: Loose): T {
 const textsOf = (value: unknown): readonly string[] =>
   Array.isArray(value) ? value.map((each) => (typeof each === "string" ? each : "")) : [];
 
+const picksOf = (given: readonly unknown[]) =>
+  given.flatMap((each) =>
+    isLoose(each) && typeof each.movementId === "string" && typeof each.reps === "number"
+      ? [{ movementId: each.movementId, reps: each.reps }]
+      : [],
+  );
+
 /** What a proposed session was made from; null for what is not that. */
 function proposalOf(given: unknown): StepsProposal | null {
   if (!isLoose(given) || !isLoose(given.types) || !isLoose(given.summary) || typeof given.day !== "string") return null;
@@ -38,6 +45,7 @@ function proposalOf(given: unknown): StepsProposal | null {
     skills: textsOf(given.skills),
     types: Object.fromEntries(Object.entries(given.types).map(([skill, type]) => [skill, String(type)])),
     lifts: textsOf(given.lifts),
+    ...(Array.isArray(given.picks) && { picks: picksOf(given.picks) }),
     area: typeof given.area === "string" ? given.area : null,
     day: given.day,
     summary: fit({ minutes: 0, warmupMinutes: 0, movements: 0 }, given.summary),
