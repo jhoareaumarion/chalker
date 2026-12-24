@@ -38,12 +38,12 @@ export function EndStep() {
       onSubmit={check}
       actions={
         <Button type="submit" look="primary">
-          {end?.submit ?? texts("Steps.Continue")}
+          {end?.submit ?? texts(ahead && entry.onSummary ? "Edit.Ok" : "Steps.Continue")}
         </Button>
       }
     >
       {/* What was chosen, above the date where such an entry begins. */}
-      {title !== null && (
+      {title !== null && !entry.onSummary && (
         <ol className="stack-sm">
           {parts.map((part, p) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: two parts may be the same.

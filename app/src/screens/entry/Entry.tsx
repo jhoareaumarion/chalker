@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { catalogues } from "../../catalogues";
-import { localNow } from "../../clock";
+import { localNow, useToday } from "../../clock";
 import { Alert } from "../../components/Alert";
 import { Button } from "../../components/Button";
 import { draftKeeper, forgotten, NEW_SESSION } from "../../data/sessionDrafts";
@@ -17,6 +17,7 @@ import {
   type StepsPlace,
   stepsArrive,
   stepsBefore,
+  stepsEntryIsSame,
   stepsEntryIsStarted,
   stepsFirstRefused,
   stepsNext,
@@ -64,8 +65,7 @@ function Drafted({ asked, source }: { asked: StepsEntry; source: EntrySource }) 
     answered.current = true;
     setDraft(null);
   };
-  const same = draft !== null && draft.renfo === asked.renfo && draft.title === asked.title;
-  if (draft && !same && !taken) {
+  if (draft && !stepsEntryIsSame(draft, asked) && !taken) {
     return (
       <Waiting
         asked={asked}
@@ -111,9 +111,12 @@ function Pages({ start, source, exists, onErase }: PagesProps) {
   const [shown, setShown] = useState<Shown>({ entry: start, trail: [], error: null, visit: 0 });
   const [opened] = useState(minuteNow);
   const [saving, setSaving] = useState(false);
+  /** Before the button is drawn as pressed: a second press would make a second session. */
+  const pressed = useRef(false);
   const [failed, setFailed] = useState(false);
   const { entry, trail, error, visit } = shown;
   const performed = entry.date ?? opened;
+  useToday(); // drawn again at midnight, which makes the plan of a day the session of that day
   const ahead = stepsIsAhead(performed, minuteNow());
 
   const [keeper] = useState(() => draftKeeper(source.data, NEW_SESSION, exists, () => setFailed(true)));
@@ -149,12 +152,12 @@ function Pages({ start, source, exists, onErase }: PagesProps) {
     page?.querySelector(".error-msg, .alert-error")?.scrollIntoView({ block: "nearest" });
   }, [error]);
 
-  const arrive = (now: Shown, from: StepsEntry, to: StepsPlace, left: readonly StepsPlace[]): Shown => ({
-    entry: stepsArrive(from, to),
-    trail: left,
-    error: null,
-    visit: now.visit + 1,
-  });
+  const arrive = (now: Shown, from: StepsEntry, to: StepsPlace, left: readonly StepsPlace[]): Shown => {
+    const arrived = stepsArrive(from, to);
+    // Back leaves an entry from the summary that it opened on, whatever was changed from there.
+    const home = arrived.onSummary && arrived.at.step === "summary";
+    return { entry: arrived, trail: home ? [] : left, error: null, visit: now.visit + 1 };
+  };
   const goBack = (now: Shown, from: StepsEntry = now.entry): Shown => {
     const last = now.trail.at(-1);
     const to = last ?? stepsBefore(from, ahead);
@@ -167,6 +170,12 @@ function Pages({ start, source, exists, onErase }: PagesProps) {
   });
 
   async function save() {
+    // Its time has come since the page was drawn: it is no plan any more, and its score and its RPE are asked.
+    if (ahead && !stepsIsAhead(performed, minuteNow())) {
+      return setShown((now) => arrive(now, now.entry, { step: "end", part: 0 }, [...now.trail, now.entry.at]));
+    }
+    if (pressed.current) return;
+    pressed.current = true;
     setSaving(true);
     setFailed(false);
     try {
@@ -202,6 +211,7 @@ function Pages({ start, source, exists, onErase }: PagesProps) {
       // Nothing was written: the entry is still there, and its draft too.
       setFailed(true);
     } finally {
+      pressed.current = false;
       setSaving(false);
     }
   }
@@ -236,7 +246,8 @@ function Pages({ start, source, exists, onErase }: PagesProps) {
     go: (to, from) => setShown((now) => arrive(now, from ?? now.entry, to, [...now.trail, now.entry.at])),
     next: (from) =>
       setShown((now) => {
-        const with_ = from ?? now.entry;
+        const given = from ?? now.entry;
+        const with_ = now.entry.at.step === "rpe" ? { ...given, asked: true } : given;
         const to = stepsNext(with_, ahead);
         return to ? arrive(now, with_, to, [...now.trail, now.entry.at]) : goBack(now, with_);
       }),
