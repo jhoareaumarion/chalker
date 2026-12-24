@@ -52,6 +52,7 @@ An older version of the database goes through the migrations of the app, as the 
 `LogbookFiles.java` does what touches the files, with no permission of Android:
 
 - **Saving.** The window makes an empty document. The backup is made in `no_backup/chalker.backup`, copied there, synced, then read back: only the same bytes are announced as saved. Otherwise the document is deleted, when its application allows it, and `chalker.backup` is deleted in every case, or when the app opens again.
+- **A file that is replaced.** In Android's window the athlete can choose a file that is already there. It keeps its content until the app opens it for writing, once what goes in it is made: before that, a failure or a stopped app leaves it as it was, and the app deletes only a document that it reads as empty. From the opening on, the former content is gone: a save that fails then deletes the document, and an app stopped then leaves a partial one. The same holds for the readable copy.
 - **Restoring.** A file that does not start as a backup is refused before anything is copied. It is then copied to `no_backup/chalker.received` and goes the way of a downloaded one ([Restoring one](backups-of-the-app.md#restoring-one)), except that the backups of the phone stay as they are: off or on, with the same key.
 - **An app stopped in the middle** leaves the logbook whole. A document that was half written may stay where the athlete put it: it was never announced, and restoring it says that it is damaged.
 

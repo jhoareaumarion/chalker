@@ -37,7 +37,27 @@ final class FileCopy {
         }
     }
 
+    /** A file as it is now, read from the start. */
+    interface Reading {
+        InputStream open() throws IOException;
+    }
+
     private FileCopy() {}
+
+    /**
+     * Whether a file that was chosen, and is not saved, may be deleted. Android's window can give one that was already
+     * there, which the athlete accepted to replace: until it was opened for writing it still holds what it held, maybe the
+     * only good copy. It is then deleted only when reading it shows that it is empty; its declared size is not believed,
+     * and one that cannot be read stays. Once opened, what it held is gone, and a file that is not whole has to go.
+     */
+    static boolean mayDelete(boolean opened, Reading file) {
+        if (opened) return true;
+        try (InputStream content = file.open()) {
+            return content != null && content.read() == -1;
+        } catch (IOException | RuntimeException unknown) {
+            return false;
+        }
+    }
 
     /** All of `from`, until `stopped`. */
     static void copy(InputStream from, Writing to, BooleanSupplier stopped) throws IOException {

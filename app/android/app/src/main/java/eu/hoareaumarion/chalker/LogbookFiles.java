@@ -29,7 +29,8 @@ import java.util.concurrent.Executors;
 
 /**
  * The files of the athlete's own (#1095), for src/files/: where Android's own window says, and nowhere else. A file that
- * was not saved whole is deleted, and nothing of the logbook stays in the folders of the app.
+ * was not saved whole is deleted, never one that was there and was not touched, and nothing of the logbook stays in the
+ * folders of the app.
  */
 @CapacitorPlugin(name = "LogbookFile")
 public class LogbookFiles extends Plugin {
@@ -94,10 +95,12 @@ public class LogbookFiles extends Plugin {
         thread.execute(() -> {
             // Android stopped the app while its window was open: nothing will be written there.
             if (call == null || !mine) {
-                if (chosen != null) delete(chosen);
+                if (chosen != null) delete(chosen, false);
                 if (call != null) call.resolve(new JSObject().put("chosen", false));
                 return;
             }
+            // The same file chosen again is not given up.
+            if (chosen != null && chosen.equals(destination)) destination = null;
             giveUp();
             destination = chosen;
             call.resolve(new JSObject().put("chosen", chosen != null));
@@ -108,8 +111,9 @@ public class LogbookFiles extends Plugin {
     @PluginMethod
     public void write(PluginCall call) {
         save(call, () -> {
-            if (writing == null) open();
             byte[] some = call.getString("text", "").getBytes(StandardCharsets.UTF_8);
+            // As late as possible: what the file held is gone from here.
+            if (writing == null) open();
             writing.write(some, some.length);
             return Boolean.TRUE.equals(call.getBoolean("last", false)) ? finish() : new JSObject();
         });
@@ -167,23 +171,25 @@ public class LogbookFiles extends Plugin {
         return new JSObject().put("name", name);
     }
 
-    /** Deletes the file that is not whole. */
+    /** Deletes the file that is not whole, and leaves one that was not touched (FileCopy.mayDelete). */
     private void giveUp() {
-        if (opened != null) {
+        boolean written = opened != null;
+        if (written) {
             try {
                 opened.close();
             } catch (IOException gone) {
                 // it is deleted just after
             }
         }
-        if (destination != null) delete(destination);
+        if (destination != null) delete(destination, written);
         destination = null;
         opened = null;
         stream = null;
         writing = null;
     }
 
-    private void delete(Uri file) {
+    private void delete(Uri file, boolean written) {
+        if (!FileCopy.mayDelete(written, () -> getContext().getContentResolver().openInputStream(file))) return;
         try {
             DocumentsContract.deleteDocument(getContext().getContentResolver(), file);
         } catch (Exception refused) {

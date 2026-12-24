@@ -43,6 +43,29 @@ public class FileCopyTest {
     }
 
     @Test
+    public void aFileThatWasNotOpenedIsDeletedOnlyWhenItIsReadEmpty() {
+        assertTrue(FileCopy.mayDelete(false, () -> new ByteArrayInputStream(new byte[0])));
+        assertFalse(FileCopy.mayDelete(false, () -> new ByteArrayInputStream(made)));
+        // Unknown: it stays.
+        assertFalse(FileCopy.mayDelete(false, () -> null));
+        assertFalse(
+            FileCopy.mayDelete(false, () -> {
+                throw new IOException("gone");
+            })
+        );
+        assertFalse(
+            FileCopy.mayDelete(false, () -> {
+                throw new SecurityException("no access");
+            })
+        );
+    }
+
+    @Test
+    public void aFileThatWasOpenedForWritingIsDeleted() {
+        assertTrue(FileCopy.mayDelete(true, () -> new ByteArrayInputStream(made)));
+    }
+
+    @Test
     public void onlyABackupStartsAsOne() throws IOException {
         assertTrue(BackupFile.startsAsBackup(new ByteArrayInputStream("Chalker\0and more".getBytes("US-ASCII"))));
         assertFalse(BackupFile.startsAsBackup(new ByteArrayInputStream("Chalker".getBytes("US-ASCII"))));
