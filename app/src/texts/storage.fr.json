@@ -1,0 +1,8 @@
+{
+  "Newer": "Ton carnet vient d’une version plus récente de Chalker",
+  "Newer.Note": "Mets Chalker à jour pour l’ouvrir. Rien n’a été changé. Ne désinstalle pas Chalker : ton carnet est sur ce téléphone.",
+  "Migration": "Ton carnet n’a pas pu être mis à jour",
+  "Migration.Note": "Il est resté comme avant. Ferme Chalker, puis ouvre-le de nouveau. Ne le désinstalle pas : ton carnet est sur ce téléphone.",
+  "Other": "Ton carnet n’a pas pu être ouvert",
+  "Other.Note": "Ferme Chalker, puis ouvre-le de nouveau. Ne le désinstalle pas : ton carnet est sur ce téléphone."
+}

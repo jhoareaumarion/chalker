@@ -57,6 +57,7 @@ A section's directory is created with its first real page. There are no placehol
 - [Add a screen to the app](how-to/add-a-screen-to-the-app.md): one file per screen or page, back, a session in progress.
 - [Add a page with an identifier](how-to/add-a-page-with-an-identifier.md): ownership, 404, the isolation case, the public list.
 - [Write a migration](how-to/write-a-migration.md): add one, keep the previous release working, expand then contract.
+- [Write a migration of the app](how-to/write-a-migration-of-the-app.md): the SQLite database of the Android app, its published versions, the tests on a phone.
 - [Use Chalker without a network](how-to/use-chalker-offline.md): install it, what works offline, what to check on a phone.
 - [User test scenarios](how-to/tests-utilisateurs.md): the missions and feedback sheet to hand to testers, in French.
 - [Restore the database from a dump](how-to/restore-the-database.md): take a dump by hand, choose one, restore it, start Chalker again.

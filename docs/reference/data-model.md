@@ -447,6 +447,31 @@ The changes a phone has sent and the server has applied, so that sending one aga
 
 Primary key: (`athlete_id`, `id`). Rows are kept.
 
+## In the Android app
+
+The app keeps the data of its one athlete in SQLite, in the private storage of the phone (#1084, ADR [0066](../explanation/adr/0066-local-first-app.md)). It has the tables above with the same columns and the same checks, except what follows. `app/src/storage/migrations/` makes them, and `app/src/storage/tables.ts` says which type of `app/src/rules/` goes in which table.
+
+Not there: `athlete_id`, `auth_sessions`, `data_protection_keys`, `push_subscriptions`, `applied_operations`; of `athletes`, the sign-in, the name, the time zone and the connections to Open Wearables. `athletes` has one row at most, with an id that is the same on every phone, and none until a setting is chosen. Its `family_order` is called `skillset_order`.
+
+| In PostgreSQL | In SQLite |
+| --- | --- |
+| `numeric` | a text, `102.5`: a number would not keep it exactly. In SQL, compare it with `cast(load_kg as real)` |
+| `date`, `time`, `timestamptz` | a text, `2026-12-24`, `18:30:00`, `2026-12-24T08:00:00.000Z`: in UTC and to the millisecond. A check refuses any other form |
+| `boolean` | 0 or 1 |
+| an array, `jsonb` | JSON, as text. A check counts the elements; their bounds are left to the rules |
+| a default | none: the app gives every value |
+
+`movements.created_by_athlete_id` is null or the id of the one athlete, without a foreign key. The id of a movement of the seed is worked out from its name, so it is the same on every phone.
+
+Two things prepare the synchronisation of several devices, and nothing reads them yet:
+
+- **`changed_at`**, on every table: when the row was last added or changed. It is not `updated_at`, which is what the athlete sees.
+- **`deletions`**: `table_name` and `row_id` (primary key), `deleted_at`. The mark that a deleted row leaves, taken away when a row with that id is added again. Saving a session replaces its parts, their sets and their lines, so those it no longer has leave a mark.
+
+Triggers keep both (`app/src/storage/changes.ts`), so they also hold for the rows that the deletion of a session takes away or changes.
+
+The version of the database is its `user_version`. Before a migration the app keeps a copy, `chalker-before`, until the next one. A migration that fails leaves the data as it was, and the app says so instead of opening; it does the same with a database from a later version of the app. [How to write one](../how-to/write-a-migration-of-the-app.md).
+
 ## Derived values
 
 None of these is stored.

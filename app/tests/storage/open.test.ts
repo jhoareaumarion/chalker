@@ -1,0 +1,165 @@
+import { describe, expect, it } from "vitest";
+import { followedTables } from "../../src/storage/changes";
+import { Database } from "../../src/storage/database";
+import { migrations } from "../../src/storage/migrations/migrations";
+import { COPY, MigrationError, NAME, NewerDatabaseError, openFile } from "../../src/storage/open";
+import { type Sqlite, type SqliteFile, statement } from "../../src/storage/sqlite";
+import { sessions } from "../../src/storage/tables";
+import { allSessions, fill } from "./made-up";
+import { newSqlite } from "./node";
+
+// These tests also run on a phone: docs/how-to/write-a-migration-of-the-app.md.
+
+const next = migrations.length + 1;
+const withNext = (...sql: string[]) => [...migrations, sql];
+
+/** The database on the disk, closed, with a session of every form and the rest. */
+async function filled(): Promise<{ sqlite: Sqlite; before: unknown }> {
+  const sqlite = await newSqlite();
+  const file = await openFile(sqlite);
+  await fill(new Database(file));
+  const before = await everything(file);
+  await file.close();
+  return { sqlite, before };
+}
+
+/** The version, the schema and every row. */
+async function everything(file: SqliteFile) {
+  const rows: Record<string, unknown> = {};
+  for (const table of [...followedTables, "deletions"]) {
+    rows[table] = await file.query(`select * from ${table} order by rowid`);
+  }
+  return {
+    version: await file.query("pragma user_version"),
+    schema: await file.query("select type, name, sql from sqlite_schema where sql is not null order by type, name"),
+    rows,
+  };
+}
+
+/** What a database holds, opened as it is. */
+async function held(sqlite: Sqlite, name = NAME) {
+  const file = await sqlite.open(name);
+  const all = await everything(file);
+  await file.close();
+  return all;
+}
+
+describe("Opening", () => {
+  it("makes the newest version from nothing, and changes nothing the next time", async () => {
+    const { sqlite, before } = await filled();
+    const file = await openFile(sqlite);
+    expect(await everything(file)).toEqual(before);
+    expect(await file.query("pragma user_version")).toEqual([{ user_version: migrations.length }]);
+    expect(await file.query("pragma foreign_keys")).toEqual([{ foreign_keys: 1 }]);
+    await file.close();
+  });
+
+  it("refuses a database of a later version, and leaves it as it is", async () => {
+    const { sqlite } = await filled();
+    const file = await sqlite.open(NAME);
+    await file.run([statement(`pragma user_version = ${next}`), statement("alter table nights add column later text")]);
+    await file.close();
+    const before = await held(sqlite);
+    await expect(openFile(sqlite)).rejects.toThrow(NewerDatabaseError);
+    expect(await held(sqlite)).toEqual(before);
+  });
+});
+
+describe("A migration", () => {
+  it("keeps the data, is no change of the athlete's, and leaves the copy from before", async () => {
+    const { sqlite, before } = await filled();
+    const file = await openFile(
+      sqlite,
+      withNext(
+        "alter table sessions add column place text",
+        "update sessions set place = 'Salle'",
+        // A table made again, which others name: the way of SQLite to change a column.
+        "create table made_again (id text not null primary key, name text not null, name_key text not null unique, is_lift integer not null, created_by_athlete_id text, created_at text not null, completed_at text, completion_notified_at text, completion_seen_at text, changed_at text not null default '') strict",
+        "insert into made_again select * from movements",
+        "drop table movements",
+        "alter table made_again rename to movements",
+      ),
+    );
+    const after = await everything(file);
+    expect(after.version).toEqual([{ user_version: next }]);
+    const { rows } = before as Awaited<ReturnType<typeof everything>>;
+    const { sessions: placed, ...others } = after.rows;
+    const { sessions: former, ...othersBefore } = rows;
+    expect(others).toEqual(othersBefore);
+    expect(placed).toEqual((former as object[]).map((row) => ({ ...row, place: "Salle" })));
+    expect(await file.query("pragma foreign_keys")).toEqual([{ foreign_keys: 1 }]);
+    // The triggers are there again.
+    await file.run([statement("delete from sessions")]);
+    const marks = await file.query("select row_id from deletions where table_name = 'sessions'");
+    expect(marks.length).toBe(allSessions.size);
+    await file.close();
+    expect(await held(sqlite, COPY)).toEqual(before);
+  });
+
+  it("that fails halfway leaves everything as it was, and is tried again", async () => {
+    const { sqlite, before } = await filled();
+    const failing = [
+      withNext("alter table sessions add column place text", "delete from nights", "insert into nowhere values (1)"),
+      withNext("delete from sessions where rpe is null"), // its parts stay: a foreign key leads nowhere
+      [...withNext("drop index ix_workouts_starts"), ["not even SQL"]],
+    ];
+    for (const list of failing) {
+      await expect(openFile(sqlite, list)).rejects.toThrow(MigrationError);
+      expect(await held(sqlite)).toEqual(before);
+    }
+    const file = await openFile(sqlite, withNext("alter table sessions add column place text"));
+    const found = await new Database(file).all(sessions);
+    expect(found.length).toBe(allSessions.size);
+    await file.close();
+  });
+
+  it("that damages the database is followed by the copy", async () => {
+    const { sqlite, before } = await filled();
+    await expect(openFile(damaging(sqlite), withNext("drop index ix_workouts_starts"))).rejects.toThrow(MigrationError);
+    expect(await held(sqlite)).toEqual(before);
+  });
+
+  it("whose copy was not put back to the end is put back at the next opening", async () => {
+    const { sqlite, before } = await filled();
+    const file = await openFile(sqlite, withNext("drop index ix_workouts_starts"));
+    await file.close();
+    await sqlite.remove(NAME);
+    const again = await openFile(sqlite);
+    expect(await everything(again)).toEqual(before);
+    await again.close();
+  });
+
+  it("does not replace a good copy by one of a damaged database", async () => {
+    const { sqlite, before } = await filled();
+    await (await openFile(sqlite, withNext("drop index ix_workouts_starts"))).close();
+    const unsound: Sqlite = {
+      ...sqlite,
+      open: async (name) => {
+        const file = await sqlite.open(name);
+        const query: SqliteFile["query"] = async (sql, values) =>
+          name === NAME && sql === "pragma quick_check" ? [{ quick_check: "a page is lost" }] : file.query(sql, values);
+        return { ...file, query };
+      },
+    };
+    await expect(
+      openFile(unsound, [...withNext("drop index ix_workouts_starts"), ["drop index ix_workouts_dismissed"]]),
+    ).rejects.toThrow();
+    expect(await held(sqlite, COPY)).toEqual(before);
+  });
+});
+
+/** A database whose migration does its work outside a transaction, then fails. */
+function damaging(sqlite: Sqlite): Sqlite {
+  return {
+    ...sqlite,
+    open: async (name) => {
+      const file = await sqlite.open(name);
+      const run: SqliteFile["run"] = async (statements) => {
+        if (!statements.some(({ sql }) => sql === "drop index ix_workouts_starts")) return file.run(statements);
+        await file.run(statements);
+        throw new Error("The disk is full");
+      };
+      return { ...file, run };
+    },
+  };
+}

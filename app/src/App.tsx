@@ -6,12 +6,19 @@ import "./app.css";
 import { BACK, focusTitle, places, tabOf } from "./navigation";
 import { pageAt } from "./pages";
 import { NoScreen } from "./screens/NoScreen";
+import { storageProblem } from "./storage/problem";
+import { StorageProblem } from "./storage/StorageProblem";
 import { useStore } from "./store";
 import { tabs } from "./tabs";
 import { common } from "./texts/texts";
 
-/** The frame: the tabs, and the page on screen over the ones back leads to. */
 export function App() {
+  const problem = useStore(storageProblem);
+  return problem ? <StorageProblem problem={problem} /> : <Frame />;
+}
+
+/** The tabs, and the page on screen over the ones back leads to. */
+function Frame() {
   const open = useStore(places);
   const onScreen = open.at(-1);
   const shown = useRef(onScreen);

@@ -12,6 +12,7 @@ def badging(app="eu.hoareaumarion.chalker", name="Chalker", more=""):
 MANIFEST = """
         A: http://schemas.android.com/apk/res/android:allowBackup(0x01010280)=false
         A: http://schemas.android.com/apk/res/android:usesCleartextTraffic(0x010104ec)=false
+        A: http://schemas.android.com/apk/res/android:dataExtractionRules(0x0101063e)=@0x7f110001
 """
 
 
@@ -32,7 +33,7 @@ class Problems(unittest.TestCase):
 
     def test_a_backup_or_cleartext_traffic_allowed_or_not_said(self):
         self.assertEqual(2, len(problems(badging(), MANIFEST.replace("false", "true"), test=False)))
-        self.assertEqual(2, len(problems(badging(), "", test=False)))
+        self.assertEqual(3, len(problems(badging(), "", test=False)))
 
 
 if __name__ == "__main__":

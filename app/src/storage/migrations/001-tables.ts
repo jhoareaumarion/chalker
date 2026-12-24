@@ -1,0 +1,373 @@
+// The tables of the site (docs/reference/data-model.md), with the names of their constraints. What PostgreSQL has and
+// SQLite has not: a decimal is a text, "102.5", since a number would not keep it exactly; a truth is 0 or 1; a list and
+// the raw answer of a watch are JSON.
+
+const id = "id text not null primary key";
+const truth = (column: string) => `${column} integer not null check (${column} in (0, 1))`;
+/** The day itself: no 30 February, no other form. A null passes, here and in the two others. */
+const day = (column: string) => `${column} text check (${column} is date(${column}))`;
+const time = (column: string) => `${column} text check (${column} is strftime('%H:%M:%S', ${column}))`;
+/** In UTC and to the millisecond, as `Date.toISOString` writes it: only then do two of them compare as texts. */
+const instant = (column: string) => `${column} text check (${column} is strftime('%Y-%m-%dT%H:%M:%fZ', ${column}))`;
+const changedAt = "changed_at text not null default (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))";
+const between = (column: string, least: number, most: number) => `cast(${column} as real) between ${least} and ${most}`;
+const table = (name: string, ...lines: readonly string[]) =>
+  `create table ${name} (\n  ${lines.join(",\n  ")}\n) strict`;
+
+export const tables: readonly string[] = [
+  table(
+    "athletes",
+    id,
+    "skillset_order text check (json_valid(skillset_order))",
+    "default_box_cm text not null",
+    "default_dumbbell_kg text not null",
+    "default_kettlebell_kg text not null",
+    "countdown_seconds integer not null",
+    "part_rest_seconds integer not null",
+    "weekly_target integer",
+    "bar_kg integer not null",
+    "sex text",
+    "height_cm integer",
+    truth("shows_weight_with_prs"),
+    "polar_sensor text",
+    "garmin_sensor text",
+    changedAt,
+    "constraint ck_athletes_sex check (sex in ('women', 'men'))",
+    "constraint ck_athletes_weekly_target check (weekly_target between 1 and 7)",
+    "constraint ck_athletes_polar_sensor check (polar_sensor in ('chest', 'wrist'))",
+    "constraint ck_athletes_garmin_sensor check (garmin_sensor in ('chest', 'wrist'))",
+    "constraint ck_athletes_height check (height_cm between 100 and 250)",
+    "constraint ck_athletes_default_box check (default_box_cm in ('50', '60', '75'))",
+    "constraint ck_athletes_default_dumbbell check (default_dumbbell_kg in ('10', '12.5', '15', '17.5', '20', '22.5'))",
+    "constraint ck_athletes_default_kettlebell check (default_kettlebell_kg in ('4', '8', '12', '16', '20', '24', '32'))",
+  ),
+  table(
+    "movements",
+    id,
+    "name text not null",
+    "name_key text not null unique",
+    truth("is_lift"),
+    "created_by_athlete_id text",
+    `${instant("created_at")} not null`,
+    instant("completed_at"),
+    instant("completion_notified_at"),
+    instant("completion_seen_at"),
+    changedAt,
+    "constraint ck_movements_name_length check (length(trim(name)) between 2 and 60)",
+  ),
+  table(
+    "sessions",
+    id,
+    `${day("performed_on")} not null`,
+    `${time("performed_at")} not null`,
+    "notes text check (length(notes) <= 2000)",
+    "rpe integer",
+    "duration_seconds integer",
+    "duration_source text",
+    truth("is_planned"),
+    "planned_skills text not null check (json_valid(planned_skills))",
+    "area_key text check (length(area_key) <= 40)",
+    "planned_lifts text not null check (json_valid(planned_lifts))",
+    instant("reminded_before_at"),
+    instant("reminded_after_at"),
+    `${instant("created_at")} not null`,
+    `${instant("updated_at")} not null`,
+    changedAt,
+    "constraint ck_sessions_rpe check (rpe is null or (rpe between 1 and 10 and not is_planned))",
+    `constraint ck_sessions_duration check ((duration_seconds is null and duration_source is null)
+    or (duration_seconds is not null and duration_source is not null
+      and duration_seconds between 1 and 86400 and duration_source in ('run', 'typed') and not is_planned))`,
+  ),
+  "create index ix_sessions_performed on sessions (performed_on desc, performed_at desc, created_at desc)",
+  table(
+    "session_parts",
+    id,
+    "session_id text not null references sessions (id) on delete cascade",
+    "position integer not null",
+    "type text not null",
+    "description text",
+    "source_kind text not null",
+    "source_text text check (length(source_text) <= 2000)",
+    "times integer not null",
+    "block_rounds text",
+    truth("is_warmup"),
+    "benchmark_key text",
+    "benchmark_version text",
+    "rest_seconds integer",
+    "duration_seconds integer",
+    "rounds integer",
+    "extra_reps integer",
+    "last_round_reps text",
+    "time_cap_seconds integer",
+    "outcome text",
+    "time_seconds integer",
+    "reps_missing integer",
+    "reps_at_cap integer",
+    "interval_seconds integer",
+    "interval_count integer",
+    "total_reps integer",
+    "cap_seconds integer",
+    "first_pr_search integer check (first_pr_search in (0, 1))",
+    "note text",
+    changedAt,
+    "unique (session_id, position)",
+    "constraint ck_session_parts_position check (position between 0 and 9)",
+    "constraint ck_session_parts_warmup check (type not in ('free_form', 'rest') or not is_warmup)",
+    "constraint ck_session_parts_times check (times between 1 and 10 and (type not in ('free_form', 'rest') or times = 1))",
+    "constraint ck_session_parts_type check (type in ('free_form', 'amrap', 'for_time', 'emom', 'strength', 'accessory', 'rest'))",
+    `constraint ck_session_parts_description check ((type not in ('strength', 'rest') or description is null)
+    and (type <> 'free_form' or description is not null)
+    and (description is null or length(description) between 1 and 2000))`,
+    `constraint ck_session_parts_source check ((source_kind = 'manual' and source_text is null)
+    or (source_kind in ('text', 'image') and source_text is not null))`,
+    // The shape of a score, not its presence: a part of a plan has none (ADR 0049).
+    `constraint ck_session_parts_amrap check ((type = 'amrap') = (duration_seconds is not null)
+    and (type = 'amrap' or (rounds is null and extra_reps is null))
+    and (type <> 'amrap' or (duration_seconds between 1 and 7200
+      and ((rounds is null and extra_reps is null and last_round_reps is null)
+        or (rounds is not null and extra_reps is not null and rounds >= 0 and extra_reps >= 0
+          and rounds + extra_reps > 0)))))`,
+    `constraint ck_session_parts_for_time check ((type = 'for_time' or (outcome is null and time_cap_seconds is null
+      and time_seconds is null and reps_at_cap is null and reps_missing is null))
+    and (type <> 'for_time' or ((time_cap_seconds is null or time_cap_seconds between 1 and 7200)
+      and ((outcome is null and time_seconds is null and reps_at_cap is null and reps_missing is null)
+        or (outcome is not null and outcome = 'finished' and time_seconds is not null
+          and time_seconds between 1 and 35999 and reps_at_cap is null and reps_missing is null
+          and (time_cap_seconds is null or time_seconds <= time_cap_seconds))
+        or (outcome is not null and outcome = 'capped' and time_cap_seconds is not null and time_seconds is null
+          and (reps_missing is null) <> (reps_at_cap is null) and (reps_missing is null or reps_missing >= 1)
+          and (reps_at_cap is null or reps_at_cap >= 0))))))`,
+    `constraint ck_session_parts_emom check (
+    (type = 'emom') = (interval_seconds is not null and interval_count is not null)
+    and (type <> 'emom' or (interval_seconds between 10 and 600 and interval_count between 1 and 120)))`,
+    `constraint ck_session_parts_emom_total check (
+    total_reps is null or (type = 'emom' and total_reps between 1 and 99999))`,
+    `constraint ck_session_parts_last_round check (
+    last_round_reps is null or (type = 'amrap' and json_array_length(last_round_reps) between 1 and 15))`,
+    `constraint ck_session_parts_block_rounds check (
+    block_rounds is null or (json_array_length(block_rounds) between 1 and 15 and times = 1))`,
+    `constraint ck_session_parts_rest check ((type = 'rest') = (rest_seconds is not null)
+    and (rest_seconds is null or rest_seconds between 5 and 1800))`,
+    `constraint ck_session_parts_benchmark check ((benchmark_key is null) = (benchmark_version is null)
+    and (benchmark_key is null or (type in ('amrap', 'for_time', 'emom')
+      and benchmark_version in ('rx', 'scaled', 'beginner'))))`,
+    `constraint ck_session_parts_strength check ((type = 'strength') = (cap_seconds is not null)
+    and (cap_seconds is null or cap_seconds between 1 and 7200) and (type = 'strength' or note is null)
+    and (note is null or length(note) <= 300))`,
+  ),
+  "create index ix_session_parts_benchmark on session_parts (benchmark_key)",
+  table(
+    "strength_sets",
+    id,
+    "part_id text not null references session_parts (id) on delete cascade",
+    "position integer not null",
+    "movement_id text not null references movements (id) on delete restrict",
+    "reps integer not null",
+    "load_kg text not null",
+    truth("is_warmup"),
+    truth("pr_declined"),
+    truth("failed"),
+    "reps_in_reserve integer",
+    "prescribed_percent integer",
+    changedAt,
+    "unique (part_id, position)",
+    "constraint ck_strength_sets_position check (position between 0 and 19)",
+    "constraint ck_strength_sets_reps check (reps between 1 and 100)",
+    `constraint ck_strength_sets_load check (${between("load_kg", 0, 500)})`,
+    "constraint ck_strength_sets_reps_in_reserve check (reps_in_reserve between 0 and 5)",
+    "constraint ck_strength_sets_prescribed_percent check (prescribed_percent between 1 and 150)",
+  ),
+  "create index ix_strength_sets_movement on strength_sets (movement_id)",
+  table(
+    "part_movements",
+    id,
+    "part_id text not null references session_parts (id) on delete cascade",
+    "position integer not null",
+    "set_position integer not null",
+    "movement_id text not null references movements (id) on delete restrict",
+    truth("is_warmup"),
+    truth("is_buy_in"),
+    "block integer not null",
+    "interval_seconds integer",
+    "reps integer",
+    truth("pr_declined"),
+    "rest_seconds integer",
+    changedAt,
+    "unique (part_id, position, set_position)",
+    "constraint ck_part_movements_position check (position between 0 and 14)",
+    "constraint ck_part_movements_set_position check (set_position between 0 and 19)",
+    "constraint ck_part_movements_reps check (reps between 1 and 999)",
+    "constraint ck_part_movements_interval check (interval_seconds between 10 and 600)",
+    "constraint ck_part_movements_block check (block between 0 and 14)",
+    `constraint ck_part_movements_rest check (
+    rest_seconds is null or (rest_seconds between 5 and 1800 and reps is null))`,
+  ),
+  "create index ix_part_movements_movement on part_movements (movement_id)",
+  table(
+    "part_movement_quantities",
+    id,
+    "part_movement_id text not null references part_movements (id) on delete cascade",
+    "unit text not null",
+    "value text not null",
+    truth("pair"),
+    changedAt,
+    "unique (part_movement_id, unit)",
+    "constraint ck_part_movement_quantities_unit check (unit in ('kg', 'cal', 'cal/h', 'm', 'cm', 's', 'min'))",
+    `constraint ck_part_movement_quantities_value check (cast(value as real) > 0
+    and cast(value as real) <= case unit when 'kg' then 500 when 'cm' then 200 else 99999.99 end)`,
+    "constraint ck_part_movement_quantities_pair check (unit = 'kg' or not pair)",
+  ),
+  table(
+    "planned_sets",
+    id,
+    "session_id text not null references sessions (id) on delete cascade",
+    "position integer not null",
+    "movement_id text not null references movements (id) on delete restrict",
+    "reps integer",
+    "load_kg text",
+    truth("pair"),
+    "seconds integer",
+    "held_seconds integer",
+    truth("is_warmup"),
+    changedAt,
+    "unique (session_id, position)",
+  ),
+  "create index ix_planned_sets_movement on planned_sets (movement_id)",
+  table(
+    "rep_max_records",
+    id,
+    "movement_id text not null references movements (id) on delete restrict",
+    "session_id text references sessions (id) on delete cascade",
+    "reps integer not null",
+    "load_kg text not null",
+    `${day("performed_on")} not null`,
+    "note text check (length(note) <= 300)",
+    instant("notified_at"),
+    `${instant("created_at")} not null`,
+    `${instant("updated_at")} not null`,
+    changedAt,
+    "constraint ck_rep_max_records_reps check (reps between 1 and 20)",
+    "constraint ck_rep_max_records_load check (cast(load_kg as real) > 0 and cast(load_kg as real) <= 500)",
+  ),
+  "create index ix_rep_max_records_lift on rep_max_records (movement_id, reps, performed_on, created_at)",
+  "create index ix_rep_max_records_session on rep_max_records (session_id)",
+  table(
+    "pr_attempt_dismissals",
+    id,
+    "movement_id text not null references movements (id) on delete restrict",
+    "reps integer not null",
+    "estimate_kg text not null",
+    `${instant("created_at")} not null`,
+    changedAt,
+    "unique (movement_id, reps)",
+    "constraint ck_pr_attempt_dismissals_reps check (reps in (1, 3, 5))",
+  ),
+  table(
+    "skill_achievements",
+    id,
+    "skill_key text not null unique check (length(skill_key) <= 64)",
+    "level integer not null",
+    `${day("achieved_on")} not null`,
+    "note text check (length(note) <= 300)",
+    `${instant("created_at")} not null`,
+    `${instant("updated_at")} not null`,
+    changedAt,
+    "constraint ck_skill_achievements_level check (level >= 1)",
+  ),
+  table(
+    "body_weights",
+    id,
+    "weight_kg text",
+    "source text",
+    instant("source_at"),
+    "fat_mass_kg text",
+    "muscle_mass_kg text",
+    `${day("measured_on")} not null`,
+    time("measured_at"),
+    `${instant("created_at")} not null`,
+    `${instant("updated_at")} not null`,
+    changedAt,
+    "unique (source, source_at)",
+    `constraint ck_body_weights_weight check (${between("weight_kg", 20, 300)})`,
+    `constraint ck_body_weights_fat_mass check (${between("fat_mass_kg", 0, 300)})`,
+    `constraint ck_body_weights_muscle_mass check (${between("muscle_mass_kg", 0, 300)})`,
+    "constraint ck_body_weights_source check (source in ('withings'))",
+    `constraint ck_body_weights_typed check (source is not null
+    or (weight_kg is not null and source_at is null and fat_mass_kg is null and muscle_mass_kg is null))`,
+    "constraint ck_body_weights_received check (source is null or source_at is not null)",
+    // A received weigh-in that the athlete deleted keeps its row without a value: the next read finds it.
+    `constraint ck_body_weights_deleted check (
+    weight_kg is not null or (fat_mass_kg is null and muscle_mass_kg is null))`,
+  ),
+  "create unique index ix_body_weights_typed on body_weights (measured_on) where source is null",
+  table(
+    "wearable_records",
+    id,
+    "provider text not null",
+    "kind text not null",
+    "source_id text not null check (length(source_id) <= 64)",
+    `${instant("starts_at")} not null`,
+    `${instant("fetched_at")} not null`,
+    "data text not null check (json_valid(data))",
+    changedAt,
+    "unique (provider, kind, source_id)",
+    "constraint ck_wearable_records_provider check (provider in ('polar', 'garmin'))",
+    "constraint ck_wearable_records_kind check (kind in ('workout', 'night'))",
+  ),
+  table(
+    "workouts",
+    id,
+    "provider text not null",
+    "source_id text not null check (length(source_id) <= 64)",
+    "sport text not null check (length(sport) <= 40)",
+    `${instant("starts_at")} not null`,
+    `${instant("ends_at")} not null`,
+    "duration_seconds integer not null",
+    "average_heart_rate integer",
+    "maximum_heart_rate integer",
+    "distance_meters integer",
+    "zone_seconds text",
+    "zone_lower_limits text",
+    "zone_upper_limits text",
+    "heart_rate text check (json_valid(heart_rate))",
+    "heart_rate_source text",
+    "device text check (length(device) <= 64)",
+    "session_id text unique references sessions (id) on delete set null",
+    "dismissed_session_id text references sessions (id) on delete set null",
+    changedAt,
+    "unique (provider, source_id)",
+    "constraint ck_workouts_provider check (provider in ('polar', 'garmin'))",
+    "constraint ck_workouts_times check (duration_seconds >= 0 and ends_at >= starts_at)",
+    "constraint ck_workouts_heart_rate_source check (heart_rate_source in ('chest', 'wrist'))",
+    `constraint ck_workouts_zones check ((zone_seconds is null and zone_lower_limits is null
+      and zone_upper_limits is null)
+    or (ifnull(json_array_length(zone_seconds), 0) = 5 and ifnull(json_array_length(zone_lower_limits), 0) = 5
+      and ifnull(json_array_length(zone_upper_limits), 0) = 5))`,
+  ),
+  "create index ix_workouts_dismissed on workouts (dismissed_session_id)",
+  "create index ix_workouts_starts on workouts (starts_at)",
+  table(
+    "nights",
+    id,
+    "provider text not null",
+    `${day("wake_date")} not null`,
+    "source_ids text not null check (json_valid(source_ids))",
+    `${instant("starts_at")} not null`,
+    `${instant("ends_at")} not null`,
+    "duration_seconds integer not null",
+    "mean_rmssd real",
+    "mean_heart_rate real",
+    changedAt,
+    "unique (provider, wake_date)",
+    "constraint ck_nights_provider check (provider in ('polar', 'garmin'))",
+    "constraint ck_nights_times check (duration_seconds >= 0 and ends_at >= starts_at)",
+  ),
+  // The mark that a deletion leaves (changes.ts).
+  table(
+    "deletions",
+    "table_name text not null",
+    "row_id text not null",
+    "deleted_at text not null",
+    "primary key (table_name, row_id)",
+  ),
+];
