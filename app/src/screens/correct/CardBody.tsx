@@ -1,9 +1,9 @@
 import { FigurePictogram } from "../../components/FigurePictogram";
-import { LiftHead } from "../../components/LiftHead";
 import { MovementLine } from "../../components/MovementLine";
 import type { StepsPart } from "../../rules/session-steps";
 import { type StepsCardBlock, stepsCardOf } from "../../rules/steps-card";
-import { cardWords, correctTexts } from "./words";
+import { LiftMaxOf } from "../entry/steps/LiftMaxOf";
+import { cardWords } from "./words";
 
 /** What a part holds, on its card (`bodyOf` of steps-edit.js). */
 export function CardBody({ part }: { part: StepsPart }) {
@@ -19,21 +19,14 @@ function Block({ block }: { block: StepsCardBlock }) {
   }
   if (block.kind === "text") return <p className="prewrap">{block.text}</p>;
   if (block.kind === "lift") {
-    const { name, max, estimated } = block.lift;
+    const { name } = block.lift;
     return (
       <>
-        {max ? (
-          <LiftHead
-            lift={name}
-            max={correctTexts("Load", max.replace(".", ","))}
-            estimatedFrom={estimated ? "" : undefined}
-          />
-        ) : (
-          <div className="lift-head">
-            <FigurePictogram movement={name} />
-            <h4 className="lift-name">{name}</h4>
-          </div>
-        )}
+        <div className="lift-head">
+          <FigurePictogram movement={name} />
+          <h4 className="lift-name">{name}</h4>
+          <LiftMaxOf lift={block.lift} />
+        </div>
         <ol className="sets-view">
           {block.sets.map((set, at) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: two lines of sets may be the same.

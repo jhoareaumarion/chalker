@@ -493,6 +493,13 @@ function Pages({ read, opensParts }: { read: CorrectionRead; opensParts: boolean
     fail,
     go: (to, from) => {
       // The page of a new part takes the place of the choice of its type, so that « OK » and the arrow come back to it.
+      // The lines of a lift are listed on the page of its part: one just chosen is given its sets at once.
+      if (to.step === "lift") {
+        const given = from ?? entry;
+        const sets = given.parts[to.part]?.blocks[to.block ?? 0]?.lines.length ?? 0;
+        if (sets > 0) return setShown((now) => home(now, given));
+        return setShown((now) => arrive(now, given, { ...to, step: "series" }, now.trail));
+      }
       if (place.step !== "type") return go(to, from);
       setShown((now) => {
         const added = from ?? now.entry;

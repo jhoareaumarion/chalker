@@ -12,7 +12,7 @@ export interface PrTryCardProps {
   /** Where it comes from, with the link to that session. */
   children: ReactNode;
   /** « Prévoir une séance PR », then « Ignorer »: small buttons. */
-  actions: ReactNode;
+  actions?: ReactNode;
 }
 
 /** The record to attempt, on the page of its lift. */
@@ -27,7 +27,7 @@ export function PrTryCard({ estimate, possible, children, actions }: PrTryCardPr
         <MaxTag from="estimate" load={estimate} /> <strong>{possible}</strong>
       </p>
       <p className="small muted">{children}</p>
-      <ButtonRow className="pr-try-actions">{actions}</ButtonRow>
+      {actions && <ButtonRow className="pr-try-actions">{actions}</ButtonRow>}
     </section>
   );
 }

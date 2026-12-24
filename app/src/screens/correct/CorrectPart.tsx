@@ -5,6 +5,7 @@ import { ErrorMessage } from "../../components/ErrorMessage";
 import { Icon } from "../../components/Icon";
 import { List } from "../../components/List";
 import { MovementRow } from "../../components/MovementRow";
+import { SegmentedChoice } from "../../components/SegmentedChoice";
 import { Stepper } from "../../components/Stepper";
 import { TextArea } from "../../components/TextArea";
 import {
@@ -28,12 +29,12 @@ import {
   stepsLineCount,
   stepsProblemOf,
   stepsTurnOf,
+  stepsWithWay,
 } from "../../rules/steps-rules";
 import { stepsLineSaid, stepsProblemSaid, stepsSetsSaid, stepsTypeName } from "../../rules/steps-text";
 import { StepLink } from "../entry/StepLink";
 import { StepPage } from "../entry/StepPage";
 import { texts, words } from "../entry/source";
-import { steps } from "../entry/steps";
 import type { Correction } from "./Correct";
 import { correctTexts } from "./words";
 
@@ -47,7 +48,7 @@ interface Group {
 }
 
 /** `drawPart` of steps-edit.js: the lists a part has. */
-function groupsOf(part: StepsPart): readonly Group[] {
+function groupsOf(part: StepsPart, added: boolean): readonly Group[] {
   if (part.type === "strength") {
     return part.blocks.flatMap((block, b) =>
       block.lift ? [{ title: block.lift.name, block: b, lines: block.lines }] : [],
@@ -58,7 +59,8 @@ function groupsOf(part: StepsPart): readonly Group[] {
   }
   if (stepsInBlocks(part)) {
     return part.blocks.map((block, b) => ({
-      title: correctTexts("Block", String(b + 1)),
+      // A Renfo added here with a single block does not number it.
+      title: added && part.blocks.length === 1 ? "" : correctTexts("Block", String(b + 1)),
       block: b,
       lines: block.lines,
       rounds: block.rounds,
@@ -135,8 +137,9 @@ export function CorrectPart({ correction }: { correction: Correction }) {
       stepsWithPart(entry, p, () => added.part),
     );
   };
-  // The pages of the sets of a lift may not be written yet.
-  const canAdd = !force || steps.series !== null;
+  // A Renfo added here says how it goes, as in a new session; a saved one keeps the way it was counted (#811).
+  const added = renfo && !part.origin && part.attempt === null;
+  const alone = part.blocks.filter((block) => block.lines.length > 0).length <= 1;
   const wrong = error && error.field !== "rounds" ? error.message : undefined;
   return (
     <StepPage
@@ -144,7 +147,7 @@ export function CorrectPart({ correction }: { correction: Correction }) {
       onSubmit={check}
       actions={
         <>
-          {!part.bySets && part.attempt === null && (inBlocks || force) && canAdd && (
+          {!part.bySets && part.attempt === null && (inBlocks || force) && (
             <Button icon="i-plus" disabled={full} onClick={addGroup}>
               {correctTexts(force ? "Steps.Force.Lift.Add" : "Steps.Block.Add")}
             </Button>
@@ -155,7 +158,7 @@ export function CorrectPart({ correction }: { correction: Correction }) {
         </>
       }
     >
-      {!renfo && !force && (
+      {!renfo && (
         <ul className="list">
           <li>
             <StepLink className="row" onOpen={() => go({ step: part.every ? "every" : "time", part: p })}>
@@ -169,8 +172,24 @@ export function CorrectPart({ correction }: { correction: Correction }) {
           </li>
         </ul>
       )}
+      {added && alone && (
+        <SegmentedChoice
+          label={texts("Steps.Free.Way")}
+          options={[
+            { value: "sets", text: texts("Steps.Free.Sets") },
+            { value: "rounds", text: texts("Steps.Free.Rounds") },
+          ]}
+          value={part.bySets ? "sets" : "rounds"}
+          onChange={(way) => {
+            fail(null);
+            setPart((each) => stepsWithWay(each, way === "sets"));
+          }}
+          hint={texts(part.bySets ? "Steps.Free.Sets.Hint" : "Steps.Free.Rounds.Hint")}
+        />
+      )}
+      {added && !alone && <p className="hint">{texts("Steps.Free.Blocks.Hint")}</p>}
       <div className="stack" ref={root}>
-        {groupsOf(part).map((group, g) => (
+        {groupsOf(part, added).map((group, g) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: two blocks may have the same name.
           <section key={g} className="stack-sm" aria-labelledby={group.title ? `${heads}-${g}` : undefined}>
             {group.title && <h2 id={`${heads}-${g}`}>{group.title}</h2>}
@@ -230,11 +249,9 @@ export function CorrectPart({ correction }: { correction: Correction }) {
                 })}
               </List>
             )}
-            {canAdd && (
-              <Button block icon="i-plus" disabled={full} onClick={() => go(at(group, force ? "series" : "moves"))}>
-                {correctTexts(force ? "Steps.Force.Series.Add" : "Steps.Round.Add")}
-              </Button>
-            )}
+            <Button block icon="i-plus" disabled={full} onClick={() => go(at(group, force ? "series" : "moves"))}>
+              {correctTexts(force ? "Steps.Force.Series.Add" : "Steps.Round.Add")}
+            </Button>
           </section>
         ))}
       </div>

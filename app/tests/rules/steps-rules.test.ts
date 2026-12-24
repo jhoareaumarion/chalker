@@ -9,12 +9,14 @@ import {
 } from "../../src/rules/session-form";
 import { sessionInputValidate } from "../../src/rules/session-input";
 import type { StepsLine, StepsPart, StepsRow, StepsScore, StepsSetLine } from "../../src/rules/session-steps";
+import { stepsFormModelIsEstimated, stepsFormModelMaxOf } from "../../src/rules/steps-form-model";
 import {
   newStepsBlock,
   newStepsFreeRenfo,
   newStepsLine,
   newStepsPart,
   newStepsRest,
+  newStepsSetLine,
   newStepsSets,
   stepsChangeWay,
   stepsCheckRows,
@@ -49,9 +51,12 @@ import {
   stepsTurnOf,
   stepsUnfilled,
   stepsUnitOf,
+  stepsWithLift,
   stepsWithoutEmptyBlocks,
+  stepsWithPercent,
+  stepsWithWay,
 } from "../../src/rules/steps-rules";
-import { movement, movementCatalogue, movements, newId } from "../comparison/made-up";
+import { movement, movementCatalogue, movements, newId, record } from "../comparison/made-up";
 
 // The rules of steps.js and steps-sets.js, which the C# does not have: what they make of a saved session is compared with
 // it in steps-forms.
@@ -527,6 +532,72 @@ describe("the figures of a movement", () => {
     const given = loads.map(([max, percent]) => stepsLoadFrom(Decimal.of(max), percent).toString());
     // 81.25 and 78.75 kg are halves.
     expect(given.map(Number)).toStrictEqual([75, 82.5, 82.5, 80, 0]);
+  });
+});
+
+describe("a lift of a Force part", () => {
+  const lift = { id: "squat", name: "Back squat", figure: "", max: "102.5", estimated: false };
+
+  it("starts with 5 × 5 à 75 %, its load following the %", () => {
+    const start = newStepsSetLine(lift);
+    expect(start).toStrictEqual(setLine("5", { pct: "75", load: "77,5" }));
+    expect(stepsWithPercent(start, lift, "80")).toMatchObject({ pct: "80", load: "82,5" });
+    expect(stepsWithPercent(start, lift, "151")).toMatchObject({ pct: "151", load: "77,5" });
+    expect(stepsWithPercent(start, lift, "")).toMatchObject({ pct: "", load: "77,5" });
+    expect(newStepsSetLine({ ...lift, max: "" })).toMatchObject({ pct: "75", load: "" });
+  });
+
+  it("is entered once: chosen again, its sets are shown", () => {
+    const part = force([setLine("5")], []);
+    expect(stepsWithLift(part, 1, lift).part.blocks[1]?.lift).toBe(lift);
+    const clean = part.blocks[0]?.lift;
+    if (!clean) throw new Error("No lift");
+    const { blocks } = stepsWithLift(part, 1, lift).part;
+    expect(stepsWithLift({ ...part, blocks }, 1, clean)).toStrictEqual({ part: { ...part, blocks }, block: 0 });
+    expect(stepsWithLift(part, 0, clean).block).toBe(1);
+  });
+
+  it("has a 1RM to 0.5 kg, an estimate unless it was recorded on the lift itself", () => {
+    const given = (reps: number, loadKg: string, converted = false) => {
+      const of = record("Back squat", reps, loadKg, "2026-12-01");
+      const source = reps === 1 ? ("recorded" as const) : ("fromFiveRepMax" as const);
+      const view = { max: { loadKg: Decimal.of(loadKg), source, record: of, converted }, convertedFrom: "" };
+      return [stepsFormModelMaxOf(view), stepsFormModelIsEstimated(view)];
+    };
+    expect(given(1, "120")).toStrictEqual(["120", false]);
+    expect(given(5, "116.25")).toStrictEqual(["116.5", true]);
+    expect(given(1, "97.24", true)).toStrictEqual(["97", true]);
+    expect([stepsFormModelMaxOf(undefined), stepsFormModelIsEstimated(undefined)]).toStrictEqual(["", false]);
+  });
+});
+
+describe("the way a Renfo is done", () => {
+  const part = renfo([inSets("DB Row", ["reps", "kg"], ["12", "20"], ["8", "25"]), pause("60", "60")], {
+    bySets: true,
+  });
+
+  it("goes to rounds, as many as the most sets, and back to what it was while nothing was touched", () => {
+    const rounds = stepsWithWay(part, false);
+    expect(rounds).toMatchObject({ bySets: false, blocks: [{ rounds: "2", lines: [{ n: "12" }, { rests: ["60"] }] }] });
+    expect(stepsWithWay(rounds, true).blocks).toStrictEqual(part.blocks);
+    const [block] = rounds.blocks;
+    if (!block) throw new Error("No block");
+    const touched = stepsWithWay({ ...rounds, blocks: [{ ...block, rounds: "3" }] }, true);
+    const lines = [{ rows: Array(3).fill({ v: ["12", "20"] }) }, { rests: ["60", "60", "60"] }];
+    expect(touched.blocks).toMatchObject([{ rounds: "1", lines }]);
+  });
+
+  it("has 20 sets at most, and one when its rounds are wrong", () => {
+    const inRounds = (rounds: string) => ({
+      ...part,
+      bySets: false,
+      blocks: [{ ...newStepsBlock(rounds), lines: [line("Burpee")] }],
+    });
+    const count = (rounds: string) => {
+      const [first] = stepsWithWay(inRounds(rounds), true).blocks[0]?.lines ?? [];
+      return first && "rows" in first ? first.rows?.length : null;
+    };
+    expect([count("4"), count("30"), count("x")]).toStrictEqual([4, 20, 1]);
   });
 });
 
