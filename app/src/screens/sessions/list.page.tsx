@@ -14,15 +14,15 @@ import { sessionTexts } from "./words";
 const texts = reader(stepsFr);
 
 function Sessions() {
-  const [asked, setAsked] = useState(0);
-  const read = useData(readSessions, useToday(), asked);
+  const [asked, setAsked] = useState({ from: 0, to: 0 });
+  const read = useData(readSessions, useToday(), asked.from, asked.to);
   return (
     <div className="stack">
       <h1>{common("Nav.Sessions")}</h1>
       {read &&
         (read.all.length > 0 ? (
           <>
-            <SessionList {...read} onShow={setAsked} />
+            <SessionList {...read} onShow={(from, to) => setAsked({ from, to })} />
             <ActionBar>
               <NewSession />
             </ActionBar>

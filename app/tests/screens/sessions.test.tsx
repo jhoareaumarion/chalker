@@ -81,9 +81,9 @@ function newSession(within: string) {
 it("the list reads the sessions it shows and no other, in the order of the calendar", async () => {
   await start(1);
   const whole = vi.spyOn(sessions, "read");
-  const { all, rows } = await readSessions(data, TODAY, 0);
+  const { all, rows } = await readSessions(data, TODAY, 0, 0);
   expect(rows).toHaveLength(20);
-  const more = await readSessions(data, TODAY, 40);
+  const more = await readSessions(data, TODAY, 0, 40);
   expect(more.rows).toHaveLength(40);
   // The first ones are not read nor worked out again, so that their cards are not drawn again.
   expect(more.rows.slice(0, 20).every((row, at) => row === rows[at])).toBe(true);
@@ -103,6 +103,29 @@ it("the list reads the sessions it shows and no other, in the order of the calen
       strength: has(s, "strength"),
       renfo: has(s, "accessory"),
     })),
+  );
+});
+
+it("the list goes to an old day without the sessions before it, and never cuts a day", async () => {
+  await start(2);
+  const all = await allMarks(data);
+  const second = all.findIndex(({ performedOn }, at) => all[at - 1]?.performedOn === performedOn);
+  expect(second).toBeGreaterThan(0);
+  const whole = vi.spyOn(sessions, "read");
+  for (const [at, first] of [
+    [200, 200],
+    [second, second - 1],
+  ] as const) {
+    const { from, rows } = await readSessions(data, TODAY, at, at + 20);
+    expect(from).toBe(first);
+    expect(rows.map(({ session }) => session.id)).toEqual(all.slice(first, at + 20).map(({ id }) => id));
+  }
+  const read = await Promise.all(whole.mock.results.map(({ value }) => value as Promise<readonly Session[]>));
+  expect(read.map((of) => of.length)).toEqual([20, 21]);
+  whole.mockRestore();
+  // Past the end, once sessions were deleted, the last ones are left.
+  expect((await readSessions(data, TODAY, all.length + 5, all.length + 25)).rows.at(-1)?.session.id).toBe(
+    all.at(-1)?.id,
   );
 });
 

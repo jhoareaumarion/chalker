@@ -70,6 +70,17 @@ body::before {
   content-visibility: auto;
   contain-intrinsic-size: auto 26rem;
 }
+/* The cards that are not drawn at all, above: as high as the supposed ones, each day with its heading. */
+.cards-above {
+  overflow-anchor: none;
+  height: calc(
+    var(--cards) *
+    (26rem + 2 * var(--s4) + 2 * var(--border) + var(--s2)) +
+    var(--days) *
+    (var(--text-sm) * var(--lh-tight) + var(--s3) + var(--s2)) -
+    var(--s4)
+  );
+}
 html:has(.cal ~ ul > .session-fold) {
   overflow-anchor: auto;
 }
