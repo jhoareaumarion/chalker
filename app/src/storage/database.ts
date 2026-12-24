@@ -1,0 +1,87 @@
+import { type Athlete, newAthlete } from "../rules/athlete";
+import { type Movements, movementKeyOf } from "../rules/movement";
+import type { MovementCatalogue } from "../rules/movement-catalogue";
+import { seededMovementId } from "./ids";
+import { type SqliteFile, type Statement, statement, type Value } from "./sqlite";
+import { athletes, type Kind, movements } from "./tables";
+
+/** What a change does, made by `save` and `remove`. */
+export type Change = readonly Statement[];
+
+export const save = <T>(kind: Kind<T>, value: T): Change => kind.save(value);
+
+export const remove = <T>(kind: Kind<T>, id: string): Change => kind.remove(id);
+
+/**
+ * The data of the athlete. The kinds are those of tables.ts:
+ *
+ *   const plans = await database.all(sessions, "is_planned = 1 and performed_on >= ?", today);
+ *   await database.write(save(sessions, done), save(records, record), save(workouts, linked));
+ */
+export class Database {
+  readonly #file: SqliteFile;
+  #last: Promise<unknown> = Promise.resolve();
+
+  constructor(file: SqliteFile) {
+    this.#file = file;
+  }
+
+  /** Those for which `where` is true, SQL on the columns of the table, or all, in the order of the kind. */
+  all<T>(kind: Kind<T>, where = "true", ...values: readonly Value[]): Promise<readonly T[]> {
+    return this.#inTurn(() => kind.read((sql, given) => this.#file.query(sql, given), where, values));
+  }
+
+  async find<T>(kind: Kind<T>, id: string): Promise<T | null> {
+    return (await this.all(kind, "id = ?", id))[0] ?? null;
+  }
+
+  /** The settings of the athlete, those of a new one until they choose. */
+  async athlete(): Promise<Athlete> {
+    return (await this.all(athletes))[0] ?? newAthlete();
+  }
+
+  /** The movements by id, as the rules take them. */
+  async movements(): Promise<Movements> {
+    return new Map((await this.all(movements)).map((movement) => [movement.id, movement]));
+  }
+
+  /**
+   * One transaction: all the changes, or none and an error. They are made in the order given: a session comes before the
+   * record or the workout that names it.
+   */
+  write(...changes: readonly Change[]): Promise<void> {
+    return this.#inTurn(() => this.#file.run(changes.flat()));
+  }
+
+  /** Adds the movements of the seed whose name is not there yet, and changes no other. */
+  async addSeed(catalogue: MovementCatalogue, now: string): Promise<void> {
+    const known = new Set((await this.all(movements)).map((movement) => movement.nameKey));
+    const missing = catalogue.all.filter((movement) => !known.has(movementKeyOf(movement.name)));
+    const rows = await Promise.all(
+      missing.map(async ({ name, isLift }) => {
+        const nameKey = movementKeyOf(name);
+        return statement(
+          `insert into movements (id, name, name_key, is_lift, created_at) values (?, ?, ?, ?, ?)
+          on conflict do nothing`,
+          await seededMovementId(nameKey),
+          name,
+          nameKey,
+          Number(isLift),
+          now,
+        );
+      }),
+    );
+    await this.write(rows);
+  }
+
+  close(): Promise<void> {
+    return this.#inTurn(() => this.#file.close());
+  }
+
+  /** A session is read by several queries: no change may come between two of them. */
+  #inTurn<T>(work: () => Promise<T>): Promise<T> {
+    const done = this.#last.then(work);
+    this.#last = done.catch(() => {});
+    return done;
+  }
+}

@@ -1,4 +1,6 @@
 import type { Page } from "@playwright/test";
+import type { Sqlite, SqliteFile } from "../src/storage/sqlite";
+import { nodeSqlite } from "../tests/storage/node";
 
 /** What Google Play answers, in the numbers of src/update/googlePlay.ts. */
 export interface Play {
@@ -9,9 +11,11 @@ export interface Play {
 
 /**
  * Stands in for the Android side of Capacitor: the app believes it is on a phone. Google Play has `version`, or nothing
- * at all, as for an app installed from an APK.
+ * at all, as for an app installed from an APK. The data is in `sqlite`: open it there to fill it or to read it, with
+ * `openFile` and `Database` of src/storage/.
  */
-export async function android(page: Page, version?: Play) {
+export async function android(page: Page, version?: Play, sqlite = nodeSqlite()) {
+  await page.exposeFunction("sqlitePlugin", sqlitePlugin(sqlite));
   await page.addInitScript((given) => {
     const listeners: Record<string, (data: unknown) => void> = {};
     const phone = {
@@ -49,9 +53,27 @@ export async function android(page: Page, version?: Play) {
       Capacitor: {
         PluginHeaders: [
           { name: "App", methods: [callback, promise("toggleBackButtonHandler")] },
+          {
+            name: "CapacitorSQLite",
+            methods: [
+              "createConnection",
+              "closeConnection",
+              "open",
+              "getUrl",
+              "query",
+              "executeSet",
+              "deleteDatabase",
+            ].map(promise),
+          },
           { name: "PlayUpdate", methods: [callback, promise("check"), promise("start"), promise("restart")] },
         ],
-        nativePromise: async (_: string, method: string, options: object) => {
+        nativePromise: async (plugin: string, method: string, options: object) => {
+          if (plugin === "CapacitorSQLite") {
+            return (window as unknown as { sqlitePlugin: (...given: unknown[]) => unknown }).sqlitePlugin(
+              method,
+              options,
+            );
+          }
           phone.calls.push(method);
           return answers[method]?.(options ?? {});
         },
@@ -92,4 +114,33 @@ export async function android(page: Page, version?: Play) {
     /** The app goes behind, then comes back to the front. */
     leaveAndReturn: () => page.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))),
   };
+}
+
+/** The plugin of the database, as src/storage/android.ts calls it, on the SQLite of Node. */
+function sqlitePlugin(sqlite: Sqlite) {
+  const files = new Map<string, SqliteFile>();
+  interface Options {
+    database: string;
+    statement: string;
+    values: string[];
+    set: { statement: string; values: string[] }[];
+    transaction: boolean;
+  }
+  const answers: Record<string, (name: string, options: Options) => Promise<unknown>> = {
+    createConnection: async () => {},
+    open: async (name) => void files.set(name, await sqlite.open(name)),
+    closeConnection: async (name) => {
+      await files.get(name)?.close();
+      files.delete(name);
+    },
+    getUrl: async (name) => ({ url: `file://${files.get(name)?.path}` }),
+    query: async (name, { statement, values }) => ({ values: await files.get(name)?.query(statement, values) }),
+    executeSet: async (name, { set, transaction }) => {
+      const statements = set.map(({ statement, values }) => ({ sql: statement, values }));
+      if (transaction) await files.get(name)?.run(statements);
+      else for (const statement of statements) await files.get(name)?.runAlone(statement);
+    },
+    deleteDatabase: (name) => sqlite.remove(name),
+  };
+  return (method: string, options: Options) => answers[method]?.(options.database, options);
 }

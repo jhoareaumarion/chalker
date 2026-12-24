@@ -35,6 +35,7 @@ def problems(badging, manifest, test):
            sorted(PERMISSIONS))
     expect("debuggable", "application-debuggable" in badging, test)
     expect("allowBackup", attribute("allowBackup"), "false")
+    expect("dataExtractionRules given", attribute("dataExtractionRules") is not None, True)
     expect("usesCleartextTraffic", attribute("usesCleartextTraffic"), "false")
     return found
 

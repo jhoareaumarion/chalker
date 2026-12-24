@@ -1,0 +1,480 @@
+import type { Athlete } from "../rules/athlete";
+import type { BodyWeight } from "../rules/body-weight";
+import { Decimal } from "../rules/decimal";
+import type { Movement } from "../rules/movement";
+import type { Night } from "../rules/night";
+import type { PrAttemptDismissal } from "../rules/pr-attempt-dismissal";
+import { type QuantityUnit, quantityCode, quantityFromCode } from "../rules/quantity";
+import type { RepMaxRecord } from "../rules/rep-max-record";
+import type {
+  FreeFormPart,
+  LineQuantity,
+  PartMovement,
+  PartType,
+  PlannedSet,
+  Session,
+  SessionPart,
+  StrengthSet,
+} from "../rules/session";
+import type { SkillAchievement } from "../rules/skill-achievement";
+import type { Workout } from "../rules/workout";
+import { type Row, type Statement, statement, type Value } from "./sqlite";
+
+// How each type of the rules is kept: one table each, and six for a session. A column has the name of its property,
+// session_id for sessionId. A property that a type gains is a type error here until it has its column.
+
+type Query = (sql: string, values: readonly Value[]) => Promise<readonly Row[]>;
+
+/** A type that the database keeps: what `Database` reads and writes. */
+export interface Kind<T> {
+  save(value: T): readonly Statement[];
+  remove(id: string): readonly Statement[];
+  /** `where` is SQL on the columns of the table, in the order of the kind. */
+  read(query: Query, where: string, values: readonly Value[]): Promise<readonly T[]>;
+}
+
+/** How a value is written in its column, and read again. */
+interface Column<T> {
+  readonly write: (value: T) => Value;
+  readonly read: (value: Value) => T;
+}
+
+const plain = <T extends Value>(): Column<T> => ({ write: (value) => value, read: (value) => value as T });
+
+const truth: Column<boolean> = { write: Number, read: (value) => value === 1 };
+
+/** Never as a number, which would not keep it exactly. In SQL, compare it with `cast(load_kg as real)`. */
+const decimal: Column<Decimal> = { write: String, read: (value) => Decimal.of(String(value)) };
+
+const unit: Column<QuantityUnit> = {
+  write: quantityCode,
+  read: (value) => {
+    const found = quantityFromCode(String(value));
+    if (!found) throw new Error(`${value} is not a unit`);
+    return found;
+  },
+};
+
+const list = <T extends string | number | null>(): Column<readonly T[]> => ({
+  write: (value) => JSON.stringify(value),
+  read: (value) => JSON.parse(String(value)),
+});
+
+const orNull = <T>({ write, read }: Column<T>): Column<T | null> => ({
+  write: (value) => (value === null ? null : write(value)),
+  read: (value) => (value === null ? null : read(value)),
+});
+
+type Columns<T> = { readonly [Key in keyof T]-?: Column<T[Key]> };
+
+const snake = (name: string) => name.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
+
+/** The rows of a table. `parent` is the column that holds the id of the row they belong to. */
+function rowsOf<T>(table: string, columns: Columns<T>, parent?: string) {
+  const all = Object.entries(columns) as [keyof T & string, Column<unknown>][];
+  const names = [...all.map(([key]) => snake(key)), ...(parent ? [parent] : [])];
+  const insert = `insert into ${table} (${names.join(", ")}) values (${names.map(() => "?").join(", ")})`;
+  const update = names.filter((name) => name !== "id").map((name) => `${name} = excluded.${name}`);
+  const write = (value: T, parentId?: string) => [
+    ...all.map(([key, column]) => column.write(value[key])),
+    ...(parentId === undefined ? [] : [parentId]),
+  ];
+  return {
+    insert: (value: T, parentId?: string) => statement(insert, ...write(value, parentId)),
+    /** In place of the row with the same id, which stays the same row for those that name it. */
+    save: (value: T) => statement(`${insert} on conflict (id) do update set ${update.join(", ")}`, ...write(value)),
+    async read(query: Query, rest: string, values: readonly Value[]) {
+      const rows = await query(`select ${names.join(", ")} from ${table} ${rest}`, values);
+      return rows.map((row) => ({
+        parentId: parent ? String(row[parent]) : "",
+        value: Object.fromEntries(all.map(([key, column]) => [key, column.read(row[snake(key)] ?? null)])) as T,
+      }));
+    },
+  };
+}
+
+function kind<T extends { readonly id: string }>(table: string, columns: Columns<T>, order: string): Kind<T> {
+  const rows = rowsOf(table, columns);
+  return {
+    save: (value) => [rows.save(value)],
+    remove: (id) => [statement(`delete from ${table} where id = ?`, id)],
+    read: async (query, where, values) =>
+      (await rows.read(query, `where ${where} order by ${order}`, values)).map(({ value }) => value),
+  };
+}
+
+/** The one row of `athletes`, the same on every phone; also the `createdByAthleteId` of a movement they add. */
+export const ATHLETE_ID = "00000000-0000-8000-8000-000000000001";
+
+const settings = kind<Athlete & { readonly id: string }>(
+  "athletes",
+  {
+    id: plain(),
+    skillsetOrder: orNull(list()),
+    defaultBoxCm: decimal,
+    defaultDumbbellKg: decimal,
+    defaultKettlebellKg: decimal,
+    countdownSeconds: plain(),
+    partRestSeconds: plain(),
+    weeklyTarget: plain(),
+    barKg: plain(),
+    sex: plain(),
+    heightCm: plain(),
+    showsWeightWithPrs: truth,
+    polarSensor: plain(),
+    garminSensor: plain(),
+  },
+  "id",
+);
+
+/** The settings of the athlete: none until they choose one. `Database.athlete` gives the defaults then. */
+export const athletes: Kind<Athlete> = {
+  ...settings,
+  save: (athlete) => settings.save({ ...athlete, id: ATHLETE_ID }),
+  read: async (query, where, values) =>
+    (await settings.read(query, where, values)).map(({ id: _, ...athlete }) => athlete),
+};
+
+export const movements = kind<Movement>(
+  "movements",
+  {
+    id: plain(),
+    name: plain(),
+    nameKey: plain(),
+    isLift: truth,
+    createdByAthleteId: plain(),
+    createdAt: plain(),
+    completedAt: plain(),
+    completionNotifiedAt: plain(),
+    completionSeenAt: plain(),
+  },
+  "name_key",
+);
+
+export const records = kind<RepMaxRecord>(
+  "rep_max_records",
+  {
+    id: plain(),
+    movementId: plain(),
+    sessionId: plain(),
+    reps: plain(),
+    loadKg: decimal,
+    performedOn: plain(),
+    note: plain(),
+    notifiedAt: plain(),
+    createdAt: plain(),
+    updatedAt: plain(),
+  },
+  "performed_on, created_at",
+);
+
+export const dismissals = kind<PrAttemptDismissal>(
+  "pr_attempt_dismissals",
+  { id: plain(), movementId: plain(), reps: plain(), estimateKg: decimal, createdAt: plain() },
+  "created_at",
+);
+
+export const achievements = kind<SkillAchievement>(
+  "skill_achievements",
+  {
+    id: plain(),
+    skillKey: plain(),
+    level: plain(),
+    achievedOn: plain(),
+    note: plain(),
+    createdAt: plain(),
+    updatedAt: plain(),
+  },
+  "achieved_on, created_at",
+);
+
+export const bodyWeights = kind<BodyWeight>(
+  "body_weights",
+  {
+    id: plain(),
+    weightKg: orNull(decimal),
+    source: plain(),
+    sourceAt: plain(),
+    fatMassKg: orNull(decimal),
+    muscleMassKg: orNull(decimal),
+    measuredOn: plain(),
+    measuredAt: plain(),
+    createdAt: plain(),
+    updatedAt: plain(),
+  },
+  "measured_on, measured_at, created_at",
+);
+
+/** What a watch sent, kept as it arrived: WearableRecord.cs. A large one takes time to read: ask for few at once. */
+export interface WearableRecord {
+  readonly id: string;
+  /** "polar" or "garmin". */
+  readonly provider: string;
+  /** "workout" or "night". */
+  readonly kind: string;
+  /** Its identifier at the provider. */
+  readonly sourceId: string;
+  readonly startsAt: string;
+  /** When it was last read. */
+  readonly fetchedAt: string;
+  /** The JSON, as text. */
+  readonly data: string;
+}
+
+export const wearableRecords = kind<WearableRecord>(
+  "wearable_records",
+  {
+    id: plain(),
+    provider: plain(),
+    kind: plain(),
+    sourceId: plain(),
+    startsAt: plain(),
+    fetchedAt: plain(),
+    data: plain(),
+  },
+  "starts_at",
+);
+
+export const workouts = kind<Workout>(
+  "workouts",
+  {
+    id: plain(),
+    provider: plain(),
+    sourceId: plain(),
+    sport: plain(),
+    startsAt: plain(),
+    endsAt: plain(),
+    durationSeconds: plain(),
+    averageHeartRate: plain(),
+    maximumHeartRate: plain(),
+    distanceMeters: plain(),
+    zoneSeconds: orNull(list()),
+    zoneLowerLimits: orNull(list()),
+    zoneUpperLimits: orNull(list()),
+    heartRate: orNull(list()),
+    heartRateSource: plain(),
+    device: plain(),
+    sessionId: plain(),
+    dismissedSessionId: plain(),
+  },
+  "starts_at",
+);
+
+export const nights = kind<Night>(
+  "nights",
+  {
+    id: plain(),
+    provider: plain(),
+    wakeDate: plain(),
+    sourceIds: list(),
+    startsAt: plain(),
+    endsAt: plain(),
+    durationSeconds: plain(),
+    meanRmssd: plain(),
+    meanHeartRate: plain(),
+  },
+  "wake_date, provider",
+);
+
+// A session and what it is made of.
+
+const sessionRows = rowsOf<Omit<Session, "parts" | "plannedSets">>("sessions", {
+  id: plain(),
+  performedOn: plain(),
+  performedAt: plain(),
+  notes: plain(),
+  rpe: plain(),
+  durationSeconds: plain(),
+  durationSource: plain(),
+  createdAt: plain(),
+  updatedAt: plain(),
+  isPlanned: truth,
+  plannedSkills: list(),
+  areaKey: plain(),
+  plannedLifts: list(),
+  remindedBeforeAt: plain(),
+  remindedAfterAt: plain(),
+});
+
+const plannedSetRows = rowsOf<PlannedSet>(
+  "planned_sets",
+  {
+    id: plain(),
+    position: plain(),
+    movementId: plain(),
+    reps: plain(),
+    loadKg: orNull(decimal),
+    pair: truth,
+    seconds: plain(),
+    heldSeconds: plain(),
+    isWarmup: truth,
+  },
+  "session_id",
+);
+
+type PartOf<Type extends PartType> = Extract<SessionPart, { type: Type }>;
+type CommonKey = keyof FreeFormPart;
+type KeyOf<Part> = Part extends unknown ? keyof Part : never;
+type ValueOf<Part, Key> = Part extends unknown ? (Key extends keyof Part ? Part[Key] : never) : never;
+
+/** A row of `session_parts`: the properties of every type of part, null for the other types. */
+type PartRow = {
+  readonly [Key in Exclude<KeyOf<SessionPart>, "movements" | "sets">]:
+    | ValueOf<SessionPart, Key>
+    | (Key extends CommonKey ? never : null);
+};
+
+/** The properties of each type of part, beside those of all. */
+const own: { readonly [Type in PartType]: Readonly<Record<Exclude<keyof PartOf<Type>, CommonKey>, true>> } = {
+  free_form: {},
+  accessory: {},
+  rest: { restSeconds: true },
+  amrap: { durationSeconds: true, rounds: true, extraReps: true, lastRoundReps: true },
+  for_time: { timeCapSeconds: true, outcome: true, timeSeconds: true, repsMissing: true, repsAtCap: true },
+  emom: { intervalSeconds: true, intervalCount: true, totalReps: true },
+  strength: { firstPrSearch: true, capSeconds: true, note: true, sets: true },
+};
+
+const ownColumns: Omit<Columns<PartRow>, CommonKey> = {
+  restSeconds: plain(),
+  durationSeconds: plain(),
+  rounds: plain(),
+  extraReps: plain(),
+  lastRoundReps: orNull(list()),
+  timeCapSeconds: plain(),
+  outcome: plain(),
+  timeSeconds: plain(),
+  repsMissing: plain(),
+  repsAtCap: plain(),
+  intervalSeconds: plain(),
+  intervalCount: plain(),
+  totalReps: plain(),
+  firstPrSearch: orNull(truth),
+  capSeconds: plain(),
+  note: plain(),
+};
+
+const noOwn = Object.fromEntries(Object.keys(ownColumns).map((key) => [key, null])) as Omit<PartRow, CommonKey>;
+
+const partRows = rowsOf<PartRow>(
+  "session_parts",
+  {
+    id: plain(),
+    type: plain(),
+    position: plain(),
+    description: plain(),
+    sourceKind: plain(),
+    times: plain(),
+    blockRounds: orNull(list()),
+    isWarmup: truth,
+    sourceText: plain(),
+    benchmarkKey: plain(),
+    benchmarkVersion: plain(),
+    ...ownColumns,
+  },
+  "session_id",
+);
+
+const strengthSetRows = rowsOf<StrengthSet>(
+  "strength_sets",
+  {
+    id: plain(),
+    isWarmup: truth,
+    position: plain(),
+    movementId: plain(),
+    reps: plain(),
+    loadKg: decimal,
+    prDeclined: truth,
+    failed: truth,
+    repsInReserve: plain(),
+    prescribedPercent: plain(),
+  },
+  "part_id",
+);
+
+const lineRows = rowsOf<Omit<PartMovement, "quantities">>(
+  "part_movements",
+  {
+    id: plain(),
+    position: plain(),
+    setPosition: plain(),
+    movementId: plain(),
+    isWarmup: truth,
+    isBuyIn: truth,
+    intervalSeconds: plain(),
+    block: plain(),
+    reps: plain(),
+    prDeclined: truth,
+    restSeconds: plain(),
+  },
+  "part_id",
+);
+
+const quantityRows = rowsOf<LineQuantity>(
+  "part_movement_quantities",
+  { id: plain(), unit, value: decimal, pair: truth },
+  "part_movement_id",
+);
+
+function insertPart(part: SessionPart, sessionId: string): readonly Statement[] {
+  return [
+    partRows.insert({ ...noOwn, ...part }, sessionId),
+    ...(part.type === "strength" ? part.sets.map((set) => strengthSetRows.insert(set, part.id)) : []),
+    ...part.movements.flatMap((set) => [
+      lineRows.insert(set, part.id),
+      ...set.quantities.map((quantity) => quantityRows.insert(quantity, set.id)),
+    ]),
+  ];
+}
+
+/** Rows by the id of what they belong to, in the order they were written. */
+function byParent<T>(rows: readonly { readonly parentId: string; readonly value: T }[]) {
+  const groups = new Map<string, T[]>();
+  for (const { parentId, value } of rows) {
+    const group = groups.get(parentId);
+    if (group) group.push(value);
+    else groups.set(parentId, [value]);
+  }
+  return (id: string): readonly T[] => groups.get(id) ?? [];
+}
+
+/** A session with its parts, their sets and lines, and its planned sets: always read and written whole. */
+export const sessions: Kind<Session> = {
+  /** Its parts are replaced; the records and the workout linked to it stay. */
+  save: (session) => [
+    sessionRows.save(session),
+    statement("delete from session_parts where session_id = ?", session.id),
+    statement("delete from planned_sets where session_id = ?", session.id),
+    ...session.parts.flatMap((part) => insertPart(part, session.id)),
+    ...session.plannedSets.map((set) => plannedSetRows.insert(set, session.id)),
+  ],
+  /** Its records go with it. Its workout stays, without its link. */
+  remove: (id) => [statement("delete from sessions where id = ?", id)],
+  async read(query, where, values) {
+    const those = `(select id from sessions where ${where})`;
+    const theirParts = `(select id from session_parts where session_id in ${those})`;
+    const theirLines = `(select id from part_movements where part_id in ${theirParts})`;
+    const order = "order by performed_on desc, performed_at desc, created_at desc";
+    const found = await sessionRows.read(query, `where ${where} ${order}`, values);
+    const parts = byParent(await partRows.read(query, `where session_id in ${those} order by rowid`, values));
+    const planned = byParent(await plannedSetRows.read(query, `where session_id in ${those} order by rowid`, values));
+    const sets = byParent(await strengthSetRows.read(query, `where part_id in ${theirParts} order by rowid`, values));
+    const lines = byParent(await lineRows.read(query, `where part_id in ${theirParts} order by rowid`, values));
+    const quantities = byParent(
+      await quantityRows.read(query, `where part_movement_id in ${theirLines} order by rowid`, values),
+    );
+    const part = (row: PartRow): SessionPart => {
+      const foreign = Object.keys(ownColumns).filter((key) => !Object.hasOwn(own[row.type], key));
+      return {
+        ...Object.fromEntries(Object.entries(row).filter(([key]) => !foreign.includes(key))),
+        ...(row.type === "strength" && { sets: sets(row.id) }),
+        movements: lines(row.id).map((line) => ({ ...line, quantities: quantities(line.id) })),
+      } as unknown as SessionPart;
+    };
+    return found.map(({ value }) => ({
+      ...value,
+      plannedSets: planned(value.id),
+      parts: parts(value.id).map(part),
+    }));
+  },
+};

@@ -15,6 +15,7 @@
     "test:browser": "playwright test",
     "build": "vite build",
     "build:android": "vite build && cap sync android",
+    "build:phone-tests": "vite build --config vite.phone-tests.config.ts && cap copy android",
     "preview": "vite preview"
   },
   "dependencies": {

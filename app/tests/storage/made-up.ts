@@ -1,0 +1,234 @@
+import { newAthlete } from "../../src/rules/athlete";
+import type { BodyWeight } from "../../src/rules/body-weight";
+import { Decimal } from "../../src/rules/decimal";
+import type { Night } from "../../src/rules/night";
+import type { RepMaxRecord } from "../../src/rules/rep-max-record";
+import type { Session, SessionPart } from "../../src/rules/session";
+import type { Workout } from "../../src/rules/workout";
+import { type Change, type Database, remove, save } from "../../src/storage/database";
+import {
+  ATHLETE_ID,
+  achievements,
+  athletes,
+  bodyWeights,
+  dismissals,
+  movements,
+  nights,
+  records,
+  sessions,
+  type WearableRecord,
+  wearableRecords,
+  workouts,
+} from "../../src/storage/tables";
+import { CREATED, movement, movements as seeded, sessions as sessionsByForm } from "../comparison/made-up";
+
+// Made-up rows for every table, the same at each run.
+
+let made = 0;
+const id = () => `row-${String(++made).padStart(4, "0")}`;
+
+/** The cases number their ids from 1 each: here they live in one database. */
+function withIds(part: SessionPart): SessionPart {
+  const lines = part.movements.map((set) => ({
+    ...set,
+    id: id(),
+    quantities: set.quantities.map((quantity) => ({ ...quantity, id: id() })),
+  }));
+  const more = part.type === "strength" ? { sets: part.sets.map((set) => ({ ...set, id: id() })) } : {};
+  return { ...part, ...more, id: id(), movements: lines };
+}
+
+/** A session of every form, by its name. */
+export const allSessions: ReadonlyMap<string, Session> = new Map(
+  [...sessionsByForm].map(([name, session]) => [
+    name,
+    {
+      ...session,
+      id: id(),
+      parts: session.parts.map(withIds),
+      plannedSets: session.plannedSets.map((set) => ({ ...set, id: id() })),
+    },
+  ]),
+);
+
+const [first, second] = [...allSessions.values()] as [Session, Session];
+
+export const record: RepMaxRecord = {
+  id: id(),
+  movementId: movement("Back squat").id,
+  sessionId: first.id,
+  reps: 3,
+  loadKg: Decimal.of("102.5"),
+  performedOn: first.performedOn,
+  note: "Sans ceinture 💪",
+  notifiedAt: null,
+  createdAt: CREATED,
+  updatedAt: CREATED,
+};
+
+export const workout: Workout = {
+  id: id(),
+  provider: "polar",
+  sourceId: "exercise-1",
+  sport: "strength_training",
+  startsAt: "2026-12-10T17:30:00.000Z",
+  endsAt: "2026-12-10T18:30:00.000Z",
+  durationSeconds: 3540,
+  averageHeartRate: 131,
+  maximumHeartRate: 178,
+  distanceMeters: null,
+  zoneSeconds: [600, 900, 1200, 600, 240],
+  zoneLowerLimits: [95, 114, 133, 152, 171],
+  zoneUpperLimits: [114, 133, 152, 171, 190],
+  heartRate: [90, null, 104],
+  heartRateSource: "chest",
+  device: null,
+  sessionId: first.id,
+  dismissedSessionId: null,
+};
+
+const night: Night = {
+  id: id(),
+  provider: "polar",
+  wakeDate: "2026-12-11",
+  sourceIds: ["night-1", "night-2"],
+  startsAt: "2026-12-10T22:04:00.000Z",
+  endsAt: "2026-12-11T05:58:00.000Z",
+  durationSeconds: 27000,
+  meanRmssd: 48.123456789012344,
+  meanHeartRate: 51,
+};
+
+export const weight: BodyWeight = {
+  id: id(),
+  weightKg: Decimal.of("74.2"),
+  source: null,
+  sourceAt: null,
+  fatMassKg: null,
+  muscleMassKg: null,
+  measuredOn: "2026-12-10",
+  measuredAt: null,
+  createdAt: CREATED,
+  updatedAt: CREATED,
+};
+
+const received = { ...weight, source: "withings", measuredAt: "07:12:09" };
+
+const wearableRecord: WearableRecord = {
+  id: id(),
+  provider: "polar",
+  kind: "workout",
+  sourceId: "exercise-1",
+  startsAt: workout.startsAt,
+  fetchedAt: "2026-12-10T19:00:00.000Z",
+  data: '{"sport":"STRENGTH_TRAINING","samples":"90,91,null"}',
+};
+
+/** The rows of each kind that has one table, with and without what is optional. */
+export const rows = {
+  records: [record, { ...record, id: id(), sessionId: null, reps: 1, note: null, notifiedAt: CREATED }],
+  dismissals: [
+    { id: id(), movementId: movement("Snatch").id, reps: 5, estimateKg: Decimal.of("62.5"), createdAt: CREATED },
+  ],
+  achievements: [
+    {
+      id: id(),
+      skillKey: "pull-up",
+      level: 3,
+      achievedOn: "2026-11-30",
+      note: "L’élastique, « fini »\nEnfin.",
+      createdAt: CREATED,
+      updatedAt: CREATED,
+    },
+  ],
+  bodyWeights: [
+    weight,
+    {
+      ...received,
+      id: id(),
+      sourceAt: "2026-12-10T06:12:09.000Z",
+      weightKg: Decimal.of("74.18"),
+      fatMassKg: Decimal.of("11.07"),
+      muscleMassKg: Decimal.of("59.9"),
+    },
+    { ...received, id: id(), sourceAt: "2026-12-11T06:12:09.000Z", measuredOn: "2026-12-11", weightKg: null },
+  ],
+  wearableRecords: [wearableRecord],
+  workouts: [
+    workout,
+    {
+      ...workout,
+      id: id(),
+      provider: "garmin",
+      startsAt: "2026-12-12T08:00:00.000Z",
+      endsAt: "2026-12-12T08:00:00.000Z",
+      zoneSeconds: null,
+      zoneLowerLimits: null,
+      zoneUpperLimits: null,
+      heartRate: null,
+      heartRateSource: null,
+      device: "Forerunner 265",
+      distanceMeters: 5012,
+      sessionId: null,
+      dismissedSessionId: second.id,
+    },
+  ],
+  nights: [night, { ...night, id: id(), provider: "garmin", sourceIds: [], meanRmssd: null, meanHeartRate: null }],
+} as const;
+
+export const athlete = {
+  ...newAthlete(),
+  skillsetOrder: ["core", "pulling"],
+  defaultDumbbellKg: Decimal.of("17.5"),
+  weeklyTarget: 4,
+  sex: "women",
+  heightCm: 168,
+  showsWeightWithPrs: false,
+  polarSensor: "wrist",
+} as const;
+
+/** The movements that the rows name, and one that the athlete added. */
+const named = [
+  ...new Set(
+    [...allSessions.values()]
+      .flatMap((s) => [
+        ...s.plannedSets,
+        ...s.parts.flatMap((p) => [...p.movements, ...(p.type === "strength" ? p.sets : [])]),
+      ])
+      .map((set) => set.movementId),
+  ),
+  ...[...rows.records, ...rows.dismissals].map((row) => row.movementId),
+];
+
+export const someMovements = [
+  ...[...seeded.values()].filter((m) => named.includes(m.id)),
+  {
+    ...movement("Back squat"),
+    id: id(),
+    name: "Tirage du mercredi",
+    nameKey: "tirage du mercredi",
+    isLift: false,
+    createdByAthleteId: ATHLETE_ID,
+    completedAt: CREATED,
+  },
+];
+
+const removed = { ...weight, id: id(), measuredOn: "2026-12-01" };
+
+/** What fills every table, a deletion included. */
+export const everything: readonly Change[] = [
+  save(athletes, athlete),
+  ...someMovements.map((row) => save(movements, row)),
+  ...[...allSessions.values()].map((row) => save(sessions, row)),
+  ...rows.records.map((row) => save(records, row)),
+  ...rows.dismissals.map((row) => save(dismissals, row)),
+  ...rows.achievements.map((row) => save(achievements, row)),
+  ...rows.bodyWeights.map((row) => save(bodyWeights, row)),
+  ...rows.wearableRecords.map((row) => save(wearableRecords, row)),
+  ...rows.workouts.map((row) => save(workouts, row)),
+  ...rows.nights.map((row) => save(nights, row)),
+  save(bodyWeights, removed),
+  remove(bodyWeights, removed.id),
+];
+
+export const fill = (database: Database) => database.write(...everything);
