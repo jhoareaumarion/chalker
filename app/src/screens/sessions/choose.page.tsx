@@ -7,10 +7,11 @@ import { page } from "../../page";
 import stepsFr from "../../texts/steps.fr.json";
 import { reader } from "../../texts/texts";
 import { RENFO_ENTRY } from "../entry/openEntry";
+import { proposed } from "./proposed";
 
 const texts = reader(stepsFr);
 
-/** « Nouvelle séance »: the kind of session. Not there yet: what the app proposes (M54). */
+/** « Nouvelle séance »: the kind of session, what the athlete enters, then what Chalker prepares. */
 function Choose() {
   return (
     <div className="stack">
@@ -36,6 +37,17 @@ function Choose() {
           />
         </Picks>
       </section>
+      {proposed.length > 0 && (
+        <section className="stack-sm" aria-labelledby="proposed-h">
+          <h2 id="proposed-h">{texts("Choose.Made")}</h2>
+          <p className="muted">{texts("Choose.Made.Text")}</p>
+          <Picks>
+            {proposed.map((kind) => (
+              <PickLink key={kind.href} {...kind} />
+            ))}
+          </Picks>
+        </section>
+      )}
     </div>
   );
 }

@@ -6,10 +6,13 @@ import { stepsEntryRead } from "../../src/rules/steps-draft";
 import {
   newStepsEntry,
   newStepsFilledEntry,
+  newStepsSummaryEntry,
   type StepsEntry,
   type StepsPlace,
+  stepsAfterType,
   stepsArrive,
   stepsBefore,
+  stepsEntryIsSame,
   stepsEntryIsStarted,
   stepsNext,
   stepsRefusedAt,
@@ -67,6 +70,38 @@ describe("the order of the pages", () => {
     const start = newStepsFilledEntry([amrap()], "Benchmark · Fran · Rx");
     expect(walk(start, false)).toEqual(["end", "rpe", "summary"]);
     expect(stepsBefore(start, false)).toBeNull();
+  });
+
+  // `finish` and `before` of steps-edit.js.
+  const again = (parts = [amrap()]) =>
+    newStepsSummaryEntry(parts, "Refaire une séance", { origin: "a", said: "Copie", date: null });
+
+  it("of an entry that opens on its summary, which asks the score and the RPE once, unless it is to come", () => {
+    const start = again();
+    expect(stepsBefore(start, false)).toBeNull();
+    const end = stepsArrive(start, { step: "end", part: 0, from: "summary" });
+    expect(walk(end, true)).toEqual(["end", "summary"]);
+    expect(walk(end, false)).toEqual(["end", "rpe", "summary"]);
+    expect(walk({ ...end, asked: true }, false)).toEqual(["end", "summary"]);
+    expect(stepsBefore(end, false)?.step).toBe("summary");
+  });
+
+  it("a part added from the summary leads back to it, and is not kept when it is left empty", () => {
+    const type = stepsArrive(again(), { step: "type", part: 1, from: "summary" });
+    const chosen = stepsWithType(type, 1, "emom");
+    expect(stepsAfterType(chosen, 1)).toMatchObject({ step: "time", from: "summary" });
+    expect(stepsBefore(chosen, false)?.step).toBe("summary");
+    expect(stepsArrive(chosen, { step: "summary", part: 0 })).toMatchObject({
+      parts: [{ type: "amrap" }],
+      at: { step: "summary" },
+    });
+  });
+
+  it("a draft goes on with the copy of the same session only", () => {
+    const other = newStepsSummaryEntry([amrap()], "Refaire une séance", { origin: "b", said: "Copie", date: null });
+    const draft = read({ ...again(), asked: true }) as StepsEntry;
+    expect(draft).toMatchObject({ origin: "a", said: "Copie", onSummary: true, asked: true });
+    expect([stepsEntryIsSame(draft, again()), stepsEntryIsSame(draft, other)]).toEqual([true, false]);
   });
 
   it("a part corrected from the summary leads back to it", () => {

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { catalogues } from "../../catalogues";
-import { localNow } from "../../clock";
+import { localNow, useToday } from "../../clock";
 import { Alert } from "../../components/Alert";
 import { BackTitle } from "../../components/BackTitle";
 import { Button } from "../../components/Button";
@@ -226,7 +226,7 @@ function home(now: Shown, from: StepsEntry = now.entry): Shown {
 function Pages({ read, opensParts }: { read: CorrectionRead; opensParts: boolean }) {
   const { row, source, movements } = read;
   const { session } = row;
-  const validating = sessionCorrectValidates(session, localNow().day);
+  const validating = sessionCorrectValidates(session, useToday());
   const [start] = useState(() => {
     const draft = draftOf(source.draft, read);
     const entry = draft?.entry ?? startOf(read);
@@ -254,8 +254,9 @@ function Pages({ read, opensParts }: { read: CorrectionRead; opensParts: boolean
   const [restored, setRestored] = useState(start.restored);
   const { entry, place, trail, duration, error, visit } = shown;
   const performed = entry.date ?? "";
-  const ahead = session.isPlanned && stepsIsAhead(performed, minuteNow());
   const planned = session.isPlanned && !validating;
+  // Before its day a plan stays one: a date gone by is refused, and asks no score.
+  const ahead = planned || (validating && stepsIsAhead(performed, minuteNow()));
   const dirty = digestOf(entry, duration) !== start.origin;
 
   const [keeper] = useState(() => draftKeeper(source.data, session.id, start.restored, () => setFailed(true)));
@@ -381,6 +382,10 @@ function Pages({ read, opensParts }: { read: CorrectionRead; opensParts: boolean
 
   async function save(given: StepsEntry = entry) {
     if (partsAreWrong() || scoresAreWrong()) return;
+    // The time it is moved to has come since the page was drawn: it is not to come any more, and its score is asked.
+    if (validating && ahead && !stepsIsAhead(performed, minuteNow())) {
+      return setShown((now) => arrive(now, given, { step: "end", part: 0 }, now.trail));
+    }
     setSaving(true);
     setFailed(false);
     try {

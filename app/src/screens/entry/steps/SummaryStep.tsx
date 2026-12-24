@@ -1,40 +1,78 @@
 import { catalogues } from "../../../catalogues";
+import { ActionMenu } from "../../../components/ActionMenu";
 import { Button } from "../../../components/Button";
+import { classes } from "../../../components/classes";
 import { Icon } from "../../../components/Icon";
 import type { Rpe } from "../../../components/RpeChip";
 import { rpeWords } from "../../../components/RpeChip";
 import { TextArea } from "../../../components/TextArea";
+import { SESSION_INPUT_MAX_PARTS } from "../../../rules/session-input";
 import { SESSION_NOTES_MAX_LENGTH } from "../../../rules/session-rules";
 import { stepsBenchmarkChanges } from "../../../rules/steps-benchmark";
-import { type StepsStep, stepsFirstOf } from "../../../rules/steps-flow";
+import { type StepsStep, stepsAsksFirst, stepsFirstOf, stepsWithPartMoved } from "../../../rules/steps-flow";
 import { stepsIsScored } from "../../../rules/steps-rules";
-import { stepsDaySaid, stepsScoreSaid } from "../../../rules/steps-text";
+import { stepsDaySaid, stepsScoreSaid, stepsTitleOf } from "../../../rules/steps-text";
 import { BenchmarkChanges } from "../BenchmarkChanges";
 import { StepLink } from "../StepLink";
 import { StepPage } from "../StepPage";
 import { texts, words } from "../source";
 import { errorOf, useStep } from "../step";
+import { movesOf } from "./LineItem";
 import { PartEntry } from "./PartEntry";
+import { useMenuFocus } from "./useMenuFocus";
 
 /** All that was entered, each thing leading to its page, and the button that saves. */
 export function SummaryStep() {
   const step = useStep();
   const { entry, ahead, performed, saving, source, change, go, save } = step;
   const data = { ...source, catalogue: catalogues.movements, benchmarks: catalogues.benchmarks };
-  const { parts, rpe } = entry;
+  const { parts, rpe, title, said } = entry;
+  /** The score and the RPE come before the session is saved. */
+  const asks = stepsAsksFirst(entry, ahead);
+  /** An entry that opened with its parts lists them nowhere else: one is added, moved and removed here. */
+  const lists = title !== null;
+  const menus = lists && parts.length > 1;
+  const { list, add, focusMenu } = useMenuFocus<HTMLOListElement>();
+  const move = (p: number, by: -1 | 1) => {
+    change((now) => stepsWithPartMoved(now, p, by));
+    focusMenu(p + by);
+  };
+  const remove = (p: number) => {
+    change((now) => ({ ...now, parts: now.parts.toSpliced(p, 1) }));
+    // The one that is left alone has no menu: the button that adds one takes the focus.
+    focusMenu(Math.min(p, parts.length - 2));
+  };
   // A run counts a rest down between two parts only.
   const passed = ahead && [parts.at(0), parts.at(-1)].some((part) => part?.type === "rest");
-  const dateOnly = ahead || !parts.some(stepsIsScored);
+  const dateOnly = ahead || asks || !parts.some(stepsIsScored);
   return (
     <StepPage
       title={texts("Steps.Summary.Title")}
       actions={
-        <Button look="primary" icon="i-check" busy={saving} onClick={save}>
-          {texts(ahead ? "Plan.Submit" : "New.Submit")}
-        </Button>
+        <>
+          {lists && (
+            <Button
+              ref={add}
+              icon="i-plus"
+              disabled={parts.length >= SESSION_INPUT_MAX_PARTS}
+              onClick={() => go({ step: "type", part: parts.length, from: "summary" })}
+            >
+              {texts("Add.Title")}
+            </Button>
+          )}
+          {asks ? (
+            <Button look="primary" onClick={() => go({ step: "end", part: 0 })}>
+              {texts("Steps.Continue")}
+            </Button>
+          ) : (
+            <Button look="primary" icon="i-check" busy={saving} onClick={save}>
+              {texts(ahead ? "Plan.Submit" : "New.Submit")}
+            </Button>
+          )}
+        </>
       }
     >
-      {ahead && <p className="muted">{texts("Field.ScoreLater")}</p>}
+      {said !== null ? <p className="muted">{said}</p> : ahead && <p className="muted">{texts("Field.ScoreLater")}</p>}
       <ul className="list">
         <Answer
           title={texts(dateOnly ? "Steps.Summary.Date" : "Steps.End.Title")}
@@ -42,7 +80,7 @@ export function SummaryStep() {
           step="end"
         />
       </ul>
-      <ol className="stack-sm">
+      <ol className="stack-sm" ref={list}>
         {parts.map((part, p) => (
           <PartEntry
             // biome-ignore lint/suspicious/noArrayIndexKey: two parts may be the same.
@@ -51,16 +89,29 @@ export function SummaryStep() {
             onOpen={() => go(stepsFirstOf(entry, p, "summary"))}
             changes={<BenchmarkChanges differences={stepsBenchmarkChanges(part, data)} />}
             end={
-              <span className="row-end session-head-chev num">
-                <strong>{!ahead && stepsIsScored(part) && stepsScoreSaid(part, words)}</strong>
-                <Icon name="i-chevron" />
-              </span>
+              <>
+                <span className={classes("row-end session-head-chev num", menus && "beside-menu")}>
+                  <strong>{!ahead && !asks && stepsIsScored(part) && stepsScoreSaid(part, words)}</strong>
+                  <Icon name="i-chevron" />
+                </span>
+                {menus && (
+                  <ActionMenu
+                    name={texts("Movements.Actions", stepsTitleOf(part, words))}
+                    actions={movesOf(
+                      p,
+                      parts.length,
+                      (by) => move(p, by),
+                      () => remove(p),
+                    )}
+                  />
+                )}
+              </>
             }
           />
         ))}
       </ol>
       {passed && <p className="hint">{texts("Steps.Summary.Rest")}</p>}
-      {!ahead && (
+      {!ahead && !asks && (
         <ul className="list">
           <Answer
             title={texts("Steps.Summary.Rpe")}
