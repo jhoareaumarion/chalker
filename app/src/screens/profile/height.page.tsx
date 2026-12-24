@@ -17,7 +17,7 @@ const START_CM = 170;
 
 function Form({ athlete }: { athlete: Athlete }) {
   const [cm, setCm] = useState(athlete.heightCm ?? START_CM);
-  const { busy, run } = useSave();
+  const { busy, failed, run } = useSave();
   const keep = (height: number | null, said: string) =>
     run(async () => {
       const data = await database();
@@ -27,7 +27,12 @@ function Form({ athlete }: { athlete: Athlete }) {
       backToProfile(said);
     });
   return (
-    <SettingsForm title={texts("Height.Label")} busy={busy} onSave={() => keep(cm, texts("Height.Saved"))}>
+    <SettingsForm
+      title={texts("Height.Label")}
+      busy={busy}
+      failed={failed}
+      onSave={() => keep(cm, texts("Height.Saved"))}
+    >
       <MeasureWheel
         measure="Height"
         value={cm}

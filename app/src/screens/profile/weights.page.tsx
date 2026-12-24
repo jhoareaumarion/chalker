@@ -19,6 +19,7 @@ import { weightsNewestFirst } from "../../rules/weights";
 import { type Database, save } from "../../storage/database";
 import { database } from "../../storage/storage";
 import { athletes, bodyWeights } from "../../storage/tables";
+import { SaveFailed } from "../skills/SaveFailed";
 import { useNotice } from "./notice";
 import { SettingsTitle } from "./SettingsForm";
 import { clockTime, kg, shortDay, texts } from "./texts";
@@ -36,7 +37,7 @@ async function readWeights(data: Database) {
 
 /** The weight beside the records (ADR 0059): saved as soon as it is chosen. */
 function WithPrs({ shown }: { shown: boolean }) {
-  const { run } = useSave();
+  const { failed, run } = useSave();
   const choose = (choice: string) =>
     run(async () => {
       const data = await database();
@@ -44,6 +45,7 @@ function WithPrs({ shown }: { shown: boolean }) {
     });
   return (
     <Card gap="sm">
+      {failed && <SaveFailed />}
       <SegmentedChoice
         label={texts("WeightWithPrs.Label")}
         hint={texts("WeightWithPrs.Hint")}
@@ -130,13 +132,11 @@ function Weights() {
           </p>
           <WithPrs shown={read.withPrs} />
           {read.weights.some(bodyWeightReceived) && <p className="muted small">{texts("WeighIn.Hint")}</p>}
-          <div className="reflow">
-            <List>
-              {read.weights.slice(0, shown).map((weight) => (
-                <WeightRow key={weight.id} weight={weight} />
-              ))}
-            </List>
-          </div>
+          <List>
+            {read.weights.slice(0, shown).map((weight) => (
+              <WeightRow key={weight.id} weight={weight} />
+            ))}
+          </List>
           {read.weights.length > shown && (
             <Button block onClick={() => setShown(shown + PAGE_SIZE)}>
               {texts("Weight.More")}

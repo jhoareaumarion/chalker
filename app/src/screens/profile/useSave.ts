@@ -1,22 +1,28 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { openInPlace } from "../../navigation";
 import { say } from "./notice";
 
 /**
- * One save at a time: a button that is busy cannot be pressed again. An error takes the place of the page, with
- * « Réessayer », as an error of a reader does.
+ * What a button writes. A second press does nothing until it is done. A write that fails leaves the form as it is, with
+ * what was chosen: `failed` has it say so.
  */
 export function useSave() {
+  const running = useRef(false);
   const [busy, setBusy] = useState(false);
-  const [failure, setFailure] = useState<{ readonly error: unknown }>();
-  if (failure) throw failure.error;
+  const [failed, setFailed] = useState(false);
   const run = (work: () => Promise<unknown>) => {
+    if (running.current) return;
+    running.current = true;
     setBusy(true);
+    setFailed(false);
     work()
-      .catch((error: unknown) => setFailure({ error }))
-      .finally(() => setBusy(false));
+      .catch(() => setFailed(true))
+      .finally(() => {
+        running.current = false;
+        setBusy(false);
+      });
   };
-  return { busy, run };
+  return { busy, failed, run };
 }
 
 /** Back to Profil, which says what was saved: the pages of the settings are closed. */

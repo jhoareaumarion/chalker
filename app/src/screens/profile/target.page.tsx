@@ -24,7 +24,7 @@ const OPTIONS = [
 
 function Form({ athlete }: { athlete: Athlete }) {
   const [choice, setChoice] = useState(String(athlete.weeklyTarget ?? "none"));
-  const { busy, run } = useSave();
+  const { busy, failed, run } = useSave();
   const submit = () =>
     run(async () => {
       const data = await database();
@@ -35,7 +35,7 @@ function Form({ athlete }: { athlete: Athlete }) {
       backToProfile(texts("Target.Saved"));
     });
   return (
-    <SettingsForm title={texts("Target.Title")} busy={busy} onSave={submit}>
+    <SettingsForm title={texts("Target.Title")} busy={busy} failed={failed} onSave={submit}>
       <SegmentedChoice
         label={texts("Target.Label")}
         hint={texts("Target.Hint")}

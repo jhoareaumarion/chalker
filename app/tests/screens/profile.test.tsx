@@ -181,3 +181,16 @@ it("the weight beside the records is shown or hidden as soon as it is chosen", a
   await click("Masquer");
   await act(() => vi.waitFor(async () => expect((await data.athlete()).showsWeightWithPrs).toBe(false), LIMIT));
 });
+
+it("a write that fails leaves the form as it was chosen, and says so", async () => {
+  await go("/profile/target");
+  await shows("Séances par semaine");
+  await click("4");
+  const write = vi.spyOn(data, "write").mockRejectedValueOnce(new Error("disk full"));
+  await click("Enregistrer");
+  await shows("Erreur inattendue");
+  expect(onScreen()?.querySelector<HTMLInputElement>("input:checked")?.value).toBe("4");
+  write.mockRestore();
+  await click("Enregistrer");
+  await shows("Objectif enregistré.");
+});

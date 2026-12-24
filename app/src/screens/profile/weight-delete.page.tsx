@@ -13,6 +13,7 @@ import { type Database, remove, save } from "../../storage/database";
 import { database } from "../../storage/storage";
 import { bodyWeights } from "../../storage/tables";
 import { componentTexts } from "../../texts/texts";
+import { SaveFailed } from "../skills/SaveFailed";
 import { NotFound } from "./NotFound";
 import { SettingsTitle } from "./SettingsForm";
 import { clockTime, kg, longDay, texts } from "./texts";
@@ -45,7 +46,7 @@ function valuesOf(weight: BodyWeight): Definition[] {
  * not bring it back (ADR 0058).
  */
 function Question({ weight }: { weight: BodyWeight }) {
-  const { busy, run } = useSave();
+  const { busy, failed, run } = useSave();
   const received = bodyWeightReceived(weight);
   const submit = () =>
     run(async () => {
@@ -65,6 +66,7 @@ function Question({ weight }: { weight: BodyWeight }) {
       }}
     >
       <SettingsTitle title={texts(received ? "WeighIn.Delete.Title" : "Weight.Delete.Title")} form />
+      {failed && <SaveFailed />}
       <div className="reflow">
         <Card>
           <DefinitionList items={valuesOf(weight)} />

@@ -35,7 +35,7 @@ function Form({ athlete }: { athlete: Athlete }) {
   const [countdown, setCountdown] = useState(String(athlete.countdownSeconds));
   const [bar, setBar] = useState(String(athlete.barKg));
   const [rest, setRest] = useState(String(athlete.partRestSeconds));
-  const { busy, run } = useSave();
+  const { busy, failed, run } = useSave();
   const submit = () =>
     run(async () => {
       const data = await database();
@@ -47,7 +47,7 @@ function Form({ athlete }: { athlete: Athlete }) {
       backToProfile(texts("Run.Saved"));
     });
   return (
-    <SettingsForm title={texts("Run.Title")} busy={busy} onSave={submit}>
+    <SettingsForm title={texts("Run.Title")} busy={busy} failed={failed} onSave={submit}>
       <SegmentedChoice
         label={texts("Run.Countdown")}
         hint={texts("Run.Hint")}

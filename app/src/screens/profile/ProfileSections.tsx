@@ -15,6 +15,7 @@ import { weightsNewestFirst } from "../../rules/weights";
 import { type Database, save } from "../../storage/database";
 import { database } from "../../storage/storage";
 import { athletes, bodyWeights } from "../../storage/tables";
+import { SaveFailed } from "../skills/SaveFailed";
 import { say } from "./notice";
 import { kg, shortDay, texts } from "./texts";
 import { useSave } from "./useSave";
@@ -32,7 +33,7 @@ async function readSections(data: Database, today: Day) {
 /** The settings, the sex and the measurements, each row with its current values: Index.cshtml. */
 export function ProfileSections() {
   const read = useData(readSections, useToday());
-  const { run } = useSave();
+  const { failed, run } = useSave();
   if (!read) return null;
   const { athlete, lastWeight, composition } = read;
   const chooseSex = (sex: Sex) =>
@@ -85,6 +86,7 @@ export function ProfileSections() {
       <section className="stack-sm" aria-labelledby="h-sex">
         <SectionHead id="h-sex" title={texts("Sex.Title")} />
         <Card gap="sm">
+          {failed && <SaveFailed />}
           <SegmentedChoice
             label={<span className="visually-hidden">{texts("Sex.Label")}</span>}
             hint={texts("Sex.Hint")}

@@ -51,7 +51,7 @@ export function WeightForm({
   const [day, setDay] = useState<string>(startDay);
   const [refused, setRefused] = useState<{ readonly errors: readonly BodyWeightError[]; readonly times: number }>();
   const [dateField, setDateField] = useState<HTMLDivElement | null>(null);
-  const { busy, run } = useSave();
+  const { busy, failed, run } = useSave();
 
   const message = (error: BodyWeightError) =>
     error === "weightInvalid"
@@ -79,7 +79,7 @@ export function WeightForm({
     });
 
   return (
-    <SettingsForm title={title} form busy={busy} onSave={submit}>
+    <SettingsForm title={title} form busy={busy} failed={failed} onSave={submit}>
       {refused && (
         <ErrorSummary
           key={refused.times}

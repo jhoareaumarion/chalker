@@ -3,6 +3,7 @@ import { ActionBar } from "../../components/ActionBar";
 import { BackTitle } from "../../components/BackTitle";
 import { Button } from "../../components/Button";
 import { BACK } from "../../navigation";
+import { SaveFailed } from "../skills/SaveFailed";
 import { texts } from "./texts";
 
 /**
@@ -29,12 +30,14 @@ export function SettingsForm({
   title,
   form,
   busy,
+  failed,
   onSave,
   children,
 }: {
   title: string;
   form?: boolean;
   busy: boolean;
+  failed: boolean;
   onSave: () => void;
   children: ReactNode;
 }) {
@@ -48,6 +51,7 @@ export function SettingsForm({
       }}
     >
       <SettingsTitle title={title} form={form} />
+      {failed && <SaveFailed />}
       {children}
       <SaveBar busy={busy} />
     </form>

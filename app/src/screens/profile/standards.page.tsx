@@ -27,7 +27,7 @@ function Form({ athlete }: { athlete: Athlete }) {
     kettlebell: athleteDefaultFor(athlete, "kettlebell").toString(),
   }));
   const [refused, setRefused] = useState(false);
-  const { busy, run } = useSave();
+  const { busy, failed, run } = useSave();
   const submit = () =>
     run(async () => {
       const data = await database();
@@ -43,7 +43,7 @@ function Form({ athlete }: { athlete: Athlete }) {
       backToProfile(texts("Defaults.Saved"));
     });
   return (
-    <SettingsForm title={texts("Defaults.Title")} busy={busy} onSave={submit}>
+    <SettingsForm title={texts("Defaults.Title")} busy={busy} failed={failed} onSave={submit}>
       {refused && (
         <div role="alert">
           <ErrorMessage id="defaults-refused">{texts("Defaults.Refused")}</ErrorMessage>
