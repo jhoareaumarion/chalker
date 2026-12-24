@@ -123,6 +123,7 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 /* The rest of a page of the site, unchanged. */
 .and-rest { border: var(--border) dashed var(--line); border-radius: var(--radius); padding: var(--s4); color: var(--ink-2); font-size: var(--text-sm); }
 .and-table { overflow-x: auto; margin-top: var(--s3); }
+.and-table thead th { white-space: nowrap; }
 .and-table table { width: 100%; max-width: 64rem; border-collapse: collapse; font-size: var(--text-sm); }
 .and-table :is(th, td) { padding: var(--s2) var(--s3) var(--s2) 0; text-align: left; vertical-align: top; border-bottom: var(--border) solid var(--line-soft); overflow-wrap: anywhere; }
 /* One block per row on a phone: three columns do not fit. */
@@ -194,6 +195,14 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .row-split { display: flex; align-items: center; gap: var(--tap-gap); padding-right: var(--s3); }
 .row-split > a.row { flex: 1 1 auto; min-width: 0; gap: var(--s2); padding-right: 0; }
 .row-split > .btn { flex: none; }
+/* The same row as a button, in the app (connecter-appli.html). A long state wraps; with large text the cross goes under the row. */
+.row-split:has(> .arr-row) { flex-wrap: wrap; }
+.row-split > .arr-row { flex: 1 1 9rem; flex-wrap: wrap; min-width: 0; gap: var(--s2); padding-right: 0; }
+.row-split > .arr-row > .row-main { flex-basis: 5rem; }
+.row-split > .arr-row .tag { white-space: normal; }
+.app-phone .app-tile-foot { flex-wrap: wrap; }
+.app-phone .app-tile-foot .tag { white-space: normal; }
+.app-nav-gap { margin-bottom: var(--s4); }
 
 /* M38 (#908): before a session. The gauges, the struck values and the band of look A are the product's (#909,
    chalker.css); the title and the two buttons of the mockup stay here. */
@@ -284,4 +293,11 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .app-view { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; }
 .app-view > .and-screen { flex: 1 0 auto; }
 .app-tools { padding: var(--s4) var(--s3); }
+/* The run in the app (seance-appli.html, seance-appli-ecrans.html): with large text, its rows wrap instead of running out of the screen. */
+.app-phone .run-row { display: flex; flex-wrap: wrap; }
+.app-phone .run-row > .btn:not(.btn-icon) { flex: 1 1 5rem; }
+.app-phone :is(.run-head, .run-outcome) { display: flex; flex-wrap: wrap; }
+.app-phone .run-outcome > .btn-primary { flex: 1 1 9rem; width: auto; }
+.app-phone .run-head .tag { max-width: 100%; white-space: normal; }
+.app-phone .run-set { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); }
 @media (forced-colors: active) { .app-nav button[aria-current="page"] { border-top-color: Highlight; } }
