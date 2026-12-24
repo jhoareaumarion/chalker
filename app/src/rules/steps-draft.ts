@@ -136,6 +136,8 @@ export function stepsEntryRead(content: string, choices: MovementChoices, aliase
         ...(isLoose(before.block) &&
           isLoose(before.made) && { before: { block: block(before.block), made: block(before.made) } }),
         score: isLoose(given.score) ? fit(start.score, given.score) : start.score,
+        // A part of a correction keeps what it was read from (steps-correct.ts).
+        ...(isLoose(given.origin) && { origin: given.origin }),
       },
     ];
   };

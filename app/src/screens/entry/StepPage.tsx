@@ -19,7 +19,7 @@ export interface StepPageProps {
 
 /** One question of the entry: its title, its fields, and the bar with what leads on. */
 export function StepPage({ title, eyebrow, picture, children, actions, onSubmit }: StepPageProps) {
-  const { entry } = useStep();
+  const { entry, eyebrow: own } = useStep();
   return (
     <form
       className="stack"
@@ -30,7 +30,7 @@ export function StepPage({ title, eyebrow, picture, children, actions, onSubmit 
       }}
     >
       <div className="stack-sm">
-        <p className="eyebrow">{eyebrow ?? stepsEyebrow(entry, words)}</p>
+        <p className="eyebrow">{eyebrow ?? own ?? stepsEyebrow(entry, words)}</p>
         <BackTitle href={BACK} title={title}>
           {picture}
         </BackTitle>

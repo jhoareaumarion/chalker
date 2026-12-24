@@ -152,17 +152,23 @@ function sideOf(part: StepsPart, line: StepsLine, words: StepsText): string {
  * « 15 reps · 9 kg », or « 15 · 9 kg » when it is `short`, on a tile; « 0:30 · 60 cm » in an EMOM. A tile may have
  * several lines.
  */
-export const stepsLineSaid = (part: StepsPart, line: StepsLine, words: StepsText, short = false): string =>
-  said(line, words, short, sideOf(part, line, words));
+export const stepsLineSaid = (
+  part: StepsPart,
+  line: StepsLine,
+  words: StepsText,
+  short = false,
+  /** Reps that differ are written « 21-15-9 », as on a tile. */
+  dashed = short,
+): string => said(line, words, short, sideOf(part, line, words), dashed);
 
-function said(line: StepsLine, words: StepsText, short: boolean, side: string): string {
+function said(line: StepsLine, words: StepsText, short: boolean, side: string, dashed: boolean): string {
   if (line.rests) {
     const each = line.rests.map((seconds) => (seconds === "" ? "–" : clock(Number(seconds))));
     return alike(each) ? times(each.length, each[0] ?? "") : each.join(" · ");
   }
   if (line.rows) {
     const hold = line.hold && times(line.rows.length, words.text("Plan.Hold.Time", ...words.hold.map(String)));
-    return [hold, rowsSaid(line, words, short, side)].filter(Boolean).join(" · ");
+    return [hold, rowsSaid(line, words, short, side, dashed)].filter(Boolean).join(" · ");
   }
   const { count, n, max, load, value, pair, kg, kgPair } = line;
   const counted =
@@ -182,7 +188,7 @@ function said(line: StepsLine, words: StepsText, short: boolean, side: string): 
 const numberOf = (typed: string) => Number(partFormParseNumber(typed)?.toString() ?? 0);
 
 /** « 4 × 10 reps · 17,5 kg ×2 », or « 10 · 8 · 10 · 12 reps · 20 à 40 kg » when the sets differ. */
-function rowsSaid({ cols, rows }: StepsLine, words: StepsText, short: boolean, side: string): string {
+function rowsSaid({ cols, rows }: StepsLine, words: StepsText, short: boolean, side: string, dashed: boolean): string {
   const all = (cols ?? []).map((unit, c) => {
     const values = (rows ?? []).map(({ v }) => v[c] ?? "");
     const given = values.filter((value) => value !== "");
@@ -196,7 +202,7 @@ function rowsSaid({ cols, rows }: StepsLine, words: StepsText, short: boolean, s
     const inTime = unit === "s" && given.every((value) => /^[0-9]+$/.test(value));
     const beside = unit === "reps" ? side : "";
     // « 21-15-9 » on a tile.
-    if (short && unit === "reps" && given.length === values.length && !alike(values)) {
+    if (dashed && unit === "reps" && given.length === values.length && !alike(values)) {
       return sided(values.join("-"), beside, short);
     }
     const measure = (value: string) => (value === "" ? "–" : inTime ? clock(Number(value)) : value);
@@ -273,7 +279,7 @@ export function stepsTilesOf(part: StepsPart, words: StepsText): readonly StepsT
  * Of a movement that lasts a minute in an EMOM, its load alone. As steps.js, with « 10 » before it: the number that a
  * movement starts with, which an EMOM never asks for.
  */
-const withoutTime = (line: StepsLine, words: StepsText) => said({ ...line, count: "" }, words, true, "");
+const withoutTime = (line: StepsLine, words: StepsText) => said({ ...line, count: "" }, words, true, "", true);
 
 /** « Bloc 2 · 3 rounds », and what its movements are: « 10 Pull-up, 0:30 Plank ». */
 export function stepsBlockSaid(part: StepsPart, place: number, words: StepsText) {

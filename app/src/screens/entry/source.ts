@@ -40,11 +40,14 @@ export interface EntrySource {
   readonly draft: string | null;
 }
 
-export async function readEntry(data: Database): Promise<EntrySource> {
+export const readEntry = (data: Database): Promise<EntrySource> => readSource(data, NEW_SESSION);
+
+/** `draft` is the id of the draft that goes on: a new session, or the one that is corrected. */
+export async function readSource(data: Database, draft: string): Promise<EntrySource> {
   return {
     data,
     athlete: await theAthlete(data),
     ...(await theChoices(data)),
-    draft: await readDraft(data, NEW_SESSION),
+    draft: await readDraft(data, draft),
   };
 }
