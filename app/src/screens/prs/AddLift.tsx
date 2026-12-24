@@ -14,7 +14,6 @@ import { database } from "../../storage/storage";
 import { ATHLETE_ID, movements } from "../../storage/tables";
 import liftAddFr from "../../texts/liftAdd.fr.json";
 import { common, reader } from "../../texts/texts";
-import { tellAdded } from "./justAdded";
 
 const texts = reader(liftAddFr);
 
@@ -47,11 +46,10 @@ export function AddLift({ searched, onAdded }: { searched: string; onAdded: () =
         return;
       }
       await data.write(save(movements, addition.added));
-      tellAdded(addition.added.id);
       setTyped(null);
       setRefused(null);
       onAdded();
-      open(`/lifts/${addition.added.id}`);
+      open(`/lifts/${addition.added.id}/added`);
     } catch {
       setRefused("failed");
     } finally {

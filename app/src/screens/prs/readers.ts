@@ -1,5 +1,6 @@
 import { catalogues } from "../../catalogues";
 import { theLiftTrainings } from "../../data/lifting";
+import { readOffers } from "../../data/records";
 import { allMovements, allRecords, theAthlete } from "../../data/shared";
 import { addDays, type Day } from "../../rules/days";
 import { liftPageOf } from "../../rules/lift-page";
@@ -35,6 +36,7 @@ export async function readBoard(data: Database, today: Day) {
   return {
     groups: prBoardOf(read.records, read.movements, catalogues.movements, attempts),
     showsProgress: (await theAthlete(data)).showsWeightWithPrs,
+    offers: (await readOffers(data)).length,
   };
 }
 
