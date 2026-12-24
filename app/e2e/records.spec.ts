@@ -32,7 +32,7 @@ test("a record is entered, corrected and deleted, and back never returns to a fo
     .click();
   await load.fill("410.25");
   await main(page).getByRole("button", { name: "Enregistrer les modifications" }).click();
-  await expect(main(page).getByText("410,25 kg · 24 déc. 2026")).toBeVisible();
+  await expect(main(page).getByRole("strong").filter({ hasText: "410,25 kg, le 24 déc. 2026" })).toBeVisible();
 
   await main(page)
     .getByRole("link", { name: /410,25 kg$/ })
