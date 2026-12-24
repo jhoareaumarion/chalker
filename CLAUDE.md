@@ -32,10 +32,12 @@ app/src/rules/             the rules, ported from the C#: they import only each 
 app/src/components/        the components of the design system, one file each; they show what they are given
 app/examples/              every component in its states: `npm run dev`, then /examples/; never in the built app
 app/src/storage/           the athlete's data, in SQLite: `database()` reads and writes the types of the rules; docs/how-to/write-a-migration-of-the-app.md
+app/src/data/              `useData`: how a screen reads the data and follows its changes; what several screens read
 app/src/backup/            encrypted backups: `backups.make(key)`, `backups.open(path, key)`; the file itself is made in Java; docs/reference/backup-file.md
 app/src/texts/             the French texts, one JSON file per area (ADR 0009)
 app/src/design.ts          the design system, read from docs/ui-design/design-system/: never copied into app/
 app/tests/                 unit tests (Vitest), in the folders of src/
+app/tests/data/            made-up years, for the tests, the screenshots and `npm run dev`; never in the built app
 app/e2e/                   browser tests (Playwright): Chromium, the engine of the Android app, on the built app
 comparison/                the cases the C# rules write (Chalker.Comparison) and the app must give the same results for
 app/android/               the Android project (Capacitor); a new permission is a decision, listed in app_package.py too
