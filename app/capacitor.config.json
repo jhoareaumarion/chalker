@@ -4,6 +4,8 @@
   "webDir": "dist",
   "loggingBehavior": "none",
   "plugins": {
+    "CapacitorHttp": { "disabled": true },
+    "CapacitorCookies": { "disabled": true },
     "App": { "disableBackButtonHandler": true },
     "SystemBars": { "initialViewportFitValueHint": "cover" },
     "CapacitorSQLite": { "androidIsEncryption": false }

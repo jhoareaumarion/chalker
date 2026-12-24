@@ -9,18 +9,16 @@ import {
 } from "./benchmark-catalogue";
 import { BENCHMARK_CATALOGUE_LEVELS, benchmarkCatalogueLevelFromCode } from "./benchmark-catalogue-rules";
 import { type BenchmarkComparisonAttempt, benchmarkComparisonBest } from "./benchmark-comparison";
-import { addDays, type Day } from "./days";
+import { filledEntryPartsOf } from "./filled-entry";
 import { frenchDay } from "./french";
 import type { Movements } from "./movement";
 import type { MovementChoices } from "./movement-choices";
 import { movementChoicesSearchKey } from "./movement-choices";
 import { type PartText, partTextQuantityText, partTextScore } from "./part-text";
 import { amrapPartHasBuyIn, emomPartInTurn, type PartType, type Session, type SessionPart } from "./session";
-import { partFormForBenchmark, partFormToFields } from "./session-form";
-import { sessionInputValidate } from "./session-input";
+import { partFormForBenchmark } from "./session-form";
 import type { SessionRow } from "./session-rows";
-import { sessionCreate } from "./session-rules";
-import { type StepsPart, type StepsSource, sessionStepsOf } from "./session-steps";
+import type { StepsPart, StepsSource } from "./session-steps";
 import type { Sex } from "./sex";
 import { trim } from "./strings";
 
@@ -207,18 +205,7 @@ export function benchmarkStepsOf(
   newId: () => string,
 ): readonly StepsPart[] | null {
   const form = partFormForBenchmark(benchmark, benchmarkVersion(benchmark, level), loads, choices);
-  const tomorrow = `${addDays(localNow.slice(0, 10) as Day, 1)}${localNow.slice(10)}`;
-  const { value } = sessionInputValidate(
-    tomorrow,
-    null,
-    [partFormToFields(form, choices)],
-    localNow,
-    true,
-    true,
-    benchmarks,
-    newId,
-  );
-  return value && sessionStepsOf(sessionCreate(value, now, newId), source);
+  return filledEntryPartsOf([form], { choices, source, benchmarks }, now, localNow, newId);
 }
 
 /** Whether a part of a done session can be marked: an AMRAP, For Time or EMOM that could be an attempt of a benchmark. */

@@ -108,6 +108,18 @@ html:has(.cal ~ ul > .session-fold) {
   }
 }
 
+/* A few facts, each with its icon (carnet-du-site-ecrans.html, 2). */
+.facts {
+  display: grid;
+  gap: var(--s3);
+  list-style: none;
+}
+.facts > li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--s3);
+}
+
 /* The six marks of 3rem under a level slider are wider than a phone at 200 % text: they share its width. */
 .lv-scale {
   min-width: 0;
@@ -200,6 +212,9 @@ html:has(.cal ~ ul > .session-fold) {
 html:has(#contenu .actionbar) {
   scroll-padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px) + 6rem);
 }
+html:has(#contenu .actionbar .btn + .btn) {
+  scroll-padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px) + 10rem);
+}
 
 /* « Nouveautés » names its pages one level down under « Le site »: the design system styles h1 to h3 alone. */
 h4.eyebrow {
@@ -218,6 +233,14 @@ h4.eyebrow {
 }
 .table-scroll {
   overflow-x: auto;
+}
+
+/* The menu in the corner of a card head keeps its place when large text sends the end of the head to a second line. */
+.session-head:has(> .line-menu) {
+  padding-right: 3rem;
+}
+.session-head:has(> .line-menu) > .beside-menu {
+  margin-right: 0;
 }
 
 /* The run at a large text, on a narrow phone: its buttons and its numbers go one under the other, and the time never

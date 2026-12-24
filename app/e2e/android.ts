@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import type { Problem } from "../src/account/phone";
 import { Database, save } from "../src/storage/database";
 import { openFile } from "../src/storage/open";
 import type { Sqlite, SqliteFile } from "../src/storage/sqlite";
@@ -12,88 +13,140 @@ export interface Play {
   priority?: number;
 }
 
+/** The homelab as Account.java shows it: who is signed in, and what a sign-in and each address answer. */
+export interface Homelab {
+  name?: string | undefined;
+  signIn?: { result: "signed-in" | "left" | "refused"; name?: string } | { problem: Problem };
+  /** Why a sign-out fails. */
+  signOut?: { problem: Problem };
+  answers?: Record<string, { problem: Problem } | { status?: number; pieces: string[]; cut?: Problem }>;
+}
+
 /**
  * Stands in for the Android side of Capacitor: the app believes it is on a phone. Google Play has `version`, or nothing
  * at all, as for an app installed from an APK. The data is in `sqlite`: open it there to fill it or to read it, with
  * `openFile` and `Database` of src/storage/. Without one, a logbook has begun and has nothing in it yet.
  */
-export async function android(page: Page, version?: Play, given?: Sqlite) {
+export async function android(page: Page, version?: Play, given?: Sqlite, homelab: Homelab = {}) {
   const sqlite = given ?? (await begun(nodeSqlite()));
   await page.exposeFunction("sqlitePlugin", sqlitePlugin(sqlite));
-  await page.addInitScript((given) => {
-    const listeners: Record<string, (data: unknown) => void> = {};
-    const phone = {
-      version: given,
-      answer: -1,
-      back: false,
-      calls: [] as string[],
-      say: (name: string, data: unknown = {}) => listeners[name]?.(data),
-    };
-    const promise = (name: string) => ({ name, rtype: "promise" });
-    const callback = { name: "addListener", rtype: "callback" };
-    const answers: Record<string, (options: { enabled?: boolean }) => unknown> = {
-      toggleBackButtonHandler: ({ enabled }) => {
-        phone.back = enabled === true;
-      },
-      check: () => {
-        if (!phone.version) throw new Error("ERROR_APP_NOT_OWNED");
-        return {
-          status: 0,
-          done: 0,
-          total: 0,
-          error: 0,
-          availability: 2,
-          priority: 5,
-          flexible: true,
-          ...phone.version,
-        };
-      },
-      start: () => ({ answer: phone.answer }),
-      restart: () => {},
-    };
-    Object.assign(window, {
-      phone,
-      androidBridge: {},
-      Capacitor: {
-        PluginHeaders: [
-          { name: "App", methods: [callback, promise("toggleBackButtonHandler")] },
-          {
-            name: "CapacitorSQLite",
-            methods: ["createConnection", "closeConnection", "open", "getUrl", "query", "executeSet"].map(promise),
+  await page.addInitScript(
+    ({ given, homelab }) => {
+      const listeners: Record<string, (data: unknown) => void> = {};
+      const phone = {
+        version: given,
+        answer: -1,
+        back: false,
+        calls: [] as string[],
+        homelab,
+        say: (name: string, data: unknown = {}) => listeners[name]?.(data),
+      };
+      const refuse = (problem: string) => {
+        throw Object.assign(new Error(problem), { code: problem });
+      };
+      const changed = (name?: string) => {
+        phone.homelab.name = name;
+        phone.say("changed", name === undefined ? {} : { name });
+      };
+      const bodies = new Map<number, { pieces: string[]; cut?: string }>();
+      const account: Record<string, (options: { id: number; path: string }) => unknown> = {
+        open: () => (phone.homelab.name === undefined ? {} : { name: phone.homelab.name }),
+        signIn: () => {
+          const end = phone.homelab.signIn ?? { result: "signed-in" as const, name: "athlete@exemple.fr" };
+          if ("problem" in end) return refuse(end.problem);
+          if (end.result === "signed-in") changed(end.name);
+          return end;
+        },
+        signOut: () => (phone.homelab.signOut ? refuse(phone.homelab.signOut.problem) : changed()),
+        openSite: () => {},
+        request: ({ id, path }) => {
+          const answer = phone.homelab.answers?.[path] ?? { problem: "unavailable" };
+          if ("problem" in answer) return refuse(answer.problem);
+          bodies.set(id, { pieces: [...answer.pieces], ...(answer.cut && { cut: answer.cut }) });
+          return { id, status: answer.status ?? 200, type: "application/json" };
+        },
+        read: ({ id }) => {
+          const body = bodies.get(id);
+          const piece = body?.pieces.shift();
+          if (piece !== undefined) return { piece: btoa(String.fromCharCode(...new TextEncoder().encode(piece))) };
+          return body?.cut ? refuse(body.cut) : {};
+        },
+        close: ({ id }) => void bodies.delete(id),
+      };
+      const promise = (name: string) => ({ name, rtype: "promise" });
+      const callback = { name: "addListener", rtype: "callback" };
+      const answers: Record<string, (options: { enabled?: boolean }) => unknown> = {
+        toggleBackButtonHandler: ({ enabled }) => {
+          phone.back = enabled === true;
+        },
+        check: () => {
+          if (!phone.version) throw new Error("ERROR_APP_NOT_OWNED");
+          return {
+            status: 0,
+            done: 0,
+            total: 0,
+            error: 0,
+            availability: 2,
+            priority: 5,
+            flexible: true,
+            ...phone.version,
+          };
+        },
+        start: () => ({ answer: phone.answer }),
+        restart: () => {},
+      };
+      Object.assign(window, {
+        phone,
+        androidBridge: {},
+        Capacitor: {
+          PluginHeaders: [
+            { name: "App", methods: [callback, promise("toggleBackButtonHandler")] },
+            {
+              name: "CapacitorSQLite",
+              methods: ["createConnection", "closeConnection", "open", "getUrl", "query", "executeSet"].map(promise),
+            },
+            { name: "DatabaseFile", methods: [promise("remove")] },
+            { name: "Backup", methods: [promise("remove")] },
+            { name: "ScreenOn", methods: [promise("keepOn")] },
+            { name: "Account", methods: [callback, ...Object.keys(account).map(promise)] },
+            { name: "PlayUpdate", methods: [callback, promise("check"), promise("start"), promise("restart")] },
+          ],
+          nativePromise: async (plugin: string, method: string, options: object) => {
+            if (plugin === "CapacitorSQLite" || plugin === "DatabaseFile") {
+              return (window as unknown as { sqlitePlugin: (...given: unknown[]) => unknown }).sqlitePlugin(
+                method,
+                options,
+              );
+            }
+            if (plugin === "Account") {
+              const another = (options as { another?: boolean } | undefined)?.another === true;
+              phone.calls.push(`${plugin}.${method}${another ? " another" : ""}`);
+              return account[method]?.(options as { id: number; path: string });
+            }
+            phone.calls.push(method);
+            return answers[method]?.(options ?? {});
           },
-          { name: "DatabaseFile", methods: [promise("remove")] },
-          { name: "ScreenOn", methods: [promise("keepOn")] },
-          { name: "Backup", methods: [promise("remove")] },
-          { name: "PlayUpdate", methods: [callback, promise("check"), promise("start"), promise("restart")] },
-        ],
-        nativePromise: async (plugin: string, method: string, options: object) => {
-          if (plugin === "CapacitorSQLite" || plugin === "DatabaseFile") {
-            return (window as unknown as { sqlitePlugin: (...given: unknown[]) => unknown }).sqlitePlugin(
-              method,
-              options,
-            );
-          }
-          phone.calls.push(method);
-          return answers[method]?.(options ?? {});
+          nativeCallback: async (
+            _: string,
+            _method: string,
+            { eventName }: { eventName: string },
+            listener: () => void,
+          ) => {
+            listeners[eventName] = listener;
+            return eventName;
+          },
         },
-        nativeCallback: async (
-          _: string,
-          _method: string,
-          { eventName }: { eventName: string },
-          listener: () => void,
-        ) => {
-          listeners[eventName] = listener;
-          return eventName;
-        },
-      },
-    });
-  }, version);
+      });
+    },
+    { given: version, homelab },
+  );
 
   type Phone = {
     version: Play | undefined;
     answer: number;
     back: boolean;
     calls: string[];
+    homelab: Homelab;
     say: (name: string, data?: unknown) => void;
   };
   const inPage = <Argument, Result>(does: (phone: Phone, argument: Argument) => Result, argument: Argument) =>
@@ -110,6 +163,11 @@ export async function android(page: Page, version?: Play, given?: Sqlite) {
         phone.answer = given;
       }, answer),
     calls: () => inPage((phone) => phone.calls, null),
+    /** What the homelab answers from now on. */
+    homelabIs: (homelab: Homelab) =>
+      inPage((phone, given) => {
+        phone.homelab = given;
+      }, homelab),
     /** The app goes behind, then comes back to the front. */
     leaveAndReturn: () => page.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))),
   };

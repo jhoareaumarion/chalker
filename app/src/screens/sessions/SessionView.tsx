@@ -22,6 +22,7 @@ import { trainingTexts } from "../../texts/texts";
 import { MarkButton, MarkedNotice } from "../benchmarks/MarkButtons";
 import { correctTexts } from "../correct/words";
 import { AfterSave } from "../entry/AfterSave";
+import { texts as entryTexts } from "../entry/source";
 import { ComparisonCard } from "./ComparisonCard";
 import { EffortCard } from "./EffortCard";
 import { PartContent } from "./PartContent";
@@ -101,16 +102,19 @@ export function SessionView({ row, movements, comparisons, muscles, sensors, are
               <MarkButton session={session} part={part} />
             </PartContent>
           ))}
+          <div className="btn-row">
+            {due && (
+              <LinkButton icon="i-check" href={`#/sessions/${session.id}/edit`}>
+                {correctTexts("Detail.Validate")}
+              </LinkButton>
+            )}
+            <LinkButton icon="i-plus" href={`#/sessions/${session.id}/again`}>
+              {entryTexts("Menu.Copy")}
+            </LinkButton>
+          </div>
         </Content>
       )}
       {shown === "effort" && <EffortCard id={shown} row={row} sensors={sensors} zone={zone} />}
-      {due && (
-        <div className="btn-row">
-          <LinkButton icon="i-check" href={`#/sessions/${session.id}/edit`}>
-            {correctTexts("Detail.Validate")}
-          </LinkButton>
-        </div>
-      )}
       {shown === "corps" && muscles && (
         <div id={shown}>
           <MuscleCard bare title={muscleTexts("Muscles.Title")} {...muscleCardOf(muscles, "Muscles", muscleTexts)}>
