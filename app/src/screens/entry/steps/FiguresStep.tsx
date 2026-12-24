@@ -6,9 +6,6 @@ import { NumberField } from "../../../components/NumberField";
 import { SegmentedChoice } from "../../../components/SegmentedChoice";
 import { Segments } from "../../../components/Segments";
 import { Stepper } from "../../../components/Stepper";
-import { athleteDefaultFor } from "../../../rules/athlete";
-import { movementChoicesFind } from "../../../rules/movement-choices";
-import { NEW_MOVEMENT_PREFIX } from "../../../rules/new-session";
 import { PART_MOVEMENT_MAX_REPS, PART_MOVEMENT_MAX_SETS } from "../../../rules/session";
 import { partFormNumber } from "../../../rules/session-form";
 import {
@@ -20,7 +17,6 @@ import {
 import type { StepsLine } from "../../../rules/session-steps";
 import { standardsValues } from "../../../rules/standards";
 import { stepsMovementsAt, stepsWithLineAt, stepsWithPart } from "../../../rules/steps-flow";
-import { stepsFormModelLoadOf } from "../../../rules/steps-form-model";
 import {
   newStepsLine,
   STEPS_BALL_KG,
@@ -30,11 +26,11 @@ import {
   stepsInTurn,
   stepsKeepLine,
   stepsStartCount,
-  stepsStartLoad,
 } from "../../../rules/steps-rules";
 import { StepPage } from "../StepPage";
 import { texts } from "../source";
 import { errorOf, errorText, usePart, useStep } from "../step";
+import { chosenMovement } from "./chosen";
 import { Duration } from "./Duration";
 
 /** What is asked of one movement: how many, in what, and its load. Only the fields that it takes. */
@@ -52,20 +48,7 @@ export function FiguresStep() {
     if (typed && !("sets" in typed.line)) return typed.line;
     const kept = at.line === undefined ? undefined : stepsMovementsAt(part, at)[at.line];
     if (kept) return kept;
-    const id = at.movement ?? "";
-    const name = id.startsWith(NEW_MOVEMENT_PREFIX) ? id.slice(NEW_MOVEMENT_PREFIX.length) : "";
-    const movement = movementChoicesFind(source.choices, id) ?? {
-      id,
-      name,
-      defaultUnit: null,
-      implements: null,
-      isRest: false,
-    };
-    const start = stepsStartLoad(
-      stepsFormModelLoadOf(movement) ?? "",
-      (kind) => athleteDefaultFor(source.athlete, kind),
-      source.athlete.sex,
-    );
+    const { movement, start } = chosenMovement(source, at.movement ?? "");
     return newStepsLine(part, movement, "", start);
   });
   const typed = entry.typed && !("sets" in entry.typed.line) ? entry.typed.line : first;
