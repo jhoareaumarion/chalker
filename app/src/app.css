@@ -84,6 +84,27 @@ html:has(.cal ~ ul > .session-fold) {
   }
 }
 
+/* With a text twice as large, the loads of « PR à tenter » are wider than what is left beside the pictogram: the page
+   then scrolled sideways. The text goes under the pictogram, and each figure under the one before. */
+.pr-try-line {
+  container-type: inline-size;
+}
+@container (max-width: 14rem) {
+  .pr-try-line .row {
+    flex-wrap: wrap;
+  }
+  .pr-try-line .row-main {
+    flex-basis: 100%;
+  }
+  /* A load to attempt does not break: it takes the whole width, under its rep count. */
+  .pr-try-counts.pr-try-gains {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pr-try-gains .prog-gain {
+    text-align: left;
+  }
+}
+
 /* The tiles keep their number on a line, but at a large text there is room for fewer: a number stays readable, and a
    word whole. */
 .duration-tiles {
