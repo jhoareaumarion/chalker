@@ -1,0 +1,285 @@
+import { readFileSync } from "node:fs";
+import { expect, type Page, test } from "@playwright/test";
+import { Database, save } from "../src/storage/database";
+import { newId } from "../src/storage/ids";
+import { openFile } from "../src/storage/open";
+import type { Sqlite } from "../src/storage/sqlite";
+import { athletes, bodyWeights, sessions, siteCopies } from "../src/storage/tables";
+import { nodeSqlite } from "../tests/storage/node";
+import { android, begun, type Homelab } from "./android";
+
+// The copy of the logbook of the site, on what the server really answers (AppExportTests writes it).
+
+const given = (name: string) =>
+  readFileSync(new URL(`../tests/site-copy/from-the-server/${name}.json`, import.meta.url), "utf8");
+const exported = given("export");
+
+/** A homelab that answers the export with `text`, in two pieces. */
+const answering = (text = exported): Homelab => ({
+  name: "athlete@exemple.fr",
+  answers: {
+    "/api/v1/export": { pieces: [text.slice(0, 5000), text.slice(5000)] },
+    "/api/v1/export/wearable-records?after=": { pieces: [given("archive")] },
+  },
+});
+const failing = (answer: NonNullable<Homelab["answers"]>[string]): Homelab => ({
+  name: "athlete@exemple.fr",
+  answers: { "/api/v1/export": answer },
+});
+
+const title = (page: Page, name: string) => page.getByRole("heading", { level: 1, name, exact: true });
+const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+const tabs = (page: Page) => page.getByRole("navigation", { name: "Navigation principale" });
+const row = (page: Page, term: string) => page.locator("dl > div").filter({ has: page.getByText(term, { exact: true }) });
+
+/** What the sign-in opens once it is done. */
+const signedIn = (page: Page) =>
+  page.evaluate(() => {
+    const link = document.createElement("a");
+    link.href = "#/import";
+    document.body.append(link);
+    link.click();
+    link.remove();
+  });
+
+const inData = async <Result>(sqlite: Sqlite, does: (database: Database) => Promise<Result>) => {
+  const database = new Database(await openFile(sqlite));
+  try {
+    return await does(database);
+  } finally {
+    await database.close();
+  }
+};
+const sessionsIn = (sqlite: Sqlite) => inData(sqlite, async (database) => (await database.all(sessions)).length);
+
+/** The app as the first copy leaves it. */
+async function copied(page: Page, homelab = answering()) {
+  const sqlite = nodeSqlite();
+  const phone = await android(page, undefined, sqlite, homelab);
+  await page.goto("/");
+  await signedIn(page);
+  await expect(title(page, "Ton carnet est copié")).toBeVisible();
+  return { sqlite, phone };
+}
+
+async function toItsPage(page: Page) {
+  await button(page, "Continuer").click();
+  await button(page, "Aller à l’accueil").click();
+  await tabs(page).getByRole("link", { name: "Profil", exact: true }).click();
+  await page.getByRole("link", { name: "Carnet du site" }).click();
+  await expect(title(page, "Carnet du site")).toBeVisible();
+}
+
+test("a phone without a logbook opens on where to begin, and a new one needs nothing", async ({ page }) => {
+  const sqlite = nodeSqlite();
+  const phone = await android(page, undefined, sqlite);
+  await page.goto("/");
+  await expect(title(page, "Par où commencer ?")).toBeVisible();
+  await expect(tabs(page)).toHaveCount(0);
+  expect(await phone.backIsOurs()).toBe(false);
+  await expect(page.getByRole("link", { name: /Reprendre mon carnet du site/ })).toHaveAttribute("href", "#/import/sign-in");
+
+  await button(page, "Commencer un nouveau carnet").click();
+  await expect(title(page, "Accueil")).toBeVisible();
+  await expect(tabs(page)).toBeVisible();
+  await page.reload();
+  await expect(title(page, "Accueil")).toBeVisible();
+  expect(await inData(sqlite, async (database) => (await database.all(athletes)).length)).toBe(1);
+});
+
+test("the logbook of the site comes, is checked and shown, then the app opens on it", async ({ page }) => {
+  const { sqlite, phone } = await copied(page);
+  await expect(title(page, "Ton carnet est copié")).toBeFocused();
+  await expect(page.getByRole("status")).toContainText("Tout correspond au site");
+  for (const [term, value] of [
+    ["Séances", "4"],
+    ["Records", "4"],
+    ["PRs", "2"],
+    ["Charge totale", "807,5 kg"],
+    ["Mouvements ajoutés", "2"],
+    ["Nuits et activités", "2"],
+  ] as const) {
+    await expect(row(page, term)).toContainText(value);
+  }
+  await expect(page.getByText("Skills acquis")).toHaveCount(0); // none
+  await expect(tabs(page)).toHaveCount(0);
+  await phone.back();
+  await expect(title(page, "Ton carnet est copié")).toBeVisible();
+
+  await button(page, "Continuer").click();
+  await expect(title(page, "Ton carnet est prêt")).toBeFocused();
+  await button(page, "Aller à l’accueil").click();
+  await expect(title(page, "Accueil")).toBeVisible();
+  expect(await phone.backIsOurs()).toBe(false);
+  await page.reload();
+  await expect(title(page, "Accueil")).toBeVisible();
+  expect(await sessionsIn(sqlite)).toBe(4);
+});
+
+test("a copy under way says what it does, and stops when asked", async ({ page }) => {
+  const sqlite = nodeSqlite();
+  const phone = await android(page, undefined, sqlite, failing({ pieces: [exported.slice(0, 5000)], waits: true }));
+  await page.goto("/");
+  await signedIn(page);
+  await expect(title(page, "Copie de ton carnet")).toBeVisible();
+  await expect(page.getByRole("progressbar")).toHaveAccessibleName(/^0 Mo téléchargés sur 1$/);
+  await phone.back();
+  await expect(title(page, "Copie de ton carnet")).toBeVisible();
+  await button(page, "Arrêter").click();
+  await expect(title(page, "Par où commencer ?")).toBeVisible();
+
+  // The next one waits until the first has tidied up.
+  await phone.homelabIs(answering());
+  await signedIn(page);
+  await expect(title(page, "Ton carnet est copié")).toBeVisible();
+  expect(await sessionsIn(sqlite)).toBe(4);
+});
+
+const failures: [string, Homelab, string, string, string][] = [
+  ["the network", failing({ pieces: [exported.slice(0, 5000)], cut: "offline" }), "Le réseau a coupé", "Mo reçus sur", "Réessayer"],
+  ["a cut without a word", failing({ pieces: [exported.slice(0, 5000)] }), "Le réseau a coupé", "Mo reçus sur", "Réessayer"],
+  ["a site that is down", failing({ problem: "unavailable" }), "Le site ne répond pas", "dans quelques minutes", "Réessayer"],
+  ["a session that has ended", failing({ problem: "signed-out" }), "Ta connexion a expiré", "Connecte-toi", "Me connecter"],
+  ["another format", failing({ pieces: ['{"format":2}'] }), "Version trop ancienne", "Mets Chalker à jour", "Mettre à jour"],
+  ["something else", failing({ pieces: ["<!doctype html><p>Bonjour"] }), "La copie n’a pas abouti", "n’a pas pu lire", "Réessayer"],
+  ["an address that is not there", failing({ status: 404, pieces: ["{}"] }), "La copie n’a pas abouti", "n’a pas pu lire", "Réessayer"],
+];
+for (const [what, homelab, why, note, does] of failures) {
+  test(`a copy stopped by ${what} says so and leaves nothing`, async ({ page }) => {
+    const sqlite = nodeSqlite();
+    const phone = await android(page, undefined, sqlite, homelab);
+    await page.goto("/");
+    await signedIn(page);
+    await expect(title(page, "La copie s’est arrêtée")).toBeFocused();
+    const alert = page.getByRole("alert");
+    await expect(alert).toContainText(why);
+    await expect(alert).toContainText(note);
+    await expect(alert).toContainText("Rien n’a été gardé sur ce téléphone");
+    await expect(button(page, does)).toBeVisible();
+    await phone.back();
+    await expect(title(page, "Par où commencer ?")).toBeVisible();
+    expect(await inData(sqlite, async (database) => (await database.all(athletes)).length)).toBe(0);
+  });
+}
+
+test("a copy that failed is tried again from its screen, signing in when it has to", async ({ page }) => {
+  const phone = await android(page, undefined, nodeSqlite(), failing({ problem: "signed-out" }));
+  await page.goto("/");
+  await signedIn(page);
+  await phone.homelabIs({ ...failing({ problem: "unavailable" }) });
+  await button(page, "Me connecter").click();
+  await expect(page.getByRole("alert")).toContainText("Le site ne répond pas");
+  await phone.homelabIs(answering());
+  await button(page, "Réessayer").click();
+  await expect(title(page, "Ton carnet est copié")).toBeVisible();
+});
+
+test("an account without a logbook copies nothing", async ({ page }) => {
+  const phone = await android(page, undefined, nodeSqlite(), failing({ problem: "unknown-athlete" }));
+  await page.goto("/");
+  await signedIn(page);
+  await expect(title(page, "Ton carnet du site est vide")).toBeVisible();
+  await expect(page.getByText("Le compte athlete@exemple.fr n’a aucune séance")).toBeVisible();
+  await phone.homelabIs(answering());
+  await button(page, "Utiliser un autre compte").click();
+  await expect(title(page, "Ton carnet est copié")).toBeVisible();
+});
+
+test("a difference is named, and the copy is kept only when asked", async ({ page }) => {
+  const document = JSON.parse(exported);
+  const one = document.records.findIndex((r: { movementId: string }) => r.movementId.endsWith("0004"));
+  document.records.splice(one, 1);
+  const sqlite = nodeSqlite();
+  const phone = await android(page, undefined, sqlite, answering(JSON.stringify(document)));
+  await page.goto("/");
+  await signedIn(page);
+  await expect(title(page, "Ton carnet est copié, avec 3 différences")).toBeFocused();
+  await expect(page.getByRole("alert").or(page.locator(".alert"))).toContainText("3 points à vérifier");
+  await expect(row(page, "Manquant")).toContainText("Pull-up, 1RM");
+  await phone.back();
+  await expect(title(page, "Ton carnet est copié, avec 3 différences")).toBeVisible();
+  expect(await inData(sqlite, async (database) => (await database.all(athletes)).length)).toBe(0);
+
+  await button(page, "Copier à nouveau").click();
+  await expect(title(page, "Ton carnet est copié, avec 3 différences")).toBeVisible();
+  await button(page, "Garder cette copie").click();
+  await expect(title(page, "Ton carnet est copié", )).toBeVisible();
+  await expect(page.getByText("Tout correspond au site")).toHaveCount(0);
+  await toItsPage(page);
+  await expect(row(page, "Vérification")).toContainText("3 différences : Records, PRs, Charges");
+});
+
+test("a new copy replaces the first one, after a question", async ({ page }) => {
+  const { sqlite, phone } = await copied(page);
+  await toItsPage(page);
+  await expect(row(page, "Vérification")).toContainText("Tout correspond");
+  const document = JSON.parse(exported);
+  document.sessions = document.sessions.filter((s: { isPlanned: boolean }) => !s.isPlanned);
+  document.check.counts.sessions -= 1;
+  document.check.counts.planned_lifts = 0;
+  document.check.counts.planned_sets = 0;
+  await phone.homelabIs(answering(JSON.stringify(document)));
+
+  await button(page, "Importer à nouveau").click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Remplacer la copie ?");
+  await phone.back();
+  await expect(dialog).toHaveCount(0);
+  await button(page, "Importer à nouveau").click();
+  await dialog.getByRole("button", { name: "Remplacer la copie" }).click();
+  await expect(page.getByRole("status")).toContainText("Copie à jour");
+  await expect(page.getByRole("status")).toContainText("1 séance de moins. Tout correspond au site.");
+  expect(await sessionsIn(sqlite)).toBe(3);
+
+  // Without network, what is here stays.
+  await phone.homelabIs(failing({ problem: "offline" }));
+  await button(page, "Importer à nouveau").click();
+  await dialog.getByRole("button", { name: "Remplacer la copie" }).click();
+  await expect(page.getByRole("alert")).toContainText("Pas de réseau");
+  await expect(page.getByRole("alert")).toContainText("n’a pas changé");
+  expect(await sessionsIn(sqlite)).toBe(3);
+  await phone.back();
+  await expect(title(page, "Profil")).toBeVisible();
+});
+
+test("what was noted in the app since is counted before it is erased", async ({ page }) => {
+  const { sqlite } = await copied(page);
+  await toItsPage(page);
+  await inData(sqlite, async (database) => {
+    const [copy] = await database.all(siteCopies);
+    const [first] = await database.all(sessions, "is_planned = 0");
+    if (!copy || !first) throw new Error("There is no copy");
+    const now = new Date(Date.parse(copy.copiedAt) + 1000).toISOString();
+    const noted = { ...first, parts: [], plannedSets: [], createdAt: now, updatedAt: now };
+    await database.write(save(sessions, { ...noted, id: newId() }), save(sessions, { ...noted, id: newId() }));
+  });
+  await button(page, "Importer à nouveau").click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("2 séances seront effacées");
+  await expect(dialog).toContainText("depuis la dernière copie");
+  await dialog.getByRole("button", { name: "Effacer et remplacer" }).click();
+  await expect(page.getByRole("status")).toContainText("Copie à jour");
+  expect(await sessionsIn(sqlite)).toBe(4);
+});
+
+test("a logbook begun in the app is never replaced without a word", async ({ page }) => {
+  const sqlite = await begun(nodeSqlite());
+  const now = new Date().toISOString();
+  const weight = { id: newId(), measuredOn: "2026-12-01", weightKg: undefined as never };
+  await inData(sqlite, async (database) => {
+    const { Decimal } = await import("../src/rules/decimal");
+    const row = { ...weight, weightKg: Decimal.of("70"), createdAt: now, updatedAt: now };
+    await database.write(save(bodyWeights, row as never));
+  });
+  await android(page, undefined, sqlite, answering());
+  await page.goto("/");
+  await tabs(page).getByRole("link", { name: "Profil", exact: true }).click();
+  await signedIn(page);
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("1 saisie sera effacée");
+  await dialog.getByRole("button", { name: "Annuler" }).click();
+  await expect(title(page, "Profil")).toBeVisible();
+  await signedIn(page);
+  await dialog.getByRole("button", { name: "Effacer et remplacer" }).click();
+  await expect(title(page, "Ton carnet est copié")).toBeVisible();
+});

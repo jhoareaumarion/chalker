@@ -1,6 +1,9 @@
 import type { Page } from "@playwright/test";
 import type { Problem } from "../src/account/phone";
+import { Database, save } from "../src/storage/database";
+import { openFile } from "../src/storage/open";
 import type { Sqlite, SqliteFile } from "../src/storage/sqlite";
+import { athletes } from "../src/storage/tables";
 import { nodeSqlite } from "../tests/storage/node";
 
 /** What Google Play answers, in the numbers of src/update/googlePlay.ts. */
@@ -14,15 +17,20 @@ export interface Play {
 export interface Homelab {
   name?: string | undefined;
   signIn?: { result: "signed-in" | "left" | "refused"; name?: string } | { problem: Problem };
-  answers?: Record<string, { problem: Problem } | { status?: number; pieces: string[]; cut?: Problem }>;
+  /** After its pieces, an answer ends, is cut by a problem, or says nothing more (`waits`). */
+  answers?: Record<
+    string,
+    { problem: Problem } | { status?: number; pieces: string[]; cut?: Problem; waits?: boolean }
+  >;
 }
 
 /**
  * Stands in for the Android side of Capacitor: the app believes it is on a phone. Google Play has `version`, or nothing
  * at all, as for an app installed from an APK. The data is in `sqlite`: open it there to fill it or to read it, with
- * `openFile` and `Database` of src/storage/.
+ * `openFile` and `Database` of src/storage/. Without one, a logbook has begun and has nothing in it yet.
  */
-export async function android(page: Page, version?: Play, sqlite = nodeSqlite(), homelab: Homelab = {}) {
+export async function android(page: Page, version?: Play, given?: Sqlite, homelab: Homelab = {}) {
+  const sqlite = given ?? (await begun(nodeSqlite()));
   await page.exposeFunction("sqlitePlugin", sqlitePlugin(sqlite));
   await page.addInitScript(
     ({ given, homelab }) => {
@@ -42,7 +50,7 @@ export async function android(page: Page, version?: Play, sqlite = nodeSqlite(),
         phone.homelab.name = name;
         phone.say("changed", name === undefined ? {} : { name });
       };
-      const bodies = new Map<number, { pieces: string[]; cut?: string }>();
+      const bodies = new Map<number, { pieces: string[]; cut?: string; waits?: boolean }>();
       const account: Record<string, (options: { id: number; path: string }) => unknown> = {
         open: () => (phone.homelab.name === undefined ? {} : { name: phone.homelab.name }),
         signIn: () => {
@@ -56,13 +64,14 @@ export async function android(page: Page, version?: Play, sqlite = nodeSqlite(),
         request: ({ id, path }) => {
           const answer = phone.homelab.answers?.[path] ?? { problem: "unavailable" };
           if ("problem" in answer) return refuse(answer.problem);
-          bodies.set(id, { pieces: [...answer.pieces], ...(answer.cut && { cut: answer.cut }) });
+          bodies.set(id, { ...answer, pieces: [...answer.pieces] });
           return { id, status: answer.status ?? 200, type: "application/json" };
         },
         read: ({ id }) => {
           const body = bodies.get(id);
           const piece = body?.pieces.shift();
           if (piece !== undefined) return { piece: btoa(String.fromCharCode(...new TextEncoder().encode(piece))) };
+          if (body?.waits) return new Promise(() => {});
           return body?.cut ? refuse(body.cut) : {};
         },
         close: ({ id }) => void bodies.delete(id),
@@ -162,6 +171,14 @@ export async function android(page: Page, version?: Play, sqlite = nodeSqlite(),
     /** The app goes behind, then comes back to the front. */
     leaveAndReturn: () => page.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))),
   };
+}
+
+/** With the settings of an athlete who chose « Commencer un nouveau carnet ». */
+export async function begun(sqlite: Sqlite) {
+  const database = new Database(await openFile(sqlite));
+  await database.write(save(athletes, await database.athlete()));
+  await database.close();
+  return sqlite;
 }
 
 /** The plugins of the database, as src/storage/android.ts calls it, on the SQLite of Node. */

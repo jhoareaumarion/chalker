@@ -36,7 +36,7 @@ test("the database is made at the first opening, with the movements of the seed,
   await expect.poll(async () => (await read()).length).toBeGreaterThan(100);
   const first = await read();
   await page.reload();
-  await expect(page.getByRole("heading", { level: 1, name: "Accueil" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Par où commencer ?" })).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
   expect(await read()).toEqual(first);
 });
