@@ -16,8 +16,9 @@ import { PART_MOVEMENT_MAX_PER_PART } from "../../../rules/session";
 import { type StepsPlace, stepsMovementsAt, stepsWithPart } from "../../../rules/steps-flow";
 import { stepsFormModelIsEstimated, stepsFormModelMaxOf } from "../../../rules/steps-form-model";
 import { stepsFinds, stepsNewName } from "../../../rules/steps-moves";
-import { stepsInBlocks, stepsLineCount, stepsWithLift } from "../../../rules/steps-rules";
-import { stepsLineSaid, stepsNameOf, stepsTypeName } from "../../../rules/steps-text";
+import { stepsInBlocks, stepsLineCount, stepsProblemOf, stepsWithLift } from "../../../rules/steps-rules";
+import { stepsLineSaid, stepsNameOf, stepsProblemSaid, stepsTypeName } from "../../../rules/steps-text";
+import { proposalTexts, useMove } from "../proposal";
 import { StepLink } from "../StepLink";
 import { StepPage } from "../StepPage";
 import { texts, words } from "../source";
@@ -32,6 +33,9 @@ const REST = stepsTypeName("rest", words);
 export function MovesStep() {
   const step = useStep();
   const { entry, at, source, error, fail, go, next } = step;
+  /** « Changer »: the movement takes the place of one that was proposed. */
+  const changing = entry.proposal !== null && at.line !== undefined;
+  const changeMove = useMove(changing ? entry.proposal : null);
   const part = usePart();
   const isForce = part.type === "strength";
   const today = useToday();
@@ -50,7 +54,7 @@ export function MovesStep() {
       ),
     }));
   }, [searched, source, isForce]);
-  const pause = part.type === "accessory" ? source.choices.all.find(({ isRest }) => isRest) : undefined;
+  const pause = part.type === "accessory" && !changing ? source.choices.all.find(({ isRest }) => isRest) : undefined;
   const rest = pause && stepsFinds(searched)(movementChoicesSearchKey(REST)) ? pause : null;
   const count = found.reduce((sum, { movements }) => sum + movements.length, rest ? 1 : 0);
   const lines = stepsMovementsAt(part, at);
@@ -73,7 +77,18 @@ export function MovesStep() {
       stepsWithPart(entry, at.part, () => chosen.part),
     );
   };
+  const change = (movement: string) => {
+    const problem = stepsProblemOf(part);
+    if (problem) return fail({ field: "list", message: stepsProblemSaid(problem, words) });
+    const moved = changeMove?.(entry.parts, at, movement);
+    if (moved === undefined) return;
+    if (moved === null || moved === "nothing") {
+      return fail({ field: "list", message: proposalTexts("Plan.Draw.Failed") });
+    }
+    next(stepsWithPart(entry, at.part, () => moved));
+  };
   const add = (movement: string) => {
+    if (changing) return change(movement);
     if (isForce) return pickLift(movement);
     if (stepsLineCount(part) >= PART_MOVEMENT_MAX_PER_PART) {
       return fail({ field: "list", message: errorText("movementCountInvalid") });
@@ -104,7 +119,8 @@ export function MovesStep() {
     <StepPage
       title={texts(isForce ? "Steps.Force.Lift.Title" : "Steps.Moves.Title")}
       actions={
-        lines.length > 0 && (
+        lines.length > 0 &&
+        !changing && (
           <Button look="primary" onClick={() => next()}>
             {texts("Steps.Continue")}
           </Button>

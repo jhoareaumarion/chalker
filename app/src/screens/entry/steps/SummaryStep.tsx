@@ -5,13 +5,16 @@ import { classes } from "../../../components/classes";
 import { Icon } from "../../../components/Icon";
 import type { Rpe } from "../../../components/RpeChip";
 import { rpeWords } from "../../../components/RpeChip";
+import { Tag } from "../../../components/Tag";
 import { TextArea } from "../../../components/TextArea";
+import { planStepsIsChanged } from "../../../rules/plan-steps";
 import { SESSION_INPUT_MAX_PARTS } from "../../../rules/session-input";
 import { SESSION_NOTES_MAX_LENGTH } from "../../../rules/session-rules";
 import { stepsBenchmarkChanges } from "../../../rules/steps-benchmark";
 import { type StepsStep, stepsAsksFirst, stepsFirstOf, stepsWithPartMoved } from "../../../rules/steps-flow";
 import { stepsIsScored } from "../../../rules/steps-rules";
 import { stepsDaySaid, stepsScoreSaid, stepsTitleOf } from "../../../rules/steps-text";
+import { trainingTexts } from "../../../texts/texts";
 import { BenchmarkChanges } from "../BenchmarkChanges";
 import { StepLink } from "../StepLink";
 import { StepPage } from "../StepPage";
@@ -19,12 +22,14 @@ import { texts, words } from "../source";
 import { errorOf, useStep } from "../step";
 import { movesOf } from "./LineItem";
 import { PartEntry } from "./PartEntry";
+import { ProposalBasis, ProposalRows } from "./ProposalBasis";
 import { useMenuFocus } from "./useMenuFocus";
 
 /** All that was entered, each thing leading to its page, and the button that saves. */
 export function SummaryStep() {
   const step = useStep();
   const { entry, ahead, performed, saving, source, change, go, save } = step;
+  const { proposal } = entry;
   const data = { ...source, catalogue: catalogues.movements, benchmarks: catalogues.benchmarks };
   const { parts, rpe, title, said } = entry;
   /** The score and the RPE come before the session is saved. */
@@ -45,6 +50,13 @@ export function SummaryStep() {
   // A run counts a rest down between two parts only.
   const passed = ahead && [parts.at(0), parts.at(-1)].some((part) => part?.type === "rest");
   const dateOnly = ahead || asks || !parts.some(stepsIsScored);
+  const date = (
+    <Answer
+      title={texts(dateOnly ? "Steps.Summary.Date" : "Steps.End.Title")}
+      note={stepsDaySaid(performed)}
+      step="end"
+    />
+  );
   return (
     <StepPage
       title={texts("Steps.Summary.Title")}
@@ -72,14 +84,13 @@ export function SummaryStep() {
         </>
       }
     >
-      {said !== null ? <p className="muted">{said}</p> : ahead && <p className="muted">{texts("Field.ScoreLater")}</p>}
-      <ul className="list">
-        <Answer
-          title={texts(dateOnly ? "Steps.Summary.Date" : "Steps.End.Title")}
-          note={stepsDaySaid(performed)}
-          step="end"
-        />
-      </ul>
+      {proposal && <ProposalBasis proposal={proposal} />}
+      {said !== null ? (
+        <p className="muted">{said}</p>
+      ) : (
+        ahead && !proposal && <p className="muted">{texts("Field.ScoreLater")}</p>
+      )}
+      {proposal ? <ProposalRows proposal={proposal}>{date}</ProposalRows> : <ul className="list">{date}</ul>}
       <ol className="stack-sm" ref={list}>
         {parts.map((part, p) => (
           <PartEntry
@@ -87,7 +98,16 @@ export function SummaryStep() {
             key={p}
             part={part}
             onOpen={() => go(stepsFirstOf(entry, p, "summary"))}
-            changes={<BenchmarkChanges differences={stepsBenchmarkChanges(part, data)} />}
+            tag={planStepsIsChanged(part) && <Tag look="modified">{trainingTexts("Modified")}</Tag>}
+            changes={
+              <>
+                <BenchmarkChanges differences={stepsBenchmarkChanges(part, data)} />
+                {/* What a proposed Renfo aims for is said on its card. */}
+                {proposal && part.type === "accessory" && part.words?.trim() && (
+                  <p className="muted prewrap">{part.words.trim()}</p>
+                )}
+              </>
+            }
             end={
               <>
                 <span className={classes("row-end session-head-chev num", menus && "beside-menu")}>

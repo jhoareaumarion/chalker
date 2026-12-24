@@ -202,7 +202,11 @@ export function sessionMarkPart(
 }
 
 /** Keeps the skills a proposed Renfo was made for, and the area. */
-export const sessionPlanFor = (session: Session, skills: readonly Skill[], areaKey: string | null = null): Session => ({
+export const sessionPlanFor = (
+  session: Session,
+  skills: readonly Pick<Skill, "key">[],
+  areaKey: string | null = null,
+): Session => ({
   ...session,
   plannedSkills: skills.map((s) => s.key),
   plannedLifts: [],

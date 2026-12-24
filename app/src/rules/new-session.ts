@@ -10,7 +10,8 @@ import type { RepMaxRecord } from "./rep-max-record";
 import type { Session } from "./session";
 import { type PartForm, partFormOneQuantityPerLine, partFormShareUnits, partFormToFields } from "./session-form";
 import { type FormError, sessionInputValidate } from "./session-input";
-import { sessionCreate } from "./session-rules";
+import { sessionCreate, sessionPlanFor, sessionPlanForLifts } from "./session-rules";
+import type { StepsProposal } from "./steps-flow";
 import { trim } from "./strings";
 
 // SessionFormModel.cs and New.cshtml.cs, « Enregistrer »: what a form makes of the data, then PrRecorder.Apply.
@@ -25,6 +26,8 @@ export interface SessionTyped {
   readonly notes: string;
   readonly rpe: number | null;
   readonly parts: readonly PartForm[];
+  /** For a session that was proposed, which is a plan whatever its time: what it was made for. */
+  readonly proposal?: Pick<StepsProposal, "skills" | "lifts" | "area"> | null;
 }
 
 export interface NewSessionData {
@@ -98,6 +101,16 @@ export function newSessionFields(forms: readonly PartForm[], data: NewSessionDat
   return { fields, movements, added };
 }
 
+/** Keeps the skills or the lifts a proposed session was made for, and the area. */
+const plannedFor = (session: Session, proposal: Pick<StepsProposal, "skills" | "lifts" | "area">): Session =>
+  proposal.lifts.length > 0
+    ? sessionPlanForLifts(session, proposal.lifts, proposal.area)
+    : sessionPlanFor(
+        session,
+        proposal.skills.map((key) => ({ key })),
+        proposal.area,
+      );
+
 /**
  * Checks a new session and says all that recording it changes. A date to come makes a plan, which has neither an RPE nor
  * records. `now` is the instant, `localNow` the same one in the time zone of the phone: "2026-12-24T18:30:00".
@@ -109,19 +122,21 @@ export function newSessionRecord(
   localNow: string,
   newId: () => string,
 ): RecordedOrNot {
+  const proposal = typed.proposal ?? null;
   const { fields, movements, added } = newSessionFields(typed.parts, data, now, newId);
   const { value, errors } = sessionInputValidate(
     typed.performed,
     typed.notes,
     fields,
     localNow,
-    false,
+    proposal !== null,
     true,
     data.benchmarks,
     newId,
   );
   if (!value) return { recorded: null, errors };
-  const session = sessionCreate({ ...value, rpe: typed.rpe }, now, newId);
+  const created = sessionCreate({ ...value, rpe: proposal ? null : typed.rpe }, now, newId);
+  const session = proposal ? plannedFor(created, proposal) : created;
   const lifts = new Set(movements.filter((movement) => movement.isLift).map(({ id }) => id));
   const records = automaticPrsApply(session, data.records, now, lifts, newId);
   return { recorded: { movements: added, session, ...records }, errors: [] };

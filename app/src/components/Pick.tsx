@@ -13,7 +13,7 @@ export interface PickProps {
   /** « 5 × 5 ». */
   count?: string;
   /** « 5 sur 12 acquis ». */
-  note?: string;
+  note?: ReactNode;
   /** What choosing it with the others causes: « Gêne Deadlift ». */
   warning?: string;
   /** Gives it the colour of its skillset. */

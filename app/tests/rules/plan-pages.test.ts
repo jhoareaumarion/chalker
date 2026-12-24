@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { type Athlete, newAthlete } from "../../src/rules/athlete";
+import { Decimal } from "../../src/rules/decimal";
 import type { Movement } from "../../src/rules/movement";
+import { movementCatalogueFind } from "../../src/rules/movement-catalogue";
 import { type MovementChoice, movementChoicesFind, newMovementChoices } from "../../src/rules/movement-choices";
+import { trainingAreaAllows } from "../../src/rules/place-catalogue";
 import { placeCatalogueFindArea } from "../../src/rules/place-catalogue-rules";
 import { type Draw, type DrawnPart, planCanDraw, planDraw, planMove, planReplaced } from "../../src/rules/plan-draw";
-import { PLAN_HISTORY_SESSIONS, planHistory } from "../../src/rules/plan-loads";
+import { PLAN_HISTORY_SESSIONS, planBarbellKg, planHistory } from "../../src/rules/plan-loads";
 import {
   type Plan,
   type PlanSetup,
@@ -14,6 +17,7 @@ import {
   planLiftsAdvice,
   planPropose,
 } from "../../src/rules/plan-proposal";
+import { PRESCRIPTION_BASE } from "../../src/rules/renfo-planner";
 import type { RepMaxRecord } from "../../src/rules/rep-max-record";
 import type { PlannedSet, Session, StrengthSet } from "../../src/rules/session";
 import { newPartForm, type PartForm } from "../../src/rules/session-form";
@@ -27,11 +31,14 @@ import {
 } from "../../src/rules/skill-renfo";
 import { planTexts } from "../../src/texts/texts";
 import {
+  accessory,
   benchmarkCatalogue,
+  line,
   movement,
   movementCatalogue,
   movements,
   placeCatalogue,
+  quantity,
   record,
   session,
   set,
@@ -424,6 +431,33 @@ describe("the sessions that tell what was lifted", () => {
     const all = Array.from({ length: 31 }, (_, i) => of(String(i), `2026-10-${String(i + 1).padStart(2, "0")}`));
     const kept = planHistory(all);
     expect([kept.length, kept.at(-1)?.id]).toEqual([PLAN_HISTORY_SESSIONS, "1"]);
+  });
+});
+
+describe("a load with half a kilo", () => {
+  // The site reads the comma of « 52,5 » as one between thousands and compares 525 kg with the limit of the area, so it
+  // leaves out a movement that may be done there. The site is frozen and the app does not repeat it (#1117): the
+  // comparison of the plans leaves such loads out, and this test takes their place.
+  const lifted = (kg: string) => {
+    const { id } = movement("Pendlay row");
+    const done = accessory([line("Pendlay row", [12], [quantity("kg", kg)])], { times: 1 });
+    const planned = { id: "planned", position: 0, movementId: id, reps: 12, loadKg: Decimal.of(kg), pair: false };
+    return session("2026-12-10", [done], {
+      plannedSets: [{ ...planned, seconds: null, heldSeconds: null, isWarmup: false }],
+    });
+  };
+  const loadOf = (kg: string) => {
+    const plan = made(forSkills(["ring-row"], { history: [lifted(kg)], area: "mvp-mezzanine" }));
+    const seed = movementCatalogueFind(movementCatalogue, "pendlay row");
+    if (!seed || !plan.area) throw new Error("Not in the seed");
+    const load = planBarbellKg(plan.data, seed, PRESCRIPTION_BASE);
+    return [load?.toString(), trainingAreaAllows(plan.area, seed, load)];
+  };
+
+  it("is compared as it is with the limit of the area", () => {
+    expect(loadOf("52.5")).toEqual(["52.5", true]);
+    expect(loadOf("60")).toEqual(["60", true]);
+    expect(loadOf("62.5")).toEqual(["62.5", false]);
   });
 });
 

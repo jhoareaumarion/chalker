@@ -1,13 +1,17 @@
 import type { Decimal } from "./decimal";
 import { movementKeyOf } from "./movement";
 import { type MovementCatalogue, movementCatalogueFind } from "./movement-catalogue";
+import type { Plan } from "./plan-proposal";
 import {
   RENFO_PLANNER_BARBELL_REFERENCES,
   RENFO_PLANNER_BELL_REFERENCES,
   type RenfoType,
+  renfoPlannerCanTransfer,
   renfoPlannerIsHeld,
+  renfoPlannerSkillCanTakeStrength,
 } from "./renfo-planner-rules";
 import { type Skill, type SkillState, skillFull } from "./skill-catalogue";
+import { skillProgressLevelOf, skillProgressStateOf } from "./skill-progress";
 
 // PlanTypes.cshtml.cs: the rule of the page that chooses the type of each skill.
 
@@ -43,6 +47,36 @@ export function planTypesWhy(
     ? { why: "longGoal", goal }
     : { why: "endurance" };
 }
+
+/** A skill on the page that chooses its type of work. */
+export interface PlanTypeRow {
+  readonly skill: Skill;
+  readonly state: SkillState;
+  readonly level: number | null;
+  readonly type: RenfoType;
+  readonly proposed: RenfoType;
+  /** The types offered; strength is there but cannot be chosen when it is not `strong`. */
+  readonly types: readonly RenfoType[];
+  readonly strong: boolean;
+  readonly reason: PlanTypeReason;
+}
+
+export const planTypesRows = ({ skills, progress, data, maxes, types, proposedTypes }: Plan): readonly PlanTypeRow[] =>
+  skills.map((skill) => {
+    const state = skillProgressStateOf(progress, skill);
+    const strong = renfoPlannerSkillCanTakeStrength(skill, data.catalogue, maxes);
+    const proposed = proposedTypes[skill.key] ?? "base";
+    return {
+      skill,
+      state,
+      level: skillProgressLevelOf(progress, skill),
+      type: types[skill.key] ?? proposed,
+      proposed,
+      types: renfoPlannerCanTransfer(skill) ? ["base", "strength", "transfer"] : ["base", "strength"],
+      strong,
+      reason: planTypesWhy(skill, state, proposed, strong, maxes, data.catalogue),
+    };
+  });
 
 function referenceOf(name: string): string | null {
   if (Object.hasOwn(RENFO_PLANNER_BARBELL_REFERENCES, name))
