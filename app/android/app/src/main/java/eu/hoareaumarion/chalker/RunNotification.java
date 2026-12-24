@@ -30,6 +30,7 @@ final class RunNotification {
     /** Those of the reminders have a tag. */
     static final int CARD = 11;
     private static final int END = 12;
+    private static final int END_GROUP = 13;
 
     private static final String RUN_CHANNEL = "run";
     private static final String END_CHANNEL = "run-end";
@@ -64,15 +65,20 @@ final class RunNotification {
         return channel == null || channel.getImportance() != NotificationManager.IMPORTANCE_NONE;
     }
 
-    /**
-     * @param hasPage whether the page is there to answer a button. Without it, once the app was swiped away, the button
-     *     opens the app, which does what it says.
-     */
-    static Notification card(Context context, RunCards cards, RunCards.Card card, long now, boolean hasPage) {
+    /** What a button does: `PAGE` answers it; without a page, `APP` opens and does what it says; `LATE` only opens it. */
+    enum Buttons {
+        PAGE,
+        /** The app was swiped away. */
+        APP,
+        /** The page was told, and does not answer: opened, it does what was pressed. */
+        LATE,
+    }
+
+    static Notification card(Context context, RunCards cards, RunCards.Card card, long now, Buttons buttons) {
         NotificationCompat.Builder drawn = new NotificationCompat.Builder(context, RUN_CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(card.title)
-            .setContentText(card.text)
+            .setContentText(buttons == Buttons.LATE ? cards.late : card.text)
             .setOngoing(card.isOngoing)
             .setRequestPromotedOngoing(card.isOngoing)
             .setOnlyAlertOnce(true)
@@ -106,6 +112,11 @@ final class RunNotification {
             }
         }
         for (RunCards.Button button : card.buttons) {
+            if (buttons == Buttons.LATE) {
+                drawn.addAction(0, button.text, open(context));
+                continue;
+            }
+            boolean hasPage = buttons == Buttons.PAGE;
             Intent pressed = pressed(context, hasPage ? RunService.class : MainActivity.class, cards.run, card.key, button.press);
             if (!hasPage) pressed.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
             int flags = PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT;
@@ -144,22 +155,24 @@ final class RunNotification {
             sound(context);
             return;
         }
-        notifications.notify(
-            END,
-            new NotificationCompat.Builder(context, END_CHANNEL)
-                .setSmallIcon(R.drawable.ic_notification)
-                .setContentTitle(ring.title)
-                .setContentText(ring.text)
-                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-                .setContentIntent(open(context))
-                .setAutoCancel(true)
-                .setTimeoutAfter(60_000)
-                .build()
-        );
+        // A whole group, though of one: Android groups by itself the notifications that have none, this one with the card of
+        // the run, and leaves an empty one behind when this one goes away.
+        NotificationCompat.Builder drawn = new NotificationCompat.Builder(context, END_CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setContentIntent(open(context))
+            .setAutoCancel(true)
+            .setTimeoutAfter(60_000)
+            .setGroup(END_CHANNEL)
+            .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN);
+        notifications.notify(END_GROUP, drawn.setGroupSummary(true).build());
+        notifications.notify(END, drawn.setGroupSummary(false).setContentTitle(ring.title).setContentText(ring.text).build());
     }
 
     static void clearEnd(Context context) {
-        NotificationManagerCompat.from(context).cancel(END);
+        NotificationManagerCompat notifications = NotificationManagerCompat.from(context);
+        notifications.cancel(END);
+        notifications.cancel(END_GROUP);
     }
 
     /** The beep and the vibration of the channel, as far as the channel and the phone allow them. */

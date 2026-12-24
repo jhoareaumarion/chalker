@@ -8,6 +8,7 @@ import { readDraft, runDraft } from "../../src/data/sessionDrafts";
 import { allMovements } from "../../src/data/shared";
 import { followLogbook, logbook } from "../../src/logbook";
 import { back, followLinks, open, places } from "../../src/navigation";
+import { isOnScreen } from "../../src/onScreen";
 import { newAthlete } from "../../src/rules/athlete";
 import { addDays } from "../../src/rules/days";
 import type { Session, SessionPart } from "../../src/rules/session";
@@ -54,6 +55,9 @@ const timerPhone = vi.hoisted(() => ({
   toAsk: false,
   answers: true,
   asked: 0,
+  /** The number of the last press, and those the page answered. */
+  pressed: 0,
+  answered: [] as number[],
   presses: new Set<(pressed: CardPressed) => void>(),
 }));
 vi.mock("@capacitor/core", async (original) => {
@@ -73,6 +77,7 @@ vi.mock("@capacitor/core", async (original) => {
       Object.assign(timerPhone, { allowed: timerPhone.answers, toAsk: false, asked: timerPhone.asked + 1 });
       return state();
     },
+    answered: async ({ id }: { id: number }) => void timerPhone.answered.push(id),
     goWithout: async () => {
       timerPhone.toAsk = false;
     },
@@ -856,9 +861,9 @@ it("a session that is deleted takes its run away", async () => {
 /** The card that the phone shows now. */
 const card = () => timerPhone.shown?.cards.findLast(({ at }) => at <= Date.now());
 /** A press of a button of the notification, on the card it shows unless another is given. */
-const pressCard = (press: CardPressed["press"], shown = card(), at = Date.now()) =>
+const pressCard = (press: CardPressed["press"], shown = card(), at = Date.now(), id = ++timerPhone.pressed) =>
   act(async () => {
-    const pressed = { run: timerPhone.shown?.run ?? "", key: shown?.key ?? "", press, at };
+    const pressed = { run: timerPhone.shown?.run ?? "", key: shown?.key ?? "", press, at, id };
     for (const listener of timerPhone.presses) listener(pressed);
   });
 /** The app goes off screen, or comes back. */
@@ -902,7 +907,9 @@ describe("with the service of the phone", () => {
       expect(step()[0]).toBe("Récupère");
       await isKept(planned);
       const run = theRun.get();
-      const former = card();
+      const [listener] = timerPhone.presses;
+      const id = ++timerPhone.pressed;
+      const waiting = { run: planned.id, key: card()?.key ?? "", press: "main", at: Date.now(), id } as const;
       expect(timerPhone.shown).not.toBeNull();
 
       await act(() => data.replaceWith(sqlite, name));
@@ -915,7 +922,9 @@ describe("with the service of the phone", () => {
       const given = timerPhone.given;
       const beeps = (Object.keys(sounds) as (keyof typeof sounds)[]).map((sound) => vi.spyOn(sounds, sound));
       await goes(200); // past the rest
-      await pressCard("main", former);
+      // A button that the page hears of late does nothing, and is answered: the notification would wait for it.
+      await act(async () => listener?.(waiting));
+      expect(timerPhone.answered).toContain(id);
       run?.press("pause");
       expect(await run?.save(null)).toEqual({ problem: "gone", scores: [] });
       expect(timerPhone.given).toBe(given);
@@ -963,6 +972,34 @@ describe("with the service of the phone", () => {
     await pressCard("pause", rest, pressedAt);
     expect(timer()).toBe("0:01");
     expect(card()?.title).toBe("En pause · reste 0:01");
+  });
+
+  it("a pause told once its rest is over is still a pause, and each press is done once", async () => {
+    await openRun(await plan([rows()]));
+    await press("Commencer");
+    await press("Série terminée");
+    await hide(true);
+    // Its page is frozen: it hears of nothing for 10 min, then finds the time first, and the presses after.
+    const rest = card();
+    const pressedAt = Date.now() + 60_000;
+    vi.setSystemTime(Date.now() + 600_000);
+    await hide(false);
+    expect(step()[1]).toBe("Pendlay row");
+    const id = ++timerPhone.pressed;
+    await pressCard("more", rest, pressedAt, id);
+    await pressCard("more", rest, pressedAt, id);
+    await pressCard("pause", rest, pressedAt + 1_000);
+    expect(timer()).toBe("1:14");
+    expect(card()?.title).toBe("En pause · reste 1:14");
+    expect(timerPhone.answered.slice(-3)).toEqual([id, id, id + 1]);
+  });
+
+  it("a page that is woken with the phone locked is not on screen", () => {
+    vi.stubGlobal("ChalkerScreen", { isInFront: () => false });
+    expect(document.visibilityState).toBe("visible");
+    expect(isOnScreen()).toBe(false);
+    vi.unstubAllGlobals();
+    expect(isOnScreen()).toBe(true);
   });
 
   it("the app that wakes up is where its phone is, and says nothing", async () => {

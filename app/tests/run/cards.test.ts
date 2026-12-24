@@ -127,6 +127,10 @@ it("an AMRAP is announced by its movements, and its end asks for the score", () 
   ]);
   expect(ringsOf(run)).toEqual([[552, "AMRAP terminé / Note ton score dans Chalker"]]);
   expect(runCards(run.plan, run.progress, run.now).cards.map(({ isOngoing }) => isOngoing)).toEqual([true, false]);
+  // Back on « Ta séance » with nothing left to do in its part.
+  run.wait(552);
+  run.do((_, progress, now) => runHome(progress, now));
+  expect(cardsOf(run)).toEqual([[0, "AMRAP B", "Pas encore enregistrée", null, null, ""]]);
 });
 
 it("an EMOM has a card and a beep for each interval, with what it asks", () => {

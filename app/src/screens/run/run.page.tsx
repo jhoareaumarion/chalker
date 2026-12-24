@@ -5,7 +5,9 @@ import { BackTitle } from "../../components/BackTitle";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { useData } from "../../data/useData";
 import { BACK, back, focusTitle, openInPlace, useBack } from "../../navigation";
+import { isOnScreen } from "../../onScreen";
 import { page } from "../../page";
+import { readState } from "../../reminders/reminders";
 import { runMinutes, runScoredParts } from "../../rules/run-progress";
 import { isRunOffered } from "../../run/offered";
 import { OpenRun, type RunPress } from "../../run/openRun";
@@ -54,7 +56,7 @@ function Opened({ read: { source, nights, wait } }: { read: RunRead }) {
   useEffect(() => {
     // They may be turned on or off in the settings of Android meanwhile.
     const read = () => {
-      if (document.visibilityState === "visible") void notifications.state().then(setAllowance);
+      if (isOnScreen()) void notifications.state().then(setAllowance);
     };
     read();
     document.addEventListener("visibilitychange", read);
@@ -100,8 +102,12 @@ function Opened({ read: { source, nights, wait } }: { read: RunRead }) {
     if (waiting) run.press(waiting);
     setWaiting(null);
   };
-  const ask = async () => {
+  const askAndroid = async () => {
     setAllowance(await notifications.ask());
+    void readState().catch(() => {});
+  };
+  const ask = async () => {
+    await askAndroid();
     begin();
   };
   useBack(waiting !== null, () => setWaiting(null));
@@ -165,12 +171,7 @@ function Opened({ read: { source, nights, wait } }: { read: RunRead }) {
         />
       )}
       {screen === "start" && waiting === null && (
-        <RunStart
-          {...screens}
-          nights={nights}
-          wait={wait}
-          onNotify={isRefused ? () => void notifications.ask().then(setAllowance) : null}
-        />
+        <RunStart {...screens} nights={nights} wait={wait} onNotify={isRefused ? () => void askAndroid() : null} />
       )}
       {screen === "step" && <RunStep {...screens} />}
       {screen === "score" && <RunScores {...screens} />}

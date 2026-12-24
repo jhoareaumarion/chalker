@@ -13,10 +13,15 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
 import androidx.core.app.ServiceCompat;
+import com.getcapacitor.JSObject;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /**
  * Keeps a run going with the phone locked or the app in the background: shows its cards and rings, each at its instant. It
- * decides nothing: the page gives the cards (RunCards.java) and gets the buttons. It lives from the first step until the
+ * decides nothing: the page gives the cards (RunCards.java) and gets the buttons. The WebView freezes a page that is off
+ * screen for 5 minutes, so a button wakes it for a moment; if that fails, the buttons open the app. It lives from the first step until the
  * session is saved or left, and Android does not start it again by itself: the app then says that it was stopped.
  *
  * Everything here runs on the main thread.
@@ -36,11 +41,25 @@ public class RunService extends Service {
     /** The run was left before its service began: Android still waits for its notification. */
     private static boolean isLeft;
     private static RunTimer page;
-    private static boolean visible;
+    private static volatile boolean visible;
+    /** What was pressed and the page has not answered, the oldest first. */
+    private static final Map<Long, JSObject> pending = new LinkedHashMap<>();
+    private static long lastPress = 0;
+
+    /** After so long without an answer, the card says that the app must be opened. */
+    private static final long ANSWER = 2_000;
+    /** And the page may sleep again. */
+    private static final long AWAKE = 5_000;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable step = this::step;
+    private final Runnable late = this::late;
+    private final Runnable rest = RunService::rest;
+    /** A page did not answer: the buttons open the app until it does. */
+    private boolean isLate;
     private PowerManager.WakeLock awake;
+    /** For the page to answer a button; it ends by itself. */
+    private PowerManager.WakeLock answering;
     private RunCards cards;
     private RunCards.Card drawn;
     /** The athlete swiped the notification away: it comes back when they go on with the session in the app. */
@@ -79,6 +98,7 @@ public class RunService extends Service {
     /** The page that answers the buttons; null once it is gone. */
     static void setPage(RunTimer answers) {
         page = answers;
+        tellAgain();
         if (running != null && running.cards != null) running.draw(true);
     }
 
@@ -89,7 +109,69 @@ public class RunService extends Service {
     /** On screen, the page sounds and shows by itself. */
     static void setVisible(Context context, boolean isVisible) {
         visible = isVisible;
-        if (isVisible) RunNotification.clearEnd(context);
+        if (!isVisible) return;
+        RunNotification.clearEnd(context);
+        tellAgain();
+    }
+
+    static boolean isVisible() {
+        return visible;
+    }
+
+    /** Whether this session is being done: its page is there, or its notification. */
+    static boolean isGoingOn(String run) {
+        return run != null && (page != null || run.equals(current()));
+    }
+
+    /** A button, told to the page until it answers; each has its number, for the page to do it once. */
+    static void press(Intent intent) {
+        long id = ++lastPress;
+        JSObject pressed = new JSObject()
+            .put("run", intent.getStringExtra("run"))
+            .put("key", intent.getStringExtra("key"))
+            .put("press", intent.getStringExtra("press"))
+            .put("at", System.currentTimeMillis())
+            .put("id", id);
+        pending.put(id, pressed);
+        if (page != null) page.tell(pressed);
+    }
+
+    static void answered(long id) {
+        pending.remove(id);
+        if (!pending.isEmpty() || running == null) return;
+        running.handler.removeCallbacks(running.late);
+        running.handler.removeCallbacks(running.rest);
+        rest();
+        if (!running.isLate) return;
+        running.isLate = false;
+        if (running.cards != null) running.draw(true);
+    }
+
+    private static void tellAgain() {
+        if (page != null) for (JSObject pressed : new ArrayList<>(pending.values())) page.tell(pressed);
+    }
+
+    private static void rest() {
+        if (page != null) page.rest();
+    }
+
+    private void wakePage() {
+        if (answering == null) {
+            answering = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "chalker:press");
+            answering.setReferenceCounted(false);
+        }
+        answering.acquire(AWAKE);
+        if (page != null) page.wake();
+        handler.removeCallbacks(late);
+        handler.removeCallbacks(rest);
+        handler.postDelayed(late, ANSWER);
+        handler.postDelayed(rest, AWAKE);
+    }
+
+    private void late() {
+        if (pending.isEmpty() || cards == null) return;
+        isLate = true;
+        draw(true);
     }
 
     static PendingIntent dismissed(Context context) {
@@ -114,7 +196,8 @@ public class RunService extends Service {
             isDismissed = true;
         } else if (RunTimer.PRESS.equals(action)) {
             RunNotification.clearEnd(this);
-            if (page != null) page.pressed(intent);
+            press(intent);
+            if (!visible) wakePage();
         }
         return START_NOT_STICKY;
     }
@@ -131,9 +214,14 @@ public class RunService extends Service {
         RunNotification.channels(this, given);
         long now = RunNotification.now();
         drawn = given.cardAt(now);
-        foreground(RunNotification.card(this, given, drawn, now, page != null));
+        foreground(RunNotification.card(this, given, drawn, now, buttons()));
         if (isLeft) end();
         else play(given, true);
+    }
+
+    private RunNotification.Buttons buttons() {
+        if (page == null) return RunNotification.Buttons.APP;
+        return isLate ? RunNotification.Buttons.LATE : RunNotification.Buttons.PAGE;
     }
 
     private void foreground(Notification notification) {
@@ -178,7 +266,7 @@ public class RunService extends Service {
         drawn = card;
         getSystemService(NotificationManager.class).notify(
             RunNotification.CARD,
-            RunNotification.card(this, cards, card, now, page != null)
+            RunNotification.card(this, cards, card, now, buttons())
         );
     }
 
@@ -200,7 +288,9 @@ public class RunService extends Service {
     }
 
     private void end() {
-        handler.removeCallbacks(step);
+        handler.removeCallbacksAndMessages(null);
+        rest();
+        pending.clear();
         sleep();
         cards = null;
         if (running == this) running = null;
@@ -218,7 +308,7 @@ public class RunService extends Service {
 
     @Override
     public void onDestroy() {
-        handler.removeCallbacks(step);
+        handler.removeCallbacksAndMessages(null);
         sleep();
         if (running == this) running = null;
         cards = null;

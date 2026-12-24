@@ -135,7 +135,8 @@ final class ReminderCenter {
                 ReminderSchedule.Plan plan = ReminderSchedule.plan(
                     list.reminders,
                     shown,
-                    list.held,
+                    // Kept with the list: void once Android stopped the app during the run, or nothing would let go of it.
+                    RunService.isGoingOn(list.held) ? list.held : null,
                     System.currentTimeMillis(),
                     ZoneId.systemDefault()
                 );
