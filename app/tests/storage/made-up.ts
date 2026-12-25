@@ -17,6 +17,7 @@ import {
   records,
   type SiteCopy,
   sessionDrafts,
+  sessionFeelings,
   sessions,
   siteCopies,
   type WearableRecord,
@@ -229,6 +230,9 @@ export const everything: readonly Change[] = [
   save(athletes, athlete),
   ...someMovements.map((row) => save(movements, row)),
   ...[...allSessions.values()].map((row) => save(sessions, row)),
+  save(sessionFeelings, { id: first.id, fatigue: 4, soreness: 2, ratedAt: CREATED }),
+  // 0 is an answer, and a question left out is none.
+  save(sessionFeelings, { id: second.id, fatigue: 0, soreness: null, ratedAt: CREATED }),
   ...rows.records.map((row) => save(records, row)),
   ...rows.dismissals.map((row) => save(dismissals, row)),
   ...rows.achievements.map((row) => save(achievements, row)),

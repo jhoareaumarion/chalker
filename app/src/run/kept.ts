@@ -3,6 +3,7 @@ import type { RunAdjustment } from "../rules/run-model";
 import type { RunPlan } from "../rules/run-plan";
 import { type RunProgress, runRestore } from "../rules/run-progress";
 import type { Session } from "../rules/session";
+import type { Feeling } from "../storage/tables";
 
 // What the phone keeps of a run, as JSON in a draft (src/data/sessionDrafts.ts).
 
@@ -21,6 +22,8 @@ export interface KeptRun {
   readonly adjustment: RunAdjustment | null;
   readonly progress: RunProgress;
   readonly rpe: number | null;
+  /** Fatigue and soreness; not there in a run that an earlier version kept. */
+  readonly feeling?: Feeling | null;
   /** When it was written, in ms. */
   readonly at: number;
 }

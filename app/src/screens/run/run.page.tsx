@@ -12,10 +12,11 @@ import { runMinutes, runScoredParts } from "../../rules/run-progress";
 import { isRunOffered } from "../../run/offered";
 import { OpenRun, type RunPress } from "../../run/openRun";
 import { type NotificationState, notifications } from "../../run/phone";
-import { common } from "../../texts/texts";
+import { common, componentTexts } from "../../texts/texts";
 import { tellSaved } from "../entry/AfterSave";
 import { NoScreen } from "../NoScreen";
 import { RunDuration } from "./RunDuration";
+import { RunFeeling } from "./RunFeeling";
 import { RunNotifications } from "./RunNotifications";
 import { RunRecap, type RunRefusal } from "./RunRecap";
 import { RunScores } from "./RunScores";
@@ -41,7 +42,7 @@ function Run({ id }: { id: string }) {
   );
 }
 
-function Opened({ read: { source, nights, wait } }: { read: RunRead }) {
+function Opened({ read: { source, nights, wait, isToday } }: { read: RunRead }) {
   const [run] = useState(() => new OpenRun(source));
   const state = useSyncExternalStore(run.state.subscribe, run.state.get);
   const { progress } = state;
@@ -71,8 +72,16 @@ function Opened({ read: { source, nights, wait } }: { read: RunRead }) {
   /** What was pressed to begin, while the notifications are explained; null otherwise. */
   const [waiting, setWaiting] = useState<RunPress | null>(null);
 
+  /** « Ton ressenti »: « first » before « Ta séance », « again » from it; null once passed, or when not asked. */
+  const [feels, setFeels] = useState<"first" | "again" | null>(() => (isToday && !isBegun ? "first" : null));
+  const felt = () => {
+    run.turn();
+    setFeels(null);
+  };
+  useBack(feels === "again" && waiting === null, felt);
+
   // A step after another keeps the place and the focus: it is told by its card. Another screen or part starts at its top.
-  const view = waiting ? "notifications" : screen === "step" ? `step ${progress.part}` : screen;
+  const view = waiting ? "notifications" : feels ? "feeling" : screen === "step" ? `step ${progress.part}` : screen;
   const drawn = useRef(view);
   useEffect(() => {
     if (drawn.current === view) return;
@@ -170,8 +179,23 @@ function Opened({ read: { source, nights, wait } }: { read: RunRead }) {
           onQuit={() => setWaiting(null)}
         />
       )}
-      {screen === "start" && waiting === null && (
-        <RunStart {...screens} nights={nights} wait={wait} onNotify={isRefused ? () => void askAndroid() : null} />
+      {screen === "start" && waiting === null && feels !== null && (
+        <RunFeeling
+          feeling={state.feeling}
+          onAnswer={(answers) => run.feel(answers)}
+          onDone={felt}
+          onBack={feels === "first" ? quit : felt}
+          backName={feels === "first" ? undefined : componentTexts("Back")}
+        />
+      )}
+      {screen === "start" && waiting === null && feels === null && (
+        <RunStart
+          {...screens}
+          nights={nights}
+          wait={wait}
+          onNotify={isRefused ? () => void askAndroid() : null}
+          onFeel={isToday && !isBegun ? () => setFeels("again") : null}
+        />
       )}
       {screen === "step" && <RunStep {...screens} />}
       {screen === "score" && <RunScores {...screens} />}

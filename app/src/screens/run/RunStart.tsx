@@ -2,6 +2,7 @@ import { catalogues } from "../../catalogues";
 import { AdjustedValue } from "../../components/AdjustedValue";
 import { Alert } from "../../components/Alert";
 import { Button } from "../../components/Button";
+import { FeelLine } from "../../components/FeelLine";
 import { RunPartRow } from "../../components/RunPartRow";
 import { MOVEMENT_CATALOGUE_IMPLEMENT_NAMES } from "../../rules/movement-catalogue-rules";
 import { runPartStatus } from "../../rules/run-screen";
@@ -27,8 +28,14 @@ export function RunStart({
   nights,
   wait,
   onNotify,
-}: RunScreenProps & Pick<RunRead, "nights" | "wait"> & { onNotify: (() => void) | null }) {
-  const { plan, progress, adjustment, adjusted, blocks, lost } = state;
+  onFeel,
+}: RunScreenProps &
+  Pick<RunRead, "nights" | "wait"> & {
+    onNotify: (() => void) | null;
+    /** Back to « Ton ressenti »; null when it is not asked, or no more. */
+    onFeel: (() => void) | null;
+  }) {
+  const { plan, progress, adjustment, adjusted, blocks, lost, feeling } = state;
   const { movements } = run.source;
   const isBegun = progress.startedAt !== null;
   const suggestion = nights?.suggestion ?? "none";
@@ -58,6 +65,7 @@ export function RunStart({
           </span>
         </Alert>
       )}
+      {onFeel && <FeelLine fatigue={feeling?.fatigue ?? null} soreness={feeling?.soreness ?? null} onEdit={onFeel} />}
       <Prep nights={nights} wait={wait} applied={adjustment} onCancel={isBegun ? null : () => run.adjust(null)} />
       {equipment.length > 0 && (
         <div className="card stack-sm">

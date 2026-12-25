@@ -451,7 +451,19 @@ Primary key: (`athlete_id`, `id`). Rows are kept.
 
 The app keeps the data of its one athlete in SQLite, in the private storage of the phone (#1084, ADR [0066](../explanation/adr/0066-local-first-app.md)). It has the tables above with the same columns and the same checks, except what follows. `app/src/storage/migrations/` makes them, and `app/src/storage/tables.ts` says which type of `app/src/rules/` goes in which table.
 
-One table is only there, `site_copies` (#1090): the last copy of the logbook of the site, at most one row, `site`. `copied_at`; `figures`, what the app worked out from its own rows then (`CopyFigures`); `differences`, where that was not what the site gives, `[]` when all matches (`CopyDifference`). It has neither `changed_at` nor a mark in `deletions`: it is no entry of the athlete's.
+Three tables are only there: `session_feelings` and `session_drafts`, below, and `site_copies` (#1090): the last copy of the logbook of the site, at most one row, `site`. `copied_at`; `figures`, what the app worked out from its own rows then (`CopyFigures`); `differences`, where that was not what the site gives, `[]` when all matches (`CopyDifference`). It has neither `changed_at` nor a mark in `deletions`: it is no entry of the athlete's.
+
+**`session_feelings`** (#1256, ADR [0070](../explanation/adr/0070-good-to-know-before-the-session.md) section 4): the fatigue and the soreness that the athlete rates before a session. One row at most by session, and none when nothing was answered.
+
+| Column | Content |
+| --- | --- |
+| `id` | the id of the session (primary key, references `sessions`, deleted with it) |
+| `fatigue` | 0 to 10, the Rating-of-Fatigue scale; null when not given |
+| `soreness` | 0 to 6, the scale of Vickers; null when not given |
+| `rated_at` | when the answers were last given |
+| `changed_at` | as in every table of the athlete's |
+
+A check refuses a row without any answer. It is written in the transaction that saves the session at the end of its run, and only then; nothing reads it but the [readable copy](readable-copy.md). Health data: never in a log or a bug report. A copy of the site brings none, and « tout effacer » empties it. In a backup made before this table, it is empty once restored.
 
 Not there: `athlete_id`, `auth_sessions`, `data_protection_keys`, `push_subscriptions`, `applied_operations`; of `athletes`, the sign-in, the name, the time zone and the connections to Open Wearables. `athletes` has one row at most, with an id that is the same on every phone, and none until the athlete begins a logbook: that row is what tells that there is one. Beginning a new one writes it, and so does a copy from the site. Its `family_order` is called `skillset_order`.
 
@@ -482,7 +494,7 @@ Triggers keep both (`app/src/storage/changes.ts`), so they also hold for the row
 
 **`session_drafts`** is a table of the app alone: what is being typed of a session, before it is saved (#1102), and the run that is being done (#1119). `id` is `new` for a new session, or the id of the session being corrected; `content` is JSON, the `StepsEntry` of `app/src/rules/steps-flow.ts`. It is written as the athlete types and deleted in the transaction that saves the session. It has no `changed_at` and leaves no mark in `deletions`: a draft stays on its phone. A copy of the whole database, a backup or `chalker-before`, holds it like any other table; a draft that can no longer be read is dropped, without an error. A copy of the logbook of the site (#1090) erases every draft, after a question that says so.
 
-A run is under `run:<id of the session>`: its `content` is `KeptRun` of `app/src/run/kept.ts`, with a version, the `updated_at` of the plan and its key, the progress with the instants its timers end, and the RPE. It is written at each step and deleted in the transaction that saves the session, or when the athlete leaves without saving. `draftKind` of `app/src/data/sessionDrafts.ts` is the only place that tells the two kinds apart. The app opens on a run begun less than 24 hours before; an older one waits on « Ta séance ». When the plan has changed since, or this version cannot read it, the run begins again and the screen says why.
+A run is under `run:<id of the session>`: its `content` is `KeptRun` of `app/src/run/kept.ts`, with a version, the `updated_at` of the plan and its key, the progress with the instants its timers end, the RPE, and the fatigue and soreness rated before it. It is written at each step and deleted in the transaction that saves the session, or when the athlete leaves without saving. `draftKind` of `app/src/data/sessionDrafts.ts` is the only place that tells the two kinds apart. The app opens on a run begun less than 24 hours before; an older one waits on « Ta séance ». When the plan has changed since, or this version cannot read it, the run begins again and the screen says why.
 
 The version of the database is its `user_version`. Before a migration the app keeps a copy, `chalker-before`, until the next one. A migration that fails leaves the data as it was, and the app says so instead of opening; it does the same with a database from a later version of the app. [How to write one](../how-to/write-a-migration-of-the-app.md).
 
