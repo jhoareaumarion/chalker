@@ -3,7 +3,8 @@ import { classes } from "./classes";
 import { Icon } from "./Icon";
 
 export interface AdviceFindingProps {
-  measure: "nights" | "sleep";
+  /** The measure of the nights whose colour it takes; left out for a finding of « À savoir », with an i. */
+  measure?: "nights" | "sleep";
   /** « Ta VFC est sous tes valeurs ». */
   title: string;
   /** It weighs in the advice. */
@@ -14,16 +15,20 @@ export interface AdviceFindingProps {
   children?: ReactNode;
 }
 
-/** What one measure of the nights says: an item of a <ul className="prep-findings"> in SessionAdvice. */
+/** One thing said before a session: an item of a <ul className="prep-findings"> in SessionAdvice. */
 export function AdviceFinding({ measure, title, drives, facts, children }: AdviceFindingProps) {
   return (
     <li
-      className={classes("prep-finding", measure === "nights" ? "prep-c-hrv" : "prep-c-sleep", drives && "prep-drives")}
+      className={classes(
+        "prep-finding",
+        measure && (measure === "nights" ? "prep-c-hrv" : "prep-c-sleep"),
+        drives && "prep-drives",
+      )}
     >
       <p className="prep-finding-head">
         <Icon
-          name={drives ? "i-down" : "i-check"}
-          className={drives ? "prep-mark prep-mark-down" : "prep-mark prep-mark-ok"}
+          name={measure ? (drives ? "i-down" : "i-check") : "i-info"}
+          className={measure ? (drives ? "prep-mark prep-mark-down" : "prep-mark prep-mark-ok") : "prep-mark"}
         />
         <strong>{title}</strong>
       </p>
