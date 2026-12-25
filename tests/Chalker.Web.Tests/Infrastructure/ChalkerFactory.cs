@@ -39,6 +39,9 @@ public class ChalkerFactory(PostgresServer postgres) : WebApplicationFactory<Pro
     /// <summary>Stands for Open Wearables (ADR 0058).</summary>
     public HttpMessageHandler? Wearables { get; set; }
 
+    /// <summary>Stands for the token addresses of Polar and Withings (ADR 0069).</summary>
+    public HttpMessageHandler? Brands { get; set; }
+
     /// <summary>Stands for the push services of the browsers (#216).</summary>
     public HttpMessageHandler? PushService { get; set; }
 
@@ -116,6 +119,11 @@ public class ChalkerFactory(PostgresServer postgres) : WebApplicationFactory<Pro
             if (Wearables is { } wearables)
             {
                 services.AddHttpClient(nameof(Operations.OpenWearables)).ConfigurePrimaryHttpMessageHandler(() => wearables);
+            }
+
+            if (Brands is { } brands)
+            {
+                services.AddHttpClient(nameof(Operations.RelayClient)).ConfigurePrimaryHttpMessageHandler(() => brands);
             }
 
             if (PushService is { } push)

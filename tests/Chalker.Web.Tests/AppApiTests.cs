@@ -82,6 +82,9 @@ public class AppApiTests(PostgresServer postgres) : IAsyncLifetime
     [InlineData("POST", "/api/v1/backups")]
     [InlineData("GET", "/api/v1/backups/0198c0de-0000-7000-8000-000000000001")]
     [InlineData("DELETE", "/api/v1/backups/0198c0de-0000-7000-8000-000000000001")]
+    [InlineData("POST", "/api/v1/apps/polar/sign-in")]
+    [InlineData("POST", "/api/v1/apps/polar/token")]
+    [InlineData("POST", "/api/v1/apps/withings/renewal")]
     [InlineData("GET", "/api/v1/an-address-to-come")]
     public async Task Every_address_refuses_a_missing_expired_or_foreign_token_and_an_account_outside_the_organization(string method, string path)
     {

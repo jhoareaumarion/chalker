@@ -73,6 +73,24 @@ internal sealed record ApiSettings(string Audience);
 /// </summary>
 internal sealed record BackupSettings(string Path, int MaxBytes, int MaxAthleteBytes);
 
+/// <summary>
+/// The applications the phone signs in to Polar and Withings with (#1126, ADR 0069), apart from those of Open Wearables.
+/// A brand without its application answers 404.
+/// </summary>
+/// <param name="ReturnScheme">The scheme of the app that the return page opens.</param>
+internal sealed record RelaySettings(string ReturnScheme, RelayApplication? Polar, RelayApplication? Withings)
+{
+    /// <summary>The app published, then « Chalker test », for a trial on a workstation.</summary>
+    public static readonly IReadOnlyList<string> Schemes = ["eu.hoareaumarion.chalker", "eu.hoareaumarion.chalker.test"];
+
+    public RelayApplication? Find(string brand) => brand switch
+    {
+        "polar" => Polar,
+        "withings" => Withings,
+        _ => null,
+    };
+}
+
 /// <summary>Every setting the web server needs, read once at startup. See docs/reference/configuration.md.</summary>
 internal sealed record ChalkerSettings(
     Uri PublicUrl,
@@ -87,7 +105,8 @@ internal sealed record ChalkerSettings(
     PhotoReadingSettings? PhotoReading = null,
     WearablesSettings? Wearables = null,
     ApiSettings? Api = null,
-    BackupSettings? Backups = null)
+    BackupSettings? Backups = null,
+    RelaySettings? Relay = null)
 {
     public static ChalkerSettings Load(IConfiguration config)
     {
@@ -114,6 +133,7 @@ internal sealed record ChalkerSettings(
         var wearables = reader.Wearables();
         var api = reader.Api(auth.ClientId);
         var backups = reader.Backups();
+        var relay = reader.Relay(publicUrl);
 
         DatabaseSettings? database = null;
         try
@@ -126,7 +146,7 @@ internal sealed record ChalkerSettings(
         }
 
         reader.ThrowIfInvalid();
-        return new ChalkerSettings(publicUrl!, auth, database!, timeZone!, proxies, requestsPerSecond, warmup, bugReport, push, photoReading, wearables, api, backups);
+        return new ChalkerSettings(publicUrl!, auth, database!, timeZone!, proxies, requestsPerSecond, warmup, bugReport, push, photoReading, wearables, api, backups, relay);
     }
 }
 
@@ -260,6 +280,39 @@ internal sealed class SettingsReader(IConfiguration config)
         }
 
         return new BackupSettings(path, maxBytes, maxAthleteBytes);
+    }
+
+    /// <summary>The relay (ADR 0069): for each brand the identifier and the secret together, or neither.</summary>
+    public RelaySettings? Relay(Uri? publicUrl)
+    {
+        var scheme = Optional("Chalker:Apps:ReturnScheme", RelaySettings.Schemes[0]);
+        if (!RelaySettings.Schemes.Contains(scheme))
+        {
+            Add($"Chalker__Apps__ReturnScheme must be {string.Join(" or ", RelaySettings.Schemes)}.");
+        }
+
+        var polar = Application(RelayBrand.Polar, publicUrl);
+        var withings = Application(RelayBrand.Withings, publicUrl);
+        return polar is null && withings is null ? null : new RelaySettings(scheme, polar, withings);
+    }
+
+    private RelayApplication? Application(RelayBrand brand, Uri? publicUrl)
+    {
+        var id = Optional($"Chalker:Apps:{brand.Name}:ClientId", "");
+        var secret = Optional($"Chalker:Apps:{brand.Name}:ClientSecret", "");
+        if (id.Length == 0 && secret.Length == 0)
+        {
+            return null;
+        }
+
+        if (id.Length == 0 || secret.Length == 0)
+        {
+            Add($"Chalker__Apps__{brand.Name}__ClientId and Chalker__Apps__{brand.Name}__ClientSecret must both be set, or neither.");
+            return null;
+        }
+
+        // Without a public address the start stops anyway, for that reason.
+        return publicUrl is null ? null : new RelayApplication(brand, id, secret, new Uri(publicUrl, $"/api/v1/apps/{brand.Key}/return"));
     }
 
     public Uri? AbsoluteUrl(string key)

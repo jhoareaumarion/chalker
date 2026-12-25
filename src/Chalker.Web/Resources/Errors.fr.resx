@@ -72,4 +72,19 @@
   <data name="AccessDenied.Hint" xml:space="preserve">
     <value>Si tu penses que c'est une erreur, contacte la personne qui gère Chalker. Sinon, déconnecte-toi pour utiliser un autre compte.</value>
   </data>
+  <data name="Relay.Back.Title" xml:space="preserve">
+    <value>Retour à Chalker</value>
+  </data>
+  <data name="Relay.Back.Body" xml:space="preserve">
+    <value>L'application Chalker va s'ouvrir. Si rien ne se passe, appuie sur le bouton.</value>
+  </data>
+  <data name="Relay.Back.Open" xml:space="preserve">
+    <value>Ouvrir Chalker</value>
+  </data>
+  <data name="Relay.Gone.Title" xml:space="preserve">
+    <value>Cette connexion est terminée</value>
+  </data>
+  <data name="Relay.Gone.Body" xml:space="preserve">
+    <value>Cette page a déjà servi, ou elle est trop ancienne. Ouvre l'application Chalker : si la connexion n'est pas faite, recommence-la.</value>
+  </data>
 </root>

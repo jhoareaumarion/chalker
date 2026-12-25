@@ -29,7 +29,7 @@ internal static class SecurityHeaders
                 headers.StrictTransportSecurity = "max-age=31536000";
                 headers.XContentTypeOptions = "nosniff";
                 headers.ContentSecurityPolicy = policy;
-                headers["Referrer-Policy"] = "same-origin";
+                headers.TryAdd("Referrer-Policy", "same-origin");
                 headers.XFrameOptions = "DENY";
                 return Task.CompletedTask;
             });

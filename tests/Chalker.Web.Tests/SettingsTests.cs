@@ -105,6 +105,60 @@ public class SettingsTests
         Assert.Contains("Chalker__Backups__Path", error.Message, StringComparison.Ordinal);
     }
 
+    // ADR 0069: each brand on its own, both values or neither, and nothing taken from the settings of Open Wearables.
+    [Fact]
+    public void The_relay_takes_the_application_of_each_brand_whole_or_not_at_all()
+    {
+        var config = WithKeys(null, null);
+        config["Chalker:Wearables:BaseUrl"] = "http://open-wearables";
+        config["Chalker:Wearables:ApiKey"] = "key";
+        Assert.Null(ChalkerSettings.Load(config).Relay);
+
+        config["Chalker:Apps:Withings:ClientId"] = "id";
+        foreach (var half in new[] { "", " " })
+        {
+            config["Chalker:Apps:Withings:ClientSecret"] = half;
+            var error = Assert.Throws<SettingsException>(() => ChalkerSettings.Load(config));
+            Assert.Contains("Chalker__Apps__Withings__ClientId and Chalker__Apps__Withings__ClientSecret must both be set, or neither.", error.Message, StringComparison.Ordinal);
+        }
+
+        config["Chalker:Apps:Withings:ClientSecret"] = "a-secret\n";
+        var relay = ChalkerSettings.Load(config).Relay!;
+        Assert.Null(relay.Polar);
+        Assert.Equal(("id", "a-secret"), (relay.Withings!.ClientId, relay.Withings.ClientSecret));
+        Assert.Equal("https://chalker.example/api/v1/apps/withings/return", relay.Withings.ReturnUrl.AbsoluteUri);
+
+        config["Chalker:Apps:Polar:ClientSecret"] = "a-polar-secret";
+        var other = Assert.Throws<SettingsException>(() => ChalkerSettings.Load(config));
+        Assert.Contains("Chalker__Apps__Polar__ClientId", other.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("a-polar-secret", other.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(null, "eu.hoareaumarion.chalker")]
+    [InlineData("eu.hoareaumarion.chalker", "eu.hoareaumarion.chalker")]
+    [InlineData("eu.hoareaumarion.chalker.test", "eu.hoareaumarion.chalker.test")]
+    [InlineData("https", null)]
+    [InlineData("EU.hoareaumarion.chalker", null)]
+    [InlineData("eu.hoareaumarion.chalker.other", null)]
+    [InlineData("eu.hoareaumarion.chalker:/x?", null)]
+    public void The_relay_returns_to_one_of_our_two_apps_only(string? setting, string? scheme)
+    {
+        var config = WithKeys(null, null);
+        config["Chalker:Apps:ReturnScheme"] = setting;
+        if (scheme is null)
+        {
+            // Even before a brand is set.
+            var error = Assert.Throws<SettingsException>(() => ChalkerSettings.Load(config));
+            Assert.Contains("Chalker__Apps__ReturnScheme must be", error.Message, StringComparison.Ordinal);
+            return;
+        }
+
+        config["Chalker:Apps:Polar:ClientId"] = "id";
+        config["Chalker:Apps:Polar:ClientSecret"] = "secret";
+        Assert.Equal(scheme, ChalkerSettings.Load(config).Relay!.ReturnScheme);
+    }
+
     // ADR 0027: the VAPID pair is both keys or neither, and a wrong one stops the start.
     [Theory]
     [InlineData(true, false, "Chalker__Push__PrivateKey")]
