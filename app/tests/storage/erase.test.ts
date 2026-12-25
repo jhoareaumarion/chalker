@@ -68,6 +68,7 @@ async function begun(change?: (file: SqliteFile) => SqliteFile) {
     backing,
     eraseBackups: false,
     forgetReminders,
+    forgetConnections: async () => {},
     signOut,
   };
   const erase = (more: Partial<Erasing> = {}) => eraseEverything(data, { ...erasing, ...more }, now);
@@ -246,6 +247,13 @@ it("signs out, and is not done while the phone is still signed in", async () => 
 
   phone.refuses = false;
   await erase();
+  expect(phone.signedIn).toBe(false);
+});
+
+it("is not done while the phone has an access to a brand, and signs out all the same", async () => {
+  const { data, phone, erase } = await begun();
+  await expect(erase({ forgetConnections: () => Promise.reject(new Error("No")) })).rejects.toThrow(StillSignedInError);
+  expect(await data.count("sessions")).toBe(0);
   expect(phone.signedIn).toBe(false);
 });
 
