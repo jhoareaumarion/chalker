@@ -51,6 +51,9 @@ internal static class AppApi
                     routes.MapBackups();
                 }
 
+                routes.MapRelay();
+                e.MapRelayReturn();
+
                 // Any other address or method: the token first, then 404. Without it they would meet the policy of the site.
                 routes.Map("/{**path}", () => Results.StatusCode(StatusCodes.Status404NotFound));
             });

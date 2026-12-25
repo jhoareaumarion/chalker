@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging.Console;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Logging.ClearProviders();
@@ -21,6 +22,10 @@ builder.Logging.AddJsonConsole(o =>
     o.UseUtcTimestamp = true;
     o.TimestampFormat = "O";
 });
+// The framework's own request line holds the query, so the code of a return from a brand (ADR 0069). RequestLog writes
+// ours, without it. This holds whatever Logging__LogLevel__* says, the console's own levels included.
+builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.Warning);
+builder.Logging.AddFilter<ConsoleLoggerProvider>("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.Warning);
 
 if (args is ["migrate"])
 {
@@ -119,6 +124,7 @@ builder.Services.AddSingleton<WatchArchive>();
 builder.Services.AddHostedService(services => services.GetRequiredService<WatchArchive>());
 builder.Services.AddSingleton<WatchCheck>();
 builder.Services.AddSingleton<BackupStore>();
+builder.Services.AddAppRelay();
 builder.Services.AddChalkerAuthentication(settings);
 builder.Services.AddAppTokens(settings);
 builder.Services.AddChalkerRateLimiting(settings);
