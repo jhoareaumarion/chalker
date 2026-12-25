@@ -146,6 +146,10 @@ final class BrandAccess {
             return new Tokens(user, access, renewal, ends, registered, paused, lost);
         }
 
+        Tokens withEnded() {
+            return new Tokens(user, access, renewal, 0, registered, paused, lost);
+        }
+
         Tokens withoutAny() {
             return new Tokens(user, null, null, 0, registered, false, true);
         }
@@ -161,7 +165,7 @@ final class BrandAccess {
         final Brand brand;
         /** What is kept on the phone, never anything newer. */
         volatile Tokens tokens;
-        /** The brand no longer takes this one, whatever its end. */
+        /** The brand no longer takes this one, even if the phone could not keep that it has ended. */
         String refused;
 
         Connection(Brand brand, Tokens tokens) {
@@ -451,8 +455,12 @@ final class BrandAccess {
      */
     private String accessToken(Connection mine, String refused) throws Refused {
         synchronized (mine) {
+            if (refused != null && refused.equals(mine.tokens.access)) {
+                mine.refused = refused;
+                // Kept too: Android may stop the app before the renewal succeeds, and the work that is planned then has to know.
+                update(mine, Tokens::withEnded);
+            }
             Tokens now = mine.tokens;
-            if (refused != null) mine.refused = refused;
             if (now.access == null) throw new Refused(Problem.LOST);
             if (!now.access.equals(mine.refused) && clock.getAsLong() < now.ends - MARGIN) return now.access;
             try {

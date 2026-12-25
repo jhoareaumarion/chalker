@@ -32,6 +32,8 @@ Each is encrypted by its own key of the Android Keystore, and is in no backup. N
 
 `connect` ends with `connected`, `left` (the page was closed), `denied` (at the brand), `offline`, `signed-out`, `not-member`, `unknown-athlete`, or `unavailable` for all the rest, a return too late included. A return with another `state` is ignored. If Android stopped the app behind the page, the end comes in `interrupted`.
 
+In a browser without Auth Tab, Chrome may first ask « Continue to Chalker? » when the page of the brand took long and nothing was pressed on it. The button of the relay's page works too.
+
 The return `<application id>:/connected` shares its scheme with the sign-in to Chalker, `<application id>:/signin`: the path says whose it is.
 
 The app registers the athlete at Polar at once (`POST /v3/users`, with a random `member-id`), or before the next reading if that failed.
@@ -50,7 +52,7 @@ It gives the status and the body, 16 MiB at most, or fails with `offline`, `unav
 
 ## Renewing the access of Withings
 
-- When less than a minute of it is left by the clock of the phone, or when Withings refuses it (401, or the status 401 or 343 in the body), then once for that reading. A wrong clock only costs a request.
+- When less than a minute of it is left by the clock of the phone, or when Withings refuses it (401, or the status 401 or 343 in the body), then once for that reading. That it was refused is kept, so that the work below knows it after Android has stopped the app. A wrong clock only costs a request.
 - One at a time in the whole app. The others wait, then use the new one.
 - The new tokens are written and read back before the new access is used. If they cannot be, they are not used, and the former ones stay.
 - Without an answer, the app asks again at once with the former token. If that fails too, or for any error but a refusal, `withings-renewal`, a work of WorkManager, tries when there is a network: after 1 minute, then 6 times over about 10 hours.

@@ -581,6 +581,23 @@ public class BrandAccessTest {
     }
 
     @Test
+    public void aRefusedAccessIsRenewedByThePlannedWorkOfAnAppThatAndroidStopped() throws Exception {
+        connect(Brand.WITHINGS);
+        server.answers.put(MEASURE, () -> new Answer(200, "{\"status\":401}"));
+        server.answers.put(RENEWAL, () -> new Answer(503, ""));
+        assertEquals(Problem.UNAVAILABLE, problemOf(this::weigh));
+        assertEquals(1, later.get());
+
+        open();
+        server.answers.clear();
+        server.requests.clear();
+        assertFalse(access.renewIfDue());
+        assertEquals(1, server.to(RENEWAL).size());
+        assertEquals(0, new JSONObject(weigh().body()).getInt("status"));
+        assertEquals(1, server.to(RENEWAL).size());
+    }
+
+    @Test
     public void onlyA422LosesTheConnection() throws Exception {
         connectedForALongTime();
         for (Answer answer : new Answer[] {
