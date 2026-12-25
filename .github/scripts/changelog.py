@@ -6,6 +6,7 @@
          history of the site as build writes it. The files a pull request changes say whom its line is for: it is the
          app's when they include something the app ships (app_release.py), and the site's unless they include app/ and
          nothing the site is made of.
+  notes  what Google Play says of a version of the app (#1274), out of the file that app has written.
   check  the lines of one pull request.
 """
 import argparse
@@ -26,6 +27,10 @@ PAGES = ("Accueil", "Séances", "Haltéro", "Skills", "Profil", "Application")
 # The former names of pages (ADR 0063): the descriptions already merged are read at every build.
 FORMER = {"PRs": "Haltéro"}
 MAX_TEXT = 80
+# The limit of Google Play for the notes of a release, in one language.
+MAX_NOTES = 500
+MORE = "Et d'autres changements dans Nouveautés"
+NOTHING_TO_SEE = "Corrections et améliorations techniques"
 
 
 def parse(body):
@@ -194,6 +199,16 @@ def build_app(repo, current):
     APP_FILE.write_text(json.dumps(built, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
+def notes(entries, version):
+    """The notes of a version for Google Play: its lines, as many whole ones as fit."""
+    said = [f"{entry['area']} : {entry['text']}" for entry in entries if entry["version"] == version]
+    kept = said
+    while len("\n".join(kept)) > MAX_NOTES:
+        said = said[:-1]
+        kept = [*said, MORE]
+    return "\n".join(kept) or NOTHING_TO_SEE
+
+
 def check(repo, number):
     entries, errors = parse(description(repo, number))
     for area, text in entries:
@@ -206,7 +221,7 @@ def check(repo, number):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("mode", choices=["build", "app", "check"])
+    parser.add_argument("mode", choices=["build", "app", "notes", "check"])
     parser.add_argument("--repo", required=True)
     parser.add_argument("--version")
     parser.add_argument("--message", default="", help="the tag message of the version being built (a minor)")
@@ -216,6 +231,9 @@ def main():
         return check(args.repo, args.pr)
     if args.mode == "app":
         build_app(args.repo, args.version)
+        return 0
+    if args.mode == "notes":
+        print(notes(json.loads(APP_FILE.read_text(encoding="utf-8"))["versions"], args.version))
         return 0
     build(args.repo, args.version, args.message)
     return 0

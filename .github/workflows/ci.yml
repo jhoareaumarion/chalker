@@ -234,6 +234,8 @@ jobs:
     permissions:
       contents: read
       pull-requests: read # the changelog
+    outputs:
+      notes: ${{ steps.notes.outputs.notes }}
     defaults:
       run:
         working-directory: app
@@ -250,6 +252,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.changes.outputs.app_version }}
         run: python3 .github/scripts/changelog.py app --repo "$GITHUB_REPOSITORY" --version "$VERSION"
+      - name: Notes for Google Play
+        id: notes
+        if: needs.changes.outputs.app_version != ''
+        working-directory: .
+        env:
+          VERSION: ${{ needs.changes.outputs.app_version }}
+        run: |
+          notes=$(python3 .github/scripts/changelog.py notes --repo "$GITHUB_REPOSITORY" --version "$VERSION")
+          printf 'notes<<END_OF_NOTES\n%s\nEND_OF_NOTES\n' "$notes" | tee -a "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v7
         with:
           node-version-file: app/.node-version
@@ -533,7 +544,7 @@ jobs:
   app-play:
     # Sends the published version to the internal testing of Google Play. GitHub proves to Google which job this is
     # (Workload Identity Federation): there is no password to keep.
-    needs: [changes, app-release]
+    needs: [changes, app-android, app-release]
     if: ${{ !cancelled() && needs.app-release.result == 'success' && needs.app-release.outputs.play == 'true' }}
     runs-on: ubuntu-latest
     environment: android-release
@@ -558,6 +569,7 @@ jobs:
           VERSION: ${{ needs.changes.outputs.app_version }}
           CODE: ${{ needs.changes.outputs.app_code }}
           PRIORITY: ${{ needs.changes.outputs.app_priority }}
+          NOTES: ${{ needs.app-android.outputs.notes }}
         run: |
           gh release download "app-v$VERSION" --pattern '*.aab'
           python3 .github/scripts/app_play.py "chalker-$VERSION.aab" --name "$VERSION" --code "$CODE" --priority "$PRIORITY"

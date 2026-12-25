@@ -22,7 +22,7 @@ Athletes want to see what each version changed. A version is computed when a pul
 
 ## The Android app (#1113)
 
-The app shows « Nouveautés » without a network: its texts are in the built app. A release runs `changelog.py app` before the build, which writes the versions of the app (tags `app-vX.Y.Z`, [0066](0066-local-first-app.md)), then the history of the site.
+The app shows « Nouveautés » without a network: its texts are in the built app. A release runs `changelog.py app` before the build, which writes the versions of the app (tags `app-vX.Y.Z`, [0066](0066-local-first-app.md)), then the history of the site. The lines of the version being released are also its notes on Google Play (#1274).
 
 A pull request writes the same `Changelog:` line as before. The files it changes say whom the line is for:
 
