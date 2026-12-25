@@ -44,6 +44,7 @@ The prototype (#1060) showed that both sign-ins work from a phone, with localhos
 | --- | --- |
 | Foreign | The phone does not know its `state` |
 | Replayed | The relay has forgotten the sign-in |
+| A second one for the same `state` | A `state` accepts one return only; `HEAD` uses up nothing |
 | Taken by another application | It has neither the proof nor the athlete's token of Chalker |
 
 The code is encrypted because neither brand ties it to our proof. With the code itself, another member could attach it to a sign-in of their own and receive the athlete's token.
