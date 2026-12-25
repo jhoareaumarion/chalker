@@ -26,6 +26,8 @@ Each is encrypted by its own key of the Android Keystore, and is in no backup. N
 | `paused` | Withings: the renewal needs the sign-in to Chalker, which has ended or is refused (403). Ends at the first reading after a sign-in |
 | `lost` | Withings: the relay answered 422 to a renewal; the tokens are deleted. Polar: it answered 401; the token is kept, and a later reading that works ends the state |
 
+**`lost` cannot come for Withings yet.** The relay answers 422 to a renewal only for an answer of Withings known to mean a refusal, and no status is known for a dead renewal token. Until it has been seen and added to `RelayClient.Renew`, such an access stays `connected`, and its readings fail with `unavailable`.
+
 ## Connecting
 
 `connect` ends with `connected`, `left` (the page was closed), `denied` (at the brand), `offline`, `signed-out`, `not-member`, `unknown-athlete`, or `unavailable` for all the rest, a return too late included. A return with another `state` is ignored. If Android stopped the app behind the page, the end comes in `interrupted`.
@@ -55,7 +57,7 @@ It gives the status and the body, 16 MiB at most, or fails with `offline`, `unav
 
 ## Disconnecting
 
-The phone forgets the access first, then tells the brand: `done`, `offline`, `failed`, or `by-hand` at Withings, whose own address for it needs the secret of our application. Polar is asked to delete the registration (`DELETE /v3/users/<id>`); whether another phone of the same athlete then loses its access is not known.
+The phone forgets the access first, then tells the brand: `done`, `offline`, `failed`, or `by-hand` at Withings, whose own address for it needs the secret of our application. Polar is asked to delete the registration (`DELETE /v3/users/<id>`). **On an old phone, this may end the access of the new one too**, and « Effacer mes données » does the same: a registration is that of the athlete, not of the phone. Not confirmed with a real account.
 
 ## Trying it with stubs
 
