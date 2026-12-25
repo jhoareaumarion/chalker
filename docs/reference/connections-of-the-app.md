@@ -55,7 +55,7 @@ It gives the status and the body, 16 MiB at most, or fails with `offline`, `unav
 
 ## Disconnecting
 
-The phone forgets the access first, then tells the brand: `done`, `offline`, `failed`, or `by-hand` at Withings, whose own address for it needs the secret of our application. Polar is asked to delete the registration (`DELETE /v3/users/<id>`), which also ends the access of another phone of the same athlete.
+The phone forgets the access first, then tells the brand: `done`, `offline`, `failed`, or `by-hand` at Withings, whose own address for it needs the secret of our application. Polar is asked to delete the registration (`DELETE /v3/users/<id>`); whether another phone of the same athlete then loses its access is not known.
 
 ## Trying it with stubs
 
