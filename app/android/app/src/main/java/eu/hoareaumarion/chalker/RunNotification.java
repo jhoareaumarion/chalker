@@ -35,7 +35,7 @@ final class RunNotification {
     private static final String RUN_CHANNEL = "run";
     private static final String END_CHANNEL = "run-end";
     private static final long[] VIBRATION = { 0, 200, 100, 200 };
-    private static final AudioAttributes SOUND = new AudioAttributes.Builder()
+    static final AudioAttributes SOUND = new AudioAttributes.Builder()
         .setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT)
         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
         .build();

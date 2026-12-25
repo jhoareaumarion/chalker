@@ -1,5 +1,7 @@
 // The beeps of a gym timer, as those of the site (assets/run.js), and its vibration.
 
+import { lowerMusic } from "./musicLower";
+
 let audio: AudioContext | undefined;
 
 /** To call on a tap: in a browser, a sound may only start after one. */
@@ -11,6 +13,7 @@ export function unlockSounds() {
 
 function tone(frequency: number, duration: number, delay = 0) {
   if (!audio) return;
+  lowerMusic();
   const start = audio.currentTime + delay;
   const [oscillator, gain] = [audio.createOscillator(), audio.createGain()];
   // A triangle wave is softer on the ear than a square one, so it plays louder.

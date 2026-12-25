@@ -257,6 +257,7 @@ export async function android(page: Page, version?: Play, given?: Sqlite, homela
             },
             { name: "DatabaseFile", methods: [promise("remove")] },
             { name: "ScreenOn", methods: [promise("keepOn")] },
+            { name: "MusicLower", methods: [promise("forBeep")] },
             {
               name: "RunTimer",
               methods: [
