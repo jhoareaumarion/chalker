@@ -33,6 +33,8 @@ export async function readRun(data: Database, id: string, today: Day) {
       draft: await readDraft(data, runDraft(id)),
       isFollowed: await isFollowed(id),
     },
+    /** Fatigue and soreness are asked before a plan of today only. */
+    isToday: session.performedOn === today,
     nights: reading,
     wait: reading ? null : nightBandsWait(recent, today),
   };

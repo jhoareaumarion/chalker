@@ -188,5 +188,9 @@
   "Run.Stopped.effortOver": "Ton {0} est compté comme fait. Sinon, reviens à la série précédente.",
   "Run.Lost.unreadable": "Chalker n’a pas pu reprendre ta progression : la séance repart du début.",
   "Run.Problem.gone": "Cette séance n’existe plus.",
-  "Run.Save": "Valider la séance"
+  "Run.Save": "Valider la séance",
+  "Feel.Title": "Ton ressenti",
+  "Feel.Intro": "Note-le avant la séance : tu pourras suivre tes tendances au fil des semaines.",
+  "Feel.Skip": "Passer",
+  "Feel.Continue": "Continuer"
 }

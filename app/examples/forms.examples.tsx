@@ -6,6 +6,8 @@ import { DateField } from "../src/components/DateField";
 import { DurationWheel } from "../src/components/DurationWheel";
 import { EntryTile } from "../src/components/EntryTile";
 import { ErrorSummary } from "../src/components/ErrorSummary";
+import { FeelField } from "../src/components/FeelField";
+import { FeelLine } from "../src/components/FeelLine";
 import { Field } from "../src/components/Field";
 import { FieldNote } from "../src/components/FieldNote";
 import { LevelSlider } from "../src/components/LevelSlider";
@@ -400,6 +402,29 @@ export default {
             title={"Le max n'a pas été enregistré\u00a0: 1 point à corriger"}
             errors={[{ text: "Date\u00a0: la date ne peut pas être dans le futur", onSelect: none }]}
           />
+        </>
+      ),
+    },
+    {
+      section: "s-feel",
+      render: () => (
+        <>
+          <Held<number | null> start={4}>
+            {(value, set) => <FeelField scale="fatigue" value={value} onChange={set} />}
+          </Held>
+          <Held<number | null> start={2}>
+            {(value, set) => <FeelField scale="soreness" value={value} onChange={set} />}
+          </Held>
+        </>
+      ),
+    },
+    {
+      section: "s-feel-line",
+      render: () => (
+        <>
+          <FeelLine fatigue={4} soreness={2} onEdit={none} />
+          <FeelLine fatigue={null} soreness={0} onEdit={none} />
+          <FeelLine fatigue={null} soreness={null} onEdit={none} />
         </>
       ),
     },

@@ -15,6 +15,7 @@ export const erasedRows: readonly { readonly table: string; readonly where?: str
   { table: "workouts" },
   { table: "nights" },
   { table: "wearable_records" },
+  { table: "session_feelings" },
   { table: "session_parts" },
   { table: "sessions" },
   { table: "session_drafts" },

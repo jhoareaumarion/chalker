@@ -17,6 +17,7 @@ import {
   nights,
   records,
   sessionDrafts,
+  sessionFeelings,
   sessions,
   siteCopies,
   wearableRecords,
@@ -67,7 +68,11 @@ it.each(migrations.map((_, index) => index + 1))("version %i becomes the newest 
   expect(await schema(file)).toEqual(await schema(fresh));
   expect(await file.query("pragma foreign_key_check")).toEqual([]);
   // A migration that removes or adds rows on purpose says so here.
-  const added = [...(version < 2 ? [["session_drafts", 0]] : []), ...(version < 3 ? [["site_copies", 0]] : [])];
+  const added = [
+    ...(version < 2 ? [["session_drafts", 0]] : []),
+    ...(version < 3 ? [["site_copies", 0]] : []),
+    ...(version < 4 ? [["session_feelings", 0]] : []),
+  ];
   expect(counts(count).toSorted()).toEqual([...before, ...added].toSorted());
   // Every row can still be read.
   const database = new Database(file);
@@ -86,6 +91,7 @@ it.each(migrations.map((_, index) => index + 1))("version %i becomes the newest 
   for (const kind of kinds) expect((await database.all(kind)).length).toBeGreaterThan(0);
   expect(await database.all(sessionDrafts)).toHaveLength(version < 2 ? 0 : 1);
   expect(await database.all(siteCopies)).toHaveLength(version < 3 ? 0 : 1);
+  expect(await database.all(sessionFeelings)).toHaveLength(version < 4 ? 0 : 2);
   published.close();
   await fresh.close();
   await database.close();

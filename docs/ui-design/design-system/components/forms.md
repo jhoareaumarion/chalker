@@ -186,3 +186,9 @@ For a long catalogue the athlete picks several items from, sorted into groups: t
 ## Effort of a session (#391)
 
 `fieldset.rpe`: ten radios in `.rpe-grid`, two rows of five, each label coloured by its class `.rpe-1` (green) to `.rpe-10` (dark red). Under it, the sentence of the chosen value (`.rpe-say-n`, shown by `:has()`), an "Effacer la note" radio when a rating exists, and the whole scale in `.rpe-scale`. Nothing is preselected. On a card, the control folds under a violet button (`.rpe-ask`, `.btn-rpe`); a rated session shows `.rpe-chip` with the number and the words (ADR [0037](../../../explanation/adr/0037-session-rpe.md)).
+
+## Scales before a session (#1256)
+
+`fieldset.feel` (`.feel-6` for the seven numbers of the soreness): radios in `.feel-grid`, six then five across for 0 to 10, seven across for 0 to 6, at least 48 px high, all in one neutral colour: no answer is good or bad. `.feel-ends` says what the two ends mean. Under it, the words of the chosen number (`.feel-say[data-v]`, shown by `:has()`), with the drawing `.feel-fig` for the fatigue, then an "Effacer ma réponse" radio once something is chosen, and the whole scale in `details.feel-all` with its authors. Nothing is preselected.
+
+`p.feel-line` recalls the answers on one line, with a small button to change them; a question left out is not written, and "Ressenti non noté" stands for both. The words, the drawings and the two scales are those of ADR [0070](../../../explanation/adr/0070-good-to-know-before-the-session.md) section 3: they do not change once athletes have answered.

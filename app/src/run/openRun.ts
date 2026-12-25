@@ -65,7 +65,7 @@ import { type Workout, workoutLink } from "../rules/workout";
 import { sessionInProgress } from "../sessionInProgress";
 import { type Database, type Logbook, remove, save } from "../storage/database";
 import { newId } from "../storage/ids";
-import { records, sessions, workouts } from "../storage/tables";
+import { type Feeling, records, sessionFeelings, sessions, workouts } from "../storage/tables";
 import { type Store, store } from "../store";
 import { cardKey, runCards } from "./cards";
 import { isOld, readRun, restoredRun, writeRun } from "./kept";
@@ -107,6 +107,8 @@ export interface RunState extends RunSetup {
   /** Why the progress that was kept is not there. */
   readonly lost: "changed" | "unreadable" | null;
   readonly rpe: number | null;
+  /** What was answered before the run; null when nothing was. It is only kept: nothing reads it (ADR 0070). */
+  readonly feeling: Feeling | null;
 }
 
 /** What the athlete can do, by the button. */
@@ -297,11 +299,24 @@ export class OpenRun {
 
   /** « Alléger la séance », or its undoing: before the run begins. */
   adjust(kind: RunAdjustment | null) {
-    if (this.#state.get().progress.startedAt !== null) return;
+    if (this.#state.get().progress.startedAt !== null || this.isBouncing()) return;
     const setup = setupOf(this.source, kind);
     const progress = newRunProgress(setup.plan);
     this.#acted = { progress, at: this.#clock };
     this.#state.set({ ...this.#state.get(), ...setup, progress });
+  }
+
+  /** Fatigue and soreness, before the run begins: kept with its progress from then on. */
+  feel({ fatigue, soreness }: Pick<Feeling, "fatigue" | "soreness">) {
+    if (this.#state.get().progress.startedAt !== null) return;
+    const answered = fatigue !== null || soreness !== null;
+    const feeling = answered ? { fatigue, soreness, ratedAt: new Date().toISOString() } : null;
+    this.#state.set({ ...this.#state.get(), feeling });
+  }
+
+  /** Another screen has taken the place of the one that was tapped. */
+  turn() {
+    this.#moved = Date.now();
   }
 
   rate(rpe: number | null) {
@@ -314,10 +329,9 @@ export class OpenRun {
     unlockSounds();
     this.#followClock();
     const now = this.#clock;
-    if (isMove(press)) {
-      if (this.isBouncing()) return;
-      this.#moved = now;
-    }
+    // « Commencer » is where the button of the screen before was.
+    if ((isMove(press) || press === "begin") && this.isBouncing()) return;
+    if (isMove(press)) this.#moved = now;
     const { plan, progress } = this.#state.get();
     if (press === "main") {
       const { kind } = runCurrent(plan, progress).step;
@@ -358,10 +372,10 @@ export class OpenRun {
 
   /** At once: the app may be stopped at any moment. */
   #keep() {
-    const { progress, adjustment, key, rpe } = this.#state.get();
+    const { progress, adjustment, key, rpe, feeling } = this.#state.get();
     if (this.#isOver() || progress.startedAt === null) return;
     const plannedAt = this.source.session.updatedAt;
-    this.#keeper.keep(writeRun({ plannedAt, key, adjustment, progress, rpe, at: this.#clock }));
+    this.#keeper.keep(writeRun({ plannedAt, key, adjustment, progress, rpe, feeling, at: this.#clock }));
     this.#keeper.flush();
   }
 
@@ -449,7 +463,7 @@ export class OpenRun {
    */
   async save(workout: Workout | null): Promise<RunSaved> {
     const { data, athlete, movements, session } = this.source;
-    const { plan, progress, adjustment, rpe } = this.#state.get();
+    const { plan, progress, adjustment, rpe, feeling } = this.#state.get();
     // A second try does not make the session longer.
     this.#endedAt ??= Date.now();
     const now = new Date().toISOString();
@@ -483,6 +497,7 @@ export class OpenRun {
       const written = await data.writeIn(
         this.#logbook,
         save(sessions, saved.session),
+        ...(feeling ? [save(sessionFeelings, { id: session.id, ...feeling })] : []),
         ...prs.removed.map(({ id }) => remove(records, id)),
         ...prs.added.map((record) => save(records, record)),
         ...(linked ? [save(workouts, linked)] : []),
@@ -521,7 +536,10 @@ function opened(source: RunSource, now: number): { state: RunState; acted: { pro
   const fresh = (lost: RunState["lost"]) => {
     const setup = setupOf(source, null);
     const progress = newRunProgress(setup.plan);
-    return { state: { ...setup, progress, stopped: null, lost, rpe: null }, acted: { progress, at: now } };
+    return {
+      state: { ...setup, progress, stopped: null, lost, rpe: null, feeling: null },
+      acted: { progress, at: now },
+    };
   };
   if (!kept) return fresh(source.draft === null ? null : "unreadable");
   if (kept.plannedAt !== source.session.updatedAt) return fresh("changed");
@@ -540,7 +558,7 @@ function opened(source: RunSource, now: number): { state: RunState; acted: { pro
     ? { progress: runCatchUp(setup.plan, at, now), stopped: null }
     : runResume(setup.plan, at, now);
   const old = isOld(at, now) && { progress: runHome(resumed.progress, now), stopped: null };
-  const state: RunState = { ...setup, ...resumed, ...old, lost: null, rpe: kept.rpe };
+  const state: RunState = { ...setup, ...resumed, ...old, lost: null, rpe: kept.rpe, feeling: kept.feeling ?? null };
   const acted =
     source.isFollowed && !old ? { progress: at, at: Math.min(kept.at, now) } : { progress: state.progress, at: now };
   return { state, acted };

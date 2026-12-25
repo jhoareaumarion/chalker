@@ -17,6 +17,7 @@ const held = [
   "part_movements",
   "part_movement_quantities",
   "planned_sets",
+  "session_feelings",
   "rep_max_records",
   "pr_attempt_dismissals",
   "skill_achievements",
@@ -58,6 +59,7 @@ it("holds the whole logbook, with numbers as numbers, and nothing that is being 
     "athlete",
     "movements",
     "sessions",
+    "sessionFeelings",
     "records",
     "prAttemptDismissals",
     "skillAchievements",
@@ -69,6 +71,9 @@ it("holds the whole logbook, with numbers as numbers, and nothing that is being 
   const count = async (table: string) => data.count(table);
   expect(copy.sessions).toHaveLength(await count("sessions"));
   expect(copy.records).toHaveLength(await count("rep_max_records"));
+  expect(copy.sessionFeelings).toHaveLength(await count("session_feelings"));
+  // 0 stays 0, and a question left out stays null.
+  expect(copy.sessionFeelings).toContainEqual(expect.objectContaining({ fatigue: 0, soreness: null }));
   expect(copy.watchData).toHaveLength(await count("wearable_records"));
   expect(copy.movements).toHaveLength(await count("movements"));
   expect(typeof (copy.athlete as unknown as { defaultBoxCm: unknown }).defaultBoxCm).toBe("number");
