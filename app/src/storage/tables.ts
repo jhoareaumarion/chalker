@@ -1,5 +1,6 @@
 import type { Athlete } from "../rules/athlete";
 import type { BodyWeight } from "../rules/body-weight";
+import type { Day } from "../rules/days";
 import { Decimal } from "../rules/decimal";
 import type { Movement } from "../rules/movement";
 import type { Night } from "../rules/night";
@@ -352,6 +353,25 @@ export const siteCopies: Kind<SiteCopy> = {
   save: (copy) => copies.save({ ...copy, id: "site" }),
   read: async (query, where, values) => (await copies.read(query, where, values)).map(({ id: _, ...copy }) => copy),
 };
+
+/** Where the reading of a brand is, and what came too late (src/readings/). */
+export interface BrandReading {
+  /** "polar" or "withings". */
+  readonly id: string;
+  /** What the next reading goes on from, in the words of the brand; null to begin from the start. */
+  readonly cursor: string | null;
+  /** The last time that everything was read to the end; null before the first one. */
+  readonly readAt: string | null;
+  /** The days that the brand no longer gave, until the athlete has seen it; null together. */
+  readonly missedFrom: Day | null;
+  readonly missedTo: Day | null;
+}
+
+export const brandReadings = kind<BrandReading>(
+  "brand_readings",
+  { id: plain(), cursor: plain(), readAt: plain(), missedFrom: plain(), missedTo: plain() },
+  "id",
+);
 
 // A session and what it is made of.
 

@@ -10,7 +10,9 @@ import {
   ATHLETE_ID,
   achievements,
   athletes,
+  type BrandReading,
   bodyWeights,
+  brandReadings,
   dismissals,
   movements,
   nights,
@@ -222,6 +224,14 @@ export const siteCopy: SiteCopy = {
   differences: [{ area: "prs", site: "3", here: "2", unit: null, missing: ["Power clean, 3RM"], changed: [] }],
 };
 
+export const brandReading: BrandReading = {
+  id: "polar",
+  cursor: "1797100000",
+  readAt: "2026-12-10T19:00:00.000Z",
+  missedFrom: "2026-10-20",
+  missedTo: "2026-11-12",
+};
+
 const removed = { ...weight, id: id(), measuredOn: "2026-12-01" };
 
 /** What fills every table, a deletion included. */
@@ -238,6 +248,7 @@ export const everything: readonly Change[] = [
   ...rows.nights.map((row) => save(nights, row)),
   save(sessionDrafts, { id: "new", content: '{"parts":[]}' }),
   save(siteCopies, siteCopy),
+  save(brandReadings, brandReading),
   save(bodyWeights, removed),
   remove(bodyWeights, removed.id),
 ];

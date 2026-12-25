@@ -15,6 +15,13 @@ export const save = <T>(kind: Kind<T>, value: T): Change => kind.save(value);
 
 export const remove = <T>(kind: Kind<T>, id: string): Change => kind.remove(id);
 
+/** `Database.all`, for `Database.changeIn`. */
+export type Read = <T>(
+  kind: Pick<Kind<T>, "read">,
+  where: string,
+  ...values: readonly Value[]
+) => Promise<readonly T[]>;
+
 /** Which logbook the data is, compared by identity: the one that was there at the opening, or put in place since. */
 export interface Logbook {
   /** The database aside that it came from, `IMPORTED` or `RESTORED`; null for the first one. */
@@ -82,6 +89,23 @@ export class Database {
     return this.#change(async () => {
       if (this.#logbook.get() !== logbook) return false;
       await this.#file.run(changes.flat());
+      return true;
+    });
+  }
+
+  /**
+   * Changes worked out from what the logbook holds: nothing comes between the reading and the writing, neither the hand
+   * of the athlete nor another reading. All of them, or none and an error. False in another logbook, as `writeIn`.
+   */
+  async changeIn(logbook: Logbook, work: (read: Read) => Promise<readonly Change[]>): Promise<boolean> {
+    return this.#inTurn(async () => {
+      if (this.#logbook.get() !== logbook) return false;
+      const read: Read = (kind, where, ...values) =>
+        kind.read((sql, given) => this.#file.query(sql, given), where, values);
+      const statements = (await work(read)).flat();
+      // Nothing to write is no change: no page reads again.
+      if (statements.length === 0) return true;
+      await this.#file.run(statements).finally(() => this.#changes.set(this.#changes.get() + 1));
       return true;
     });
   }

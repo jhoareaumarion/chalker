@@ -21,6 +21,7 @@ export const erasedRows: readonly { readonly table: string; readonly where?: str
   { table: "skill_achievements" },
   { table: "body_weights" },
   { table: "site_copies" },
+  { table: "brand_readings" },
   { table: "athletes" },
   // The movements the athlete added. The others are the catalogue, which is not theirs.
   { table: "movements", where: "created_by_athlete_id is not null" },

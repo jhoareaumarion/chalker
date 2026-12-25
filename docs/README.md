@@ -26,6 +26,7 @@ A section's directory is created with its first real page. There are no placehol
 - [The readable copy](reference/readable-copy.md): what the JSON file of the Android app holds.
 - [Data model](reference/data-model.md): tables, constraints, derived values and the seed file formats.
 - [The backups that the app makes on its own](reference/backups-of-the-app.md): when they are made, what stops them, what stays on the phone.
+- [Reading Polar and Withings in the app](reference/brand-readings.md): the requests, what is kept, where a reading goes on, and what the site does otherwise.
 - [Configuration and runtime interface](reference/configuration.md): environment variables, ports, endpoints, what the container expects from the cluster, and what the backup job needs.
 - [Export of an athlete's data](reference/athlete-export.md): what the server gives the Android app when an athlete brings their history from the site.
 - [Features](reference/features.md): what Chalker does, screen by screen, with the rules of each feature and the decision behind it.
