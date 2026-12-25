@@ -133,8 +133,23 @@ test("a run whose page is lost opens again on its rest, and fits a phone of 320 
     .getByRole("link", { name: /^Faire la séance/ })
     .first()
     .click();
-  await expect(main.getByRole("heading", { level: 1, name: "Ta séance" })).toBeVisible();
+  await expect(main.getByRole("heading", { level: 1, name: "Ton ressenti" })).toBeVisible();
   await fits();
+  await main
+    .getByRole("group", { name: /Ta fatigue/ })
+    .getByRole("radio", { name: "10", exact: true })
+    .check();
+  await main
+    .getByRole("group", { name: /Tes courbatures/ })
+    .getByRole("radio", { name: "6", exact: true })
+    .check();
+  await fits();
+  await main.getByRole("button", { name: "Continuer" }).click();
+  await expect(main.getByRole("heading", { level: 1, name: "Ta séance" })).toBeVisible();
+  await expect(main.getByText("Fatigue 10/10 · Courbatures 6/6")).toBeVisible();
+  await fits();
+  // A second later: a tap right after the screen before is the same finger.
+  await at(1);
   await main.getByRole("button", { name: "Commencer" }).click();
   await expect(main.getByRole("heading", { level: 1, name: "Suis ta séance sans rouvrir Chalker" })).toBeVisible();
   await fits();

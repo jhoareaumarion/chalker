@@ -19,6 +19,7 @@ export const followedTables = [
   "wearable_records",
   "workouts",
   "nights",
+  "session_feelings",
 ] as const;
 
 const now = "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')";

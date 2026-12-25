@@ -2,11 +2,13 @@ import { catalogues } from "../../catalogues";
 import { AdjustedValue } from "../../components/AdjustedValue";
 import { Alert } from "../../components/Alert";
 import { Button } from "../../components/Button";
+import { FeelLine } from "../../components/FeelLine";
 import { RunPartRow } from "../../components/RunPartRow";
-import { MOVEMENT_CATALOGUE_IMPLEMENT_NAMES } from "../../rules/movement-catalogue-rules";
+import { MOVEMENT_CATALOGUE_IMPLEMENT_NAMES, MOVEMENT_CATALOGUE_MUSCLES } from "../../rules/movement-catalogue-rules";
 import { runPartStatus } from "../../rules/run-screen";
 import { runChange } from "../../rules/run-text";
 import { sessionEquipmentFor } from "../../rules/session-equipment";
+import { toKnowOf } from "../../rules/to-know";
 import { runWords } from "../../run/words";
 import { Gears } from "./Gears";
 import { KINDS, Prep } from "./Prep";
@@ -26,13 +28,23 @@ export function RunStart({
   onQuit,
   nights,
   wait,
+  history,
   onNotify,
-}: RunScreenProps & Pick<RunRead, "nights" | "wait"> & { onNotify: (() => void) | null }) {
-  const { plan, progress, adjustment, adjusted, blocks, lost } = state;
+  onFeel,
+}: RunScreenProps &
+  Pick<RunRead, "nights" | "wait" | "history"> & {
+    onNotify: (() => void) | null;
+    /** Back to « Ton ressenti »; null when it is not asked, or no more. */
+    onFeel: (() => void) | null;
+  }) {
+  const { plan, progress, adjustment, adjusted, blocks, lost, feeling } = state;
   const { movements } = run.source;
   const isBegun = progress.startedAt !== null;
   const suggestion = nights?.suggestion ?? "none";
   const suggested = !isBegun && adjustment === null && suggestion !== "none" ? suggestion : null;
+  // Of the session as adjusted: an active recovery works no muscle of the plan.
+  const findings =
+    history && !isBegun ? toKnowOf(adjusted.session.parts, history.map, history, MOVEMENT_CATALOGUE_MUSCLES) : [];
   const equipment = sessionEquipmentFor(
     adjusted.session,
     movements,
@@ -58,7 +70,15 @@ export function RunStart({
           </span>
         </Alert>
       )}
-      <Prep nights={nights} wait={wait} applied={adjustment} onCancel={isBegun ? null : () => run.adjust(null)} />
+      {onFeel && <FeelLine fatigue={feeling?.fatigue ?? null} soreness={feeling?.soreness ?? null} onEdit={onFeel} />}
+      <Prep
+        nights={nights}
+        wait={wait}
+        applied={adjustment}
+        onCancel={isBegun ? null : () => run.adjust(null)}
+        findings={findings}
+        movements={movements}
+      />
       {equipment.length > 0 && (
         <div className="card stack-sm">
           <h2>{texts("Run.Equipment")}</h2>

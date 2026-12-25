@@ -494,5 +494,7 @@ describe("What was noted in the app since", () => {
 
 it("every table is counted by the check, or said not to be", async () => {
   const { counts } = exported().check;
-  expect([...Object.keys(counts), "athletes", "movements"].toSorted()).toEqual([...followedTables].toSorted());
+  // The site has no fatigue nor soreness (#1256): they are of sessions run on this phone, which the check counts.
+  const counted = [...Object.keys(counts), "athletes", "movements", "session_feelings"];
+  expect(counted.toSorted()).toEqual([...followedTables].toSorted());
 });

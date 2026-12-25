@@ -1,4 +1,5 @@
 import { timeZone } from "../../clock";
+import { readMuscleReview, theSessionMap } from "../../data/muscles";
 import { readDraft, runDraft } from "../../data/sessionDrafts";
 import { allMovements, theAthlete } from "../../data/shared";
 import { addDays, type Day } from "../../rules/days";
@@ -9,6 +10,8 @@ import {
   nightBandsRead,
   nightBandsWait,
 } from "../../rules/night-bands";
+import { trendQueriesLoad } from "../../rules/trend-queries";
+import { trendsFirstDay } from "../../rules/trends";
 import { workoutQueriesRun, workoutQueriesWindow } from "../../rules/workout-queries";
 import { isFollowed } from "../../run/phone";
 import type { Database } from "../../storage/database";
@@ -33,8 +36,30 @@ export async function readRun(data: Database, id: string, today: Day) {
       draft: await readDraft(data, runDraft(id)),
       isFollowed: await isFollowed(id),
     },
+    /** Fatigue and soreness are asked before a plan of today only. */
+    isToday: session.performedOn === today,
     nights: reading,
     wait: reading ? null : nightBandsWait(recent, today),
+    /** What « À savoir » reads before a plan of today. */
+    history: session.performedOn === today ? await readHistory(data, today) : null,
+  };
+}
+
+/** The muscle map, the estimated fatigue, and the load as « Charge 7 j » of the home page has it. */
+async function readHistory(data: Database, today: Day) {
+  const done = "is_planned = 0";
+  const since = trendsFirstDay(today);
+  const recent = await data.all(sessions, `${done} and performed_on >= ?`, since);
+  const first = await data.all(
+    sessions,
+    `${done} and performed_on = (select min(performed_on) from sessions where ${done}) and performed_on < ?`,
+    since,
+  );
+  const linked = await data.all(workouts, "session_id in (select id from sessions where performed_on >= ?)", since);
+  return {
+    map: await theSessionMap(data),
+    fatigue: (await readMuscleReview(data, today)).fatigue,
+    load: trendQueriesLoad([...recent, ...first], linked, today, false).trend,
   };
 }
 

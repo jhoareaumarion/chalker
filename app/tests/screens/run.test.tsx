@@ -22,7 +22,15 @@ import { Database, remove, save } from "../../src/storage/database";
 import { newId } from "../../src/storage/ids";
 import { freePath, IMPORTED, openFile, RESTORED } from "../../src/storage/open";
 import type { Sqlite } from "../../src/storage/sqlite";
-import { athletes, nights, records, sessionDrafts, sessions, workouts } from "../../src/storage/tables";
+import {
+  athletes,
+  nights,
+  records,
+  sessionDrafts,
+  sessionFeelings,
+  sessions,
+  workouts,
+} from "../../src/storage/tables";
 import {
   accessory,
   amrap,
@@ -225,10 +233,17 @@ async function plan(parts: readonly SessionPart[], performedOn = "2026-12-24"): 
   return planned;
 }
 
-async function openRun(planned: Session) {
+/** From the page of a plan to the first screen of its run. */
+async function lead(planned: Session, first: RegExp | string) {
   await act(async () => open(`/sessions/${planned.id}`));
   await wait(() => expect(all("a.run-chip")).toHaveLength(1));
   await act(async () => all("a.run-chip")[0]?.click());
+  await wait(() => expect(title()).toMatch(first));
+}
+/** To « Ta séance », without answering « Ton ressenti » when it is asked. */
+async function openRun(planned: Session) {
+  await lead(planned, /^(Ton ressenti|Ta séance)$/);
+  if (title() === "Ton ressenti") await tap("Passer");
   await shows("Ta séance");
 }
 const saved = async (planned: Session) => (await data.find(sessions, planned.id)) as Session;
@@ -806,9 +821,9 @@ it("the set before is taken back over the rest it began, to be done again", asyn
   expect(button("Série précédente").disabled).toBe(true);
 });
 
-it("low nights offer a lighter session, which is the one that is run, saved and opened again", async () => {
-  const planned = await plan([force()]);
-  await data.write(
+/** 35 nights, the last 7 of which have a low RMSSD. */
+const lowNights = () =>
+  data.write(
     ...Array.from({ length: 35 }, (_, i) => {
       const wakeDate = addDays("2026-12-24", -i);
       const bed = new Date(`${addDays(wakeDate, -1)}T23:00:00`).toISOString();
@@ -825,6 +840,10 @@ it("low nights offer a lighter session, which is the one that is run, saved and 
       });
     }),
   );
+
+it("low nights offer a lighter session, which is the one that is run, saved and opened again", async () => {
+  const planned = await plan([force()]);
+  await lowNights();
   await openRun(planned);
   expect(textOf(page())).toContain("VFC basse sur 7 nuits");
   await press(named(all(".actionbar .btn-primary")[0] as Element));
@@ -846,6 +865,88 @@ it("low nights offer a lighter session, which is the one that is run, saved and 
   expect(part?.type === "strength" && part.sets.map(({ loadKg }) => `${loadKg}`)).toEqual(["75", "75"]);
 });
 
+/** Sessions of an hour rated 5, one in each of the 4 blocks of 7 days before, and these squats yesterday. */
+async function aHeavyWeek() {
+  const done = (day: string, rating: number | null, sets = 1) =>
+    plan([strength(Array.from({ length: sets }, () => set("Back squat", 5, 100)))], day).then((planned) =>
+      data.write(
+        save(sessions, { ...planned, isPlanned: false, rpe: rating, durationSeconds: 3600, durationSource: "typed" }),
+      ),
+    );
+  for (const age of [34, 21, 14, 7]) await done(addDays("2026-12-24", -age), 5);
+  await done("2026-12-23", 9, 20);
+  await done("2026-12-23", null, 20);
+}
+
+describe("« À savoir » before the session", () => {
+  const summary = () => textOf(page().querySelector(".prep-fold summary"));
+  const found = () => all(".prep-fold .prep-finding").map(textOf);
+  const fold = () => page().querySelector<HTMLDetailsElement>(".prep-fold");
+
+  it("shows without a watch, open, with the muscles then the load, and lasts until the run is begun", async () => {
+    await aHeavyWeek();
+    const planned = await plan([force()]);
+    await openRun(planned);
+    expect(fold()?.open).toBe(true);
+    expect(textOf(page().querySelector(".prep-title"))).toBe("À savoir");
+    expect(summary()).toContain("2 points sortent de l'ordinaire");
+    expect(found()).toEqual([
+      "Quadriceps, fessiers, ischio-jambiers et lombaires encore chargésFatigue estimée élevée, et Back squat au programme",
+      "Ta plus grosse charge depuis 5 semaines540 UA sur 7 jours, +80 % vs 4 sem.",
+    ]);
+    expect(textOf(page())).toContain("Estimé d'après tes séances notées. C'est toi qui choisis.");
+    await toRecap(planned);
+    await press("Revenir aux parties");
+    await shows("Ta séance");
+    expect(fold()).toBeNull();
+  });
+
+  it("opens a normal session of the nights, which it does not change", async () => {
+    await lowNights();
+    await data.write(...(await data.all(nights)).map((night) => save(nights, { ...night, meanRmssd: 66 })));
+    await aHeavyWeek();
+    await openRun(await plan([force()]));
+    expect(fold()?.open).toBe(true);
+    expect(textOf(page().querySelector(".prep-title"))).toBe("Séance normale");
+    expect(summary()).toContain("· 2 points à savoir");
+    expect(textOf(page())).toContain("À savoir");
+    expect(all(".actionbar button").map(named)).toEqual(["Commencer"]);
+  });
+
+  it("says nothing of the muscles of a plan that an active recovery replaces", async () => {
+    await aHeavyWeek();
+    await data.write(
+      ...Array.from({ length: 35 }, (_, i) => {
+        const wakeDate = addDays("2026-12-24", -i);
+        return save(nights, {
+          id: `night-${i}`,
+          provider: "polar",
+          wakeDate,
+          sourceIds: [String(i)],
+          startsAt: new Date(`${addDays(wakeDate, -1)}T23:00:00`).toISOString(),
+          endsAt: new Date(`${wakeDate}T07:00:00`).toISOString(),
+          durationSeconds: 7.5 * 3600,
+          meanRmssd: i < 7 ? 40 : 60 + (i % 5) * 3,
+          meanHeartRate: 52,
+        });
+      }),
+    );
+    await openRun(await plan([force()]));
+    expect(found().join()).toContain("encore chargés");
+    await press("Passer en récup active");
+    expect(found().join()).not.toContain("encore chargés");
+    expect(found().join()).toContain("Ta plus grosse charge");
+  });
+
+  it("is left out when nothing is out of the ordinary, or for the plan of a day gone by", async () => {
+    await openRun(await plan([force()]));
+    expect(page().querySelector(".prep-fold")).toBeNull();
+    await aHeavyWeek();
+    await lead(await plan([force()], "2026-12-23"), "Ta séance");
+    expect(page().querySelector(".prep-fold")).toBeNull();
+  });
+});
+
 it("a session that is deleted takes its run away", async () => {
   const planned = await plan([force()]);
   await openRun(planned);
@@ -856,6 +957,159 @@ it("a session that is deleted takes its run away", async () => {
   await act(async () => all(".btn-danger-solid")[0]?.click());
   await wait(async () => expect(await data.find(sessions, planned.id)).toBeNull());
   expect(await data.all(sessionDrafts)).toEqual([]);
+});
+
+/** Taps a number of a scale of « Ton ressenti », or what takes the answer back with "". */
+const answer = (scale: 0 | 1, value: number | "") =>
+  act(async () => all("fieldset.feel")[scale]?.querySelector<HTMLInputElement>(`input[value="${value}"]`)?.click());
+const chosen = () => all("fieldset.feel .feel-item input:checked").map((input) => (input as HTMLInputElement).value);
+const feelLine = () => textOf(page().querySelector(".feel-line > span"));
+/** What is kept of the answers, by session. */
+const feelings = async () =>
+  (await data.all(sessionFeelings)).map(({ id, fatigue, soreness }) => ({ id, fatigue, soreness }));
+
+/** From « Ta séance » of a plan of `force` to its saved session. */
+async function finish(planned: Session) {
+  // « Commencer », or « Commencer quand même » under a suggestion.
+  await press(named(all(".actionbar button").at(-1) as Element));
+  await press("Série terminée");
+  await press("Série terminée");
+  await press("Valider la séance");
+  await wait(async () => expect((await saved(planned)).isPlanned).toBe(false));
+}
+
+describe("fatigue and soreness before the session", () => {
+  it("are asked first, with nothing chosen, shown on « Ta séance » to be changed, and saved with the session", async () => {
+    const planned = await plan([force()]);
+    await lowNights();
+    await lead(planned, "Ton ressenti");
+    // Nothing of the nights before the answers.
+    expect(textOf(page())).not.toContain("VFC");
+    expect(textOf(page())).toContain("tu pourras suivre tes tendances au fil des semaines.");
+    expect(chosen()).toEqual([]);
+    expect(button("Passer")).toBeDefined();
+
+    await answer(0, 4);
+    await answer(1, 2);
+    expect(chosen()).toEqual(["4", "2"]);
+    await tap("Continuer");
+    await shows("Ta séance");
+    expect(feelLine()).toBe("Fatigue 4/10 · Courbatures 2/6");
+    expect(textOf(page())).toContain("VFC basse sur 7 nuits");
+
+    await press("Modifier");
+    expect(title()).toBe("Ton ressenti");
+    expect(chosen()).toEqual(["4", "2"]);
+    await answer(0, 7);
+    // The back button of Android leads to « Ta séance », which keeps what was changed.
+    await act(async () => back());
+    await shows("Ta séance");
+    expect(feelLine()).toBe("Fatigue 7/10 · Courbatures 2/6");
+    expect(await feelings()).toEqual([]);
+
+    await finish(planned);
+    expect(await feelings()).toEqual([{ id: planned.id, fatigue: 7, soreness: 2 }]);
+  });
+
+  it("keep a 0 as an answer, and a question left out as none", async () => {
+    const planned = await plan([force()]);
+    await lead(planned, "Ton ressenti");
+    await answer(0, 0);
+    await answer(1, 3);
+    await answer(1, "");
+    expect(chosen()).toEqual(["0"]);
+    await tap("Continuer");
+    expect(feelLine()).toBe("Fatigue 0/10");
+    await finish(planned);
+    expect(await feelings()).toEqual([{ id: planned.id, fatigue: 0, soreness: null }]);
+  });
+
+  it("can be passed, then noted, and nothing is kept when nothing is answered", async () => {
+    const planned = await plan([force()]);
+    await openRun(planned);
+    expect(feelLine()).toBe("Ressenti non noté");
+    await press("Noter");
+    await answer(1, 1);
+    await answer(1, "");
+    await press("Passer");
+    expect(feelLine()).toBe("Ressenti non noté");
+    await finish(planned);
+    expect(await feelings()).toEqual([]);
+  });
+
+  it("are not taken by a second tap that begins the run", async () => {
+    await lead(await plan([force()]), "Ton ressenti");
+    await tap("Passer");
+    await tap("Commencer");
+    expect(title()).toBe("Ta séance");
+  });
+
+  it("are kept with the run that is stopped, and are no more asked nor shown", async () => {
+    const planned = await plan([force()]);
+    await lead(planned, "Ton ressenti");
+    await answer(0, 10);
+    await tap("Continuer");
+    await press("Commencer");
+    await press("Série terminée");
+    await isKept(planned);
+    await reopen(5);
+    await shows("Force A");
+    await press("Série terminée");
+    await press("Revenir aux parties");
+    await shows("Ta séance");
+    expect(page().querySelector(".feel-line")).toBeNull();
+    await press("Reprendre");
+    await shows("Récapitulatif");
+    await press("Valider la séance");
+    await wait(async () => expect((await saved(planned)).isPlanned).toBe(false));
+    expect(await feelings()).toEqual([{ id: planned.id, fatigue: 10, soreness: null }]);
+
+    // They go with their session.
+    await data.write(remove(sessions, planned.id));
+    expect(await feelings()).toEqual([]);
+  });
+
+  it("are not asked for the plan of a day gone by", async () => {
+    await lead(await plan([force()], "2026-12-23"), "Ta séance");
+    expect(page().querySelector(".feel-line")).toBeNull();
+  });
+
+  it("leave nothing when the run is given up", async () => {
+    const planned = await plan([force()]);
+    await lead(planned, "Ton ressenti");
+    await answer(0, 5);
+    await tap("Continuer");
+    await press("Commencer");
+    await isKept(planned);
+    await press("Quitter");
+    await press("Quitter sans enregistrer");
+    await wait(async () => expect(await data.all(sessionDrafts)).toEqual([]));
+    expect(await feelings()).toEqual([]);
+  });
+
+  it("change neither what the card says nor the session that is saved", async () => {
+    await lowNights();
+    const through = async (answered: boolean) => {
+      const planned = await plan([force()]);
+      await lead(planned, "Ton ressenti");
+      if (answered) {
+        await answer(0, 10);
+        await answer(1, 6);
+      }
+      await tap(answered ? "Continuer" : "Passer");
+      await shows("Ta séance");
+      const card = textOf(page().querySelector(".prep-fold"));
+      const actions = all(".actionbar button").map(named);
+      await finish(planned);
+      const { rpe, durationSeconds, parts } = await saved(planned);
+      const sets = parts.flatMap((part) => (part.type === "strength" ? part.sets : []));
+      while (places.get().length > 1) await act(async () => back());
+      return { card, actions, rpe, durationSeconds, sets: sets.map(({ reps, loadKg }) => `${reps} × ${loadKg}`) };
+    };
+    const without = await through(false);
+    expect(without.card).toContain("VFC basse sur 7 nuits");
+    expect(await through(true)).toEqual(without);
+  });
 });
 
 /** The card that the phone shows now. */

@@ -292,6 +292,27 @@ export const nights = kind<Night>(
   "wake_date, provider",
 );
 
+/** What the athlete answered before a session (ADR 0070): each null when not given, never 0. */
+export interface Feeling {
+  /** 0 to 10. */
+  readonly fatigue: number | null;
+  /** 0 to 6. */
+  readonly soreness: number | null;
+  /** When the answers were last given. */
+  readonly ratedAt: string;
+}
+
+/** `id` is that of the session, which takes its row with it. Health data: never in a log. */
+export interface SessionFeeling extends Feeling {
+  readonly id: string;
+}
+
+export const sessionFeelings = kind<SessionFeeling>(
+  "session_feelings",
+  { id: plain(), fatigue: plain(), soreness: plain(), ratedAt: plain() },
+  "rated_at",
+);
+
 /** The figures that a copy of the site shows: src/site-copy/check.ts counts them in the database of the app. */
 export interface CopyFigures {
   readonly sessions: number;

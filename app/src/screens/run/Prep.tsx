@@ -5,6 +5,7 @@ import { AdviceNote } from "../../components/AdviceNote";
 import { Button } from "../../components/Button";
 import { ButtonRow } from "../../components/ButtonRow";
 import { SessionAdvice } from "../../components/SessionAdvice";
+import type { Movements } from "../../rules/movement";
 import type { LastNight, NightReading, NightSuggestion, NightWait } from "../../rules/night-bands";
 import { nightMiniBars } from "../../rules/night-mini";
 import {
@@ -18,8 +19,10 @@ import {
 } from "../../rules/night-prep";
 import type { RunAdjustment } from "../../rules/run-model";
 import { SESSION_ADJUSTMENT_RECOVERY_MINUTES, SESSION_ADJUSTMENT_SHARE } from "../../rules/session-adjustment";
+import type { ToKnow } from "../../rules/to-know";
 import { watchSource } from "../../rules/watch-texts";
 import { BandChart, BarsChart, clockText } from "./NightCharts";
+import { ToKnowFindings } from "./ToKnowFindings";
 import { texts } from "./words";
 
 const SHARE = String(SESSION_ADJUSTMENT_SHARE.times(100).toInteger());
@@ -46,16 +49,19 @@ export interface PrepProps {
   applied: RunAdjustment | null;
   /** Null once the run is begun: it keeps its plan. */
   onCancel: (() => void) | null;
+  /** « À savoir », of a run that is not begun. */
+  findings: readonly ToKnow[];
+  movements: Movements;
 }
 
-/** « Avant ta séance » (_Prep.cshtml): what the nights say before a session of today. */
-export function Prep({ nights, wait, applied, onCancel }: PrepProps) {
-  if (!nights && !applied) {
-    if (!wait || !onCancel) return null;
-    const count = String(wait.nights);
+/** « Avant ta séance » (_Prep.cshtml): what the nights say before a session of today, and « À savoir » (ADR 0070). */
+export function Prep({ nights, wait, applied, onCancel, findings, movements }: PrepProps) {
+  const waits = wait && (wait.nights === 1 ? texts("Prep.Few.One") : texts("Prep.Few.Other", String(wait.nights)));
+  if (!nights && !applied && findings.length === 0) {
+    if (!wait || !waits || !onCancel) return null;
     return (
       <AdviceNote alone source={watchSource(wait.provider, null)}>
-        {wait.nights === 1 ? texts("Prep.Few.One") : texts("Prep.Few.Other", count)}
+        {waits}
       </AdviceNote>
     );
   }
@@ -63,17 +69,39 @@ export function Prep({ nights, wait, applied, onCancel }: PrepProps) {
   const suggests = !applied && suggestion !== "none";
   // A run that is begun without an adjustment has nothing more to choose.
   if (!applied && !onCancel) return null;
+  const count = String(findings.length);
+  const one = findings.length === 1;
+  let reason = nights ? texts(REASONS[nightPrepReason(nights)]) : undefined;
+  // A card without a suggestion opens for its findings, and says how many there are.
+  const told = !applied && !suggests && findings.length > 0;
+  if (told) {
+    if (reason) reason = one ? texts("Prep.Also.One", reason) : texts("Prep.Also.Other", reason, count);
+    else reason = one ? texts("Prep.Unusual.One") : texts("Prep.Unusual.Other", count);
+  }
+  const provider = nights?.provider ?? wait?.provider;
   return (
     <SessionAdvice
       key={applied}
       lighter={suggests}
-      title={applied ? texts(`Prep.Headed.${KINDS[applied]}`) : texts(`Prep.Head.${KINDS[suggestion]}`)}
-      {...(nights && {
-        reason: texts(REASONS[nightPrepReason(nights)]),
-        source: watchSource(nights.provider, null),
-      })}
+      unconcluded={!nights && !applied}
+      open={!applied && findings.length > 0}
+      title={
+        applied
+          ? texts(`Prep.Headed.${KINDS[applied]}`)
+          : nights
+            ? texts(`Prep.Head.${KINDS[suggestion]}`)
+            : texts("Prep.ToKnow")
+      }
+      {...(reason && { reason })}
+      {...(provider && { source: watchSource(provider, null) })}
     >
       {nights && <Findings reading={nights} />}
+      {findings.length > 0 && (
+        <>
+          {(nights || applied) && <Section>{texts("Prep.ToKnow")}</Section>}
+          <ToKnowFindings findings={findings} movements={movements} />
+        </>
+      )}
       {applied && (
         <>
           <Section>{texts("Prep.Section.Changed")}</Section>
@@ -95,7 +123,11 @@ export function Prep({ nights, wait, applied, onCancel }: PrepProps) {
           <p>{texts(`Prep.Does.${KINDS[suggestion]}`, SHARE)}</p>
         </>
       )}
-      {nights && <AdviceNote>{texts("Prep.Note")}</AdviceNote>}
+      {nights ? (
+        <AdviceNote>{texts("Prep.Note")}</AdviceNote>
+      ) : (
+        findings.length > 0 && <AdviceNote>{waits ?? texts("Prep.ToKnow.Note")}</AdviceNote>
+      )}
     </SessionAdvice>
   );
 }

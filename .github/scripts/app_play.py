@@ -1,7 +1,7 @@
 """Uploads a version of the app to the internal testing of Google Play (#1069).
 
 Usage: app_play.py <bundle.aab> --name <X.Y.Z> --code <version code> --priority <0-5>
-The access token is in PLAY_TOKEN. Google Play Developer API v3: an edit gathers the changes, its commit applies them
+The access token is in PLAY_TOKEN, and what is new in the version in NOTES, in French. Google Play Developer API v3: an edit gathers the changes, its commit applies them
 all or none.
 
 Can be repeated: a version already in the track is left as it is, and a bundle already uploaded is not sent again.
@@ -15,6 +15,7 @@ import urllib.request
 
 PACKAGE = "eu.hoareaumarion.chalker"
 TRACK = "internal"
+LANGUAGE = "fr-FR"
 HOST = "https://androidpublisher.googleapis.com"
 APP = f"/androidpublisher/v3/applications/{PACKAGE}/edits"
 
@@ -30,7 +31,7 @@ def call(method, path, body=None, content="application/json"):
                          f"{' '.join(error.read().decode(errors='replace').split())}") from None
 
 
-def publish(bundle, name, code, priority, call=call):
+def publish(bundle, name, code, priority, notes, call=call):
     """What was done, in one line."""
     edit = f"{APP}/{call('POST', APP, b'{}')['id']}"
     releases = call("GET", f"{edit}/tracks/{TRACK}").get("releases", [])
@@ -43,6 +44,7 @@ def publish(bundle, name, code, priority, call=call):
         call("POST", f"/upload{edit}/bundles?uploadType=media", bundle, "application/octet-stream")
     call("PUT", f"{edit}/tracks/{TRACK}", json.dumps({"track": TRACK, "releases": [{
         "name": name, "versionCodes": [str(code)], "status": "completed", "inAppUpdatePriority": priority,
+        "releaseNotes": [{"language": LANGUAGE, "text": notes}],
     }]}).encode())
     call("POST", f"{edit}:commit")
     return f"Version {name} ({code}, priority {priority}) is in the track {TRACK}."
@@ -56,7 +58,7 @@ def main():
     parser.add_argument("--priority", type=int, choices=range(6), required=True)
     args = parser.parse_args()
     with open(args.bundle, "rb") as file:
-        print(publish(file.read(), args.name, args.code, args.priority))
+        print(publish(file.read(), args.name, args.code, args.priority, os.environ["NOTES"]))
     return 0
 
 

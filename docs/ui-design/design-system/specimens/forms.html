@@ -238,6 +238,95 @@ Pull-ups</textarea><p class="hint" id="f-desc-hint">Mouvements, reps et charges,
 <div class="lv"><input class="lv-range" type="range" id="level" min="0" max="4" step="1" value="3" /><div class="lv-scale" aria-hidden="true"><span>0</span><span>1</span><span>3</span><span>5</span><span>10</span></div></div></div>
 </div>
 </section>
+<section class="spec" aria-labelledby="s-feel">
+<h2 id="s-feel">Scales before a session (#1256)</h2>
+<p class="spec-note">Two optional questions, one neutral colour for every number. The words of the chosen number, with its drawing for the fatigue, show under the grid by <code>:has()</code>; « Effacer ma réponse » shows once something is chosen.</p>
+<div class="spec-demo stack" lang="fr">
+<fieldset class="feel">
+<legend>Ta fatigue, là, maintenant <span class="optional">(facultatif)</span></legend>
+<div class="feel-grid">
+<div class="feel-item"><input type="radio" id="spec-fatigue-0" name="spec-fatigue" value="0" /><label for="spec-fatigue-0" class="num">0</label></div>
+<div class="feel-item"><input type="radio" id="spec-fatigue-1" name="spec-fatigue" value="1" /><label for="spec-fatigue-1" class="num">1</label></div>
+<div class="feel-item"><input type="radio" id="spec-fatigue-2" name="spec-fatigue" value="2" /><label for="spec-fatigue-2" class="num">2</label></div>
+<div class="feel-item"><input type="radio" id="spec-fatigue-3" name="spec-fatigue" value="3" /><label for="spec-fatigue-3" class="num">3</label></div>
+<div class="feel-item"><input type="radio" id="spec-fatigue-4" name="spec-fatigue" value="4" checked /><label for="spec-fatigue-4" class="num">4</label></div>
+<div class="feel-item"><input type="radio" id="spec-fatigue-5" name="spec-fatigue" value="5" /><label for="spec-fatigue-5" class="num">5</label></div>
+<div class="feel-item"><input type="radio" id="spec-fatigue-6" name="spec-fatigue" value="6" /><label for="spec-fatigue-6" class="num">6</label></div>
+<div class="feel-item"><input type="radio" id="spec-fatigue-7" name="spec-fatigue" value="7" /><label for="spec-fatigue-7" class="num">7</label></div>
+<div class="feel-item"><input type="radio" id="spec-fatigue-8" name="spec-fatigue" value="8" /><label for="spec-fatigue-8" class="num">8</label></div>
+<div class="feel-item"><input type="radio" id="spec-fatigue-9" name="spec-fatigue" value="9" /><label for="spec-fatigue-9" class="num">9</label></div>
+<div class="feel-item"><input type="radio" id="spec-fatigue-10" name="spec-fatigue" value="10" /><label for="spec-fatigue-10" class="num">10</label></div></div>
+<p class="feel-ends small muted" aria-hidden="true"><span>0 · aucune</span><span>10 · totale</span></p>
+<div aria-live="polite">
+<p class="feel-say" data-v="0"><svg class="feel-fig" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><circle cx="24" cy="13" r="6"/><path d="M24 19v14M24 33l-6 11M24 33l6 11M24 23L12 13M24 23l12-10"/></svg><span><strong class="num">0</strong> · Aucune fatigue</span></p>
+<p class="feel-say" data-v="1"><span><strong class="num">1</strong> · Entre «&#8239;aucune fatigue&#8239;» et «&#8239;un peu de fatigue&#8239;»</span></p>
+<p class="feel-say" data-v="2"><svg class="feel-fig" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><circle cx="24" cy="10" r="6"/><path d="M24 16v15M24 31l-6 13M24 31l6 13M24 19l-6 5v7M24 19l6 5v7"/></svg><span><strong class="num">2</strong> · Un peu de fatigue</span></p>
+<p class="feel-say" data-v="3"><svg class="feel-fig" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><circle cx="24" cy="10" r="6"/><path d="M24 16v15M24 31l-6 13M24 31l6 13M24 19l-6 5v7M24 19l6 5v7"/></svg><span><strong class="num">3</strong> · Un peu de fatigue</span></p>
+<p class="feel-say" data-v="4"><svg class="feel-fig" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><circle cx="24" cy="13" r="6"/><path d="M24 19v13M24 32l-7 12M24 32l7 12M24 22l-7 6 1 8M24 22l7 6-1 8"/></svg><span><strong class="num">4</strong> · Fatigue modérée</span></p>
+<p class="feel-say" data-v="5"><svg class="feel-fig" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><circle cx="24" cy="13" r="6"/><path d="M24 19v13M24 32l-7 12M24 32l7 12M24 22l-7 6 1 8M24 22l7 6-1 8"/></svg><span><strong class="num">5</strong> · Fatigue modérée</span></p>
+<p class="feel-say" data-v="6"><svg class="feel-fig" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><circle cx="24" cy="13" r="6"/><path d="M24 19v13M24 32l-7 12M24 32l7 12M24 22l-7 6 1 8M24 22l7 6-1 8"/></svg><span><strong class="num">6</strong> · Fatigue modérée</span></p>
+<p class="feel-say" data-v="7"><svg class="feel-fig" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="M8 4v40"/><circle cx="21" cy="14" r="6"/><path d="M24 19l6 13M30 32l-4 12M30 32l9 12M25 22L8 21M26 25L8 25"/></svg><span><strong class="num">7</strong> · Grande fatigue</span></p>
+<p class="feel-say" data-v="8"><svg class="feel-fig" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="M8 4v40"/><circle cx="21" cy="14" r="6"/><path d="M24 19l6 13M30 32l-4 12M30 32l9 12M25 22L8 21M26 25L8 25"/></svg><span><strong class="num">8</strong> · Grande fatigue</span></p>
+<p class="feel-say" data-v="9"><span><strong class="num">9</strong> · Entre «&#8239;grande fatigue&#8239;» et «&#8239;fatigue totale&#8239;»</span></p>
+<p class="feel-say" data-v="10"><svg class="feel-fig" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><circle cx="38" cy="34" r="6"/><path d="M32 37H16M16 37L4 34M16 37L4 41M29 37l-6 5h9"/></svg><span><strong class="num">10</strong> · Fatigue totale et épuisement, plus rien à donner</span></p></div>
+<label class="check feel-clear" for="spec-fatigue-none"><input type="radio" id="spec-fatigue-none" name="spec-fatigue" value="" /> <span>Effacer ma réponse</span></label>
+<details class="feel-all">
+<summary>Voir toute l’échelle</summary>
+<ul>
+<li><svg class="feel-fig" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><circle cx="24" cy="13" r="6"/><path d="M24 19v14M24 33l-6 11M24 33l6 11M24 23L12 13M24 23l12-10"/></svg><span><strong class="num">0</strong> · Aucune fatigue</span></li>
+<li><svg class="feel-fig" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><circle cx="24" cy="10" r="6"/><path d="M24 16v15M24 31l-6 13M24 31l6 13M24 19l-6 5v7M24 19l6 5v7"/></svg><span><strong class="num">2–3</strong> · Un peu de fatigue</span></li>
+<li><svg class="feel-fig" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><circle cx="24" cy="13" r="6"/><path d="M24 19v13M24 32l-7 12M24 32l7 12M24 22l-7 6 1 8M24 22l7 6-1 8"/></svg><span><strong class="num">4–6</strong> · Fatigue modérée</span></li>
+<li><svg class="feel-fig" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="M8 4v40"/><circle cx="21" cy="14" r="6"/><path d="M24 19l6 13M30 32l-4 12M30 32l9 12M25 22L8 21M26 25L8 25"/></svg><span><strong class="num">7–8</strong> · Grande fatigue</span></li>
+<li><svg class="feel-fig" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><circle cx="38" cy="34" r="6"/><path d="M32 37H16M16 37L4 34M16 37L4 41M29 37l-6 5h9"/></svg><span><strong class="num">10</strong> · Fatigue totale et épuisement, plus rien à donner</span></li>
+</ul>
+<p class="muted small">Dessins et échelle d’après Micklewright et al., 2017 (CC BY 4.0), traduits par Chalker.</p>
+</details>
+</fieldset>
+<fieldset class="feel feel-6">
+<legend>Tes courbatures, là, maintenant <span class="optional">(facultatif)</span></legend>
+<p class="hint">Là où elles sont les plus fortes.</p>
+<div class="feel-grid">
+<div class="feel-item"><input type="radio" id="spec-soreness-0" name="spec-soreness" value="0" /><label for="spec-soreness-0" class="num">0</label></div>
+<div class="feel-item"><input type="radio" id="spec-soreness-1" name="spec-soreness" value="1" /><label for="spec-soreness-1" class="num">1</label></div>
+<div class="feel-item"><input type="radio" id="spec-soreness-2" name="spec-soreness" value="2" checked /><label for="spec-soreness-2" class="num">2</label></div>
+<div class="feel-item"><input type="radio" id="spec-soreness-3" name="spec-soreness" value="3" /><label for="spec-soreness-3" class="num">3</label></div>
+<div class="feel-item"><input type="radio" id="spec-soreness-4" name="spec-soreness" value="4" /><label for="spec-soreness-4" class="num">4</label></div>
+<div class="feel-item"><input type="radio" id="spec-soreness-5" name="spec-soreness" value="5" /><label for="spec-soreness-5" class="num">5</label></div>
+<div class="feel-item"><input type="radio" id="spec-soreness-6" name="spec-soreness" value="6" /><label for="spec-soreness-6" class="num">6</label></div></div>
+<p class="feel-ends small muted" aria-hidden="true"><span>0 · aucune</span><span>6 · sévère</span></p>
+<div aria-live="polite">
+<p class="feel-say" data-v="0"><span><strong class="num">0</strong> · Aucune courbature</span></p>
+<p class="feel-say" data-v="1"><span><strong class="num">1</strong> · Légère douleur, seulement au toucher, ou vague gêne</span></p>
+<p class="feel-say" data-v="2"><span><strong class="num">2</strong> · Douleur modérée, seulement au toucher, ou légère douleur persistante</span></p>
+<p class="feel-say" data-v="3"><span><strong class="num">3</strong> · Légère douleur en montant ou en descendant les escaliers</span></p>
+<p class="feel-say" data-v="4"><span><strong class="num">4</strong> · Légère douleur en marchant sur le plat, ou muscles douloureux</span></p>
+<p class="feel-say" data-v="5"><span><strong class="num">5</strong> · Douleur modérée, raideur ou faiblesse en marchant, ou muscles très douloureux</span></p>
+<p class="feel-say" data-v="6"><span><strong class="num">6</strong> · Douleur sévère qui limite mes mouvements</span></p></div>
+<label class="check feel-clear" for="spec-soreness-none"><input type="radio" id="spec-soreness-none" name="spec-soreness" value="" /> <span>Effacer ma réponse</span></label>
+<details class="feel-all">
+<summary>Voir toute l’échelle</summary>
+<ul>
+<li><span><strong class="num">0</strong> · Aucune courbature</span></li>
+<li><span><strong class="num">1</strong> · Légère douleur, seulement au toucher, ou vague gêne</span></li>
+<li><span><strong class="num">2</strong> · Douleur modérée, seulement au toucher, ou légère douleur persistante</span></li>
+<li><span><strong class="num">3</strong> · Légère douleur en montant ou en descendant les escaliers</span></li>
+<li><span><strong class="num">4</strong> · Légère douleur en marchant sur le plat, ou muscles douloureux</span></li>
+<li><span><strong class="num">5</strong> · Douleur modérée, raideur ou faiblesse en marchant, ou muscles très douloureux</span></li>
+<li><span><strong class="num">6</strong> · Douleur sévère qui limite mes mouvements</span></li>
+</ul>
+<p class="muted small">Échelle d’après Vickers, traduite par Chalker. Une douleur vive, ou dans une articulation, n’est pas une courbature.</p>
+</details>
+</fieldset>
+</div>
+</section>
+<section class="spec" aria-labelledby="s-feel-line">
+<h2 id="s-feel-line">What was answered, on one line (#1256)</h2>
+<div class="spec-demo stack" lang="fr">
+<p class="feel-line"><span>Fatigue <strong class="num">4</strong>/10 · Courbatures <strong class="num">2</strong>/6</span><button type="button" class="btn btn-sm">Modifier</button></p>
+<p class="feel-line"><span>Courbatures <strong class="num">0</strong>/6</span><button type="button" class="btn btn-sm">Modifier</button></p>
+<p class="feel-line"><span>Ressenti non noté</span><button type="button" class="btn btn-sm">Noter</button></p>
+</div>
+</section>
 <section class="spec" aria-labelledby="s-summary">
 <h2 id="s-summary">Error summary</h2>
 <p class="spec-note">At the top of a refused form: role="alert", receives focus on load, one link per field. Singular and plural are two texts.</p>

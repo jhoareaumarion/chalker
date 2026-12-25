@@ -301,3 +301,7 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .app-phone .run-head .tag { max-width: 100%; white-space: normal; }
 .app-phone .run-set { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); }
 @media (forced-colors: active) { .app-nav button[aria-current="page"] { border-top-color: Highlight; } }
+
+/* Mockup only (#1255): the folded block of « À savoir » (#1258). */
+.and-screen .prep-fold .prep-section, .and-screen .prep-fold .stack-sm > .prep-few { margin-top: var(--s3); }
+.and-screen .prep-fold .stack-sm > .prep-findings:first-child { margin-top: var(--s2); }

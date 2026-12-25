@@ -1534,7 +1534,7 @@ a.mt-node:active { box-shadow: inset 0 0 0 2px var(--family); }
    it is compared with, a small chart drawn by the server in the colour of the measure (--load, --hrv, --sleep: the soft
    hue for the bars before, the full hue for the last 7 days or nights); the mean or the usual value dashed in ink. The
    sessions stay in neutral ink: a habit, not a measure. No colour for a rise or a fall (ADR 0061). */
-.kpi-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2); margin: 0; padding: 0; list-style: none; }
+.kpi-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2); }
 @media (min-width: 50rem) { .kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .kpi { position: relative; display: flex; flex-direction: column; gap: 2px; padding: var(--s3); min-width: 0; }
 .kpi-c-load { --c: var(--load); --c-soft: var(--load-soft); }
@@ -2159,6 +2159,42 @@ html:has(.cal) { overflow-anchor: none; }
   .actionbar-run { position: fixed; left: 0; right: 0; bottom: 0; margin: 0; }
   .page:has(#run:not([hidden]) .actionbar-run) { padding-bottom: calc(var(--tap-lg) + var(--tap) + var(--tap-gap) + 2 * var(--s3) + var(--s6) + env(safe-area-inset-bottom, 0px)); }
 }
+
+/* Before a session (#1256, ADR 0070): the two scales of « Ton ressenti » and the line that recalls them on « Ta
+   séance ». One neutral colour for every number: the green to red scale is the one of the effort after the session. */
+.feel { border: 0; margin-inline: 0; margin-bottom: 0; padding: 0; min-width: 0; }
+.feel legend { font-weight: 700; padding: 0; margin-bottom: var(--s2); }
+.feel > .hint { margin: 0 0 var(--s2); }
+.feel-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.feel-6 .feel-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.feel-item { position: relative; }
+.feel-item input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.feel-item label { display: grid; place-items: center; min-height: 48px; border: var(--border) solid var(--line); border-radius: var(--radius); background: var(--surface); font-weight: 700; font-size: var(--text-lg); }
+.feel-item input:checked + label { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.feel-item input:focus-visible + label { outline: var(--focus-width) solid var(--focus); outline-offset: var(--focus-offset); }
+.feel-ends { display: flex; justify-content: space-between; margin: var(--s1) 0 0; }
+.feel-say { display: none; align-items: center; gap: var(--s2); margin: var(--s2) 0 0; min-height: 48px; }
+.feel:has(input[value="0"]:checked) .feel-say[data-v="0"],
+.feel:has(input[value="1"]:checked) .feel-say[data-v="1"],
+.feel:has(input[value="2"]:checked) .feel-say[data-v="2"],
+.feel:has(input[value="3"]:checked) .feel-say[data-v="3"],
+.feel:has(input[value="4"]:checked) .feel-say[data-v="4"],
+.feel:has(input[value="5"]:checked) .feel-say[data-v="5"],
+.feel:has(input[value="6"]:checked) .feel-say[data-v="6"],
+.feel:has(input[value="7"]:checked) .feel-say[data-v="7"],
+.feel:has(input[value="8"]:checked) .feel-say[data-v="8"],
+.feel:has(input[value="9"]:checked) .feel-say[data-v="9"],
+.feel:has(input[value="10"]:checked) .feel-say[data-v="10"] { display: flex; }
+.feel-fig { width: 48px; height: 48px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.feel-clear { display: none; }
+.feel:has(.feel-item input:checked) .feel-clear { display: flex; }
+.feel-all summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; text-decoration: underline; }
+.feel-all ul { list-style: none; margin: 0; padding: 0; }
+.feel-all li { display: flex; align-items: center; gap: var(--s2); padding: var(--s1) 0; }
+.feel-line { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); margin-bottom: 0; }
+.feel-line .btn { flex: none; white-space: nowrap; }
+.stack > .feel + .feel { margin-top: var(--s5); }
+.stack > .feel-line + .prep-few { margin-top: var(--s4); }
 
 /* Effort of a session (#391): ten large radios in two rows, the sentence of the chosen one, and the chip of a card.
    The number and the words are always written: colour is never the only cue. */

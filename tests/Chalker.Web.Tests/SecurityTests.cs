@@ -38,8 +38,14 @@ public class SecurityTests(PostgresServer postgres) : IAsyncLifetime
         "/api/v1/export/wearable-records",
         "/api/v1/backups",
         "/api/v1/backups/{id:guid}",
+        "/api/v1/apps/{brand}/sign-in",
+        "/api/v1/apps/{brand}/token",
+        "/api/v1/apps/withings/renewal",
         "/api/{**path}",
     ];
+
+    /// <summary>The one address under <c>/api</c> without a token: a browser comes back to it from Polar or Withings (ADR 0069). GET and HEAD only.</summary>
+    private const string BrandReturn = "/api/v1/apps/{brand}/return";
 
     private readonly ChalkerFactory _app = new ThrowingChalkerFactory(postgres) { Settings = { ["Chalker:Api:Audience"] = "chalker-api", ["Chalker:Backups:Path"] = "/no-such-volume" } };
 
@@ -53,7 +59,7 @@ public class SecurityTests(PostgresServer postgres) : IAsyncLifetime
         var routes = Routes();
         Assert.Superset(PublicRoutes, routes.Select(r => r.Pattern).ToHashSet());
 
-        foreach (var (pattern, path) in routes.Where(r => !PublicRoutes.Contains(r.Pattern) && !ApiRoutes.Contains(r.Pattern)))
+        foreach (var (pattern, path) in routes.Where(r => IsPage(r.Pattern)))
         {
             foreach (var method in new[] { HttpMethod.Get, HttpMethod.Post })
             {
@@ -71,13 +77,13 @@ public class SecurityTests(PostgresServer postgres) : IAsyncLifetime
     public async Task The_routes_of_the_app_answer_401_without_a_token_even_with_the_cookie()
     {
         var routes = Routes().Where(r => r.Pattern.StartsWith("/api", StringComparison.OrdinalIgnoreCase)).ToList();
-        Assert.Equal(ApiRoutes, routes.Select(r => r.Pattern).ToHashSet());
+        Assert.Equal([.. ApiRoutes, BrandReturn], routes.Select(r => r.Pattern).ToHashSet());
 
         foreach (var browser in new[] { _app.CreateBrowser(), await _app.SignedInBrowser(StubUser.Member()) })
         {
             foreach (var (pattern, path) in routes)
             {
-                foreach (var method in new[] { HttpMethod.Get, HttpMethod.Post, HttpMethod.Delete })
+                foreach (var method in new[] { HttpMethod.Get, HttpMethod.Post, HttpMethod.Delete }.Where(m => pattern != BrandReturn || m != HttpMethod.Get))
                 {
                     var response = await Send(browser, method, path);
                     Assert.True(response.StatusCode == HttpStatusCode.Unauthorized, $"{method} {pattern} answered {(int)response.StatusCode} without a token");
@@ -94,7 +100,7 @@ public class SecurityTests(PostgresServer postgres) : IAsyncLifetime
         app.DefaultRequestHeaders.Authorization = new("Bearer", _app.Idp.AccessToken(StubUser.Member(), "chalker-api"));
         Assert.Equal(HttpStatusCode.OK, (await app.Get("/api/v1/me")).StatusCode);
 
-        foreach (var (pattern, path) in Routes().Where(r => !PublicRoutes.Contains(r.Pattern) && !ApiRoutes.Contains(r.Pattern)))
+        foreach (var (pattern, path) in Routes().Where(r => IsPage(r.Pattern)))
         {
             var page = await app.Get(path);
             Assert.True(page.StatusCode == HttpStatusCode.Redirect, $"GET {pattern} answered {(int)page.StatusCode} to a token");
@@ -152,7 +158,7 @@ public class SecurityTests(PostgresServer postgres) : IAsyncLifetime
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var token = await browser.AntiforgeryToken("/profile");
 
-        foreach (var (pattern, path) in Routes().Where(r => !PublicRoutes.Contains(r.Pattern) && !ApiRoutes.Contains(r.Pattern)))
+        foreach (var (pattern, path) in Routes().Where(r => IsPage(r.Pattern)))
         {
             var missing = await browser.Post(path, antiforgeryToken: null);
             Assert.True(missing.StatusCode == HttpStatusCode.Forbidden, $"POST {pattern} without a token answered {(int)missing.StatusCode}");
@@ -251,6 +257,8 @@ public class SecurityTests(PostgresServer postgres) : IAsyncLifetime
         Assert.DoesNotContain(logs, l => l.Contains("stub-access-token", StringComparison.Ordinal) || l.Contains("stub-refresh-token", StringComparison.Ordinal));
         Assert.DoesNotContain(logs, l => l.Contains("code=", StringComparison.Ordinal) || l.Contains("state=", StringComparison.Ordinal));
     }
+
+    private static bool IsPage(string pattern) => !PublicRoutes.Contains(pattern) && !ApiRoutes.Contains(pattern) && pattern != BrandReturn;
 
     private List<(string Pattern, string Path)> Routes() =>
         _app.Services.GetRequiredService<EndpointDataSource>().Endpoints

@@ -54,6 +54,37 @@ The card shows whatever the nights say once the bands are active (#961, #986): a
 - **Active recovery:** the parts are replaced by one Free-form part of about 20 easy minutes.
 - **Rounding:** a dumbbell or a kettlebell goes to the next standard down of [`Standards`](../../src/Chalker.Domain/Standards.cs), the largest one strictly lighter than the load, else the load stays (24 kg kettlebell becomes 20 kg, 32 kg becomes 24 kg, 22.5 kg dumbbell becomes 20 kg, 12.5 kg becomes 10 kg); reps, rounds and intervals go down to the whole number, never under 1.
 
+## Beside the nights (ADR 0070)
+
+Decided by [ADR 0070](../explanation/adr/0070-good-to-know-before-the-session.md), for the app only. The findings of « À savoir » change no suggestion. Their values are conventions: no source gives them. The muscles and the load are built (#1257, `app/src/rules/to-know.ts`: `TO_KNOW_MOST`, `TO_KNOW_LOAD_ABOVE_PERCENT`, and the thresholds of the [fatigue](muscle-fatigue.md)); the short nights and the nocturnal heart rate are not yet (#1258).
+
+- **Muscles.** The estimate is the app's, with its half-life of 1 day. « Works » is read on each movement of the plan as adjusted, its warm-ups left out: the muscles the catalogue gives it as principal or secondary, whatever its number of sets, so that a For Time without a time counts. The finding names every such muscle and as few movements as cover them, those that work one as principal first. An active recovery has no movement, so none.
+- **Load.** The figure and the gap of « Charge 7 j », and nothing when the mean of the 4 blocks is 0.
+- **Which runs.** A plan of today that is not begun.
+
+| Value | What it is |
+| --- | --- |
+| 2 | The most findings shown |
+| « Élevée » | The estimated fatigue ([ADR 0036](../explanation/adr/0036-estimated-muscle-fatigue.md)) from which a muscle is named, when today's plan works it as principal or secondary |
+| 3 of 4 nights | Short nights, by the rule above, among the last 4 that have a duration |
+| 4 blocks, 20 % | The load of the last 7 days is above each of the 4 blocks before, and at least 20 % above their mean |
+| 1 SD | The nocturnal heart rate over 7 nights is further above the baseline than this |
+
+What the sources say. The search was not systematic, and no study tested this combination in CrossFit.
+
+| Subject | What was found | Read |
+| --- | --- | --- |
+| Muscles | Sets to failure need 24 to 48 h more to recover ([Morán-Navarro 2017](https://pubmed.ncbi.nlm.nih.gov/28965198/), [review 2024](https://pmc.ncbi.nlm.nih.gov/articles/PMC11057610)) | abstract; in part |
+| Several short nights | Can reduce the force of multi-joint movements ([Knowles 2018](https://pubmed.ncbi.nlm.nih.gov/29422383/)) | abstract |
+| Load of 7 days | Rating × minutes is valid on WODs ([Tibana 2018](https://pmc.ncbi.nlm.nih.gov/articles/PMC6162408)); the acute:chronic ratio does not hold as a predictor of injury ([Impellizzeri 2020](https://pmc.ncbi.nlm.nih.gov/articles/PMC7534938)) | see [training load](training-load.md) and [Polar indicators](polar-indicators.md) |
+| Nocturnal heart rate | Reliable at the wrist ([Nuuttila 2022](https://pmc.ncbi.nlm.nih.gov/articles/PMC8747571)); no trial found where it decides alone | see [Polar indicators](polar-indicators.md) |
+| How the athlete feels | Follows the training load better than objective measures (56 studies, [Saw 2016](https://pmc.ncbi.nlm.nih.gov/articles/PMC4789708)) | in part |
+| Asked apart | Fatigue and soreness were two markers beside the HRV and the heart rate at a given speed, in a trial with 30 runners: 10 km time −6.2 % against −2.9 % ([Nuuttila 2022](https://pmc.ncbi.nlm.nih.gov/articles/PMC9473708)). No study found compares one question with two | in part |
+| Fatigue scale | Built from what participants chose among 12 descriptions and 12 drawings; follows effort on a bike, recovery and daily life ([Micklewright 2017](https://pmc.ncbi.nlm.nih.gov/articles/PMC5633636), CC BY 4.0) | in part |
+| Soreness scale | Compared with a visual analogue scale in 400 runners ([Vickers 1999](https://pubmed.ncbi.nlm.nih.gov/10645112)); mean r = 0.80 with one, lower limbs ([Impellizzeri 2007](https://doi.org/10.1097/JSM.0b013e31815aed57)) | abstracts |
+
+The figures of the two scales could not be opened at their publishers. The words of the fatigue scale come from [a copy of its chart](https://www.topendsports.com/health/tests/rating-fatigue.htm), those of the soreness scale from [a study that prints it](https://www.redalyc.org/pdf/3010/301031526007.pdf) and names Vickers.
+
 ## The same bands in « Tendances » (`Trends`, #911)
 
 The page « Tendances » draws, for each day of its 8 weeks, the gaps that `NightBands` reads that day (`NightBand.Gap` of the RMSSD and of the heart rate), with the same constants: a day before the bands are active has no point. Its own conventions are constants of `Trends`: 8 weeks drawn (`Weeks`), the mean of the 4 weeks before this one (`MeanWeeks`), the sleep of the 4 last full weeks (`SleepWeeks`), each with 3 nights at least (`LeastSleepNights`), its regularity the population standard deviation of the bedtimes, taken as minutes from noon so that a week across midnight is not split. The home page (#912) reads the same load and today's gap through `TrendQueries`, without drawing them.

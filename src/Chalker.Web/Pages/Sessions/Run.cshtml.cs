@@ -524,7 +524,7 @@ internal sealed class RunModel(
     {
         Session = session;
         Equipment = SessionEquipment.For(session, catalogue);
-        Skillsets = RenfoPlanner.Skillsets(session.PlannedSkills, skills);
+        Skillsets = RenfoPlanner.Skillsets(session.PlannedSkills, skills, catalogue);
         var letter = 'A';
         Blocks = [.. SessionRun.Paced(session, restSeconds, part => Rests(session, part)).GroupBy(s => s.Part)
             .Select(g => new Block(g.Key, g.Key.IsWarmup ? null : letter++, [.. g], SessionEquipment.Of(g.Key, catalogue)))];

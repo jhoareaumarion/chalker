@@ -46,14 +46,6 @@ CREATE TABLE body_weights (
   constraint ck_body_weights_deleted check (
     weight_kg is not null or (fat_mass_kg is null and muscle_mass_kg is null))
 ) strict;
-CREATE TABLE brand_readings (
-  id text not null primary key,
-  cursor text,
-  read_at text check (read_at is strftime('%Y-%m-%dT%H:%M:%fZ', read_at)),
-  missed_from text check (missed_from is date(missed_from)),
-  missed_to text check (missed_to is date(missed_to)),
-  check ((missed_from is null) = (missed_to is null))
-) strict;
 CREATE TABLE deletions (
   table_name text not null,
   row_id text not null,
@@ -166,6 +158,16 @@ CREATE TABLE rep_max_records (
 CREATE TABLE session_drafts (
   id text not null primary key,
   content text not null check (json_valid(content))
+) strict;
+CREATE TABLE session_feelings (
+  id text not null primary key references sessions (id) on delete cascade,
+  fatigue integer,
+  soreness integer,
+  rated_at text not null check (rated_at is strftime('%Y-%m-%dT%H:%M:%fZ', rated_at)),
+  changed_at text not null default (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  constraint ck_session_feelings_fatigue check (fatigue between 0 and 10),
+  constraint ck_session_feelings_soreness check (soreness between 0 and 6),
+  constraint ck_session_feelings_answered check (fatigue is not null or soreness is not null)
 ) strict;
 CREATE TABLE session_parts (
   id text not null primary key,
@@ -356,7 +358,6 @@ insert into athletes values ('00000000-0000-8000-8000-000000000001', '["core","p
 insert into body_weights values ('row-0241', '74.2', NULL, NULL, NULL, NULL, '2026-12-10', NULL, '2026-01-05T08:00:00.000Z', '2026-01-05T08:00:00.000Z', '2026-01-05T08:00:00.000Z');
 insert into body_weights values ('row-0246', '74.18', 'withings', '2026-12-10T06:12:09.000Z', '11.07', '59.9', '2026-12-10', '07:12:09', '2026-01-05T08:00:00.000Z', '2026-01-05T08:00:00.000Z', '2026-01-05T08:00:00.000Z');
 insert into body_weights values ('row-0247', NULL, 'withings', '2026-12-11T06:12:09.000Z', NULL, NULL, '2026-12-11', '07:12:09', '2026-01-05T08:00:00.000Z', '2026-01-05T08:00:00.000Z', '2026-01-05T08:00:00.000Z');
-insert into brand_readings values ('polar', '1797100000', '2026-12-10T19:00:00.000Z', '2026-10-20', '2026-11-12');
 insert into deletions values ('body_weights', 'row-0251', '2026-01-05T08:00:00.000Z');
 insert into movements values ('ef03c61a-5224-c664-e936-e6cc10864752', 'Back squat', 'back squat', 1, NULL, '2026-01-05T08:00:00.000Z', NULL, NULL, NULL, '2026-01-05T08:00:00.000Z');
 insert into movements values ('dfd08d50-7eaa-ca97-40b9-353ec8a7cf61', 'Front squat', 'front squat', 1, NULL, '2026-01-05T08:00:00.000Z', NULL, NULL, NULL, '2026-01-05T08:00:00.000Z');
@@ -532,6 +533,8 @@ insert into pr_attempt_dismissals values ('row-0244', 'a812d56c-ae19-ee26-1999-2
 insert into rep_max_records values ('row-0238', 'ef03c61a-5224-c664-e936-e6cc10864752', 'row-0001', 3, '102.5', '2026-12-10', 'Sans ceinture 💪', NULL, '2026-01-05T08:00:00.000Z', '2026-01-05T08:00:00.000Z', '2026-01-05T08:00:00.000Z');
 insert into rep_max_records values ('row-0243', 'ef03c61a-5224-c664-e936-e6cc10864752', NULL, 1, '102.5', '2026-12-10', NULL, '2026-01-05T08:00:00.000Z', '2026-01-05T08:00:00.000Z', '2026-01-05T08:00:00.000Z', '2026-01-05T08:00:00.000Z');
 insert into session_drafts values ('new', '{"parts":[]}');
+insert into session_feelings values ('row-0001', 4, 2, '2026-01-05T08:00:00.000Z', '2026-01-05T08:00:00.000Z');
+insert into session_feelings values ('row-0034', 0, NULL, '2026-01-05T08:00:00.000Z', '2026-01-05T08:00:00.000Z');
 insert into session_parts values ('row-0002', 'row-0001', 0, 'free_form', 'Mobilité, 10 minutes', 'manual', NULL, 1, NULL, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2026-01-05T08:00:00.000Z');
 insert into session_parts values ('row-0013', 'row-0001', 1, 'strength', NULL, 'manual', NULL, 2, NULL, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1200, 0, 'Tempo', '2026-01-05T08:00:00.000Z');
 insert into session_parts values ('row-0014', 'row-0001', 2, 'rest', NULL, 'manual', NULL, 1, NULL, 0, NULL, NULL, 180, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2026-01-05T08:00:00.000Z');
@@ -718,6 +721,15 @@ CREATE TRIGGER rep_max_records_deleted after delete on rep_max_records begin
 end;
 CREATE TRIGGER rep_max_records_inserted after insert on rep_max_records begin
   delete from deletions where table_name = 'rep_max_records' and row_id = new.id;
+end;
+CREATE TRIGGER session_feelings_changed after update on session_feelings when new.changed_at = old.changed_at begin
+  update session_feelings set changed_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') where id = new.id;
+end;
+CREATE TRIGGER session_feelings_deleted after delete on session_feelings begin
+  insert or replace into deletions (table_name, row_id, deleted_at) values ('session_feelings', old.id, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+end;
+CREATE TRIGGER session_feelings_inserted after insert on session_feelings begin
+  delete from deletions where table_name = 'session_feelings' and row_id = new.id;
 end;
 CREATE TRIGGER session_parts_changed after update on session_parts when new.changed_at = old.changed_at begin
   update session_parts set changed_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') where id = new.id;

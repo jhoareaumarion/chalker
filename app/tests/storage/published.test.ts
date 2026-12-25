@@ -18,6 +18,7 @@ import {
   nights,
   records,
   sessionDrafts,
+  sessionFeelings,
   sessions,
   siteCopies,
   wearableRecords,
@@ -71,7 +72,8 @@ it.each(migrations.map((_, index) => index + 1))("version %i becomes the newest 
   const added = [
     ...(version < 2 ? [["session_drafts", 0]] : []),
     ...(version < 3 ? [["site_copies", 0]] : []),
-    ...(version < 4 ? [["brand_readings", 0]] : []),
+    ...(version < 4 ? [["session_feelings", 0]] : []),
+    ...(version < 5 ? [["brand_readings", 0]] : []),
   ];
   expect(counts(count).toSorted()).toEqual([...before, ...added].toSorted());
   // Every row can still be read.
@@ -91,7 +93,8 @@ it.each(migrations.map((_, index) => index + 1))("version %i becomes the newest 
   for (const kind of kinds) expect((await database.all(kind)).length).toBeGreaterThan(0);
   expect(await database.all(sessionDrafts)).toHaveLength(version < 2 ? 0 : 1);
   expect(await database.all(siteCopies)).toHaveLength(version < 3 ? 0 : 1);
-  expect(await database.all(brandReadings)).toHaveLength(version < 4 ? 0 : 1);
+  expect(await database.all(sessionFeelings)).toHaveLength(version < 4 ? 0 : 2);
+  expect(await database.all(brandReadings)).toHaveLength(version < 5 ? 0 : 1);
   published.close();
   await fresh.close();
   await database.close();

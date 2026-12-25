@@ -207,7 +207,7 @@ compare("renfo-planners", (input: Input) => {
       return {
         chosen:
           planner.renfoPlannerChoose(input.keys, tree, newSkillProgress(tree, input.levels))?.map((s) => s.key) ?? null,
-        skillsets: planner.renfoPlannerSkillsets(input.keys, tree),
+        skillsets: planner.renfoPlannerSkillsets(input.keys, tree, movements),
       };
     case "chooseLifts":
       return planner.renfoPlannerChooseLifts(input.names, movements)?.map((l) => l.name) ?? null;
@@ -511,6 +511,15 @@ describe("RenfoPlannerTests", () => {
     expect([1, 2]).toContain(others.flatMap((b) => b.movements).length);
     const [unloaded] = propose(["wall-walk"], { types: { "wall-walk": "transfer" }, levels: {} }).blocks;
     expect(unloaded?.movements).toEqual([skill("wall-walk").regressions[0]?.movement]);
+  });
+
+  it("every practice of a skill in transfer has its skillset", () => {
+    for (const practised of tree.all.filter(planner.renfoPlannerCanTransfer)) {
+      const skillsets = planner.renfoPlannerSkillsets([practised.key], tree, movements);
+      for (const name of [ofSkill(practised)?.name ?? "", ...practised.regressions.map((r) => r.movement)]) {
+        expect(skillsets[movementKeyOf(name)], `${practised.key}: ${name}`).toBe(practised.skillset);
+      }
+    }
   });
 
   it("the die replaces a practice by another regression of its skill", () => {

@@ -71,7 +71,12 @@ A missing or malformed required setting stops the process at startup with a mess
 | `Chalker__Backups__Path` | no | empty | The folder where the encrypted backups of the Android app are kept (#1092, ADR [0066](../explanation/adr/0066-local-first-app.md)): the mount path of a volume of its own, absolute. Empty: `/api/v1/backups` answers 404, whatever `Chalker__Api__Audience` says; with a path and no audience, it answers 404 too. Chalker never creates the folder: when it is missing or cannot be read, these addresses answer 503 and an account cannot be reset. |
 | `Chalker__Backups__MaxBytes` | no | `104857600` (100 MiB) | The largest backup accepted, counted as it is received. |
 | `Chalker__Backups__MaxAthleteBytes` | no | `1048576000` (1000 MiB) | The most that the backups kept of one athlete may take together. By default ten of the largest, the most the rotation keeps, so that it is never what refuses a backup. |
-| `Logging__LogLevel__Default` | no | `Information` | Standard ASP.NET Core logging setting. |
+| `Chalker__Apps__Polar__ClientId` | no | empty | The identifier of the application « Chalker » at Polar, through which the Android app signs in (#1126, ADR [0069](../explanation/adr/0069-relay-for-polar-and-withings.md), [how-to](../how-to/connect-the-app-to-polar-and-withings.md)). Not the application of Open Wearables, which has its own. Set it with the secret (next row), or neither: the addresses of this brand under `/api/v1/apps` answer 404. One without the other stops the start. They need `Chalker__Api__Audience` too. |
+| `Chalker__Apps__Polar__ClientSecret` | no, secret | empty | Its secret. Sent to Polar's token address only, never logged. |
+| `Chalker__Apps__Withings__ClientId` | no | empty | The same at Withings. |
+| `Chalker__Apps__Withings__ClientSecret` | no, secret | empty | Its secret. Sent to Withings' token address only, never logged. |
+| `Chalker__Apps__ReturnScheme` | no | `eu.hoareaumarion.chalker` | The app that the return page opens. The only other value accepted is `eu.hoareaumarion.chalker.test`, « Chalker test », for a trial on a workstation; anything else stops the start. |
+| `Logging__LogLevel__Default` | no | `Information` | Standard ASP.NET Core logging setting. Whatever it says, the request line of ASP.NET Core itself (`Microsoft.AspNetCore.Hosting.Diagnostics`) is never written: it holds the query. Chalker's own line has the route without it. |
 
 Nothing is read from files in the image. There is no `appsettings.Production.json` with environment-specific values.
 
@@ -107,7 +112,7 @@ Every other registered route answers a request without a session with a redirect
 
 ### Application port (8080), for the Android app
 
-Everything under `/api` takes an access token of Keycloak in the header `Authorization: Bearer` (ADR [0066](../explanation/adr/0066-local-first-app.md)), and only with `Chalker__Api__Audience`: without it, every address there answers 404. The session cookie does not open these addresses, and a token opens no page. Chalker checks the signature, the issuer, the expiry and the audience, then the organization, at each request; the athlete is found by issuer and `sub`. A token never creates an athlete: the site does, at the first sign-in.
+Everything under `/api`, except [the return of the relay](#the-relay-for-polar-and-withings), takes an access token of Keycloak in the header `Authorization: Bearer` (ADR [0066](../explanation/adr/0066-local-first-app.md)), and only with `Chalker__Api__Audience`: without it, every address there answers 404. The session cookie does not open these addresses, and a token opens no page. Chalker checks the signature, the issuer, the expiry and the audience, then the organization, at each request; the athlete is found by issuer and `sub`. A token never creates an athlete: the site does, at the first sign-in.
 
 | Path | Answer |
 | --- | --- |
@@ -138,7 +143,7 @@ An error is JSON, never a redirect or a page: `{"error":"<code>"}`.
 | 503 | `unavailable` | Keycloak, the database or the volume of the backups cannot be reached |
 | 500 | `server_error` | anything else |
 
-The rate limit is the one of the site; its 429 has no body. There is no antiforgery token here: it protects a cookie, which a browser sends by itself, and a token is not sent that way.
+The addresses of the relay add codes of their own, [below](#the-relay-for-polar-and-withings). The rate limit is the one of the site; its 429 has no body. There is no antiforgery token here: it protects a cookie, which a browser sends by itself, and a token is not sent that way.
 
 **Which backups are kept.** After each one stored, the others go except:
 
@@ -149,6 +154,45 @@ A day is a calendar day, from midnight to midnight, and a week goes from Monday 
 
 **When a backup is stored.** Its bytes go to a file with a temporary name. Only when they are all there, match the checksum and are on the disk does the file get its final name, and only then do older ones go. An upload that stops or is refused changes nothing.
 
+#### The relay for Polar and Withings
+
+The phone signs in to Polar and Withings itself; these addresses add the secret of our application, and keep neither a code nor a token (#1126, ADR [0069](../explanation/adr/0069-relay-for-polar-and-withings.md)). `{brand}` is `polar` or `withings`, in lower case. Bodies and answers are JSON, bodies of 8 KiB at most.
+
+| Path under `/api/v1/apps` | Body | Answer |
+| --- | --- | --- |
+| `POST {brand}/sign-in` | `{"proofHash":"<hash>"}`: the SHA-256 of the proof, in base64url without padding (43 characters). The proof is a random text of 43 to 128 visible ASCII characters that the phone keeps, as the `code_verifier` of RFC 7636 | `{"consentUrl":"https://...","state":"<state>"}`: the page to open in the browser, scope included, and the name of this sign-in, which lasts 15 minutes |
+| `GET {brand}/return` | none: `code` or `error`, and `state`, in the query, from the brand | an HTML page that opens the app (below) |
+| `HEAD {brand}/return` | none | 200, and nothing is used up |
+| `POST {brand}/token` | `{"state":"<state>","code":"<encrypted code>","proof":"<proof>"}` | `{"accessToken":"...","expiresIn":<seconds>,"userId":"<digits>","scope":"...","renewalToken":"..."}`. `renewalToken` for Withings only; `scope` is absent when the brand does not give it, as Polar |
+| `POST withings/renewal` | `{"renewalToken":"..."}` | the same, with the next renewal token |
+
+**The return** is the only address without a token: a browser brings it. For a sign-in under way it opens `eu.hoareaumarion.chalker:/connected` (the scheme is `Chalker__Apps__ReturnScheme`), by itself and by a button, with in the query:
+
+- `state`, and `code`, encrypted with the `state` and good for 2 minutes;
+- or `state` and `error`: `denied` when the athlete refused, `failed` for anything else. The sign-in is then over.
+
+A `state` accepts one return. A second one, or a `state` that is unknown, of the other brand or older than 15 minutes, gets a page that opens nothing (410).
+
+`POST {brand}/token` ends the sign-in, then asks the brand, once and for 10 seconds at most. It is never tried again: Polar deletes all the tokens of a code used twice. After an error that is not a 400 or a 413, the athlete starts again from `sign-in`, except for a 401 or a 403, which are about the sign-in to Chalker and come before anything is used.
+
+| Status | Code | Meaning |
+| --- | --- | --- |
+| 400 | `bad_request` | a field that is missing or not of the form above |
+| 404 | `not_found` | the brand is unknown, or has no application here |
+| 410 | `sign_in_gone` | the sign-in is unknown, used, too old, of another athlete or brand, or the proof or the encrypted code is not its own. The brand was not called |
+| 413 | `too_large` | a body over 8 KiB |
+| 422 | `refused` | the brand is known to have refused the code: `invalid_grant` at Polar, the status 304 at Withings. Never for a renewal today: no status of Withings is known for a dead renewal token |
+| 429 | `too_many_calls` | more than 10 sign-ins or 30 renewals of this athlete in an hour |
+| 503 | `brand_unavailable` | the brand did not answer, answered something else, or refused our application. The log says which |
+
+401, 403, and the 503 `unavailable` when Keycloak cannot be reached, are those above.
+
+The sign-ins under way and the counts are in the memory of the pod: a restart ends the first and forgets the second, and the relay needs a single pod (`replicas: 1`).
+
+**What is logged.** For a failure, a line `<Brand> <exchange or renewal> failed: <reason> (status <number>)`, the number being the HTTP status, or Withings' own status, which it gives in the body of a 200; 0 is no answer. Nothing that was sent or received is logged, at any level: the HTTP client of the relay has no logging, and the request line leaves the query out.
+
+**What can still be seen on the way.** The brand puts the raw code in the address of the return. It is in the history of the athlete's browser, and in what the gateway records if that keeps queries. Encrypting it afterwards does not help there: a member of Chalker who read it before it is used or expires (30 seconds at Withings, 10 minutes at Polar) could bring it to the return of a sign-in of their own, and receive the athlete's token. So the gateway must not keep the query of this address ([how-to](../how-to/connect-the-app-to-polar-and-withings.md#3-keep-the-codes-out-of-the-gateway)).
+
 ## What the cluster must provide
 
 | Need | Detail |
@@ -158,7 +202,8 @@ A day is a calendar day, from midnight to midnight, and a week goes from Monday 
 | Keycloak client of the Android app | Only with `Chalker__Api__Audience`: public, PKCE S256, an audience mapper and the scope `organization` in the access token ([how-to](../how-to/let-the-app-sign-in.md)). |
 | Outbound HTTPS to `api.github.com` | Only for bug reports and data requests (a movement an athlete added), when a token is set. |
 | Outbound HTTP to the photo-reading service | Only when `Chalker__PhotoReading__*` is set: the LiteLLM address, from the Chalker namespace. |
-| Outbound HTTP to Open Wearables | Only when `Chalker__Wearables__*` is set: its API, `api.open-wearables.svc.cluster.local:8000`, from the Chalker namespace. Calls: create a user, ask for the consent address of Withings, Polar or Garmin, hand over the code the app returned (`/api/v1/oauth/{withings|polar|garmin}/callback`, redirects not followed), read the connections of every app in one call (3-second limit: Profil opens without them), delete the data of one app (`/connections/{withings|polar|garmin}/data`) or the user (up to 2 minutes: Open Wearables calls the provider first), and, every 15 minutes from each pod, read the weigh-ins of the last 100 days of each connected athlete (`/api/v1/users/{id}/timeseries`, 30 seconds a page; #833). and, a minute after the start, then every hour, from each pod, for each athlete with Polar connected, list their Polar workouts and read each new one with its samples and zones, never its route (`/api/v1/providers/polar/users/{id}/workouts`, a pass-through to Polar's 30 days), and read their nights of the last 30 days with their heart rate, RMSSD and breathing rate (`/api/v1/users/{id}/events/sleep` and `/timeseries`; 30 seconds a call; #877) and Polar's recovery scores of those days (`/api/v1/users/{id}/health-scores?category=recovery&provider=polar`, by `limit` and `offset`; #955); in the same pass, for each athlete with Garmin connected while it is offered, their Garmin workouts of the last 30 days with their zones (`/api/v1/users/{id}/events/workouts?provider=garmin&include=zones`) and their nights with heart rate and RMSSD (#982); and, for one athlete at once (#903), the same list of their Polar workouts and each new one, and their Garmin workouts as in the hourly pass (#983), when they search their workout at the end of a run (at most once every 15 seconds) or open a done session with nothing linked (at most once every 5 minutes, per pod), the page waiting 5 seconds at most. Chalker never calls Withings, Polar or Garmin itself. |
+| Outbound HTTP to Open Wearables | Only when `Chalker__Wearables__*` is set: its API, `api.open-wearables.svc.cluster.local:8000`, from the Chalker namespace. Calls: create a user, ask for the consent address of Withings, Polar or Garmin, hand over the code the app returned (`/api/v1/oauth/{withings|polar|garmin}/callback`, redirects not followed), read the connections of every app in one call (3-second limit: Profil opens without them), delete the data of one app (`/connections/{withings|polar|garmin}/data`) or the user (up to 2 minutes: Open Wearables calls the provider first), and, every 15 minutes from each pod, read the weigh-ins of the last 100 days of each connected athlete (`/api/v1/users/{id}/timeseries`, 30 seconds a page; #833). and, a minute after the start, then every hour, from each pod, for each athlete with Polar connected, list their Polar workouts and read each new one with its samples and zones, never its route (`/api/v1/providers/polar/users/{id}/workouts`, a pass-through to Polar's 30 days), and read their nights of the last 30 days with their heart rate, RMSSD and breathing rate (`/api/v1/users/{id}/events/sleep` and `/timeseries`; 30 seconds a call; #877) and Polar's recovery scores of those days (`/api/v1/users/{id}/health-scores?category=recovery&provider=polar`, by `limit` and `offset`; #955); in the same pass, for each athlete with Garmin connected while it is offered, their Garmin workouts of the last 30 days with their zones (`/api/v1/users/{id}/events/workouts?provider=garmin&include=zones`) and their nights with heart rate and RMSSD (#982); and, for one athlete at once (#903), the same list of their Polar workouts and each new one, and their Garmin workouts as in the hourly pass (#983), when they search their workout at the end of a run (at most once every 15 seconds) or open a done session with nothing linked (at most once every 5 minutes, per pod), the page waiting 5 seconds at most. Through Open Wearables, Chalker never calls Withings, Polar or Garmin itself. |
+| Outbound HTTPS to the token addresses of Polar and Withings | Only with `Chalker__Apps__*`: `polarremote.com` and `wbsapi.withings.net`, from the relay. No data of an athlete is read there. |
 | Gateway redirect for Withings, Polar and Garmin | Only with Open Wearables: the return address registered at Withings and at Polar stays the one of Open Wearables, and the gateway redirects its `GET` (not its `HEAD`) to `<PublicUrl>/profile/withings/return` or `<PublicUrl>/profile/polar/return` with the query (`homelab-kubernetes-apps`, `apps/open-wearables/route.yaml`). Without it, connecting from Profil ends on a bare page of Open Wearables. Garmin's, to `<PublicUrl>/profile/garmin/return`, comes with #947. |
 | Content-Security-Policy | With Open Wearables, `form-action` also allows `https://account.withings.com`, `https://flow.polar.com` and `https://auth.polar.com` (Polar redirects from the first to the second), where « Continuer vers Withings » and « Continuer vers Polar » are redirected; with Garmin offered, `https://connect.garmin.com` and `https://sso.garmin.com` too (the consent redirects to the sign-in). |
 | Outbound HTTPS to the push services | Only for notifications, when the keys are set: `fcm.googleapis.com`, `*.push.services.mozilla.com`, `*.push.apple.com`, `*.notify.windows.com`. |

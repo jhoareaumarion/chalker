@@ -26,27 +26,28 @@ class GooglePlay:
 class Publish(unittest.TestCase):
     def test_a_new_version(self):
         play = GooglePlay(track=[10000], bundles=[10000])
-        publish(b"bundle", "0.1.1", 10001, 5, play)
+        publish(b"bundle", "0.1.1", 10001, 5, "Profil : A", play)
         self.assertEqual([("POST", ""), ("GET", "/7/tracks/internal"), ("GET", "/7/bundles"),
                           ("POST", "/upload/7/bundles?uploadType=media"), ("PUT", "/7/tracks/internal"),
                           ("POST", "/7:commit")], play.calls)
         self.assertEqual([{"name": "0.1.1", "versionCodes": ["10001"], "status": "completed",
-                           "inAppUpdatePriority": 5}], play.update["releases"])
+                           "inAppUpdatePriority": 5,
+                           "releaseNotes": [{"language": "fr-FR", "text": "Profil : A"}]}], play.update["releases"])
 
     def test_the_first_version(self):
         play = GooglePlay()
-        publish(b"bundle", "0.1.0", 10000, 0, play)
+        publish(b"bundle", "0.1.0", 10000, 0, "Profil : A", play)
         self.assertEqual(0, play.update["releases"][0]["inAppUpdatePriority"])
 
     def test_a_version_already_there_or_older_changes_nothing(self):
         for there in (10001, 10002):
             play = GooglePlay(track=[there], bundles=[there])
-            publish(b"bundle", "0.1.1", 10001, 0, play)
+            publish(b"bundle", "0.1.1", 10001, 0, "Profil : A", play)
             self.assertEqual([("POST", ""), ("GET", "/7/tracks/internal"), ("DELETE", "/7")], play.calls)
 
     def test_a_bundle_already_uploaded_is_not_sent_again(self):
         play = GooglePlay(bundles=[10000])
-        publish(b"bundle", "0.1.0", 10000, 0, play)
+        publish(b"bundle", "0.1.0", 10000, 0, "Profil : A", play)
         self.assertNotIn(("POST", "/upload/7/bundles?uploadType=media"), play.calls)
         self.assertIn(("POST", "/7:commit"), play.calls)
 

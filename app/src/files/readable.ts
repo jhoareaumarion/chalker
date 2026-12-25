@@ -8,6 +8,7 @@ import {
   movements,
   nights,
   records,
+  sessionFeelings,
   sessions,
   type WearableRecord,
   wearableRecords,
@@ -27,6 +28,7 @@ const BATCH = 100;
 const lists: Readonly<Record<string, Kind<unknown>>> = {
   movements,
   sessions,
+  sessionFeelings,
   records,
   prAttemptDismissals: dismissals,
   skillAchievements: achievements,
