@@ -8,6 +8,8 @@
     <domain-config>
         <domain includeSubdomains="false">auth.hoareau-marion.eu</domain>
         <domain includeSubdomains="false">chalker.hoareau-marion.eu</domain>
+        <domain includeSubdomains="false">www.polaraccesslink.com</domain>
+        <domain includeSubdomains="false">wbsapi.withings.net</domain>
         <trust-anchors>
             <certificates src="system" />
         </trust-anchors>

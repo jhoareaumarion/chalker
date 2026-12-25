@@ -11,7 +11,7 @@ import sys
 
 APP = "eu.hoareaumarion.chalker"
 PERMISSIONS = {
-    "android.permission.INTERNET",  # to sign in and to call Chalker (#1088)
+    "android.permission.INTERNET",  # to sign in and to call Chalker (#1088), Polar and Withings (#1126)
     "android.permission.POST_NOTIFICATIONS",  # the reminders of the planned sessions, once turned on (#1123)
     # The backups that are made on their own, by WorkManager (#1093): only with a network, awake until the end, and
     # planned again after a restart of the phone. The last one is also to set the alarm of the reminders again (#1123).
@@ -28,7 +28,7 @@ PERMISSIONS = {
     "android.permission.POST_PROMOTED_NOTIFICATIONS",
 }
 
-# The servers the app may speak to (ADR 0068): no authority is trusted for any other, whatever asks.
+# The servers the app may speak to (ADR 0068, 0069): no authority is trusted for any other, whatever asks.
 SERVERS = """
 E: network-security-config
 E: base-config
@@ -41,6 +41,12 @@ T: 'auth.hoareau-marion.eu'
 E: domain
 A: includeSubdomains=false
 T: 'chalker.hoareau-marion.eu'
+E: domain
+A: includeSubdomains=false
+T: 'www.polaraccesslink.com'
+E: domain
+A: includeSubdomains=false
+T: 'wbsapi.withings.net'
 E: trust-anchors
 E: certificates
 A: src="system" (Raw: "system")

@@ -9,6 +9,7 @@ import { Check } from "../../components/Check";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { SectionHead } from "../../components/SectionHead";
 import { TextField } from "../../components/TextField";
+import { forgetConnections } from "../../connections/connections";
 import {
   BackupsKeptError,
   eraseEverything,
@@ -89,6 +90,7 @@ function Question({ onClose }: { onClose: () => void }) {
           backing,
           eraseBackups: erasable && eraseBackups,
           forgetReminders,
+          forgetConnections,
           signOut,
         });
       } catch (error) {

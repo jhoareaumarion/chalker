@@ -32,7 +32,7 @@
 
         </activity>
 
-        <!-- The end of a sign-in, from a browser without Auth Tab. Any application can send it: it is checked. -->
+        <!-- The end of a sign-in, to Chalker or to a brand, from a browser without Auth Tab. Any application can send it: it is checked. -->
         <activity
             android:name=".SignInReturnActivity"
             android:exported="true"
@@ -70,8 +70,8 @@
         </receiver>
     </application>
 
-    <!-- To sign in and to call Chalker (Homelab.java), and no other server (network_security_config.xml). Android does not
-         ask for it. -->
+    <!-- To sign in and to call Chalker (Homelab.java), to read Polar and Withings (BrandAccess.java), and no other server
+         (network_security_config.xml). Android does not ask for it. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- To show the reminders of the planned sessions (#1123), asked when the athlete turns them on, and the run being done

@@ -265,6 +265,7 @@ export async function android(page: Page, version?: Play, given?: Sqlite, homela
               ],
             },
             { name: "Account", methods: [callback, ...Object.keys(account).map(promise)] },
+            { name: "Connections", methods: [callback, ...["open", "forget"].map(promise)] },
             { name: "Backup", methods: [callback, promise("removeListener"), ...Object.keys(backup).map(promise)] },
             { name: "LogbookFile", methods: Object.keys(logbookFile).map(promise) },
             { name: "PlayUpdate", methods: [callback, promise("check"), promise("start"), promise("restart")] },
@@ -281,6 +282,8 @@ export async function android(page: Page, version?: Play, given?: Sqlite, homela
               phone.calls.push(`${plugin}.${method}${another ? " another" : ""}`);
               return account[method]?.(options as { id: number; path: string });
             }
+            // Nothing is connected.
+            if (plugin === "Connections") return method === "open" ? { polar: "none", withings: "none" } : undefined;
             if (plugin === "Backup") {
               phone.calls.push(`${plugin}.${method}`);
               return backup[method]?.(options as Given);
@@ -298,7 +301,8 @@ export async function android(page: Page, version?: Play, given?: Sqlite, homela
             { eventName }: { eventName: string },
             listener: () => void,
           ) => {
-            listeners[plugin === "Backup" ? `Backup.${eventName}` : eventName] = listener;
+            listeners[plugin === "Backup" || plugin === "Connections" ? `${plugin}.${eventName}` : eventName] =
+              listener;
             return eventName;
           },
         },
