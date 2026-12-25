@@ -10,6 +10,7 @@ import {
   nightBandsRead,
   nightBandsWait,
 } from "../../rules/night-bands";
+import { toKnowShortNights } from "../../rules/to-know";
 import { trendQueriesLoad } from "../../rules/trend-queries";
 import { trendsFirstDay } from "../../rules/trends";
 import { workoutQueriesRun, workoutQueriesWindow } from "../../rules/workout-queries";
@@ -28,6 +29,8 @@ export async function readRun(data: Database, id: string, today: Day) {
     session.performedOn === today ? await data.all(nights, "wake_date > ? and wake_date <= ?", since, today) : [];
   const reading = nightBandsRead(recent, today, timeZone());
   return {
+    /** Said only once the bands are active. */
+    shortNights: reading ? toKnowShortNights(recent, today) : null,
     source: {
       data,
       session,
