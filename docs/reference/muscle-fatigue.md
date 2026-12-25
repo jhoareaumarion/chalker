@@ -8,16 +8,19 @@ No validated model was found that predicts the fatigue of a muscle over several 
 
 The values in use, decided by the owner as a starting point.
 
-| Value | In use |
-|---|---|
-| Half-life | 1.5 days |
-| Days counted | 7, today included |
-| High, moderate, light from | 10, 5, 2 |
+| Value | App | Site |
+|---|---|---|
+| Half-life | 1 day | 1.5 days |
+| Days counted | 7, today included | 7, today included |
+| High, moderate, light from | 10, 5, 2 | 10, 5, 2 |
+
+The site is frozen and keeps its half-life: an [accepted difference](../how-to/port-a-rule-to-the-app.md#when-the-two-disagree) (#1267).
 
 History, newest first. To change a value, follow [Tune the fatigue estimate](../how-to/tune-the-fatigue-estimate.md).
 
 | Date | Half-life | Days | Thresholds | Why | Issue |
 |---|---|---|---|---|---|
+| 2026-12-25 | 1 in the app, 1.5 on the site | 7 | 10, 5, 2 | Muscles stayed coloured after they felt recovered | #1267 |
 | 2026-12-14 | 1.5 | 7 | 10, 5, 2 | "Élevée" came too fast: one exercise of 5 sets reached it | #391 |
 | 2026-12-14 | 1.5 | 7 | 5, 3, 1 | First version | #374 |
 
@@ -59,15 +62,16 @@ The protocols to failure and not to failure differ mostly between 24 and 48 h.
 
 For each muscle:
 
-`fatigue = Σ session score × 0.5 ^ (days since the session / 1.5)`
+`fatigue = Σ session score × 0.5 ^ (days since the session / half-life)`
 
 The session score is the one of the muscle map ([ADR 0020](../explanation/adr/0020-muscle-load-by-hard-sets-and-one-rep-max.md)): muscle factor × effort factor, summed over sets.
 
 | Days since the session | 0 | 1 | 2 | 3 | 4 | 5 | 6 |
 |---|---|---|---|---|---|---|---|
-| Share of the score left | 100 % | 63 % | 40 % | 25 % | 16 % | 10 % | 6 % |
+| Share left in the app (1 day) | 100 % | 50 % | 25 % | 12.5 % | 6 % | 3 % | 2 % |
+| Share left on the site (1.5 days) | 100 % | 63 % | 40 % | 25 % | 16 % | 10 % | 6 % |
 
-With thresholds of 10, 5 and 2, twice those of the session map for the high and light ends, a muscle that scored 10 reads high on the day, moderate the next day, light for the 2 days after, and disappears 4 days after. A muscle that scored 5 reads moderate on the day and light the next.
+With thresholds of 10, 5 and 2, twice those of the session map for the high and light ends, a muscle that scored 10 reads in the app high on the day, moderate the next day, light the day after, and disappears 3 days after. A muscle that scored 5 reads moderate on the day and light the next. On the site, the 10 stays light one day longer and disappears 4 days after.
 
 ## What each choice rests on
 
@@ -75,13 +79,14 @@ With thresholds of 10, 5 and 2, twice those of the session map for the high and 
 |---|---|---|
 | Exponential decay, contributions added | The shape of the Banister model [1], applied per muscle | Borrowed: not validated per muscle |
 | Effort factor weighs a set | Sets to failure are recovered from more slowly [4] | Direction measured; values from ADR 0020 |
-| Half-life of 1.5 days | About 25 % is left at 3 days, when the slowest measure of [4] had just recovered | Judgement: no study gives it |
-| Window of 7 days | 4 % would be left after 7 days | Follows from the half-life |
+| Half-life of 1 day, in the app | Athletes feel recovered while 1.5 days still colours the muscle. About 12.5 % is left at 3 days, when the slowest measure of [4] had just recovered | Judgement: no study gives it |
+| Half-life of 1.5 days, on the site | About 25 % is left at 3 days | Judgement: no study gives it |
+| Window of 7 days | Chosen for 1.5 days: 4 % would be left after 7 days, and under 1 % with 1 day | Follows from the half-life of the site |
 | Thresholds 10, 5, 2 | Chosen by the owner. Hypertrophy gains of one session become undetectable around 11 fractional sets [5], which does not measure fatigue | Convention |
 
 ## Limits
 
-- **Non-failure sets are overstated.** In [4] they were largely recovered within 6 h, while the estimate keeps 63 % of their score the next day.
+- **Non-failure sets are overstated.** In [4] they were largely recovered within 6 h, while the estimate keeps 50 % of their score the next day in the app (63 % on the site).
 - **Failure is not told apart.** ADR 0020 gives the same factor from 0 to 4 reps in reserve, and 6 × 5 at 5 in reserve scores as much as 3 × 10 to failure, though [4] found very different recoveries.
 - **WOD parts are rough.** Their sets come from a budget of one per 2 minutes, a convention of ADR 0020.
 - **Not the whole of fatigue.** Muscle damage from unfamiliar or eccentric work, sleep, food and other sports are ignored.
