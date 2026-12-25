@@ -539,11 +539,14 @@ public static class RenfoPlanner
 
     /// <summary>
     /// By movement name key, the skillset it works towards among these skills (#298); the first in tree order for a
-    /// movement that works towards two.
+    /// movement that works towards two. The practices of a skill in transfer, itself and its regressions, work towards it (#1251).
     /// </summary>
-    public static IReadOnlyDictionary<string, string> Skillsets(IReadOnlyList<string> skillKeys, SkillCatalogue catalogue) =>
+    public static IReadOnlyDictionary<string, string> Skillsets(IReadOnlyList<string> skillKeys, SkillCatalogue catalogue, MovementCatalogue movements) =>
         catalogue.All.Where(s => skillKeys.Contains(s.Key))
-            .SelectMany(s => s.SupportedBy.Concat(s.Fallbacks).Select(x => (Movement: Movement.KeyOf(x.Movement), s.Skillset)))
+            .SelectMany(s => new[] { movements.OfSkill(s)?.Name }.OfType<string>()
+                .Concat(s.Regressions.Select(x => x.Movement))
+                .Concat(s.SupportedBy.Concat(s.Fallbacks).Select(x => x.Movement))
+                .Select(name => (Movement: Movement.KeyOf(name), s.Skillset)))
             .DistinctBy(x => x.Movement)
             .ToDictionary(x => x.Movement, x => x.Skillset);
 

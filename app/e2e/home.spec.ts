@@ -12,6 +12,14 @@ test("Accueil shows the three sections of the years, and back finds it as it was
   await expect(home.getByRole("link", { name: /^Charge des 7 derniers jours/ })).toBeAttached();
   await expect(home.getByRole("link", { name: /^Sommeil/ })).toBeAttached();
 
+  // The tiles do not touch the title row above them.
+  for (const name of ["Forme", "Progression"]) {
+    const section = home.getByRole("region", { name, exact: true });
+    const title = await section.locator(".title-row").boundingBox();
+    const tiles = await section.locator(".kpi-grid").boundingBox();
+    expect((tiles?.y ?? 0) - ((title?.y ?? 0) + (title?.height ?? 0))).toBeCloseTo(8, 0);
+  }
+
   const muscles = home.getByRole("link", { name: /^Muscles/ });
   await muscles.scrollIntoViewIfNeeded();
   const at = await page.evaluate(() => scrollY);

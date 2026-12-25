@@ -152,6 +152,6 @@ public class RenfoPlannerAreaTests
         var skill = Skills.Get("strict-pull-up");
         var name = skill.Fallbacks[0].Movement;
         Assert.Equal(RenfoType.Base, RenfoPlanner.TypeOf(name, [skill], new Dictionary<string, RenfoType>()));
-        Assert.Equal(skill.Skillset, RenfoPlanner.Skillsets([skill.Key], Skills)[Movement.KeyOf(name)]);
+        Assert.Equal(skill.Skillset, RenfoPlanner.Skillsets([skill.Key], Skills, Movements)[Movement.KeyOf(name)]);
     }
 }

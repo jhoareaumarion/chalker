@@ -288,6 +288,16 @@ it("the rounds of a part fill with its sets", () => {
   expect(runRounds(runWords, single.plan, single.progress)).toBeNull();
 });
 
+it("the practice of a Renfo in transfer has the colour of its skill, one for no skill has none", () => {
+  const part = accessory([line("Strict pull-up", [2]), restLine(120)], { times: 3 });
+  const colours = (skills: readonly string[]) => {
+    const { plan, progress } = Runner.begin(runOf([part], { skills }));
+    return runRounds(runWords, plan, progress)?.rounds.flatMap((r) => r.sets.map((set) => set.skillset));
+  };
+  expect(colours(["strict-pull-up"])).toEqual(["pulling", "pulling", "pulling"]);
+  expect(colours([])).toEqual([null, null, null]);
+});
+
 it("the row of parts says where each stands", () => {
   const part = () => accessory([line("Push-up", [12]), restLine(60)], { times: 2 });
   const warmup = accessory([line("Push-up", [12])], { isWarmup: true });
