@@ -114,6 +114,7 @@ internal sealed class RenfoPlanners : Subject
             ("none", [], []),
             ("unknown", ["ring-row", "unknown"], []),
             ("the same twice", ["ring-row", "ring-row"], []),
+            ("practised in transfer", ["strict-pull-up"], new() { ["strict-pull-up"] = 2 }),
             ("not in tree order", ["knee-push-up", "ring-row"], []),
             ("three in a skillset", ["ring-row", "box-pull-up", "kipping-pull-up"], new() { ["ring-row"] = 1, ["box-pull-up"] = 1, ["kipping-pull-up"] = 1 }),
             ("two in two skillsets", ["ring-row", "box-pull-up", "knee-push-up", "push-up"], new() { ["ring-row"] = 1, ["box-pull-up"] = 1, ["push-up"] = 1 }),
@@ -126,7 +127,7 @@ internal sealed class RenfoPlanners : Subject
             yield return new($"Chosen skills: {name}", new { rule = "choose", keys, levels }, () => new
             {
                 chosen = RenfoPlanner.Choose(keys, Tree, Tree.Progress(levels))?.Select(s => s.Key),
-                skillsets = RenfoPlanner.Skillsets(keys, Tree),
+                skillsets = RenfoPlanner.Skillsets(keys, Tree, Movements),
             });
         }
 
@@ -174,7 +175,7 @@ internal sealed class RenfoPlanners : Subject
         yield return new("The skillset of every movement", new { rule = "choose", keys = Tree.All.Select(s => s.Key), levels = new Dictionary<string, int>() }, () => new
         {
             chosen = (string?)null,
-            skillsets = RenfoPlanner.Skillsets([.. Tree.All.Select(s => s.Key)], Tree),
+            skillsets = RenfoPlanner.Skillsets([.. Tree.All.Select(s => s.Key)], Tree, Movements),
         });
 
         // Skills that the tree does not have: the tree says how far the athlete is, the rest is made up.

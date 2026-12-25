@@ -33,10 +33,15 @@ export const SETTINGS: RunSettings = { countdownSeconds: 3, barKg: 20, boxCm: De
 /** The run of a plan of these parts, 2 min apart. */
 export function runOf(
   parts: readonly SessionPart[],
-  { settings = SETTINGS, adjustment = null }: { settings?: RunSettings; adjustment?: RunAdjustment | null } = {},
+  {
+    settings = SETTINGS,
+    adjustment = null,
+    skills = [],
+  }: { settings?: RunSettings; adjustment?: RunAdjustment | null; skills?: readonly string[] } = {},
 ): RunPlan {
   const blocks = runBlocks(session("2026-12-05", parts, { isPlanned: true }), movements, 120, movementCatalogue);
-  return runPlanOf(blocks, movements, settings, adjustment, renfoPlannerSkillsets([], skillCatalogue), runWords);
+  const skillsets = renfoPlannerSkillsets(skills, skillCatalogue, movementCatalogue);
+  return runPlanOf(blocks, movements, settings, adjustment, skillsets, runWords);
 }
 
 const warm = { isWarmup: true };

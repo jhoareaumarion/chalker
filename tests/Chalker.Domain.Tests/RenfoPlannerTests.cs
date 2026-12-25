@@ -533,12 +533,24 @@ public class RenfoPlannerTests
     [Fact]
     public void A_movement_takes_the_first_chosen_skillset_it_works_towards()
     {
-        var skillsets = RenfoPlanner.Skillsets(["push-up", "ring-row"], Skills);
+        var skillsets = RenfoPlanner.Skillsets(["push-up", "ring-row"], Skills, Movements);
 
         // DB Row builds towards pulling first, whatever the order of the choice.
         Assert.Equal("pulling", skillsets["db row"]);
         Assert.Contains("pushing", skillsets.Values);
-        Assert.Empty(RenfoPlanner.Skillsets([], Skills));
+        Assert.Empty(RenfoPlanner.Skillsets([], Skills, Movements));
+    }
+
+    // #1251
+    [Fact]
+    public void Every_practice_of_a_skill_in_transfer_has_its_skillset()
+    {
+        foreach (var skill in Skills.All.Where(RenfoPlanner.CanTransfer))
+        {
+            var skillsets = RenfoPlanner.Skillsets([skill.Key], Skills, Movements);
+            string[] practices = [Movements.OfSkill(skill)!.Name, .. skill.Regressions.Select(r => r.Movement)];
+            Assert.All(practices, name => Assert.Equal(skill.Skillset, skillsets.GetValueOrDefault(Movement.KeyOf(name))));
+        }
     }
 
     [Theory]

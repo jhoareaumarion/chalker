@@ -6,6 +6,7 @@ import {
   type SeedMovement,
   seedMovementGesture,
 } from "./movement-catalogue";
+import { movementCatalogueOfSkill } from "./movement-catalogue-rules";
 import { type TrainingArea, trainingAreaAllows } from "./place-catalogue";
 import {
   PRESCRIPTION_BASE,
@@ -484,15 +485,21 @@ export function renfoPlannerChoose(
   return accepted ? chosen : null;
 }
 
-/** By the name key of a movement, the first skillset in tree order that it works towards among these skills. */
+/**
+ * By the name key of a movement, the first skillset in tree order that it works towards among these skills. The practices
+ * of a skill in transfer, itself and its regressions, work towards it.
+ */
 export function renfoPlannerSkillsets(
   skillKeys: readonly string[],
   catalogue: SkillCatalogue,
+  movements: MovementCatalogue,
 ): Readonly<Record<string, string>> {
   const skillsets = new Map<string, string>();
   for (const skill of catalogue.all.filter((s) => skillKeys.includes(s.key))) {
-    for (const { movement } of [...skill.supportedBy, ...skill.fallbacks]) {
-      const key = movementKeyOf(movement);
+    const itself = movementCatalogueOfSkill(movements, skill);
+    const others = [...skill.regressions, ...skill.supportedBy, ...skill.fallbacks].map(({ movement }) => movement);
+    for (const name of itself ? [itself.name, ...others] : others) {
+      const key = movementKeyOf(name);
       if (!skillsets.has(key)) skillsets.set(key, skill.skillset);
     }
   }

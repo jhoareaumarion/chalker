@@ -506,7 +506,7 @@ function setupOf({ session, movements, athlete }: RunSource, adjustment: RunAdju
     : { session, changes: [], replaced: [] };
   const blocks = runBlocks(adjusted.session, movements, athlete.partRestSeconds, catalogues.movements);
   const settings = { countdownSeconds: athlete.countdownSeconds, barKg: athlete.barKg, boxCm: athlete.defaultBoxCm };
-  const skillsets = renfoPlannerSkillsets(session.plannedSkills, catalogues.skills);
+  const skillsets = renfoPlannerSkillsets(session.plannedSkills, catalogues.skills, catalogues.movements);
   return {
     adjustment,
     adjusted,
