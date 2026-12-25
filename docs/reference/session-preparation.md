@@ -56,7 +56,11 @@ The card shows whatever the nights say once the bands are active (#961, #986): a
 
 ## Beside the nights (ADR 0070)
 
-Decided by [ADR 0070](../explanation/adr/0070-good-to-know-before-the-session.md), for the app only; not built yet (#1256 to #1258). The findings of « À savoir » change no suggestion. Their values are conventions: no source gives them.
+Decided by [ADR 0070](../explanation/adr/0070-good-to-know-before-the-session.md), for the app only. The findings of « À savoir » change no suggestion. Their values are conventions: no source gives them. The muscles and the load are built (#1257, `app/src/rules/to-know.ts`: `TO_KNOW_MOST`, `TO_KNOW_LOAD_ABOVE_PERCENT`, and the thresholds of the [fatigue](muscle-fatigue.md)); the short nights and the nocturnal heart rate are not yet (#1258).
+
+- **Muscles.** The estimate is the app's, with its half-life of 1 day. « Works » is read on each movement of the plan as adjusted, its warm-ups left out: the muscles the catalogue gives it as principal or secondary, whatever its number of sets, so that a For Time without a time counts. The finding names every such muscle and as few movements as cover them, those that work one as principal first. An active recovery has no movement, so none.
+- **Load.** The figure and the gap of « Charge 7 j », and nothing when the mean of the 4 blocks is 0.
+- **Which runs.** A plan of today that is not begun.
 
 | Value | What it is |
 | --- | --- |

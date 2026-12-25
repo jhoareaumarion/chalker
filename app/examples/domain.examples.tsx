@@ -729,6 +729,43 @@ export default {
     },
     {
       section: "s-prep",
+      demo: 1,
+      render: () => {
+        const muscles = (
+          <AdviceFinding
+            title="Quadriceps et fessiers encore chargés"
+            facts={["Fatigue estimée élevée, et Back squat au programme"]}
+          />
+        );
+        return (
+          <>
+            <SessionAdvice
+              open
+              title="Séance normale"
+              reason="VFC et nuit dans tes valeurs · 1 point à savoir"
+              source="Polar"
+            >
+              {why(false)}
+              <h3 className="prep-section">À savoir</h3>
+              <ul className="prep-findings">{muscles}</ul>
+              {yours}
+            </SessionAdvice>
+            <SessionAdvice open unconcluded title="À savoir" reason="2 points sortent de l’ordinaire">
+              <ul className="prep-findings">
+                {muscles}
+                <AdviceFinding
+                  title="Ta plus grosse charge depuis 5 semaines"
+                  facts={["1\u00a0480 UA sur 7 jours, +34\u202f% vs 4 sem."]}
+                />
+              </ul>
+              <AdviceNote>Estimé d’après tes séances notées. C’est toi qui choisis.</AdviceNote>
+            </SessionAdvice>
+          </>
+        );
+      },
+    },
+    {
+      section: "s-prep",
       only: ".run-list",
       render: () => (
         <ol className="run-list stack-sm">

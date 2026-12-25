@@ -865,6 +865,88 @@ it("low nights offer a lighter session, which is the one that is run, saved and 
   expect(part?.type === "strength" && part.sets.map(({ loadKg }) => `${loadKg}`)).toEqual(["75", "75"]);
 });
 
+/** Sessions of an hour rated 5, one in each of the 4 blocks of 7 days before, and these squats yesterday. */
+async function aHeavyWeek() {
+  const done = (day: string, rating: number | null, sets = 1) =>
+    plan([strength(Array.from({ length: sets }, () => set("Back squat", 5, 100)))], day).then((planned) =>
+      data.write(
+        save(sessions, { ...planned, isPlanned: false, rpe: rating, durationSeconds: 3600, durationSource: "typed" }),
+      ),
+    );
+  for (const age of [34, 21, 14, 7]) await done(addDays("2026-12-24", -age), 5);
+  await done("2026-12-23", 9, 20);
+  await done("2026-12-23", null, 20);
+}
+
+describe("« À savoir » before the session", () => {
+  const summary = () => textOf(page().querySelector(".prep-fold summary"));
+  const found = () => all(".prep-fold .prep-finding").map(textOf);
+  const fold = () => page().querySelector<HTMLDetailsElement>(".prep-fold");
+
+  it("shows without a watch, open, with the muscles then the load, and lasts until the run is begun", async () => {
+    await aHeavyWeek();
+    const planned = await plan([force()]);
+    await openRun(planned);
+    expect(fold()?.open).toBe(true);
+    expect(textOf(page().querySelector(".prep-title"))).toBe("À savoir");
+    expect(summary()).toContain("2 points sortent de l'ordinaire");
+    expect(found()).toEqual([
+      "Quadriceps, fessiers, ischio-jambiers et lombaires encore chargésFatigue estimée élevée, et Back squat au programme",
+      "Ta plus grosse charge depuis 5 semaines540 UA sur 7 jours, +80 % vs 4 sem.",
+    ]);
+    expect(textOf(page())).toContain("Estimé d'après tes séances notées. C'est toi qui choisis.");
+    await toRecap(planned);
+    await press("Revenir aux parties");
+    await shows("Ta séance");
+    expect(fold()).toBeNull();
+  });
+
+  it("opens a normal session of the nights, which it does not change", async () => {
+    await lowNights();
+    await data.write(...(await data.all(nights)).map((night) => save(nights, { ...night, meanRmssd: 66 })));
+    await aHeavyWeek();
+    await openRun(await plan([force()]));
+    expect(fold()?.open).toBe(true);
+    expect(textOf(page().querySelector(".prep-title"))).toBe("Séance normale");
+    expect(summary()).toContain("· 2 points à savoir");
+    expect(textOf(page())).toContain("À savoir");
+    expect(all(".actionbar button").map(named)).toEqual(["Commencer"]);
+  });
+
+  it("says nothing of the muscles of a plan that an active recovery replaces", async () => {
+    await aHeavyWeek();
+    await data.write(
+      ...Array.from({ length: 35 }, (_, i) => {
+        const wakeDate = addDays("2026-12-24", -i);
+        return save(nights, {
+          id: `night-${i}`,
+          provider: "polar",
+          wakeDate,
+          sourceIds: [String(i)],
+          startsAt: new Date(`${addDays(wakeDate, -1)}T23:00:00`).toISOString(),
+          endsAt: new Date(`${wakeDate}T07:00:00`).toISOString(),
+          durationSeconds: 7.5 * 3600,
+          meanRmssd: i < 7 ? 40 : 60 + (i % 5) * 3,
+          meanHeartRate: 52,
+        });
+      }),
+    );
+    await openRun(await plan([force()]));
+    expect(found().join()).toContain("encore chargés");
+    await press("Passer en récup active");
+    expect(found().join()).not.toContain("encore chargés");
+    expect(found().join()).toContain("Ta plus grosse charge");
+  });
+
+  it("is left out when nothing is out of the ordinary, or for the plan of a day gone by", async () => {
+    await openRun(await plan([force()]));
+    expect(page().querySelector(".prep-fold")).toBeNull();
+    await aHeavyWeek();
+    await lead(await plan([force()], "2026-12-23"), "Ta séance");
+    expect(page().querySelector(".prep-fold")).toBeNull();
+  });
+});
+
 it("a session that is deleted takes its run away", async () => {
   const planned = await plan([force()]);
   await openRun(planned);
