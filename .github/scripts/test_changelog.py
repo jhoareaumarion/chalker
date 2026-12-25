@@ -4,7 +4,8 @@ import unittest
 from unittest import mock
 
 import changelog
-from changelog import app_versions, build, descriptions, minors, of_the_app_alone, parse, version_tags, versions_after
+from changelog import (MAX_NOTES, MORE, NOTHING_TO_SEE, app_versions, build, descriptions, minors, notes,
+                       of_the_app_alone, parse, version_tags, versions_after)
 from test_changes import GitRepository
 
 
@@ -160,6 +161,29 @@ class AppVersionsTests(GitRepository):
     def test_a_line_separator_in_a_description_is_no_end_of_answer(self):
         with mock.patch.object(changelog, "run", self.answering(self.pull(7, "a\u2028b") + self.pull(8, None))):
             self.assertEqual({"7": "a\u2028b", "8": None}, descriptions("x/y"))
+
+
+class Notes(unittest.TestCase):
+    @staticmethod
+    def entries(*texts, version="0.1.2"):
+        return [{"version": version, "date": "2026-12-25", "area": "Skills", "text": text} for text in texts]
+
+    def test_the_lines_of_the_version_alone(self):
+        entries = [*self.entries("A", "B"), *self.entries("C", version="0.1.1")]
+        self.assertEqual("Skills : A\nSkills : B", notes(entries, "0.1.2"))
+
+    def test_a_version_without_a_line_says_so(self):
+        self.assertEqual(NOTHING_TO_SEE, notes(self.entries("C", version="0.1.1"), "0.1.2"))
+
+    def test_notes_that_just_fit_are_whole(self):
+        # "Skills : " is 9 characters, and there are 4 line ends between 5 lines.
+        texts = ["é" * 90] * 4 + ["é" * (MAX_NOTES - 4 * 99 - 4 - 9)]
+        self.assertEqual(MAX_NOTES, len(notes(self.entries(*texts), "0.1.2")))
+        self.assertNotIn(MORE, notes(self.entries(*texts), "0.1.2"))
+        texts[-1] += "é"
+        said = notes(self.entries(*texts), "0.1.2")
+        self.assertLessEqual(len(said), MAX_NOTES)
+        self.assertEqual([*["Skills : " + "é" * 90] * 4, MORE], said.split("\n"))
 
 
 if __name__ == "__main__":
