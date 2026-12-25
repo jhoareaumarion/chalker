@@ -66,7 +66,7 @@ Two questions, before the run of a plan of today, with or without a watch. They 
 - **Level 3 speaks of the legs only**, as the scale was made for them. It is kept as it is: a word of ours there would make it another scale.
 - **The words do not change once athletes have answered.** A change of words is a change of scale, and starts the series again.
 - **The five drawings of the fatigue scale** are redrawn beside its words: the scale was built and tested with them. The article is under CC BY 4.0: its authors are named where the whole scale is shown.
-- **The answers change nothing** in the app for now. They are kept so that trends can be compared later, in an issue of its own. The screen says what they are for (« tes réponses vont nourrir tes tendances », owner, 2026-12-25), and never that they adjust the session.
+- **The answers change nothing** in the app for now. They are kept so that trends can be compared later, in an issue of its own. The screen says what they are for (« tu pourras suivre tes tendances au fil des semaines », owner, 2026-12-25), and never that they adjust the session.
 
 ### 4. Where the answers are kept
 
