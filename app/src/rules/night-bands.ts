@@ -195,21 +195,42 @@ function band(
 
 const average = (values: readonly number[]) => values.reduce((sum, v) => sum + v, 0) / values.length;
 
+/** The nights with a duration of the watch followed, latest first, and the usual duration of a day. */
+export interface NightSleeps {
+  readonly nights: readonly Night[];
+  readonly usualSeconds: number;
+}
+
+/** What « À savoir » reads of the sleep (ADR 0070), in the app only; null without enough nights for a usual one. */
+export function nightBandsSleeps(nights: readonly Night[], today: Day): NightSleeps | null {
+  const slept = followedNights(nights, today).filter((n) => n.durationSeconds > 0);
+  const before = baselineSleeps(slept, today);
+  return before && { nights: slept, usualSeconds: median(before.map((n) => n.durationSeconds)) };
+}
+
+export const nightBandsIsShort = ({ provider, durationSeconds }: Night, usualSeconds: number): boolean =>
+  durationSeconds < NIGHT_BANDS_SHORT_SHARE * usualSeconds ||
+  (provider !== WEARABLE_RECORD_GARMIN && durationSeconds < NIGHT_BANDS_SHORT_SECONDS);
+
+/** The nights the usual duration is read on; null when they are too few. */
+function baselineSleeps(slept: readonly Night[], today: Day): readonly Night[] | null {
+  const from = addDays(today, -NIGHT_BANDS_BASELINE_NIGHTS);
+  const nights = slept.filter((n) => n.wakeDate < today && n.wakeDate >= from);
+  return nights.length < NIGHT_BANDS_LEAST_BASELINE ? null : nights;
+}
+
 function lastNight(current: readonly Night[], today: Day, zone: string): LastNight | null {
   const slept = current.filter((n) => n.durationSeconds > 0);
   const last = slept.find((n) => n.wakeDate === today);
-  const from = addDays(today, -NIGHT_BANDS_BASELINE_NIGHTS);
-  const nights = slept.filter((n) => n.wakeDate < today && n.wakeDate >= from);
-  if (last === undefined || nights.length < NIGHT_BANDS_LEAST_BASELINE) return null;
+  const nights = baselineSleeps(slept, today);
+  if (last === undefined || nights === null) return null;
   const seconds = last.durationSeconds;
   const usualSeconds = median(nights.map((n) => n.durationSeconds));
   const spans = nights.map((n) => spanOf(n, zone));
   return {
     seconds,
     usualSeconds,
-    isShort:
-      seconds < NIGHT_BANDS_SHORT_SHARE * usualSeconds ||
-      (last.provider !== WEARABLE_RECORD_GARMIN && seconds < NIGHT_BANDS_SHORT_SECONDS),
+    isShort: nightBandsIsShort(last, usualSeconds),
     week: Array.from({ length: NIGHT_BANDS_RECENT_NIGHTS }, (_, i) => {
       const day = addDays(today, i + 1 - NIGHT_BANDS_RECENT_NIGHTS);
       const night = slept.find((n) => n.wakeDate === day);

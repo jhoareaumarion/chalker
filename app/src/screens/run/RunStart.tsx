@@ -8,7 +8,7 @@ import { MOVEMENT_CATALOGUE_IMPLEMENT_NAMES, MOVEMENT_CATALOGUE_MUSCLES } from "
 import { runPartStatus } from "../../rules/run-screen";
 import { runChange } from "../../rules/run-text";
 import { sessionEquipmentFor } from "../../rules/session-equipment";
-import { toKnowOf } from "../../rules/to-know";
+import { toKnowLastNight, toKnowOf } from "../../rules/to-know";
 import { runWords } from "../../run/words";
 import { Gears } from "./Gears";
 import { KINDS, Prep } from "./Prep";
@@ -29,10 +29,11 @@ export function RunStart({
   nights,
   wait,
   history,
+  shortNights,
   onNotify,
   onFeel,
 }: RunScreenProps &
-  Pick<RunRead, "nights" | "wait" | "history"> & {
+  Pick<RunRead, "nights" | "wait" | "history" | "shortNights"> & {
     onNotify: (() => void) | null;
     /** Back to « Ton ressenti »; null when it is not asked, or no more. */
     onFeel: (() => void) | null;
@@ -43,8 +44,11 @@ export function RunStart({
   const suggestion = nights?.suggestion ?? "none";
   const suggested = !isBegun && adjustment === null && suggestion !== "none" ? suggestion : null;
   // Of the session as adjusted: an active recovery works no muscle of the plan.
+  const slept = { reading: nights, shortNights };
   const findings =
-    history && !isBegun ? toKnowOf(adjusted.session.parts, history.map, history, MOVEMENT_CATALOGUE_MUSCLES) : [];
+    history && !isBegun
+      ? toKnowOf(adjusted.session.parts, history.map, history, MOVEMENT_CATALOGUE_MUSCLES, slept)
+      : [];
   const equipment = sessionEquipmentFor(
     adjusted.session,
     movements,
@@ -77,6 +81,7 @@ export function RunStart({
         applied={adjustment}
         onCancel={isBegun ? null : () => run.adjust(null)}
         findings={findings}
+        shortNights={isBegun ? null : toKnowLastNight(slept)}
         movements={movements}
       />
       {equipment.length > 0 && (

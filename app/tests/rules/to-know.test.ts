@@ -1,10 +1,20 @@
 import { describe, expect, it } from "vitest";
+import { addDays } from "../../src/rules/days";
 import { Decimal } from "../../src/rules/decimal";
 import { MOVEMENT_CATALOGUE_MUSCLES } from "../../src/rules/movement-catalogue-rules";
+import type { Night } from "../../src/rules/night";
+import { nightBandsRead } from "../../src/rules/night-bands";
 import type { SessionPart } from "../../src/rules/session";
 import type { SessionMap } from "../../src/rules/session-map";
 import type { MuscleScores } from "../../src/rules/session-muscles";
-import { toKnowLoad, toKnowMuscles, toKnowOf } from "../../src/rules/to-know";
+import {
+  toKnowHeartRate,
+  toKnowLastNight,
+  toKnowLoad,
+  toKnowMuscles,
+  toKnowOf,
+  toKnowShortNights,
+} from "../../src/rules/to-know";
 import type { LoadTrend } from "../../src/rules/trends";
 import { accessory, forTime, line, movement, movementCatalogue, movements, set, strength } from "../comparison/made-up";
 
@@ -23,6 +33,7 @@ const muscles = (plan: readonly SessionPart[], fatigue: MuscleScores) =>
   toKnowMuscles(plan, map, fatigue, MOVEMENT_CATALOGUE_MUSCLES);
 const ids = (...names: string[]) => names.map((name) => movement(name).id);
 const squat = () => strength([set("Back squat", 5, 100)]);
+const noNights = { reading: null, shortNights: null };
 
 describe("the muscles still fatigued", () => {
   it("are those of a high fatigue that the plan works, in the order of the map, with the movement", () => {
@@ -102,10 +113,146 @@ describe("the findings", () => {
   const load = trend([1000, 900, 1100, 1000], 1500);
 
   it("come with the muscles first, and none without anything to say", () => {
-    const found = toKnowOf([squat()], map, { fatigue: tired({ quads: 30 }), load }, MOVEMENT_CATALOGUE_MUSCLES);
+    const history = { fatigue: tired({ quads: 30 }), load };
+    const found = toKnowOf([squat()], map, history, MOVEMENT_CATALOGUE_MUSCLES, noNights);
     expect(found.map(({ kind }) => kind)).toEqual(["muscles", "load"]);
     expect(
-      toKnowOf([squat()], map, { fatigue: {}, load: { ...load, mean: null } }, MOVEMENT_CATALOGUE_MUSCLES),
+      toKnowOf([squat()], map, { fatigue: {}, load: { ...load, mean: null } }, MOVEMENT_CATALOGUE_MUSCLES, noNights),
     ).toEqual([]);
+  });
+});
+
+const today = "2026-12-24";
+
+interface Made {
+  readonly hours?: number;
+  readonly rmssd?: number;
+  readonly heartRate?: number | null;
+  readonly provider?: string;
+}
+
+/** 35 nights of 7 h 30 up to today, the RMSSD and heart rate steady; `change` gives what one differs by, or no night. */
+const nightsOf = (change: (age: number) => Made | null = () => ({})): readonly Night[] =>
+  Array.from({ length: 35 }, (_, age) => {
+    const made = change(age);
+    if (made === null) return null;
+    const { hours = 7.5, rmssd = 60 + (age % 5) * 3, heartRate = 50 + (age % 2) * 2, provider = "polar" } = made;
+    const wakeDate = addDays(today, -age);
+    return {
+      id: `${provider}-${age}`,
+      provider,
+      wakeDate,
+      sourceIds: [String(age)],
+      startsAt: `${addDays(wakeDate, -1)}T23:00:00.000Z`,
+      endsAt: `${wakeDate}T07:00:00.000Z`,
+      durationSeconds: hours * 3600,
+      meanRmssd: rmssd,
+      meanHeartRate: heartRate,
+    };
+  }).filter((n) => n !== null);
+
+/** Nights short by their age, 0 the night of today. */
+const short = (...ages: number[]) => nightsOf((age) => (ages.includes(age) ? { hours: 5.5 } : {}));
+const read = (nights: readonly Night[]) => ({
+  reading: nightBandsRead(nights, today),
+  shortNights: toKnowShortNights(nights, today),
+});
+
+describe("several short nights", () => {
+  it("are 3 of the last 4, oldest first, against the usual duration", () => {
+    const nights = nightsOf((age) => ({ hours: [7.5, 6, 5.5, 5][age] ?? 7.5 }));
+    expect(toKnowShortNights(nights, today)).toEqual({
+      kind: "shortNights",
+      seconds: [5 * 3600, 5.5 * 3600, 6 * 3600],
+      usualSeconds: 7.5 * 3600,
+    });
+    expect(toKnowShortNights(short(0, 1, 2, 3), today)?.seconds).toHaveLength(4);
+  });
+
+  it("are not said for 2 of the last 4, nor for a short night before them", () => {
+    expect(toKnowShortNights(short(1, 2), today)).toBeNull();
+    expect(toKnowShortNights(short(1, 2, 4, 5), today)).toBeNull();
+  });
+
+  it("pass over a night that is missing or without a duration, within the last 7 dates", () => {
+    const missing = (gone: readonly number[]) =>
+      nightsOf((age) => (gone.includes(age) ? null : { hours: [3, 4].includes(age) || age === 1 ? 5.5 : 7.5 }));
+    expect(toKnowShortNights(missing([2]), today)?.seconds).toHaveLength(3);
+    const empty = nightsOf((age) => ({ hours: age === 2 ? 0 : [1, 3, 4].includes(age) ? 5.5 : 7.5 }));
+    expect(toKnowShortNights(empty, today)?.seconds).toHaveLength(3);
+    const few = nightsOf((age) => ({ hours: age < 3 ? 5.5 : age < 7 ? 0 : 7.5 }));
+    expect(toKnowShortNights(few, today)).toBeNull();
+  });
+
+  it("mix no watch with another", () => {
+    // Three short nights of the watch before: the one worn since 2 days starts again.
+    const nights = nightsOf((age) => (age < 2 ? { provider: "garmin" } : { hours: age < 5 ? 5.5 : 7.5 }));
+    expect(toKnowShortNights(nights, today)).toBeNull();
+  });
+
+  it("join the finding of last night when it decides the suggestion, and take no place then", () => {
+    const decided = read(short(0, 1, 2));
+    expect(decided.reading?.suggestion).toBe("lightenWod");
+    expect(toKnowLastNight(decided)).toBe(3);
+    expect(
+      toKnowOf([], map, { fatigue: {}, load: trend([1, 1, 1, 1], 0) }, MOVEMENT_CATALOGUE_MUSCLES, decided),
+    ).toEqual([]);
+    const before = read(short(1, 2, 3));
+    expect(before.reading?.suggestion).toBe("none");
+    expect(toKnowLastNight(before)).toBeNull();
+    // Active recovery is decided by the RMSSD alone: the short night is not what decides it.
+    const recover = read(nightsOf((age) => ({ ...(age < 3 && { hours: 5.5 }), ...(age < 7 && { rmssd: 40 }) })));
+    expect(recover.reading?.suggestion).toBe("recover");
+    expect(toKnowLastNight(recover)).toBeNull();
+  });
+});
+
+describe("the heart rate of the nights", () => {
+  const rate = (bpm: number) => nightsOf((age) => (age < 7 ? { heartRate: bpm } : {}));
+  const found = (nights: readonly Night[]) => {
+    const reading = nightBandsRead(nights, today);
+    return reading && toKnowHeartRate(reading);
+  };
+  // The baseline is 28 nights of 50 and 52 in turn: a mean of 51, and a standard deviation of √(28/27).
+  const sd = Math.sqrt(28 / 27);
+
+  it("is said above its usual values by more than 1 SD, never below", () => {
+    expect(found(rate(56))).toEqual({
+      kind: "heartRate",
+      value: 56,
+      low: expect.closeTo(51 - 0.5 * sd),
+      high: expect.closeTo(51 + 0.5 * sd),
+    });
+    expect(found(rate(40))).toBeNull();
+    expect(found(rate(51 + 1.01 * sd))).not.toBeNull();
+    expect(found(rate(51 + sd))).toBeNull();
+    expect(found(nightsOf((age) => ({ heartRate: age < 7 ? 56 : 51 })))).toBeNull();
+    expect(found(nightsOf(() => ({ heartRate: null })))).toBeNull();
+  });
+});
+
+describe("the four findings at once", () => {
+  const load = trend([1000, 900, 1100, 1000], 1500);
+  const nights = read(
+    nightsOf((age) => ({ ...(age > 0 && age < 4 && { hours: 5.5 }), ...(age < 7 && { heartRate: 58 }) })),
+  );
+  const kinds = (fatigue: MuscleScores, history: LoadTrend, slept = nights) =>
+    toKnowOf([squat()], map, { fatigue, load: history }, MOVEMENT_CATALOGUE_MUSCLES, slept).map(({ kind }) => kind);
+
+  it("keep the first two: muscles, short nights, load, heart rate", () => {
+    const none = { ...load, mean: null };
+    expect(kinds(tired({ quads: 30 }), load)).toEqual(["muscles", "shortNights"]);
+    expect(kinds({}, load)).toEqual(["shortNights", "load"]);
+    expect(kinds({}, none)).toEqual(["shortNights", "heartRate"]);
+    // Last night decides: the count is in « Pourquoi », and its place goes to the next.
+    const last = read(nightsOf((age) => ({ ...(age < 3 && { hours: 5.5 }), ...(age < 7 && { heartRate: 58 }) })));
+    expect(kinds({}, load, last)).toEqual(["load", "heartRate"]);
+  });
+
+  it("have nothing of the nights before the bands are active", () => {
+    const nightsBefore = short(1, 2, 3).slice(0, 10);
+    expect(read(nightsBefore).reading).toBeNull();
+    expect(kinds({}, load, read(nightsBefore))).toEqual(["load"]);
+    expect(toKnowLastNight(read(nightsBefore))).toBeNull();
   });
 });
