@@ -14,9 +14,12 @@ android {
         // Given by CI (.github/scripts/app_release.py): ./gradlew -PappVersion=0.1.0 -PappCode=10000 ...
         versionName = providers.gradleProperty("appVersion").getOrElse("0.0.0")
         versionCode = providers.gradleProperty("appCode").getOrElse("1").toInteger()
-        // Where the app signs in, and the only server that receives its token (Homelab.java). Public addresses.
+        // Where the app signs in, and the only server that receives that token (Homelab.java). Public addresses.
         buildConfigField "String", "ISSUER", '"https://auth.hoareau-marion.eu/realms/milkyway"'
         buildConfigField "String", "SITE", '"https://chalker.hoareau-marion.eu"'
+        // Where the app reads what the athlete connected, each with its own token (BrandAccess.java, ADR 0069).
+        buildConfigField "String", "POLAR", '"https://www.polaraccesslink.com"'
+        buildConfigField "String", "WITHINGS", '"https://wbsapi.withings.net"'
     }
     buildFeatures {
         buildConfig = true
@@ -31,11 +34,16 @@ android {
         // Chalker, nor is updated by it.
         debug {
             applicationIdSuffix = ".test"
-            // Another Keycloak and another Chalker, on localhost: docs/how-to/let-the-app-sign-in.md.
+            // Another Keycloak and another Chalker, on localhost (docs/how-to/let-the-app-sign-in.md), and stubs of the
+            // brands.
             def issuer = providers.gradleProperty("testIssuer")
             def site = providers.gradleProperty("testSite")
             if (issuer.present) buildConfigField "String", "ISSUER", "\"${issuer.get()}\""
             if (site.present) buildConfigField "String", "SITE", "\"${site.get()}\""
+            def polar = providers.gradleProperty("testPolar")
+            def withings = providers.gradleProperty("testWithings")
+            if (polar.present) buildConfigField "String", "POLAR", "\"${polar.get()}\""
+            if (withings.present) buildConfigField "String", "WITHINGS", "\"${withings.get()}\""
         }
         // Left unsigned: CI signs it in a job of its own, which runs no code of a dependency (ci.yml).
         release {

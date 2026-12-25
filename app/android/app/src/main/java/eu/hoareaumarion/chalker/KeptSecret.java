@@ -14,7 +14,7 @@ import java.security.GeneralSecurityException;
  * A text in a file that Android never backs up, encrypted with AES-256-GCM by a key of the Android Keystore, which cannot
  * leave the phone. Some phones lose that key: the text is then gone, as if it had never been written.
  */
-final class KeptSecret implements Homelab.Kept {
+final class KeptSecret implements BrandAccess.Kept {
 
     private final AtomicFile file;
     private final String name;
@@ -67,6 +67,16 @@ final class KeptSecret implements Homelab.Kept {
         }
     }
 
+    @Override
+    public synchronized boolean replace(String text) {
+        try {
+            if (AndroidKeystore.hasKey(name)) save(AndroidKeystore.getAead(name).encrypt(text.getBytes(StandardCharsets.UTF_8), purpose()));
+        } catch (IOException | GeneralSecurityException | RuntimeException failure) {
+            // what the file holds tells
+        }
+        return text.equals(read());
+    }
+
     private void save(byte[] encrypted) throws IOException {
         FileOutputStream to = file.startWrite();
         try {
@@ -78,8 +88,11 @@ final class KeptSecret implements Homelab.Kept {
         }
     }
 
-    /** The key goes too: what the storage of the phone may still hold of the file cannot be read any more. */
-    /** Whether nothing can be read any more: without its key, a file that stays says nothing. */
+    /**
+     * The key goes too: what the storage of the phone may still hold of the file cannot be read any more.
+     *
+     * @return whether nothing can be read any more: without its key, a file that stays says nothing
+     */
     private boolean forget() {
         file.delete();
         try {

@@ -938,6 +938,46 @@ describe("« À savoir » before the session", () => {
     expect(found().join()).toContain("Ta plus grosse charge");
   });
 
+  /** The nights of `lowNights` with a usual RMSSD, and these hours and heart rate by the age of the night. */
+  async function steadyNights(hours: (age: number) => number, heartRate: (age: number) => number = () => 52) {
+    await lowNights();
+    await data.write(
+      ...(await data.all(nights)).map((night) => {
+        const age = Number(night.id.slice("night-".length));
+        return save(nights, {
+          ...night,
+          meanRmssd: age < 7 ? 66 : night.meanRmssd,
+          durationSeconds: hours(age) * 3600,
+          meanHeartRate: heartRate(age) + (age % 2),
+        });
+      }),
+    );
+  }
+
+  it("says the short nights and the fast heart of a normal session, which it does not change", async () => {
+    await steadyNights(
+      (age) => (age > 0 && age < 4 ? 5.5 : 7.5),
+      (age) => (age < 7 ? 58 : 52),
+    );
+    await openRun(await plan([force()]));
+    expect(textOf(page().querySelector(".prep-title"))).toBe("Séance normale");
+    expect(summary()).toContain("· 2 points à savoir");
+    expect(found().slice(-2)).toEqual([
+      "3 nuits courtes sur les 4 dernières5h30, 5h30 et 5h30 · habituel 7h30",
+      "Ton cœur bat plus vite la nuit58 bpm sur 7 nuits · habituel 52–\u206053 bpm",
+    ]);
+    expect(all(".actionbar button").map(named)).toEqual(["Commencer"]);
+  });
+
+  it("joins the count to last night when it decides, without saying it again", async () => {
+    await steadyNights((age) => (age < 3 ? 5.5 : 7.5));
+    await openRun(await plan([force()]));
+    expect(textOf(page().querySelector(".prep-title"))).toBe("Allège le WOD");
+    expect(found()[0]).toContain("5h30 de sommeil · habituel 7h303e nuit courte sur les 4 dernières");
+    expect(found().join()).not.toContain("nuits courtes");
+    expect(textOf(page())).not.toContain("À savoir");
+  });
+
   it("is left out when nothing is out of the ordinary, or for the plan of a day gone by", async () => {
     await openRun(await plan([force()]));
     expect(page().querySelector(".prep-fold")).toBeNull();

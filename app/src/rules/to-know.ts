@@ -1,5 +1,9 @@
+import { addDays, type Day } from "./days";
 import { Decimal } from "./decimal";
 import { MUSCLE_FATIGUE_THRESHOLDS } from "./muscle-fatigue";
+import type { Night } from "./night";
+import { NIGHT_BANDS_RECENT_NIGHTS, type NightReading, nightBandsIsShort, nightBandsSleeps } from "./night-bands";
+import { nightPrepFindings } from "./night-prep";
 import { type SessionPart, sessionPartCanBeWarmup } from "./session";
 import { type SessionMap, sessionMapLevelsOf } from "./session-map";
 import { type MuscleScores, sessionMusclesLevels } from "./session-muscles";
@@ -12,6 +16,15 @@ export const TO_KNOW_MOST = 2;
 
 /** How far above the mean of the blocks before the last 7 days are to be said, in percent. */
 export const TO_KNOW_LOAD_ABOVE_PERCENT = 20;
+
+/** So many of the last nights with a duration are looked at for the short ones. */
+export const TO_KNOW_NIGHTS = 4;
+
+/** The fewest short ones among them to be said. */
+export const TO_KNOW_SHORT_NIGHTS = 3;
+
+/** How many standard deviations above the baseline the heart rate of the nights is to be further than, to be said. */
+export const TO_KNOW_HEART_RATE_SD = 1;
 
 /** Muscles of a high estimated fatigue that the plan works, and the movements of the plan that work them. */
 export interface TiredMuscles {
@@ -30,7 +43,30 @@ export interface HeavyWeek {
   readonly gap: number;
 }
 
-export type ToKnow = TiredMuscles | HeavyWeek;
+/** Short nights among the last ones. */
+export interface ShortNights {
+  readonly kind: "shortNights";
+  /** The sleep of each short one, oldest first. */
+  readonly seconds: readonly number[];
+  readonly usualSeconds: number;
+}
+
+/** The heart rate of the last 7 nights well above the baseline, in bpm. */
+export interface FastHeart {
+  readonly kind: "heartRate";
+  readonly value: number;
+  /** The usual values. */
+  readonly low: number;
+  readonly high: number;
+}
+
+export type ToKnow = TiredMuscles | ShortNights | HeavyWeek | FastHeart;
+
+/** What the nights of a watch say on a day; `reading` is null before the bands are active. */
+export interface ToKnowNights {
+  readonly reading: NightReading | null;
+  readonly shortNights: ShortNights | null;
+}
 
 /** What the athlete's history says on a day, whatever is planned. */
 export interface ToKnowHistory {
@@ -40,18 +76,61 @@ export interface ToKnowHistory {
 }
 
 /**
- * The findings of a plan, the first two in the order of the ADR: muscles, short nights (#1258), load of the week,
- * nocturnal heart rate (#1258).
+ * The findings of a plan, the first two in the order of the ADR: muscles, short nights, load of the week, nocturnal
+ * heart rate. Short nights that last night is part of are left out when it decides the suggestion: see
+ * `toKnowLastNight`. Nothing of the nights before the bands are active.
  */
 export function toKnowOf(
   plan: readonly SessionPart[],
   map: SessionMap,
   { fatigue, load }: ToKnowHistory,
   muscles: readonly string[],
+  { reading, shortNights }: ToKnowNights,
 ): readonly ToKnow[] {
-  return [toKnowMuscles(plan, map, fatigue, muscles), toKnowLoad(load)]
+  return [
+    toKnowMuscles(plan, map, fatigue, muscles),
+    reading && !lastNightDecides(reading) ? shortNights : null,
+    toKnowLoad(load),
+    reading && toKnowHeartRate(reading),
+  ]
     .filter((finding) => finding !== null)
     .slice(0, TO_KNOW_MOST);
+}
+
+/** The count of short nights that joins the finding of last night, when last night decides the suggestion. */
+export function toKnowLastNight({ reading, shortNights }: ToKnowNights): number | null {
+  return reading && shortNights && lastNightDecides(reading) ? shortNights.seconds.length : null;
+}
+
+const lastNightDecides = (reading: NightReading) =>
+  nightPrepFindings(reading).some(({ measure, isDown }) => measure === "sleep" && isDown);
+
+/**
+ * The short nights, against the usual duration of `NightBands`, among the last 4 that have one, of the last 7 dates and
+ * of the watch followed; null under 3, or without 4 such nights.
+ */
+export function toKnowShortNights(nights: readonly Night[], today: Day): ShortNights | null {
+  const slept = nightBandsSleeps(nights, today);
+  if (slept === null) return null;
+  const since = addDays(today, 1 - NIGHT_BANDS_RECENT_NIGHTS);
+  const last = slept.nights.filter((n) => n.wakeDate >= since).slice(0, TO_KNOW_NIGHTS);
+  if (last.length < TO_KNOW_NIGHTS) return null;
+  const short = last.filter((n) => nightBandsIsShort(n, slept.usualSeconds));
+  return short.length < TO_KNOW_SHORT_NIGHTS
+    ? null
+    : {
+        kind: "shortNights",
+        seconds: short.map((n) => n.durationSeconds).reverse(),
+        usualSeconds: slept.usualSeconds,
+      };
+}
+
+/** The heart rate of the nights when it is above its usual values by more than 1 SD; a lower one is not said. */
+export function toKnowHeartRate({ heartRate }: NightReading): FastHeart | null {
+  // To the precision of the numbers: exactly 1 SD is not above it.
+  if (heartRate === null || heartRate.deviations <= TO_KNOW_HEART_RATE_SD + 1e-9) return null;
+  const { value, low, high } = heartRate;
+  return { kind: "heartRate", value, low, high };
 }
 
 /**

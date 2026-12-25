@@ -42,7 +42,7 @@ function Run({ id }: { id: string }) {
   );
 }
 
-function Opened({ read: { source, nights, wait, history, isToday } }: { read: RunRead }) {
+function Opened({ read: { source, nights, wait, history, shortNights, isToday } }: { read: RunRead }) {
   const [run] = useState(() => new OpenRun(source));
   const state = useSyncExternalStore(run.state.subscribe, run.state.get);
   const { progress } = state;
@@ -194,6 +194,7 @@ function Opened({ read: { source, nights, wait, history, isToday } }: { read: Ru
           nights={nights}
           wait={wait}
           history={history}
+          shortNights={shortNights}
           onNotify={isRefused ? () => void askAndroid() : null}
           onFeel={isToday && !isBegun ? () => setFeels("again") : null}
         />

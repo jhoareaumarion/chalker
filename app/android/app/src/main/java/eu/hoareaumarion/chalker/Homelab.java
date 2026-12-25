@@ -52,10 +52,21 @@ final class Homelab {
     static final class Refused extends Exception {
 
         final Problem problem;
+        /** False when no answer came: the server may have done what it was asked. */
+        final boolean answered;
 
         Refused(Problem problem) {
+            this(problem, true);
+        }
+
+        private Refused(Problem problem, boolean answered) {
             super(problem.code);
             this.problem = problem;
+            this.answered = answered;
+        }
+
+        static Refused unanswered(IOException failure) {
+            return new Refused(problemOf(failure), false);
         }
     }
 
@@ -186,7 +197,7 @@ final class Homelab {
 
     /** What the sign-in page sent back, to the return address. */
     Ended finish(String address) throws Refused {
-        Map<String, String> answer = answerIn(address);
+        Map<String, String> answer = answerIn(returnAddress, address);
         Asked mine;
         synchronized (this) {
             open();
@@ -297,7 +308,7 @@ final class Homelab {
         while (true) {
             String token = accessToken(mine, refusedToken);
             HttpURLConnection answer = null;
-            Problem problem;
+            Refused refused;
             try {
                 answer = connect(site + path);
                 answer.setRequestMethod(method);
@@ -309,20 +320,20 @@ final class Homelab {
                     refusedToken = token;
                     continue;
                 }
-                if (status == 403) problem = refusal(answer);
+                if (status == 403) refused = new Refused(refusal(answer));
                 // 401 with a new token: Chalker does not accept what Keycloak gives. Signing in again would not help.
-                else if (status == 401 || status >= 500 || (status >= 300 && status < 400)) problem = Problem.UNAVAILABLE;
+                else if (status == 401 || status >= 500 || (status >= 300 && status < 400)) refused = new Refused(Problem.UNAVAILABLE);
                 else return answer;
             } catch (Unwritten given) {
                 answer.disconnect();
                 throw given.reason;
             } catch (Stalled nothingLeft) {
-                problem = Problem.OFFLINE;
+                refused = new Refused(Problem.OFFLINE, false);
             } catch (IOException failure) {
-                problem = problemOf(failure);
+                refused = Refused.unanswered(failure);
             }
             if (answer != null) answer.disconnect();
-            throw new Refused(problem);
+            throw refused;
         }
     }
 
@@ -605,7 +616,7 @@ final class Homelab {
                     connection.disconnect();
                 }
             } catch (IOException failure) {
-                throw new Refused(problemOf(failure));
+                throw Refused.unanswered(failure);
             }
             if (!issuer.equals(known.optString("issuer"))) throw new Refused(Problem.UNAVAILABLE);
             synchronized (this) {
@@ -617,7 +628,7 @@ final class Homelab {
         return address;
     }
 
-    private record Reply(int status, String text) {
+    record Reply(int status, String text) {
         JSONObject json() throws Refused {
             try {
                 return new JSONObject(text);
@@ -643,11 +654,11 @@ final class Homelab {
                 connection.disconnect();
             }
         } catch (IOException failure) {
-            throw new Refused(problemOf(failure));
+            throw Refused.unanswered(failure);
         }
     }
 
-    private static HttpURLConnection connect(String address) throws IOException {
+    static HttpURLConnection connect(String address) throws IOException {
         HttpURLConnection connection = (HttpURLConnection) new URL(address).openConnection();
         connection.setConnectTimeout(CONNECT);
         connection.setReadTimeout(READ);
@@ -657,6 +668,11 @@ final class Homelab {
     }
 
     private static Reply read(HttpURLConnection connection) throws IOException {
+        return read(connection, LONGEST);
+    }
+
+    /** @param longest in bytes: more is refused */
+    static Reply read(HttpURLConnection connection, int longest) throws IOException {
         int status = connection.getResponseCode();
         InputStream body = status < 400 ? connection.getInputStream() : connection.getErrorStream();
         if (body == null) return new Reply(status, "");
@@ -664,7 +680,7 @@ final class Homelab {
         byte[] some = new byte[8192];
         for (int size; (size = body.read(some)) != -1; ) {
             text.write(some, 0, size);
-            if (text.size() > LONGEST) throw new IOException("The answer is too long");
+            if (text.size() > longest) throw new IOException("The answer is too long");
         }
         return new Reply(status, new String(text.toByteArray(), StandardCharsets.UTF_8));
     }
@@ -698,7 +714,7 @@ final class Homelab {
     }
 
     /** What an address of return holds, or null when it is not one. */
-    private Map<String, String> answerIn(String address) {
+    static Map<String, String> answerIn(String returnAddress, String address) {
         if (address == null || !address.startsWith(returnAddress + "?")) return null;
         String query = address.substring(returnAddress.length() + 1).split("#", 2)[0];
         Map<String, String> all = new HashMap<>();
@@ -706,7 +722,7 @@ final class Homelab {
             String[] pair = one.split("=", 2);
             try {
                 String name = decoded(pair[0]);
-                if (all.put(name, pair.length == 2 ? decoded(pair[1]) : "") != null) return null; // twice: not Keycloak
+                if (all.put(name, pair.length == 2 ? decoded(pair[1]) : "") != null) return null; // twice: not who was asked
             } catch (IllegalArgumentException malformed) {
                 return null;
             }
@@ -714,7 +730,7 @@ final class Homelab {
         return all;
     }
 
-    private static String form(Map<String, String> fields) {
+    static String form(Map<String, String> fields) {
         StringBuilder text = new StringBuilder();
         fields.forEach((name, value) -> text.append(text.length() == 0 ? "" : "&").append(encoded(name)).append('=').append(encoded(value)));
         return text.toString();
@@ -737,17 +753,17 @@ final class Homelab {
         }
     }
 
-    private static String random() {
+    static String random() {
         byte[] bytes = new byte[32];
         new SecureRandom().nextBytes(bytes);
         return base64(bytes);
     }
 
-    private static String base64(byte[] bytes) {
+    static String base64(byte[] bytes) {
         return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
 
-    private static byte[] sha256(String text) {
+    static byte[] sha256(String text) {
         try {
             return MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.US_ASCII));
         } catch (GeneralSecurityException impossible) {
@@ -755,7 +771,7 @@ final class Homelab {
         }
     }
 
-    private static boolean same(String mine, String theirs) {
+    static boolean same(String mine, String theirs) {
         return theirs != null && MessageDigest.isEqual(mine.getBytes(StandardCharsets.UTF_8), theirs.getBytes(StandardCharsets.UTF_8));
     }
 }

@@ -12,7 +12,6 @@ import {
   type NightPrepReason,
   nightPrepFindings,
   nightPrepGap,
-  nightPrepHours,
   nightPrepMs,
   nightPrepPlace,
   nightPrepReason,
@@ -23,7 +22,7 @@ import type { ToKnow } from "../../rules/to-know";
 import { watchSource } from "../../rules/watch-texts";
 import { BandChart, BarsChart, clockText } from "./NightCharts";
 import { ToKnowFindings } from "./ToKnowFindings";
-import { texts } from "./words";
+import { hoursText, texts } from "./words";
 
 const SHARE = String(SESSION_ADJUSTMENT_SHARE.times(100).toInteger());
 
@@ -51,11 +50,13 @@ export interface PrepProps {
   onCancel: (() => void) | null;
   /** « À savoir », of a run that is not begun. */
   findings: readonly ToKnow[];
+  /** The short nights of the last 4, last night included, when it decides the suggestion; null else. */
+  shortNights: number | null;
   movements: Movements;
 }
 
 /** « Avant ta séance » (_Prep.cshtml): what the nights say before a session of today, and « À savoir » (ADR 0070). */
-export function Prep({ nights, wait, applied, onCancel, findings, movements }: PrepProps) {
+export function Prep({ nights, wait, applied, onCancel, findings, shortNights, movements }: PrepProps) {
   const waits = wait && (wait.nights === 1 ? texts("Prep.Few.One") : texts("Prep.Few.Other", String(wait.nights)));
   if (!nights && !applied && findings.length === 0) {
     if (!wait || !waits || !onCancel) return null;
@@ -95,7 +96,7 @@ export function Prep({ nights, wait, applied, onCancel, findings, movements }: P
       {...(reason && { reason })}
       {...(provider && { source: watchSource(provider, null) })}
     >
-      {nights && <Findings reading={nights} />}
+      {nights && <Findings reading={nights} shortNights={shortNights} />}
       {findings.length > 0 && (
         <>
           {(nights || applied) && <Section>{texts("Prep.ToKnow")}</Section>}
@@ -134,12 +135,7 @@ export function Prep({ nights, wait, applied, onCancel, findings, movements }: P
 
 const Section = ({ children }: { children: ReactNode }) => <h3 className="prep-section">{children}</h3>;
 
-function hoursText(seconds: number) {
-  const { hours, minutes } = nightPrepHours(seconds);
-  return texts("Prep.Hours", String(hours), String(minutes).padStart(2, "0"));
-}
-
-function Findings({ reading }: { reading: NightReading }) {
+function Findings({ reading, shortNights }: { reading: NightReading; shortNights: number | null }) {
   const { rmssd, sleep } = reading;
   return (
     <>
@@ -147,7 +143,17 @@ function Findings({ reading }: { reading: NightReading }) {
       <ul className="prep-findings">
         {nightPrepFindings(reading).map(({ measure, isDown, place }) => {
           if (measure === "sleep") {
-            return sleep && <Sleep key={measure} night={sleep} drives={isDown} isShort={place === "short"} />;
+            return (
+              sleep && (
+                <Sleep
+                  key={measure}
+                  night={sleep}
+                  drives={isDown}
+                  isShort={place === "short"}
+                  shortNights={shortNights}
+                />
+              )
+            );
           }
           const [value, low, high] = [rmssd.value, rmssd.low, rmssd.high].map((ms) => String(nightPrepMs(ms))) as [
             string,
@@ -178,7 +184,17 @@ function Findings({ reading }: { reading: NightReading }) {
   );
 }
 
-function Sleep({ night, drives, isShort }: { night: LastNight; drives: boolean; isShort: boolean }) {
+function Sleep({
+  night,
+  drives,
+  isShort,
+  shortNights,
+}: {
+  night: LastNight;
+  drives: boolean;
+  isShort: boolean;
+  shortNights: number | null;
+}) {
   const { week, seconds, usualSeconds, usualBed, usualWake } = night;
   const place = isShort ? "Short" : "Within";
   const last = week.at(-1);
@@ -204,7 +220,10 @@ function Sleep({ night, drives, isShort }: { night: LastNight; drives: boolean; 
       measure="sleep"
       drives={drives}
       title={texts(`Prep.Finding.Sleep.${place}`)}
-      facts={[texts("Prep.Sleep.Figures", hoursText(seconds), hoursText(usualSeconds))]}
+      facts={[
+        texts("Prep.Sleep.Figures", hoursText(seconds), hoursText(usualSeconds)),
+        ...(shortNights === null ? [] : [texts("Prep.Sleep.ShortNights", String(shortNights))]),
+      ]}
     >
       <BarsChart bars={nightMiniBars(night)} name={name} />
       <span className="prep-legend" aria-hidden="true">
