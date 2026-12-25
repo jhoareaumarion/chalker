@@ -152,7 +152,7 @@ The next version goes to Play. Without these two variables the job `app-play` is
   adb shell am start -n eu.hoareaumarion.chalker.test/eu.hoareaumarion.chalker.MainActivity --es update works
   ```
 - **Nouveautés.** The page of the app holds, for each version, the `Changelog:` lines of its pull requests ([ADR 0033](../explanation/adr/0033-changelog-from-pull-requests.md#the-android-app-1113)). A version without a line is not listed; the installed version is named at the top all the same.
-- **Notes on Google Play.** The same lines are the release notes of the version, in French (`fr-FR`), and there is nothing more to write (#1274). Over the 500 characters of Google Play, the first lines are kept and the last one leads to « Nouveautés »; a version without a line says « Corrections et améliorations techniques ». Google Play shows the notes of the latest version only.
+- **Notes on Google Play.** The same lines are the release notes of the version, in French (`fr-FR`), and there is nothing more to write (#1274). Over the 500 characters of Google Play, the first lines are kept and the last one leads to « Nouveautés »; a version without a line says « Corrections et améliorations techniques ». Google Play shows the notes of the latest version only; the GitHub release of each version opens with its own (#1277).
 - **A failed run** can be started again as often as needed: a commit keeps its version, and what is already published is left as it is.
 
 ## When something is lost or leaked

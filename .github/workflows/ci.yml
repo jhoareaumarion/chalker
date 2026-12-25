@@ -539,6 +539,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.changes.outputs.app_version }}
+          NOTES: ${{ needs.app-android.outputs.notes }}
         run: .github/scripts/app_publish.sh "$VERSION" "$GITHUB_SHA" signed
 
   app-play:

@@ -33,7 +33,8 @@ class Publish(GitRepository):
     def publish(self, version="0.1.0"):
         (self.state / "calls").write_text("")
         code = subprocess.run([SCRIPT, version, self.head(), "signed"], capture_output=True, env={
-            **os.environ, "PATH": f"{self.state}:{os.environ['PATH']}", "STATE": str(self.state)}).returncode
+            **os.environ, "PATH": f"{self.state}:{os.environ['PATH']}", "STATE": str(self.state),
+            "NOTES": "Profil : A\nSkills : B"}).returncode
         return code, (self.state / "calls").read_text().split()
 
     def head(self):
@@ -51,6 +52,10 @@ class Publish(GitRepository):
         self.publish()
         created = (self.state / "created").read_text().splitlines()
         self.assertEqual(["signed/chalker-0.1.0.aab"], [arg for arg in created if arg.startswith("signed/")])
+
+    def test_the_release_opens_with_its_notes(self):
+        self.publish()
+        self.assertIn("--notes\nProfil : A\nSkills : B\n\nThe Android app", (self.state / "created").read_text())
 
     def test_a_published_release_is_left_as_it_is(self):
         self.publish()
