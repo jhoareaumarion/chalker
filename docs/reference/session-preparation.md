@@ -56,7 +56,7 @@ The card shows whatever the nights say once the bands are active (#961, #986): a
 
 ## Beside the nights (ADR 0070)
 
-Proposed by [ADR 0070](../explanation/adr/0070-good-to-know-before-the-session.md), for the app only; not built yet (#1256 to #1258). The findings of « À savoir » change no suggestion. Their values are conventions: no source gives them.
+Decided by [ADR 0070](../explanation/adr/0070-good-to-know-before-the-session.md), for the app only; not built yet (#1256 to #1258). The findings of « À savoir » change no suggestion. Their values are conventions: no source gives them.
 
 | Value | What it is |
 | --- | --- |

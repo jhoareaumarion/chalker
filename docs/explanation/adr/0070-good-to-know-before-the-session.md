@@ -1,6 +1,6 @@
 # 0070. Before a session, the app says what is out of the ordinary beyond the nights, and keeps the athlete's fatigue and soreness
 
-- Status: proposed; accepted when the owner merges its pull request
+- Status: accepted by the owner on 2026-12-25
 - Date: 2026-12-25
 - Issues: #1254, epic #1253
 - Amends: [0061](0061-polar-data-in-chalker.md) section 5, for the app only: the card « Avant ta séance » no longer needs a watch, and holds a block « À savoir »
