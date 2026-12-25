@@ -136,7 +136,8 @@ The cases hold the catalogues of `seed/`: after a change there, write them again
 
 The C# is right, even when it looks wrong: the site is frozen, and athletes will compare the two. Port what it does and report the oddity in an issue. A blocking bug is fixed in both, with the case that shows it.
 
-Two differences are accepted:
+Three differences are accepted:
 
 - The site answers with an error page to a load or a quantity typed with digits of another script, or with a line break at its end; the app says that it is not a number.
 - For a place that limits the barbell, the site reads a proposed load of 52,5 kg as 525 and leaves the movement out; the app reads 52.5 (#1117). The comparison of the plans leaves out the athletes this happens to, and a test of the app takes their place.
+- The estimated fatigue halves a score every 1.5 days on the site and every day in the app (owner, #1267). The comparison gives the estimate the half-life of the site, and tests of the app cover its own ([values](../reference/muscle-fatigue.md#values)).

@@ -1,6 +1,6 @@
 # 0036. Estimated muscle fatigue over the last 7 days
 
-- Status: accepted by the owner on 2026-12-14; the place of the map on the home page is amended by [0039](0039-muscle-review.md): it moves to the detail view
+- Status: accepted by the owner on 2026-12-14; the place of the map on the home page is amended by [0039](0039-muscle-review.md): it moves to the detail view; amended on 2026-12-25 (owner, #1267): the half-life is 1 day in the app, the site keeps 1.5, and the decision stands
 - Date: 2026-12-14
 - Issues: #374
 - Builds on: [0020](0020-muscle-load-by-hard-sets-and-one-rep-max.md)

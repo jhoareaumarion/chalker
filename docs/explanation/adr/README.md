@@ -56,7 +56,7 @@ An ADR records one decision that is hard to reverse or that shapes the work that
 | [0033](0033-changelog-from-pull-requests.md) | The changelog is a file in the image; CI appends the new versions from the pull request descriptions | accepted; amended by 0050 |
 | [0034](0034-training-places.md) | Training places and their areas are seed data; a Renfo is proposed for what the area allows, with bodyweight fallbacks | accepted |
 | [0035](0035-types-of-renfo.md) | Each skill of a proposed Renfo has a type (base, strength, transfer) carried in the address of the plan page; a movement is prescribed by that type and its marks, one variant a family | accepted |
-| [0036](0036-estimated-muscle-fatigue.md) | The home page estimates muscle fatigue from the session scores of 7 days, halved every 1.5 days; the values are conventions to tune | accepted; amended by 0039 |
+| [0036](0036-estimated-muscle-fatigue.md) | The home page estimates muscle fatigue from the session scores of 7 days, halved every 1.5 days; the values are conventions to tune | accepted; amended by 0039; amended (half-life of 1 day in the app, #1267) |
 | [0037](0037-session-rpe.md) | A done session holds one optional rating of effort from 1 to 10, with the words of the OMNI scale; it counts in no other figure | accepted; amended by 0061 (session load) |
 | [0038](0038-skill-tree-covers-rx.md) | The skill tree covers what CrossFit prescribes as Rx, with a cardio family; kipping stays before strict | accepted |
 | [0039](0039-muscle-review.md) | The muscle review: a priority from the weekly volume (21 days) and the fatigue of each muscle, on the home page and a detail view; the values are conventions | accepted; home tile superseded by 0064 |
