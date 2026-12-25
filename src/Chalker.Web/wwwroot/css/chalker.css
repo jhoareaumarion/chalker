@@ -1534,7 +1534,7 @@ a.mt-node:active { box-shadow: inset 0 0 0 2px var(--family); }
    it is compared with, a small chart drawn by the server in the colour of the measure (--load, --hrv, --sleep: the soft
    hue for the bars before, the full hue for the last 7 days or nights); the mean or the usual value dashed in ink. The
    sessions stay in neutral ink: a habit, not a measure. No colour for a rise or a fall (ADR 0061). */
-.kpi-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2); margin: 0; padding: 0; list-style: none; }
+.kpi-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2); }
 @media (min-width: 50rem) { .kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .kpi { position: relative; display: flex; flex-direction: column; gap: 2px; padding: var(--s3); min-width: 0; }
 .kpi-c-load { --c: var(--load); --c-soft: var(--load-soft); }
