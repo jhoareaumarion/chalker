@@ -1,6 +1,6 @@
 # 0068. The app signs in through the browser, in native code, and comes back by its own scheme
 
-- Status: accepted by the owner on 2026-12-24, with the password asked at every sign-in (decision 8), and the risk of a hostile application until the Play account exists
+- Status: accepted by the owner on 2026-12-24, with the password asked at every sign-in (decision 8), and the risk of a hostile application until the Play account exists; decision 9 amended by [0069](0069-relay-for-polar-and-withings.md) on 2026-12-25 (the app also calls the servers of Polar and Withings)
 - Date: 2026-12-24
 - Issues: #1088, epic #1083
 - Completes [0066](0066-local-first-app.md), section 3; access stays that of [0051](0051-access-by-keycloak-organization.md)
