@@ -456,3 +456,12 @@ h4.eyebrow {
 .btn-primary:disabled {
   --ink-2: inherit;
 }
+
+/* A booked class has two actions: one goes under the other when the text is large. */
+.todo-card .todo-action {
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+.todo-card .todo-action > .btn-ghost {
+  padding-inline: var(--s1);
+}

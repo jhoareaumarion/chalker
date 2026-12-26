@@ -9,6 +9,7 @@ import { UpdateNotice } from "../update/UpdateNotice";
 import { AppsNotices } from "./apps/AppsNotices";
 import { BackupNotice } from "./backup/BackupNotice";
 import { CalendarLost } from "./bookings/CalendarLost";
+import { NotGoingNotice } from "./bookings/NotGoing";
 import { HomeForme } from "./home/HomeForme";
 import { HomeCompleted, HomeHead } from "./home/HomeHead";
 import { HomeProgression } from "./home/HomeProgression";
@@ -33,6 +34,7 @@ function Home() {
       <BackupNotice />
       <AppsNotices />
       <CalendarLost />
+      <NotGoingNotice page="/" />
       {home && (
         <>
           <HomeCompleted names={home.completed.map((m) => m.name)} onSeen={() => void seen(home.completed)} />

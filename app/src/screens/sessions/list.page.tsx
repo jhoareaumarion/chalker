@@ -7,6 +7,7 @@ import { useData } from "../../data/useData";
 import { page } from "../../page";
 import stepsFr from "../../texts/steps.fr.json";
 import { common, reader } from "../../texts/texts";
+import { NotGoingNotice } from "../bookings/NotGoing";
 import { readSessions } from "./readSessions";
 import { SessionList } from "./SessionList";
 import { sessionTexts } from "./words";
@@ -19,6 +20,7 @@ function Sessions() {
   return (
     <div className="stack">
       <h1>{common("Nav.Sessions")}</h1>
+      <NotGoingNotice page="/sessions" />
       {read &&
         (read.all.length > 0 ? (
           <>

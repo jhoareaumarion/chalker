@@ -1,5 +1,6 @@
 import { Tag } from "../../components/Tag";
 import type { Booking } from "../../rules/bookings";
+import { NotGoingButton } from "./NotGoing";
 import { texts, timesText } from "./words";
 
 /** A booked class among the sessions (2d of cours-peppy.html): « Réservé », never « Planifiée ». An item of a <ul>. */
@@ -11,6 +12,9 @@ export function BookedCard({ booking }: { booking: Booking }) {
         <Tag>{texts("Tag")}</Tag>
       </div>
       <p className="muted small num">{texts("Peppy", timesText(booking))}</p>
+      <div className="title-row">
+        <NotGoingButton booking={booking} />
+      </div>
     </li>
   );
 }

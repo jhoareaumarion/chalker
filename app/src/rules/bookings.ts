@@ -41,7 +41,8 @@ const timeOf = (seconds: number) =>
 
 const sameTimes = (a: Times, b: Times) => a.day === b.day && a.startsAt === b.startsAt && a.endsAt === b.endsAt;
 
-const sameClass = (a: BookedEvent, b: BookedEvent) => a.name === b.name && sameTimes(a, b);
+/** Two events of one class: it was cancelled, then booked again. */
+export const sameClass = (a: BookedEvent, b: BookedEvent) => a.name === b.name && sameTimes(a, b);
 
 /**
  * The one of these classes that a session at this day and time belongs to: the last that has begun, or else the first to
