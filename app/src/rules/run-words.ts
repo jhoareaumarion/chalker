@@ -17,6 +17,7 @@ export type RunWord =
   | "Run.Wod.CapOf"
   | "Run.Wod.Intervals"
   | "Run.Wod.MaxReps"
+  | `Run.Wod.Max.${"cal" | "m"}`
   | "Run.Wod.Amrap"
   | "Run.Wod.InTurn"
   | "Run.Wod.Emom"

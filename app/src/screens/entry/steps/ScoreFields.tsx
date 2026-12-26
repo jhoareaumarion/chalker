@@ -12,13 +12,14 @@ import { stepsWithPart } from "../../../rules/steps-flow";
 import {
   stepsCountsOf,
   stepsIsCapped,
-  stepsIsMax,
   stepsLineUnit,
   stepsMadeRounds,
+  stepsMaxUnit,
   stepsRoundsGiven,
   stepsUnitOf,
 } from "../../../rules/steps-rules";
 import { stepsScoreSaid, stepsTitleOf } from "../../../rules/steps-text";
+import { isCounted, maxScoreError } from "../maxScore";
 import { texts, words } from "../source";
 import { errorOf, useStep } from "../step";
 
@@ -57,13 +58,15 @@ function AmrapScore({ part, p, set }: ScoreProps) {
   // The rounds follow the sets, when a movement says each of them.
   const made = stepsMadeRounds(part) !== null;
   const unit = stepsUnitOf(part);
+  const max = stepsMaxUnit(part);
+  const totalError = errorOf(step, `score-total-${p}`);
   const counts = stepsCountsOf(part);
   const round = counts.reduce((sum, count) => sum + count, 0);
   const tilesError = errorOf(step, `score-tiles-${p}`);
   const tilesErrorId = `entry-tiles-error-${p}`;
   return (
     <>
-      {!stepsIsMax(part) && !made && (
+      {!max && !made && (
         <SegmentedChoice
           label={texts("Steps.Figures.CountIn")}
           options={[
@@ -76,13 +79,13 @@ function AmrapScore({ part, p, set }: ScoreProps) {
       )}
       {unit === "reps" ? (
         <NumberField
-          label={texts("Steps.Score.Total")}
-          unit={texts("Unit.Reps")}
+          label={texts(isCounted(max) ? `Steps.Score.Total.${max}` : "Steps.Score.Total")}
+          unit={isCounted(max) ? max : texts("Unit.Reps")}
           maxLength={5}
           hint={part.withBuyIn && part.buyIn.length > 0 && texts("Steps.Score.NoBuyIn")}
           value={score.total}
           onChange={(total) => set({ total: total.trim() })}
-          error={errorOf(step, `score-total-${p}`)}
+          error={totalError && maxScoreError(max, score.total, totalError)}
         />
       ) : (
         <div className="stack">

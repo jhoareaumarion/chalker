@@ -9,13 +9,13 @@ import {
   partTextInterval,
   partTextLiftName,
   partTextLoaded,
-  partTextMaxReps,
+  partTextMax,
   partTextQuantityText,
   partTextRests,
   partTextSide,
 } from "./part-text";
 import {
-  amrapPartIsMaxReps,
+  amrapPartMaxUnit,
   type PartLine,
   partMovementOrderedQuantities,
   type SessionPart,
@@ -122,7 +122,10 @@ function schemeOf(self: PartText, part: SessionPart, sets: PartLine): string {
   const own = setsOf(sets);
   let scheme = own;
   if (first.isBuyIn) scheme = partTextBuyIn(self, unbroken(own));
-  else if (part.type === "amrap" && amrapPartIsMaxReps(part)) scheme = partTextMaxReps(self);
+  else if (part.type === "amrap") {
+    const max = amrapPartMaxUnit(part);
+    if (max) scheme = partTextMax(self, max);
+  }
   // "3 × 10", a line of a block done 3 times; "3 rounds" for a movement with no reps.
   const rounds = part.blockRounds?.[first.block] ?? 1;
   if (rounds > 1) scheme = scheme === "" ? partTextBlock(self, 0, rounds) : `${rounds} × ${scheme}`;
