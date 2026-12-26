@@ -50,6 +50,12 @@ it("writes the four tiles of « Forme », two without a watch app", () => {
   for (const label of ["Séances", "Charge 7 j", "VFC de nuit", "Sommeil", "moy. 7 nuits"])
     expect(plain(html)).toContain(label);
   expect(names(html)).toHaveLength(4);
+  // Each tile leads to its section of « Tendances ».
+  expect([...html.matchAll(/href="#\/trends\/([a-z]+)"/g)].map(([, section]) => section)).toEqual([
+    "charge",
+    "nuits",
+    "sommeil",
+  ]);
   const without = renderToStaticMarkup(
     <HomeForme forme={{ ...forme, watch: false, reading: null, nights: null, providers: [] }} />,
   );

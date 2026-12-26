@@ -5,6 +5,7 @@ import partText from "../../src/texts/partText.fr.json";
 import sessions from "../../src/texts/sessions.fr.json";
 import skillPages from "../../src/texts/skillPages.fr.json";
 import skillsets from "../../src/texts/skillsets.fr.json";
+import trends from "../../src/texts/trends.fr.json";
 import { compare, inputs } from "../comparison/compare";
 
 interface Input {
@@ -19,6 +20,7 @@ const files: Record<string, Record<string, string>> = {
   skillPages,
   sessions,
   benchmarks,
+  trends,
 };
 
 compare("site-texts", ({ file, keys }: Input) => keys.map((key) => files[file]?.[key]));

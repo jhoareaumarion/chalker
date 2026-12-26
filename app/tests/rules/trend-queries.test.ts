@@ -3,8 +3,13 @@ import {
   trendQueriesFirstDone,
   trendQueriesLoad,
   trendQueriesNightsSince,
+  trendsPageClock,
   trendsPageHours,
+  trendsPageIsLastWeek,
   trendsPageOf,
+  trendsPageRange,
+  trendsPageSources,
+  trendsPageSpread,
 } from "../../src/rules/trend-queries";
 import { loadTrendCurrent } from "../../src/rules/trends";
 import { ago, loaded, night, nights, TODAY, workout } from "./watch-data";
@@ -111,4 +116,35 @@ it.each([
   [27030, 7, 31],
 ])("writes %i s to the nearest minute", (seconds, hours, minutes) => {
   expect(trendsPageHours(seconds)).toEqual({ hours, minutes });
+});
+
+// What Pages/Trends/Index.cshtml works out as it writes the page.
+it("names 7 days, a week, a spread, a bedtime and the watches as the page does", () => {
+  expect(trendsPageRange("2026-12-18")).toEqual({ first: "2026-12-18", last: "2026-12-24", sameMonth: true });
+  expect(trendsPageRange("2026-11-30")).toEqual({ first: "2026-11-30", last: "2026-12-06", sameMonth: false });
+  expect(trendsPageIsLastWeek("2026-12-14", "2026-12-21")).toBe(true);
+  expect(trendsPageIsLastWeek("2026-12-14", "2026-12-27")).toBe(true);
+  expect(trendsPageIsLastWeek("2026-12-07", "2026-12-21")).toBe(false);
+  expect(trendsPageSpread(59)).toEqual({ hours: 0, minutes: 59 });
+  expect(trendsPageSpread(65)).toEqual({ hours: 1, minutes: 5 });
+  expect(trendsPageClock(0)).toBe("00:00");
+  expect(trendsPageClock(1385)).toBe("23:05");
+  const point = { day: TODAY, rmssd: null, heartRate: null };
+  const week = { monday: TODAY, meanSeconds: 1, bedtimeMinutes: 0, spreadMinutes: 0 };
+  expect(
+    trendsPageSources({
+      load: { blocks: [], mean: null },
+      loadProviders: ["garmin"],
+      nights: [
+        { ...point, provider: null },
+        { ...point, provider: "polar" },
+      ],
+      sleep: [{ ...week, providers: ["polar", "garmin"] }],
+    }),
+  ).toEqual({
+    load: ["garmin"],
+    nights: ["polar"],
+    sleep: ["polar", "garmin"],
+    all: ["garmin", "polar", "polar", "garmin"],
+  });
 });

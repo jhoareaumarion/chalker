@@ -433,3 +433,21 @@ h4.eyebrow {
 .row-split > a.row + .btn {
   margin-left: auto;
 }
+
+/* « Tendances » at a large text: the figures, the sections and the weeks go to the next line, in place of cutting a
+   figure in two or widening the page. At the usual size nothing moves. */
+.trends .anchor-bar ul {
+  flex-wrap: wrap;
+}
+.trends .anchor-bar li {
+  min-width: max-content;
+}
+.trends .watch-figures {
+  grid-template-columns: repeat(auto-fit, minmax(min(7rem, 100%), 1fr));
+}
+.trends .tr-weeks {
+  grid-template-columns: fit-content(45%) minmax(0, 1fr);
+}
+.trends .tr-weeks dd {
+  white-space: normal;
+}
