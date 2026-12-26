@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { account } from "../../account/account";
 import { AccountRefused, accountTexts } from "../../account/SignInScreens";
 import { useSignIn } from "../../account/useSignIn";
@@ -8,12 +8,13 @@ import { BackTitle } from "../../components/BackTitle";
 import { BulletList } from "../../components/BulletList";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
-import { Icon, type IconName } from "../../components/Icon";
 import { type Brand, type ConnectEnd, interrupted } from "../../connections/connections";
 import { BACK, focusTitle, openInPlace, useBack } from "../../navigation";
 import { page } from "../../page";
 import { readings } from "../../readings/automatically";
 import { useStore } from "../../store";
+import { ConnectPeppy } from "../bookings/ConnectPeppy";
+import { Fact } from "../bookings/Fact";
 import { NotFound } from "../profile/NotFound";
 import { PrivacyLink } from "../profile/Privacy";
 import { brandOf, useConnectedApps } from "./apps";
@@ -68,15 +69,6 @@ function Said({ brand, end }: { brand: Brand; end: SaidEnd }) {
   }
 }
 type SaidEnd = "offline" | "denied" | "left" | "sign-in-left" | "unavailable" | "signed-out" | "signed-in";
-
-const Fact = ({ icon, title, children }: { icon: IconName; title: string; children: ReactNode }) => (
-  <li>
-    <Icon name={icon} />
-    <span>
-      <strong>{title}</strong> {children}
-    </span>
-  </li>
-);
 
 /** Before leaving for the page of a brand, the same screen for all of them (2 to 3c, 5d, 9 of connecter-appli-ecrans.html). */
 function Connecting({ brand }: { brand: Brand }) {
@@ -201,6 +193,7 @@ function Connecting({ brand }: { brand: Brand }) {
 }
 
 function Connect({ brand: word }: { brand: string }) {
+  if (word === "peppy") return <ConnectPeppy />;
   const brand = brandOf(word);
   return brand ? <Connecting brand={brand} /> : <NotFound />;
 }

@@ -16,6 +16,7 @@ import type { Counts } from "../../readings/automatic";
 import { readings } from "../../readings/automatically";
 import { missedDaysSeen } from "../../readings/reading";
 import { database } from "../../storage/storage";
+import { Peppy } from "../bookings/Peppy";
 import { NotFound } from "../profile/NotFound";
 import { brandOf, type ConnectedApp, useConnectedApps } from "./apps";
 import { DisconnectQuestion } from "./DisconnectQuestion";
@@ -253,7 +254,10 @@ function Connected({ app }: { app: ConnectedApp }) {
   );
 }
 
-function App({ brand: word }: { brand: string }) {
+/** Peppy is no brand with an account: its page is its own (ADR 0072). */
+const App = ({ brand }: { brand: string }) => (brand === "peppy" ? <Peppy /> : <Brand brand={brand} />);
+
+function Brand({ brand: word }: { brand: string }) {
   const brand = brandOf(word);
   const apps = useConnectedApps();
   const app = apps?.find((one) => one.brand === brand);

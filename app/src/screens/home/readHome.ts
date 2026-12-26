@@ -6,6 +6,7 @@ import { allMovements, allRecords, theAthlete } from "../../data/shared";
 import { theSkillProgress } from "../../data/skills";
 import { watchGave } from "../../data/watch";
 import { athleteInMyOrder } from "../../rules/athlete";
+import { openBookings } from "../../rules/bookings";
 import { addDays, type Day } from "../../rules/days";
 import { formeOf } from "../../rules/forme";
 import { homeMusclesOf, homeSkillOf } from "../../rules/home-progression";
@@ -18,7 +19,7 @@ import { retestCandidatesLoad } from "../../rules/retest-candidates";
 import { compareText } from "../../rules/strings";
 import { trendsFirstDay } from "../../rules/trends";
 import type { Database } from "../../storage/database";
-import { dismissals, nights, sessions, workouts } from "../../storage/tables";
+import { bookings, dismissals, nights, sessions, workouts } from "../../storage/tables";
 import type { HomeForce } from "./HomeProgression";
 
 /** The done sessions read whole: those of the PRs to attempt, the longest period; « Forme » takes eight weeks. */
@@ -90,6 +91,8 @@ export async function readHome(data: Database, today: Day) {
       .filter((m) => m.createdByAthleteId !== null && m.completedAt !== null && m.completionSeenAt === null)
       .sort((a, b) => compareText(a.nameKey, b.nameKey)),
     toDo: homeToDoOf([...plans, ...past], today),
+    /** The next booked class with nothing prepared; the others are in « Séances ». */
+    booked: openBookings(await data.all(bookings), [...plans, ...recent], today)[0] ?? null,
     offers,
     forme: formeOf(counted, linked, recentNights, today, athlete.weeklyTarget, watch),
     force,

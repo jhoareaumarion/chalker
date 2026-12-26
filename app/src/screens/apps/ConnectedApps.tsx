@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { peppy } from "../../bookings/automatically";
 import { useToday } from "../../clock";
 import { AppIcon } from "../../components/AppIcon";
 import { Card } from "../../components/Card";
@@ -10,6 +11,8 @@ import { List } from "../../components/List";
 import { Row } from "../../components/Row";
 import { SectionHead } from "../../components/SectionHead";
 import { Tag } from "../../components/Tag";
+import { useStore } from "../../store";
+import { PeppyRow } from "../bookings/PeppyRow";
 import { type ConnectedApp, useConnectedApps } from "./apps";
 import { DisconnectQuestion } from "./DisconnectQuestion";
 import { brandWords, rowText, texts } from "./words";
@@ -37,6 +40,7 @@ function State({ app: { status, run, readAt } }: { app: ConnectedApp }) {
 export function ConnectedApps() {
   const apps = useConnectedApps();
   const [leaving, setLeaving] = useState<ConnectedApp | null>(null);
+  const { connected } = useStore(peppy);
   if (!apps) return null;
   return (
     <section className="stack-sm" aria-labelledby="h-connections">
@@ -45,7 +49,7 @@ export function ConnectedApps() {
         title={texts("Title")}
         link={<IconLink href="#/profile/apps" icon="i-chevron" name={texts("Add")} look="ghost" />}
       />
-      {apps.length === 0 ? (
+      {apps.length === 0 && !connected ? (
         <Card gap="sm">
           <p>{texts("None")}</p>
           <LinkButton block href="#/profile/apps">
@@ -54,6 +58,7 @@ export function ConnectedApps() {
         </Card>
       ) : (
         <List>
+          {connected && <PeppyRow />}
           {apps.map((app) => {
             const { name, logo } = brandWords[app.brand];
             return (

@@ -24,6 +24,8 @@ public class PrivacyPageTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("2026-12-26", page.QuerySelector("main time")!.GetAttribute("datetime"));
         Assert.Equal("26 décembre 2026", page.QuerySelector("main time")!.TextContent);
         Assert.Contains("toutes tes pesées passées", page.QuerySelector("main")!.TextContent, StringComparison.Ordinal);
+        // What the app reads in the calendar of the phone is said before it reads it (ADR 0072).
+        Assert.Contains("lus dans le calendrier Peppy de ton téléphone", page.QuerySelector("main")!.TextContent, StringComparison.Ordinal);
         Assert.Null(page.QuerySelector("nav, .back-title, form"));
         var mails = page.QuerySelectorAll("main a[href^='mailto:']");
         Assert.Equal(3, mails.Length);

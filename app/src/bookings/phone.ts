@@ -19,6 +19,8 @@ export interface PeppyPhone {
    */
   connect(): Promise<{ connected: boolean; asks: boolean }>;
   disconnect(): Promise<void>;
+  /** The page of Chalker in the settings of Android. */
+  openSettings(): Promise<void>;
   read(): Promise<CalendarReading>;
 }
 

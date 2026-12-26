@@ -78,6 +78,9 @@
   <data name="App.Phone.Received" xml:space="preserve">
     <value>ce que Polar et Withings envoient, rangé dans ton carnet</value>
   </data>
+  <data name="App.Phone.Calendar" xml:space="preserve">
+    <value>si tu connectes Peppy : le nom, le jour et les horaires de tes cours réservés, lus dans le calendrier Peppy de ton téléphone. Chalker ne garde rien de tes autres calendriers et n'écrit dans aucun. Tu les retires en déconnectant Peppy</value>
+  </data>
   <data name="App.Phone.Access" xml:space="preserve">
     <value>ta clé de récupération et tes accès à Chalker, Polar et Withings</value>
   </data>

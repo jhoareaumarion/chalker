@@ -101,3 +101,15 @@ On Accueil: a lost connection, a pause, a brand to connect again, and nights abo
 ## Trying it with stubs
 
 `./gradlew assembleDebug -PtestIssuer=... -PtestSite=... -PtestPolar=http://localhost:<port> -PtestWithings=http://localhost:<port>`, as in [Let the Android app sign in](../how-to/let-the-app-sign-in.md).
+
+## Peppy
+
+Peppy has no account in Chalker and no access: the app reads the calendar that Peppy fills on the phone (#1302, ADR [0072](../explanation/adr/0072-classes-booked-in-peppy.md)). `PeppyCalendar.java` holds the connection and reads, `src/bookings/peppy.ts` says how it stands, `src/bookings/automatically.ts` when it is read: when the app opens or comes back to the front, and after another logbook is put in place; never during a session being done, nor with the app closed.
+
+| The last reading | On screen |
+| --- | --- |
+| `read` | the time it was read, the classes to come |
+| `refused` | « Chalker ne lit plus tes cours Peppy » on Accueil and on the page of Peppy, with a button to the settings of Android. The classes already received stay |
+| `missing` | « Aucun calendrier Peppy sur ce téléphone » on the page of Peppy, a mark in Profil |
+
+A permission refused twice is not asked again by Android: « Continuer » becomes « Ouvrir les réglages d'Android », and the app connects by itself on the way back once it is given. Disconnecting empties `bookings` and keeps the sessions; « Effacer mes données » forgets the connection too. The permission itself stays until it is taken back in the settings of Android.

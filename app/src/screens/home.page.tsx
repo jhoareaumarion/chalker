@@ -8,6 +8,7 @@ import { movements } from "../storage/tables";
 import { UpdateNotice } from "../update/UpdateNotice";
 import { AppsNotices } from "./apps/AppsNotices";
 import { BackupNotice } from "./backup/BackupNotice";
+import { CalendarLost } from "./bookings/CalendarLost";
 import { HomeForme } from "./home/HomeForme";
 import { HomeCompleted, HomeHead } from "./home/HomeHead";
 import { HomeProgression } from "./home/HomeProgression";
@@ -31,10 +32,18 @@ function Home() {
       <UpdateNotice />
       <BackupNotice />
       <AppsNotices />
+      <CalendarLost />
       {home && (
         <>
           <HomeCompleted names={home.completed.map((m) => m.name)} onSeen={() => void seen(home.completed)} />
-          <HomeToDo toDo={home.toDo} offers={home.offers} today={today} words={partWords} movements={home.movements} />
+          <HomeToDo
+            toDo={home.toDo}
+            booked={home.booked}
+            offers={home.offers}
+            today={today}
+            words={partWords}
+            movements={home.movements}
+          />
           {home.forme && <HomeForme forme={home.forme} />}
           <HomeProgression force={home.force} skills={home.skills} muscles={home.muscles} />
         </>
