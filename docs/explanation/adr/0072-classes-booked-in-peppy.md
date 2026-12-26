@@ -34,7 +34,7 @@ Nothing is stored for the link. **A session, planned or done, whose day and time
 
 ### 3. Each reading of the calendar
 
-Chalker reads the events of the calendar « Peppy », and of no other, from today on. It never writes. It reads when the app opens or comes back to the front, not in the background: with cancellations not written, there is nothing to learn sooner.
+Chalker reads the events of the calendar « Peppy », and of no other, from today on. A phone may have several (seen on 2026-12-26, #1347): all the local calendars whose account or displayed name is « Peppy » are read together, as one. It never writes. It reads when the app opens or comes back to the front, not in the background: with cancellations not written, there is nothing to learn sooner.
 
 | Seen | What happens |
 | --- | --- |
