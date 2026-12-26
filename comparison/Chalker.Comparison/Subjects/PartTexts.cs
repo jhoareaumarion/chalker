@@ -194,6 +194,7 @@ internal sealed class SiteTexts : Subject
         yield return Of("sessions", key => SessionTextData.Texts<Web.Resources.Sessions>()[key]);
         // « Sexe » is asked on a page of a benchmark with the words of Profil.
         yield return Of("benchmarks", key => key.StartsWith("Sex.", StringComparison.Ordinal) ? SessionTextData.Texts<Web.Resources.Profile>()[key] : SessionTextData.Texts<Web.Resources.Sessions>()[key]);
+        yield return Of("trends", key => SessionTextData.Texts<Web.Resources.Sessions>()[key]);
     }
 
     private static Case Of(string file, Func<string, Microsoft.Extensions.Localization.LocalizedString> read)

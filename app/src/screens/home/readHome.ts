@@ -4,6 +4,7 @@ import { readMuscleReview } from "../../data/muscles";
 import { readOffers } from "../../data/records";
 import { allMovements, allRecords, theAthlete } from "../../data/shared";
 import { theSkillProgress } from "../../data/skills";
+import { watchGave } from "../../data/watch";
 import { athleteInMyOrder } from "../../rules/athlete";
 import { addDays, type Day } from "../../rules/days";
 import { formeOf } from "../../rules/forme";
@@ -43,18 +44,14 @@ export async function readHome(data: Database, today: Day) {
   const lifting = await theLiftingSessions(data);
   const offers = (await readOffers(data)).length;
 
-  // A watch app is known by what it gave: without a night or a workout, only « Séances » and « Charge 7 j » show.
+  // Without a watch app, only « Séances » and « Charge 7 j » show.
   const recentNights = await data.all(nights, "wake_date > ?", addDays(today, -NIGHTS_READ_DAYS));
   const linked = await data.all(
     workouts,
     "session_id in (select id from sessions where performed_on >= ?)",
     trendsFirstDay(today),
   );
-  const watch =
-    recentNights.length > 0 ||
-    linked.length > 0 ||
-    (await data.all(nights, "id in (select id from nights limit 1)")).length > 0 ||
-    (await data.all(workouts, "id in (select id from workouts limit 1)")).length > 0;
+  const watch = recentNights.length > 0 || linked.length > 0 || (await watchGave(data));
 
   const attempts =
     records.length === 0

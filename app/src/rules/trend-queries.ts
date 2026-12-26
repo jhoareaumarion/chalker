@@ -1,5 +1,5 @@
 import { cardioDoseOf } from "./cardio-dose";
-import { addDays, type Day } from "./days";
+import { addDays, type Day, mondayOf } from "./days";
 import type { Night } from "./night";
 import { NIGHT_BANDS_BASELINE_NIGHTS, NIGHT_BANDS_RECENT_NIGHTS } from "./night-bands";
 import { roundAwayFromZero } from "./round";
@@ -123,4 +123,32 @@ export interface HoursMinutes {
 export function trendsPageHours(seconds: number): HoursMinutes {
   const minutes = roundAwayFromZero(seconds / 60);
   return { hours: Math.trunc(minutes / 60), minutes: minutes % 60 };
+}
+
+/** The 7 days from `first`, as the page names them: the first one without its month when the last has the same. */
+export function trendsPageRange(first: Day): { readonly first: Day; readonly last: Day; readonly sameMonth: boolean } {
+  const last = addDays(first, 6);
+  return { first, last, sameMonth: first.slice(5, 7) === last.slice(5, 7) };
+}
+
+/** The first week of the sleep is last week, not one further back that had enough nights. */
+export const trendsPageIsLastWeek = (monday: Day, today: Day): boolean => monday === addDays(mondayOf(today), -7);
+
+/** The spread of the bedtimes: no hour under 60 minutes. */
+export const trendsPageSpread = (minutes: number): HoursMinutes => ({
+  hours: Math.trunc(minutes / 60),
+  minutes: minutes % 60,
+});
+
+/** Minutes from midnight as a time of the day, "23:05". */
+export function trendsPageClock(minutes: number): string {
+  const two = (value: number) => String(value).padStart(2, "0");
+  return `${two(Math.trunc(minutes / 60))}:${two(minutes % 60)}`;
+}
+
+/** The watches behind each card of the page, and behind the page: one may come several times. */
+export function trendsPageSources(page: TrendsPage) {
+  const nights = (page.nights ?? []).map((point) => point.provider).filter((provider) => provider !== null);
+  const sleep = page.sleep.flatMap((week) => week.providers);
+  return { load: page.loadProviders, nights, sleep, all: [...page.loadProviders, ...nights, ...sleep] };
 }

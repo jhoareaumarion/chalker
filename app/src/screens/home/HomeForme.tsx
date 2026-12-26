@@ -43,7 +43,7 @@ export function HomeForme({ forme }: { forme: Forme }) {
 }
 
 /** « Polar », « Polar et Garmin »; null when they come from no watch. */
-function sourceOf(providers: readonly string[]): string | null {
+export function sourceOf(providers: readonly string[]): string | null {
   const [first, second] = (["polar", "garmin"] as const)
     .filter((key) => providers.includes(key))
     .map((key) => texts(`Watch.${key}`));
@@ -93,7 +93,7 @@ function Load({ forme: { load } }: { forme: Forme }) {
     const why = texts("Forme.Load.None");
     return (
       <KpiTile
-        href="#/trends"
+        href="#/trends/charge"
         label={label}
         name={texts("Forme.NoValue.Aria", label, why)}
         value={texts("Forme.NoValue")}
@@ -106,7 +106,7 @@ function Load({ forme: { load } }: { forme: Forme }) {
   const gap = loadTrendGap(load);
   return (
     <KpiTile
-      href="#/trends"
+      href="#/trends/charge"
       label={label}
       name={
         gap !== null && load.mean !== null
@@ -134,7 +134,7 @@ function Rmssd({ forme: { reading, nights, wait } }: { forme: Forme }) {
     const gap = trendChartsGap(band.gap);
     return (
       <KpiTile
-        href="#/trends"
+        href="#/trends/nuits"
         label={label}
         name={texts("Forme.Rmssd.Aria", gap, where)}
         value={gap}
@@ -180,7 +180,7 @@ function Sleep({ forme: { nights } }: { forme: Forme }) {
   const figure = hoursText(mean);
   return (
     <KpiTile
-      href="#/trends"
+      href="#/trends/sommeil"
       label={label}
       name={
         nights.usualSeconds !== null
