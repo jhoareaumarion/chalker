@@ -434,7 +434,7 @@ public class AppExportTests(PostgresServer postgres) : IAsyncLifetime
         return words[0] + string.Concat(words.Skip(1).Select(w => char.ToUpperInvariant(w[0]) + w[1..]));
     }
 
-    private sealed record Person(Guid Id, HttpClient Phone, Guid WearablesUser, Guid Added, Guid Lift, Guid Movement);
+    internal sealed record Person(Guid Id, HttpClient Phone, Guid WearablesUser, Guid Added, Guid Lift, Guid Movement);
 
     private HttpClient Phone(string subject) => Phone(StubUser.Member(subject));
 
@@ -531,11 +531,14 @@ public class AppExportTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     /// <summary>Made-up rows that fill every column of every table at least once. The text of each says whose it is.</summary>
-    private async Task Fill(string name, Person me, Person other, bool steady = false)
+    private Task Fill(string name, Person me, Person other, bool steady = false) => Query(Rows(name, me, other, steady));
+
+    /// <summary>The same rows for the deletion (#1141).</summary>
+    internal static string Rows(string name, Person me, Person other, bool steady = false)
     {
         var ids = Enumerable.Range(1, 5).Select(n => steady ? Guid.Parse($"01900000-0000-7000-a000-{n:x12}") : Guid.NewGuid()).ToArray();
         var (done, plan, strength, wod, line) = (ids[0], ids[1], ids[2], ids[3], ids[4]);
-        await Query(Steady(steady, $$"""
+        return Steady(steady, $$"""
             update athletes set time_zone = 'Pacific/Auckland', family_order = array['legs', 'core'], default_box_cm = 75, default_dumbbell_kg = 22.5,
               default_kettlebell_kg = 16, countdown_seconds = 5, part_rest_seconds = 180, weekly_target = 4, bar_kg = 15, sex = 'women', height_cm = 171,
               shows_weight_with_prs = false, polar_sensor = 'chest', garmin_sensor = 'wrist', wearables_user_id = '{{me.WearablesUser}}',
@@ -603,6 +606,6 @@ public class AppExportTests(PostgresServer postgres) : IAsyncLifetime
 
             insert into push_subscriptions (id, athlete_id, endpoint, p256dh, auth, created_at) values (gen_random_uuid(), '{{me.Id}}', 'https://push.example/{{name}}', 'k', 'a', now());
             insert into applied_operations (athlete_id, id, applied_at) values ('{{me.Id}}', gen_random_uuid(), now());
-            """));
+            """);
     }
 }

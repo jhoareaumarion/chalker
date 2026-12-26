@@ -3,9 +3,16 @@ using Chalker.Domain;
 using Chalker.Web.Security;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace Chalker.Web.Data;
+
+/// <summary>
+/// What the site was receiving for an athlete has no place any more: they reset their account, or the site deleted their
+/// logbook (#1141). The work stops for them alone, and nothing is wrong.
+/// </summary>
+internal sealed class LogbookGoneException() : Exception("The site has no logbook for this athlete any more.");
 
 /// <summary>
 /// The one DbContext. Athlete-owned entities carry the <c>Ownership</c> query filter, and a save sets their
@@ -463,7 +470,9 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
         CheckOwnership();
         if (AthleteChanging() is not { } athlete)
         {
-            return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+            return OwnedRowsChange() && CurrentAthleteId is { } owner
+                ? await SaveReceived(owner, acceptAllChangesOnSuccess, cancellationToken)
+                : await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
         }
 
         // Counted first, and with the change or not at all. This holds the athlete's row until the commit: whoever reads the
@@ -484,10 +493,44 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
         CheckOwnership();
-        return AthleteChanging() is null
+        return AthleteChanging() is null && !OwnedRowsChange()
             ? base.SaveChanges(acceptAllChangesOnSuccess)
             : throw new InvalidOperationException("A change of an athlete is saved with SaveChangesAsync, which counts it.");
     }
+
+    /// <summary>
+    /// Saves what does not count as a change of the athlete: the nights, workouts and weigh-ins that the site receives, above
+    /// all. Their row is held first here too, without counting, and nothing is written once the site has deleted their logbook
+    /// (#1141): a work begun before would otherwise bring rows back, since the athlete's own row stays.
+    /// </summary>
+    private async Task<int> SaveReceived(Guid athlete, bool acceptAllChangesOnSuccess, CancellationToken cancellationToken)
+    {
+        await using var transaction = Database.CurrentTransaction is null ? await Database.BeginTransactionAsync(cancellationToken) : null;
+        var held = await Athletes.Where(a => a.Id == athlete).ExecuteUpdateAsync(set => set.SetProperty(a => a.TimeZone, a => a.TimeZone), cancellationToken);
+        var ofRequest = currentAthlete!.IsOfRequest;
+        if (held == 0 && !ofRequest)
+        {
+            throw new LogbookGoneException();
+        }
+
+        if (await Athletes.AnyAsync(a => a.Id == athlete && a.SiteDeletedAt != null, cancellationToken))
+        {
+            throw ofRequest ? new SiteIsReadOnlyException() : new LogbookGoneException();
+        }
+
+        var saved = await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        if (transaction is not null)
+        {
+            await transaction.CommitAsync(cancellationToken);
+        }
+
+        return saved;
+    }
+
+    private bool OwnedRowsChange() =>
+        ChangeTracker.Entries().Any(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted && IsOwned(e.Metadata));
+
+    private static bool IsOwned(IReadOnlyEntityType entity) => entity.GetRootType().GetDeclaredQueryFilters().Any(f => f.Key == OwnershipFilter);
 
     /// <summary>
     /// Refuses a change of the athlete's when the site is read only for them (#1139). For what holds their row already, and
@@ -527,7 +570,7 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
 
     private void CheckOwnership()
     {
-        foreach (var entry in ChangeTracker.Entries().Where(e => e.Metadata.GetRootType().GetDeclaredQueryFilters().Any(f => f.Key == OwnershipFilter)))
+        foreach (var entry in ChangeTracker.Entries().Where(e => IsOwned(e.Metadata)))
         {
             var athlete = entry.Property("AthleteId");
             if (entry.State == EntityState.Added)

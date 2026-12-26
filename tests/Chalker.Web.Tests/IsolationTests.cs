@@ -66,9 +66,10 @@ public class IsolationTests(PostgresServer postgres) : IAsyncLifetime
     /// </summary>
     private static readonly Dictionary<string, (int Count, string Why)> BulkStatements = new()
     {
-        ["Data/ChalkerDbContext.cs"] = (1, "the count itself"),
+        ["Data/ChalkerDbContext.cs"] = (2, "the count itself, and the lock of what the site receives"),
         ["Data/AppliedOnce.cs"] = (1, "a lock, before the change that counts"),
-        ["Pages/Profile/Reset.cshtml.cs"] = (13, "the first one counts, before the rows of the athlete go"),
+        ["Data/AthleteRows.cs"] = (12, "the rows of the athlete, whose row the reset or the deletion holds"),
+        ["Pages/Profile/Reset.cshtml.cs"] = (2, "the first one counts, before the rows of the athlete go"),
         ["Pages/Index.cshtml.cs"] = (4, "messages closed by their reader: nothing of the logbook"),
         ["Pages/SignOut.cshtml.cs"] = (1, "the notifications of this browser"),
         ["Pages/Profile/Notifications.cshtml.cs"] = (2, "the notifications of this browser"),
@@ -80,6 +81,7 @@ public class IsolationTests(PostgresServer postgres) : IAsyncLifetime
         ["Operations/MovementCompletionNotices.cs"] = (1, "what the site has sent"),
         ["Operations/AppSwitchRequests.cs"] = (2, "a lock, then the switch itself, once nothing changed since the copy"),
         ["Operations/SwitchCommand.cs"] = (1, "a lock, for the command of the operator"),
+        ["Operations/LogbookDeletion.cs"] = (1, "a lock, before the deletion after a switch"),
     };
 
     [Fact]

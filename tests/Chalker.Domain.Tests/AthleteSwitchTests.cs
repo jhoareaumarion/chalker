@@ -72,4 +72,20 @@ public class AthleteSwitchTests
 
         Assert.Equal(announced, athlete.AnnouncesReadOnly(Agreed.AddDays(days)));
     }
+
+    // #1141. What the row keeps, column by column, is in the Web tests of the command.
+    [Fact]
+    public void Without_a_logbook_of_the_site_in_the_app_there_is_nothing_to_delete()
+    {
+        var day = new DateOnly(2030, 1, 1);
+        foreach (var athlete in new[] { Athlete.FirstSignIn("iss", "sub", "A", DateTimeOffset.UnixEpoch), Athlete.FirstInTheApp("iss", "sub", "A", DateTimeOffset.UnixEpoch) })
+        {
+            athlete.ChooseWeeklyTarget(3);
+
+            Assert.False(athlete.MayDelete(day));
+            Assert.False(athlete.DeleteFromSite(day, DateTimeOffset.UnixEpoch));
+            Assert.Null(athlete.SiteDeletedAt);
+            Assert.Equal((short?)3, athlete.WeeklyTarget);
+        }
+    }
 }

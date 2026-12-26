@@ -63,6 +63,10 @@ internal sealed class WithingsSync(
                     await History(shared, db, wearables, athlete.Id, athlete.User, athlete.WithingsHistoryAskedAt, zone, cancellation);
                 }
             }
+            catch (LogbookGoneException)
+            {
+                logger.LogInformation("Withings sync stopped for athlete {AthleteId}: the site has no logbook of theirs any more", athlete.Id);
+            }
             catch (Exception e) when (!cancellation.IsCancellationRequested)
             {
                 // The type only: a message could quote a value.
@@ -109,7 +113,7 @@ internal sealed class WithingsSync(
         if (askedAt is null)
         {
             var claimed = await shared.Athletes
-                .Where(a => a.Id == athlete && a.WithingsHistoryAskedAt == null && a.WithingsHistoryReadAt == null)
+                .Where(a => a.Id == athlete && a.SiteDeletedAt == null && a.WithingsHistoryAskedAt == null && a.WithingsHistoryReadAt == null)
                 .ExecuteUpdateAsync(a => a.SetProperty(x => x.WithingsHistoryAskedAt, now), cancellation);
             if (claimed == 0)
             {
@@ -140,7 +144,7 @@ internal sealed class WithingsSync(
             if (await Read(db, wearables, athlete, user, asked.AddDays(-OpenWearables.HistoryDays), zone, cancellation))
             {
                 await shared.Athletes
-                    .Where(a => a.Id == athlete && a.WithingsHistoryReadAt == null)
+                    .Where(a => a.Id == athlete && a.SiteDeletedAt == null && a.WithingsHistoryReadAt == null)
                     .ExecuteUpdateAsync(a => a.SetProperty(x => x.WithingsHistoryReadAt, now), cancellation);
                 logger.LogInformation("Withings history read for athlete {AthleteId}", athlete);
             }

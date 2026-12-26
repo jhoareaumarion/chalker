@@ -100,6 +100,23 @@ From the switch on, and from the day agreed with the operator (`read_only_from`,
 
 Once the site has deleted the logbook (`deleted`), or never had one (`none`), every page leads to `/in-the-app`, which says so.
 
+## The deletion
+
+`switch delete` ([how](../how-to/switch-an-athlete-to-the-app.md#delete-what-the-site-has)), run by the operator, never by itself (#1141). The code is `LogbookDeletion.cs`. One transaction, which holds the row of the athlete first, like the save, the reset, the switch, the undo and the backups: each of them comes before, or finds the logbook deleted.
+
+1. The checks: `switched`; `deletion_from` has come in the athlete's zone; a backup that arrived after the switch, and after the one it named, is on the volume, and its bytes still give its SHA-256.
+2. The rows go (`AthleteRows.cs`, shared with the reset), and the row of the athlete is blanked but for what [the data model](data-model.md#athletes) says.
+3. The rows are counted again, in every table that refers to an athlete by the model of the database: one row left, and everything goes back.
+4. The user in Open Wearables is deleted.
+5. The commit.
+
+| What fails | What it leaves | The same command again |
+| --- | --- | --- |
+| before 4, or Open Wearables in 4 | everything, unless Open Wearables deleted without its answer coming back: then as below | starts over |
+| the commit | everything on the site, but no user in Open Wearables | finishes: a user that is not there any more counts as deleted |
+
+A work that was already under way (nights, workouts, weigh-ins) cannot bring rows back: it saves with the athlete's row held, and stops for them once `site_deleted_at` is set or the row is gone. Holding the row does not count as a change: `site_revision` does not move.
+
 ## On the phone
 
 The code is `app/src/switch/`; its page is `/switch` (`app/src/screens/switch/`). Three doors lead to it: « Reprendre mon carnet du site » of the first opening and of a lost key, the row « Passer du site à l'appli » of Profil, and a notice on Accueil, only for a logbook that came from the site, which « Plus tard » hides for 14 days.
@@ -117,7 +134,7 @@ The passage is the row of `site_switches`, in the logbook itself: a copy, and th
 - On a first opening (`first`), the copy is no logbook until the end: the app opens on the first choice and `/switch`, and nothing is noted in it. « Commencer un nouveau carnet » erases it, only while `/me` says `open`.
 - With two logbooks that both have new entries, the athlete chooses one. What stays out is listed in `left_out`, to be known at the next copy. The nights, workouts and weigh-ins of the site are added to the logbook of the phone; one that was deleted here stays deleted.
 - An answer that is lost changes nothing here: the app asks `/me`, at once, at each opening and on each return, and sends the same request again if the site is still `open`.
-- The backup after the switch leaves by itself, also when the app is left or swiped away. When Android kills the app in the second after the answer, before `switched_at` is written, that backup waits for the next opening, which asks `/me` first. Meanwhile nothing can be noted, and the homelab has the backup that the switch named, with the whole logbook. A phone lost before that opening is restored from it: nothing is missing, but the row of the unfinished passage is not restored, so that Profil does not say that the site was left. The deletion on the site, which is not built yet, has to wait for a backup received since the switch.
+- The backup after the switch leaves by itself, also when the app is left or swiped away. When Android kills the app in the second after the answer, before `switched_at` is written, that backup waits for the next opening, which asks `/me` first. Meanwhile nothing can be noted, and the homelab has the backup that the switch named, with the whole logbook. A phone lost before that opening is restored from it: nothing is missing, but the row of the unfinished passage is not restored, so that Profil does not say that the site was left. The deletion on the site therefore waits for a backup received since the switch.
 - A switch is this phone's when `switchedWith` is a backup that it has asked with, also before a newer copy. Those are kept outside the logbook, so that a backup restored elsewhere does not bring them. Any other one was made on another phone: this one keeps what it has.
 - Once `/me` has an `undone` of that same `switchedAt`, Accueil lists what was noted or corrected here since the copy that the site knows.
 - « Activer les sauvegardes » of a logbook that never came from the site asks `/me` once signed in, then `POST /api/v1/athlete` on 403 `unknown_athlete`. When that fails, no key is shown: the backups would be refused.
