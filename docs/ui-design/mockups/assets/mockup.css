@@ -305,3 +305,20 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 /* Mockup only (#1255): the folded block of « À savoir » (#1258). */
 .and-screen .prep-fold .prep-section, .and-screen .prep-fold .stack-sm > .prep-few { margin-top: var(--s3); }
 .and-screen .prep-fold .stack-sm > .prep-findings:first-child { margin-top: var(--s2); }
+
+/* Switching from the site to the app (passer-a-l-appli-ecrans.html, #1137). */
+.pas-board .and-item { width: 390px; }
+.pas-board .pas-large { width: 320px; }
+.pas-large iframe { width: 320px; height: 660px; border: 0; outline: var(--border) solid var(--line); }
+.pas-board .pas-choice { margin: var(--s6) var(--s4) 0; }
+.pas-board > section > h3 { margin: var(--s4) var(--s4) 0; }
+.pas-address { margin: var(--s1) var(--s3); padding: var(--s1) var(--s3); border: var(--border) dashed var(--line); border-radius: var(--radius-sm); color: var(--ink-2); }
+.app-phone > .netbar { position: static; }
+/* With large text, what does not fit goes to the next line, in place of cutting words. At the usual size nothing moves. */
+.pas-board .and-phone :is(.back-title, .alert, .netbar, .arr-facts > li) { display: flex; flex-wrap: wrap; }
+.pas-board .and-phone :is(.back-title > h3, .alert-body, .netbar-text, .arr-facts > li > span) { flex: 1 1 8.5rem; }
+.pas-board .arr-two { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); }
+.pas-board .and-phone .tag { white-space: normal; }
+.pas-board .and-screen:has(+ .app-nav) { padding-bottom: var(--s4); }
+body.pas-board .and-phone { min-height: 100vh; outline: 0; }
+body.pas-board .and-shade { position: fixed; justify-content: safe center; padding: 12px; overflow-y: auto; }
