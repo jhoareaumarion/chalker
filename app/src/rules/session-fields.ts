@@ -1,5 +1,5 @@
 import type { Decimal } from "./decimal";
-import type { ForTimeOutcome, PartType } from "./session";
+import type { ForTimeOutcome, MaxUnit, PartType } from "./session";
 import { PART_MOVEMENT_MAX_REST_SECONDS, PART_MOVEMENT_MIN_REST_SECONDS } from "./session-rules";
 import { trim } from "./strings";
 
@@ -25,6 +25,8 @@ export interface LineFields {
   readonly interval: string | null;
   /** Its block among `blockRounds`, from 0. */
   readonly block: number;
+  /** As many as possible is asked of it, in this unit. */
+  readonly maxUnit?: MaxUnit | undefined;
 }
 
 export interface LineSetFields {

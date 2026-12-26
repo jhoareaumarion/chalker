@@ -173,6 +173,9 @@ export interface StrengthSet {
   readonly prescribedPercent: number | null;
 }
 
+/** What a movement can be asked for as many as possible of. */
+export type MaxUnit = "reps" | "cal" | "m";
+
 /** One set of a movement line of a part. The sets of a line share its `position` and its movement. */
 export interface PartMovement {
   readonly id: string;
@@ -193,6 +196,11 @@ export interface PartMovement {
   readonly prDeclined: boolean;
   /** The length of this set of a rest line; null on any other line. */
   readonly restSeconds: number | null;
+  /**
+   * As many as possible is asked of it, in this unit; the same on every set of a line. A max of reps alone in an AMRAP
+   * need not say it: read `amrapPartMaxUnit`.
+   */
+  readonly maxUnit?: MaxUnit;
   /** At most one per unit, in no particular order: read `partMovementOrderedQuantities`. */
   readonly quantities: readonly LineQuantity[];
 }
@@ -280,18 +288,21 @@ export function sessionPartHasScore(part: SessionPart): boolean {
 /** The rounds come after a buy-in. */
 export const amrapPartHasBuyIn = (part: AmrapPart) => part.movements.some((m) => m.isBuyIn);
 
-/** The rounds are a single movement in max reps, told by its line alone: the score is a number of reps. */
-export function amrapPartIsMaxReps(part: AmrapPart): boolean {
+/**
+ * What the score of an AMRAP counts when its rounds are a single movement in max; null otherwise. A line that says no
+ * unit is in max reps when it has nothing that counts and no text goes with it: those logged before ADR 0071, those of
+ * the site, and those made since.
+ */
+export function amrapPartMaxUnit(part: AmrapPart): MaxUnit | null {
   const [only, ...others] = part.movements.filter((m) => !m.isBuyIn);
-  return (
-    part.description === null &&
-    (part.rounds === null || part.rounds === 0) &&
-    only !== undefined &&
-    others.length === 0 &&
-    only.restSeconds === null &&
-    partMovementCount(only.reps, only.quantities) === 0
-  );
+  if (!only || others.length > 0 || (part.rounds !== null && part.rounds !== 0)) return null;
+  if (only.maxUnit) return only.maxUnit;
+  const isSilent = only.restSeconds === null && partMovementCount(only.reps, only.quantities) === 0;
+  return part.description === null && isSilent ? "reps" : null;
 }
+
+/** The rounds are a single movement in max reps: the score is a number of reps. */
+export const amrapPartIsMaxReps = (part: AmrapPart): boolean => amrapPartMaxUnit(part) === "reps";
 
 export const emomPartTotalSeconds = (part: EmomPart) => part.intervalSeconds * part.intervalCount;
 

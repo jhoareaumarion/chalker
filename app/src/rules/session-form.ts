@@ -21,6 +21,7 @@ import { type QuantityUnit, quantityCode, quantityFromCode, quantityParse } from
 import { renfoPlannerIsHeldInEachHand, renfoPlannerIsLoadedHold } from "./renfo-planner";
 import {
   type AmrapPart,
+  type MaxUnit,
   PART_MOVEMENT_MAX_PER_PART,
   PART_MOVEMENT_MAX_REPS,
   PART_MOVEMENT_MAX_SETS,
@@ -152,6 +153,8 @@ export interface PartForm {
   readonly blockRounds: readonly (string | null)[];
   /** The block of each line. A line added since has none: it is in the last one. */
   readonly blockOf: readonly number[];
+  /** The lines asked for as many as possible, and of what. */
+  readonly maxes?: readonly { readonly line: number; readonly unit: MaxUnit }[];
   /** The reps of the first set of each line. */
   readonly reps: readonly (string | null)[];
   readonly qty: readonly QuantityForm[];
@@ -577,6 +580,7 @@ export function partFormFrom(part: SessionPart, movements: Movements): PartForm 
     const asks = part.type === "accessory" && !part.isWarmup && !units[line] && renfoPlannerIsLoadedHold(name);
     return asks ? [{ line, unit: quantityCode("kg"), pair: renfoPlannerIsHeldInEachHand(name) }] : [];
   });
+  const maxes = lines.flatMap(([{ maxUnit }], line) => (maxUnit ? [{ line, unit: maxUnit }] : []));
   const photo = part.sourceKind === "image";
   const amrap = part.type === "amrap" ? part : null;
   const forTime = part.type === "for_time" ? part : null;
@@ -600,6 +604,7 @@ export function partFormFrom(part: SessionPart, movements: Movements): PartForm 
     ),
     blockRounds: part.blockRounds?.map(String) ?? [],
     blockOf: part.blockRounds ? lines.map(([first]) => first.block) : [],
+    ...(maxes.length > 0 && { maxes }),
     reps: lines.map(([first]) => repsText(first)),
     qty: [
       ...lines.flatMap(([first], line) => firstQuantities(part, line, first, units[line] ?? null)),
@@ -778,6 +783,7 @@ export const partFormViewSum = (form: PartForm, choices: MovementChoices) =>
 function lineOf(form: PartForm, movement: MovementChoice, index: number): LineFields {
   const hasReps = movementChoiceTakesReps(movement) || movement.isRest;
   const [first, ...others] = partFormLineSetsOf(form, index);
+  const max = form.maxes?.find(({ line }) => line === index);
   const fields = (set: LineSet): LineSetFields => ({
     reps: hasReps ? set.reps : null,
     quantities: quantitiesOf(form, movement, set.quantity),
@@ -792,6 +798,7 @@ function lineOf(form: PartForm, movement: MovementChoice, index: number): LineFi
     buyIn: form.type === "amrap" && form.buyIn.includes(index),
     interval: form.type === "emom" ? (partFormIntervalAt(form, index)?.value ?? null) : null,
     block: partFormBlockAt(form, index),
+    ...(max && { maxUnit: max.unit }),
   };
 }
 

@@ -10,6 +10,7 @@ import type { RepMaxRecord } from "../rules/rep-max-record";
 import type {
   FreeFormPart,
   LineQuantity,
+  MaxUnit,
   PartMovement,
   PartType,
   PlannedSet,
@@ -510,7 +511,9 @@ const strengthSetRows = rowsOf<StrengthSet>(
   "part_id",
 );
 
-const lineRows = rowsOf<Omit<PartMovement, "quantities">>(
+type LineRow = Omit<PartMovement, "quantities" | "maxUnit"> & { readonly maxUnit: MaxUnit | null };
+
+const lineRows = rowsOf<LineRow>(
   "part_movements",
   {
     id: plain(),
@@ -524,6 +527,7 @@ const lineRows = rowsOf<Omit<PartMovement, "quantities">>(
     reps: plain(),
     prDeclined: truth,
     restSeconds: plain(),
+    maxUnit: plain(),
   },
   "part_id",
 );
@@ -539,7 +543,7 @@ function insertPart(part: SessionPart, sessionId: string): readonly Statement[] 
     partRows.insert({ ...noOwn, ...part }, sessionId),
     ...(part.type === "strength" ? part.sets.map((set) => strengthSetRows.insert(set, part.id)) : []),
     ...part.movements.flatMap((set) => [
-      lineRows.insert(set, part.id),
+      lineRows.insert({ ...set, maxUnit: set.maxUnit ?? null }, part.id),
       ...set.quantities.map((quantity) => quantityRows.insert(quantity, set.id)),
     ]),
   ];
@@ -586,7 +590,11 @@ export const sessions: Kind<Session> = {
       return {
         ...Object.fromEntries(Object.entries(row).filter(([key]) => !foreign.includes(key))),
         ...(row.type === "strength" && { sets: sets(row.id) }),
-        movements: lines(row.id).map((line) => ({ ...line, quantities: quantities(line.id) })),
+        movements: lines(row.id).map(({ maxUnit, ...line }) => ({
+          ...line,
+          ...(maxUnit && { maxUnit }),
+          quantities: quantities(line.id),
+        })),
       } as unknown as SessionPart;
     };
     return found.map(({ value }) => ({

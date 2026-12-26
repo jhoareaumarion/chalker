@@ -38,6 +38,8 @@ function withIds(part: SessionPart): SessionPart {
   const lines = part.movements.map((set) => ({
     ...set,
     id: id(),
+    // One line in max, in a unit that the comparison cases do not have (ADR 0071).
+    ...(part.type === "emom" && set.restSeconds === null && { maxUnit: "cal" as const }),
     quantities: set.quantities.map((quantity) => ({ ...quantity, id: id() })),
   }));
   const more = part.type === "strength" ? { sets: part.sets.map((set) => ({ ...set, id: id() })) } : {};

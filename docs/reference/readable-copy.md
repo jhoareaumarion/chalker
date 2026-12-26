@@ -10,7 +10,7 @@ It is UTF-8, one object. The names inside the lists are those of the types of `a
 | `exportedAt` | when the file was made |
 | `athlete` | the settings: sex, height, default loads, weekly target, timers, sensors |
 | `movements` | every movement, of the catalogue (`createdByAthleteId` null) or added; the other lists name them by `id` |
-| `sessions` | each session whole: its parts, their sets, lines and quantities, its planned sets, its notes |
+| `sessions` | each session whole: its parts, their sets, lines and quantities, its planned sets, its notes. A line in max has `maxUnit`, `reps`, `cal` or `m` |
 | `sessionFeelings` | fatigue (0 to 10) and soreness (0 to 6) rated before a session, null when not given; `id` is that of the session |
 | `records` | rep-max records |
 | `prAttemptDismissals` | PR attempts put aside |
