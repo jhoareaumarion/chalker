@@ -114,6 +114,7 @@ builder.Services.AddHttpClient<OpenWearables>().ConfigureHttpClient(c => c.Timeo
     .RemoveAllLoggers();
 builder.Services.AddScoped<WearablesAccount>();
 builder.Services.AddSingleton<PhotoReadLimit>();
+builder.Services.AddSingleton<SentReports>();
 builder.Services.AddSingleton<SessionReminders>();
 builder.Services.AddHostedService(services => services.GetRequiredService<SessionReminders>());
 builder.Services.AddSingleton<MovementCompletionNotices>();

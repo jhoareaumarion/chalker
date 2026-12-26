@@ -5,6 +5,7 @@
 - Issues: #180, #418
 - Amends: in [0004](0004-oidc-server-side-session-and-group-gate.md), the scopes and "email is neither read nor stored": the `email` scope is asked, and `email`, `given_name` and `family_name` are kept in the server-side session
 - Amended (2026-12-15, #418): the same token and repository also receive a `data-request` issue each time an athlete adds a movement or a lift, right after it is saved, so that the operator gives it its muscle levels and data. The issue holds the name in a code block, whether it is a lift and the date; no athlete name, address or id. The call is bounded to 5 seconds and a failure is only logged, with the movement id: the movement is kept and a lost request is not retried. Without a token nothing is posted.
+- Amended (2026-12-26, #1134): the Android app sends its reports to `POST /api/v1/reports`, which makes the same issue with the same token: the athlete's name, the versions, the model of the phone and, if the athlete adds it, a diagnosis of technical facts that they read first; no email address. A report sent again after a lost answer is known by an id kept in memory, not stored.
 
 ## Context
 
