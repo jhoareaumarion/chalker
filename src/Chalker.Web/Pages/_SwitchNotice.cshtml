@@ -1,0 +1,19 @@
+@* What the home page says of the switch (#1139): one message, closed by its reader. *@
+@model Chalker.Web.Security.SwitchNotice
+@inject IStringLocalizer<Switch> T
+@inject IStringLocalizer<Common> Common
+@{
+    string Day(DateOnly? day, string format) => day?.ToString(Common[format], System.Globalization.CultureInfo.CurrentCulture) ?? "";
+    var (title, text, close, open) = Model switch
+    {
+        Chalker.Web.Security.SwitchNotice.Undone => (T["Notice.Undone"], T["Notice.Undone.Text", Day(Site.UndoneOn, "Date.Short"), Day(Site.UndoneSwitchOn, "Date.Short")], "Notice.Seen", null),
+        Chalker.Web.Security.SwitchNotice.ReadOnlySoon => (T["Notice.ReadOnlySoon", Day(Site.ReadOnlyFrom, "Date.Long")], T["Notice.ReadOnlySoon.Text"], "Notice.Seen", "Notice.App"),
+        _ => (T["Notice.Invitation"], T["Notice.Invitation.Text"], "Notice.Later", "Notice.How"),
+    };
+}
+<div class="alert" data-switch-notice="@Model"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-info"/></svg><div class="alert-body row-main stack-sm">
+<p class="alert-title">@title</p>
+<p>@text</p>
+<div class="title-row"><form method="post" action="/?handler=Notice" asp-antiforgery="true"><input type="hidden" name="notice" value="@Model" /><button type="submit" class="btn @(open is null ? "" : "btn-ghost ")btn-sm">@T[close]</button></form>@if (open is not null)
+{<a class="btn btn-sm" href="/get-the-app">@T[open]</a>}</div>
+</div></div>

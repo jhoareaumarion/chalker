@@ -13,6 +13,9 @@ internal static class ChalkerClaims
     public const string FamilyName = "family_name";
     public const string Email = "email";
 
+    /// <summary>A member without an athlete yet: they arrived on Android, where the app comes first (#1139).</summary>
+    public const string Newcomer = "chalker_newcomer";
+
     /// <summary>The internal athlete identifier. Present only for members of the Chalker group.</summary>
     public const string AthleteId = "chalker_athlete";
 }

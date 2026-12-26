@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Chalker.Domain;
 using Chalker.Web.Data;
 using Chalker.Web.Operations;
+using Chalker.Web.Security;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
@@ -46,7 +47,7 @@ internal static class Authentication
                 o.SlidingExpiration = false;
                 o.Events.OnRedirectToAccessDenied = c =>
                 {
-                    c.Response.Redirect(AccessDeniedPath);
+                    c.Response.Redirect(c.HttpContext.User.HasClaim(claim => claim.Type == ChalkerClaims.Newcomer) ? NewcomerPath : AccessDeniedPath);
                     return Task.CompletedTask;
                 };
             })
@@ -93,6 +94,12 @@ internal static class Authentication
     /// <summary>Where the sign-in that creates the athlete leads: the welcome page of the starting level.</summary>
     internal const string FirstArrivalPath = "/start";
 
+    /// <summary>Where a member who has no athlete yet leads on Android, instead: the app first, or the site (#1139).</summary>
+    internal const string NewcomerPath = "/start/app";
+
+    /// <summary>In the properties of a sign-in: they chose the site, so it creates the athlete.</summary>
+    internal const string OnTheSite = "chalker.on-the-site";
+
     /// <summary>
     /// Replaces the token's principal with the few claims Chalker keeps, and keeps only the ID token
     /// (needed as id_token_hint at sign-out). Access and refresh tokens are discarded.
@@ -123,7 +130,14 @@ internal static class Authentication
         // the 403 page can offer a working sign-out, but no athlete row is created for them.
         var services = context.HttpContext.RequestServices;
         var auth = services.GetRequiredService<ChalkerSettings>().Auth;
-        if (IsMember(token, auth))
+        var member = IsMember(token, auth);
+        if (member && services.GetRequiredService<AndroidApp>().Url is not null && !context.Properties!.Items.ContainsKey(OnTheSite)
+            && !await AthleteProvisioning.Exists(services.GetRequiredService<ChalkerDbContext>(), issuer, subject))
+        {
+            claims.Add(new(ChalkerClaims.Newcomer, "yes"));
+            context.Properties.RedirectUri = NewcomerPath;
+        }
+        else if (member)
         {
             var (athlete, created) = await AthleteProvisioning.SignIn(
                 services.GetRequiredService<ChalkerDbContext>(), issuer, subject, displayName, services.GetRequiredService<TimeProvider>().GetUtcNow());

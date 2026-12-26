@@ -10,6 +10,9 @@ namespace Chalker.Web.Auth;
 /// </summary>
 internal static class AthleteProvisioning
 {
+    public static Task<bool> Exists(ChalkerDbContext db, string issuer, string subject) =>
+        db.Athletes.AnyAsync(a => a.Issuer == issuer && a.Subject == subject);
+
     public static async Task<(Athlete Athlete, bool Created)> SignIn(ChalkerDbContext db, string issuer, string subject, string displayName, DateTimeOffset now)
     {
         var athlete = await db.Athletes.SingleOrDefaultAsync(a => a.Issuer == issuer && a.Subject == subject);

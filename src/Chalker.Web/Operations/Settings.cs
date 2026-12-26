@@ -106,7 +106,8 @@ internal sealed record ChalkerSettings(
     WearablesSettings? Wearables = null,
     ApiSettings? Api = null,
     BackupSettings? Backups = null,
-    RelaySettings? Relay = null)
+    RelaySettings? Relay = null,
+    Uri? AndroidAppUrl = null)
 {
     public static ChalkerSettings Load(IConfiguration config)
     {
@@ -135,6 +136,9 @@ internal sealed record ChalkerSettings(
         var backups = reader.Backups();
         var relay = reader.Relay(publicUrl);
 
+        // Where to get the Android app (#1139). Empty: the site never speaks of it.
+        var androidApp = reader.Optional("Chalker:AndroidApp:Url", "").Length == 0 ? null : reader.AbsoluteUrl("Chalker:AndroidApp:Url");
+
         DatabaseSettings? database = null;
         try
         {
@@ -146,7 +150,7 @@ internal sealed record ChalkerSettings(
         }
 
         reader.ThrowIfInvalid();
-        return new ChalkerSettings(publicUrl!, auth, database!, timeZone!, proxies, requestsPerSecond, warmup, bugReport, push, photoReading, wearables, api, backups, relay);
+        return new ChalkerSettings(publicUrl!, auth, database!, timeZone!, proxies, requestsPerSecond, warmup, bugReport, push, photoReading, wearables, api, backups, relay, androidApp);
     }
 }
 

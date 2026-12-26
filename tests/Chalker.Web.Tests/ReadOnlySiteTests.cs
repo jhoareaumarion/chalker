@@ -33,7 +33,7 @@ public partial class ReadOnlySiteTests(PostgresServer postgres) : IAsyncLifetime
 
     /// <summary>What answers whatever became of the logbook. Only the first one is a change.</summary>
     private static readonly string[] AlwaysOpen =
-        ["signout", "error/access-denied", "error/signin-unavailable", "error/{status:int:range(400,599)}", "in-the-app", "offline", "offline/pages", "outbox", "outbox/session", "privacy", "profile/reset/done"];
+        ["signout", "error/access-denied", "error/signin-unavailable", "error/{status:int:range(400,599)}", "in-the-app", "offline", "offline/pages", "outbox", "outbox/session", "privacy", "profile/reset/done", "start/app"];
 
     /// <summary>
     /// The addresses of the app that are not a reading: what each one changes. None is the logbook of the site, so an athlete
@@ -217,9 +217,9 @@ public partial class ReadOnlySiteTests(PostgresServer postgres) : IAsyncLifetime
                 continue;
             }
 
-            if (path == "/prs/attempts" && answer.Headers.Location?.OriginalString == "/")
+            if (path is "/prs/attempts" or "/get-the-app" or "/start/app" && answer.Headers.Location?.OriginalString == "/")
             {
-                // As before: there is no PR to try.
+                // As before: there is no PR to try. The two others only speak on Android (ProposeTheAppTests).
                 continue;
             }
 

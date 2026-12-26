@@ -10,12 +10,22 @@ It prints one line per athlete: their identifier, their name, and where their lo
 
 | Command | What it changes | What the athlete sees |
 | --- | --- | --- |
-| `switch invite <id>` | `app_invited_at`; their « Plus tard » start again from zero | nothing yet: the messages that speak of the app are to come (#1139) |
-| `switch agree <id> 2027-02-15` | `read_only_from`; a new date takes the place of the former one | from midnight that day where they are, the site is read only. Nothing is deleted |
+| `switch invite <id>` | `app_invited_at`; their « Plus tard » start again from zero | on an Android phone, a message on Accueil and a row in Profil lead to « Installer l’appli ». « Plus tard » hides the message for 14 days, and for good the third time; the row stays |
+| `switch agree <id> 2027-02-15` | `read_only_from`; a new date takes the place of the former one | on an Android phone, Accueil announces the day 30 days before, then 7. From midnight that day where they are, the site is read only, on every device. Nothing is deleted |
 | `switch agree <id> none` | clears that date | the site takes their changes again |
-| `switch undo <id>` | clears the switch and its deletion, and keeps when both happened | the site takes their changes again |
+| `switch undo <id>` | clears the switch and its deletion, and keeps when both happened | the site takes their changes again, and Accueil says it once, on every device |
 
 After each one, check with `switch list`.
+
+An iPhone or a computer says nothing of the app nor of the day to come: tell them yourself. An invitation is no longer shown once a day is agreed.
+
+## Before the first invitation
+
+**The setting stays unset for now**: it waits for the owner's own switch and for the first invited athlete.
+
+Set `Chalker__AndroidApp__Url` to the address that opens Chalker in the Play Store for a tester: in the Play Console, Test and release > Testing > Internal testing > Testers, « Copy link ». Add the Google account of the athlete to the list of testers first: for anyone else the link answers that the app is not available.
+
+**The setting also changes the first sign-in of any new member on an Android phone**, invited to the app or not: it shows « Bienvenue sur Chalker », with Google Play or « Continuer sur le site », and creates nothing before that choice. So set it only once the app can open a new logbook (#1142). Without it, the site never speaks of the app, whatever `switch invite` recorded.
 
 ## What each state allows
 

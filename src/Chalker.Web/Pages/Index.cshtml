@@ -2,6 +2,8 @@
 @model IndexModel
 @inject IStringLocalizer<Common> T
 @inject IStringLocalizer<Switch> SwitchText
+@using Chalker.Web.Security
+@inject AndroidApp App
 @inject IStringLocalizer<Chalker.Web.Resources.Sessions> SessionsT
 @{
     ViewData["Title"] = T["Home.Title"].Value;
@@ -17,7 +19,15 @@
 <div class="alert"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-info"/></svg><div class="alert-body row-main stack-sm">
 <p class="alert-title">@SwitchText[Site.ByDate ? "Home.ByDate.Title" : "Home.Title"]</p>
 <p>@(Site.ByDate ? SwitchText["Home.ByDate.Text"] : SwitchText["Home.Text", Site.SwitchedOn!.Value.ToString(T["Date.Short"], System.Globalization.CultureInfo.CurrentCulture)])</p>
+@if (Site.ByDate && App.Url is not null)
+{
+<div class="title-row"><a class="btn btn-sm" href="/get-the-app">@SwitchText["Notice.App"]</a></div>
+}
 </div></div>
+}
+@if (Site.Notice(App.Url is not null) is var notice && notice != SwitchNotice.None)
+{
+<partial name="_SwitchNotice" model="notice" />
 }
 @if (Model.Completed.Count > 0 && !Site.ReadOnly)
 {

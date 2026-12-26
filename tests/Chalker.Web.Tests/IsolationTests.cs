@@ -69,7 +69,7 @@ public class IsolationTests(PostgresServer postgres) : IAsyncLifetime
         ["Data/ChalkerDbContext.cs"] = (1, "the count itself"),
         ["Data/AppliedOnce.cs"] = (1, "a lock, before the change that counts"),
         ["Pages/Profile/Reset.cshtml.cs"] = (13, "the first one counts, before the rows of the athlete go"),
-        ["Pages/Index.cshtml.cs"] = (1, "a message closed by its reader"),
+        ["Pages/Index.cshtml.cs"] = (4, "messages closed by their reader: nothing of the logbook"),
         ["Pages/SignOut.cshtml.cs"] = (1, "the notifications of this browser"),
         ["Pages/Profile/Notifications.cshtml.cs"] = (2, "the notifications of this browser"),
         ["Auth/DbTicketStore.cs"] = (2, "sign-ins"),

@@ -30,4 +30,35 @@ public class AthleteSwitchTests
         Assert.Null(athlete.SwitchUndoneAt);
         Assert.Equal(0, athlete.SiteRevision);
     }
+
+    // « Plus tard » three times, with 14 days between: the message then stays away.
+    [Fact]
+    public void The_invitation_starts_with_the_operator_and_gives_way_to_an_agreed_day()
+    {
+        var now = DateTimeOffset.UnixEpoch;
+        var athlete = Athlete.FirstSignIn("iss", "sub", "A", now);
+        Assert.False(athlete.ShowsInvitation(now));
+
+        athlete.InviteToTheApp(now);
+        Assert.True(athlete.ShowsInvitation(now));
+
+        athlete.AgreeOnReadOnlyFrom(Agreed);
+        Assert.False(athlete.ShowsInvitation(now));
+    }
+
+    [Theory]
+    [InlineData(-31, false)]
+    [InlineData(-30, true)]
+    [InlineData(-7, true)]
+    [InlineData(-1, true)]
+    [InlineData(0, false)]
+    public void An_agreed_day_is_announced_from_30_days_before_until_it_comes(int days, bool announced)
+    {
+        var athlete = Athlete.FirstSignIn("iss", "sub", "A", DateTimeOffset.UnixEpoch);
+        Assert.False(athlete.AnnouncesReadOnly(Agreed.AddDays(days)));
+
+        athlete.AgreeOnReadOnlyFrom(Agreed);
+
+        Assert.Equal(announced, athlete.AnnouncesReadOnly(Agreed.AddDays(days)));
+    }
 }

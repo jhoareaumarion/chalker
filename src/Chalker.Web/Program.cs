@@ -99,6 +99,7 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<CurrentAthlete>();
 builder.Services.AddSingleton<SiteRules>();
 builder.Services.AddScoped<SiteState>();
+builder.Services.AddScoped<AndroidApp>();
 builder.Services.AddDbContext<ChalkerDbContext>(o => o.UseNpgsql(settings.Database.ConnectionString));
 builder.Services.AddDataProtection().SetApplicationName("Chalker").PersistKeysToDbContext<ChalkerDbContext>();
 
