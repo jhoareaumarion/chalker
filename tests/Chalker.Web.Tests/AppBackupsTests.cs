@@ -501,6 +501,33 @@ public class AppBackupsTests(PostgresServer postgres) : IAsyncLifetime
         AssertNothingStored();
     }
 
+    // The operation of an entry refers to the athlete, which holds their row in its own way: written before that row is taken,
+    // it made the entry and the reset wait for each other.
+    [Fact]
+    public async Task An_entry_of_the_outbox_on_its_way_does_not_stop_a_reset()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member("a"));
+        var token = await browser.AntiforgeryToken("/profile");
+        var lift = await Text("select id::text from movements where is_lift order by name_key limit 1");
+        await using var connection = new NpgsqlConnection(await ConnectionString());
+        await connection.OpenAsync(Cancel);
+        await Execute(connection, "create function slow() returns trigger language plpgsql as $$ begin perform pg_sleep(1.5); return null; end $$");
+        // After the check of the foreign key, whose trigger comes first by its name.
+        await Execute(connection, "create trigger zz_slow after insert on applied_operations for each row execute function slow()");
+
+        var entry = browser.Post("/prs/new", token, ("Operation", Guid.NewGuid().ToString()), ("Lift", lift), ("Reps", "1"), ("Load", "100"), ("Date", "2026-01-05"));
+        for (var i = 0; i < 200 && await Scalar("select count(*) from pg_stat_activity where datname = current_database() and wait_event = 'PgSleep'") == 0; i++)
+        {
+            await Task.Delay(20, Cancel);
+        }
+
+        var reset = await browser.Post("/profile/reset", token, ("Word", "EFFACER"));
+
+        Assert.Equal((HttpStatusCode.Redirect, HttpStatusCode.Redirect), ((await entry).StatusCode, reset.StatusCode));
+        Assert.Equal(0, await Scalar("select count(*) from athletes"));
+        Assert.Equal(0, await Scalar("select deadlocks from pg_stat_database where datname = current_database()"));
+    }
+
     [Fact]
     public async Task A_reset_that_fails_in_its_commit_keeps_the_backups()
     {
