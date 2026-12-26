@@ -15,6 +15,7 @@ import { page } from "../../page";
 import { readings } from "../../readings/automatically";
 import { useStore } from "../../store";
 import { NotFound } from "../profile/NotFound";
+import { PrivacyLink } from "../profile/Privacy";
 import { brandOf, useConnectedApps } from "./apps";
 import { brandText, brandWords, texts } from "./words";
 
@@ -183,6 +184,7 @@ function Connecting({ brand }: { brand: Brand }) {
           {brandText(brand, "Then")}
         </Fact>
       </ul>
+      <PrivacyLink />
       <ActionBar>
         {signedOut ? (
           <Button look="primary" busy={signIn.busy} onClick={() => void signIn.start()}>

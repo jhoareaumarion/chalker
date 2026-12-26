@@ -1,4 +1,4 @@
-import type { ReactNode, Ref } from "react";
+import type { MouseEvent, ReactNode, Ref } from "react";
 import { classes } from "./classes";
 import { Icon } from "./Icon";
 
@@ -8,8 +8,8 @@ export interface RowProps {
   note?: ReactNode;
   /** The row is then a link. */
   href?: string;
-  /** The row is then a button: it opens a part of the same screen. */
-  onClick?: () => void;
+  /** Without `href`, the row is then a button: it opens a part of the same screen. */
+  onClick?: (event: MouseEvent) => void;
   /** Before the title: an icon, a picture, a state. */
   start?: ReactNode;
   /** At the end: a date, a state. A link ends with a chevron when nothing is given. */
@@ -56,7 +56,7 @@ export function Row(props: RowProps) {
   return (
     <li className={action ? "row-split" : undefined}>
       {href ? (
-        <a ref={linkRef} className={className} href={href}>
+        <a ref={linkRef} className={className} href={href} onClick={onClick}>
           {content}
         </a>
       ) : onClick ? (

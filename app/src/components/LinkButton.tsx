@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import { type ButtonStyle, buttonClass } from "./buttonLook";
 import { Icon, type IconName } from "./Icon";
 
@@ -6,6 +6,8 @@ export interface LinkButtonProps extends ButtonStyle {
   children: ReactNode;
   /** Without an address, the link is shown as unavailable. */
   href?: string | undefined;
+  /** Before the link is followed, which it can prevent. */
+  onClick?: (event: MouseEvent) => void;
   icon?: IconName;
   /** Replaces the text for a screen reader. */
   name?: string;
@@ -14,7 +16,7 @@ export interface LinkButtonProps extends ButtonStyle {
 }
 
 /** A link to another page that looks like a button. */
-export function LinkButton({ children, href, icon, name, stretched, ...style }: LinkButtonProps) {
+export function LinkButton({ children, href, onClick, icon, name, stretched, ...style }: LinkButtonProps) {
   const content = (
     <>
       {icon && <Icon name={icon} />}
@@ -27,7 +29,7 @@ export function LinkButton({ children, href, icon, name, stretched, ...style }: 
       {content}
     </a>
   ) : (
-    <a className={buttonClass(style, stretched && "stretched")} href={href} aria-label={name}>
+    <a className={buttonClass(style, stretched && "stretched")} href={href} onClick={onClick} aria-label={name}>
       {content}
     </a>
   );
