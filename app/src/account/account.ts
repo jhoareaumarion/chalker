@@ -1,6 +1,8 @@
 import { Capacitor } from "@capacitor/core";
 import { homelab } from "./homelab";
-import { phone } from "./phone";
+import { type AboutPhone, phone } from "./phone";
+
+export type { AboutPhone } from "./phone";
 
 // The athlete's account on the homelab, needed to import and to back up, and for nothing else (ADR 0066). The tokens are
 // kept and used by the phone alone: Account.java, docs/explanation/adr/0068-sign-in-from-the-app.md.
@@ -21,6 +23,8 @@ export const {
    * the signal. Any other answer than those of HomelabError is given, 404 and 429 included: read `ok`.
    */
   apiFetch,
+  /** Sends a value to Chalker: `post("report", report)`. Another address is one line of `PostTo` and one of Posts.java. */
+  post,
 } = homelabOfThePhone;
 
 /**
@@ -33,6 +37,10 @@ export const signOut = async () => {
 
 /** Opens the site in the browser. */
 export const openSite = () => phone.openSite();
+
+/** The versions and the model of the phone; a dash for each in a browser, `npm run dev` alone. */
+export const aboutPhone = (): Promise<AboutPhone> =>
+  Capacitor.isNativePlatform() ? phone.about() : Promise.resolve({ app: "-", android: "-", model: "-" });
 
 /** Once, when the app opens. */
 export function followAccount() {
