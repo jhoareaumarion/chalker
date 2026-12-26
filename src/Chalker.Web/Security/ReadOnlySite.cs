@@ -2,6 +2,7 @@ using Chalker.Domain;
 using Chalker.Web.Auth;
 using Chalker.Web.Data;
 using Chalker.Web.Operations;
+using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 
 namespace Chalker.Web.Security;
@@ -100,7 +101,10 @@ internal static class ReadOnlySite
 
     public static void UseReadOnlySite(this IApplicationBuilder app) => app.Use(async (context, next) =>
     {
-        if (context.GetEndpoint() is not { } endpoint || context.User.AthleteId() is not { } id
+        // The page of an error is part of the same request: what was read the first time holds. Read again, a database that does
+        // not answer would take away the page that says so.
+        var errorPage = context.Features.Get<IExceptionHandlerFeature>() is not null || context.Features.Get<IStatusCodeReExecuteFeature>() is not null;
+        if (errorPage || context.GetEndpoint() is not { } endpoint || context.User.AthleteId() is not { } id
             || await context.RequestServices.GetRequiredService<ChalkerDbContext>().Athletes.AsNoTracking().SingleOrDefaultAsync(a => a.Id == id, context.RequestAborted) is not { } athlete)
         {
             await next(context);

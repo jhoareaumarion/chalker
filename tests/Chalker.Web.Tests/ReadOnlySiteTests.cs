@@ -550,6 +550,20 @@ public partial class ReadOnlySiteTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_database_that_fails_at_the_gate_shows_the_page_of_the_error()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        await using var scope = _app.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<ChalkerDbContext>().Database;
+        await db.ExecuteSqlAsync($"alter table athletes rename to away", TestContext.Current.CancellationToken);
+
+        var page = await browser.Get("/lifts");
+
+        Assert.Equal(HttpStatusCode.InternalServerError, page.StatusCode);
+        Assert.Equal("500", (await page.ReadHtml()).QuerySelector("main .big-code")!.TextContent);
+    }
+
+    [Fact]
     public async Task One_athlete_who_switched_changes_nothing_for_another()
     {
         await Filled();

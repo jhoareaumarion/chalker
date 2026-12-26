@@ -27,7 +27,8 @@ public sealed class OfflinePrivacyTests(PostgresServer postgres)
         await page.Visit("/profile");
 
         Assert.NotEqual(first, await page.EvaluateAsync<string>(Owner));
-        Assert.False(await page.EvaluateAsync<bool>("async () => !!(await (await caches.open('chalker-pages')).match('/sessions'))"));
+        // By then the worker may have copied the other athlete's own page there.
+        Assert.NotEqual("of the first", await page.EvaluateAsync<string>("async () => (await (await caches.open('chalker-pages')).match('/sessions'))?.text() ?? null"));
     }
 
     [Fact]

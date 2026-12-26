@@ -55,13 +55,29 @@ internal sealed class OfflinePagesModel(ChalkerDbContext db, SkillCatalogue skil
 
         // The copy of a page that can be read, made before the site was read only, has buttons that write.
         var read = AppVersion.Current + (site.ReadOnly ? ".read" : "");
+        // In the order they are copied, one after the other: the forms come early, for whoever loses the network soon after.
         List<Entry> pages =
         [
             Same("/"),
             Same("/outbox"),
+            .. Forms(
+                Same("/sessions/new"),
+                Same("/sessions/new/steps"),
+                // An entry of it that waits on the phone is corrected there.
+                Same(Pages.Sessions.FilledModel.Path),
+                Same("/sessions/choose"),
+                Same("/sessions/choose/wod")),
             new($"/sessions?shown={shown}", "/sessions"),
             Same("/prs"),
+            .. Forms(
+                Same("/prs/new"),
+                // Where « Prévoir » leads without the script (ADR 0063).
+                Same("/prs/plan")),
             Same("/lifts"),
+            .. Forms([.. runs.Select(run => Same($"/sessions/{run.Id}/run"))]),
+            // A plan of today can be adjusted before its run (#909): each adjustment is a page of its own.
+            .. Forms([.. runs.Where(run => run.PerformedOn == today)
+                .SelectMany(run => Adjustments.Select(kind => Same($"/sessions/{run.Id}/run?adjust={RunModel.Code(kind)}")))]),
             .. lifts.Select(id => Same($"/lifts/{id}")),
             Same("/skills"),
             Same("/skills/tree/all"),
@@ -69,33 +85,16 @@ internal sealed class OfflinePagesModel(ChalkerDbContext db, SkillCatalogue skil
             .. skills.All.Select(s => Same($"/skills/{s.Key}")),
             // The page of a session shows its 1RM pills, which a new record changes (#558).
             .. edited.Select(s => new Entry($"/sessions/{s.Id}", $"/sessions/{s.Id}", $"{read}.{EntryVersion.Of(s.UpdatedAt)}.{recordsVersion}")),
+            .. Forms([.. edited.SelectMany(s => Changing($"/sessions/{s.Id}", s.UpdatedAt, "edit", "delete"))]),
+            .. Forms([.. rated.SelectMany(s => Changing($"/sessions/{s.Id}", s.UpdatedAt, "rpe"))]),
+            .. Forms([.. records.SelectMany(r => Changing($"/prs/{r.Id}", r.UpdatedAt, "edit", "delete"))]),
+            .. Forms([.. achievements.SelectMany(a => Changing($"/skills/{a.SkillKey}", a.UpdatedAt, "edit", "remove"))]),
         ];
-        if (!site.ReadOnly)
-        {
-            pages.AddRange(
-            [
-                Same("/sessions/new"),
-                Same("/sessions/new/steps"),
-                // An entry of it that waits on the phone is corrected there.
-                Same(Pages.Sessions.FilledModel.Path),
-                Same("/sessions/choose"),
-                Same("/sessions/choose/wod"),
-                Same("/prs/new"),
-                // Where « Prévoir » leads without the script (ADR 0063).
-                Same("/prs/plan"),
-                .. runs.Select(run => Same($"/sessions/{run.Id}/run")),
-                // A plan of today can be adjusted before its run (#909): each adjustment is a page of its own.
-                .. runs.Where(run => run.PerformedOn == today)
-                    .SelectMany(run => Adjustments.Select(kind => Same($"/sessions/{run.Id}/run?adjust={RunModel.Code(kind)}"))),
-                .. edited.SelectMany(s => Changing($"/sessions/{s.Id}", s.UpdatedAt, "edit", "delete")),
-                .. rated.SelectMany(s => Changing($"/sessions/{s.Id}", s.UpdatedAt, "rpe")),
-                .. records.SelectMany(r => Changing($"/prs/{r.Id}", r.UpdatedAt, "edit", "delete")),
-                .. achievements.SelectMany(a => Changing($"/skills/{a.SkillKey}", a.UpdatedAt, "edit", "remove")),
-            ]);
-        }
-
         return new JsonResult(new { athlete = User.AthleteId(), pages });
     }
+
+    /// <summary>The pages that change something: none while the site is read only (#1139).</summary>
+    private Entry[] Forms(params Entry[] pages) => site.ReadOnly ? [] : pages;
 
     private static readonly NightSuggestion[] Adjustments = [NightSuggestion.Lighten, NightSuggestion.Recover, NightSuggestion.LightenWod];
 
