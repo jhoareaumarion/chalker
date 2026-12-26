@@ -73,6 +73,29 @@ public class BackupsTest {
         assertNothingLeft();
     }
 
+    /** The switch names a backup only when it holds the logbook as it is. */
+    @Test
+    public void itSaysWhatTheLogbookHeldInTheLastOneThatThisPhoneMade() throws Exception {
+        assertNull(backups.view().mark());
+        backups.turnOn(false);
+        night();
+        assertEquals(phone.mark, backups.view().mark());
+        assertEquals(phone.mark, new Backups(phone).view().mark());
+        phone.mark = "2";
+        assertEquals("1", backups.view().mark());
+
+        // An older one is restored: the newest of the homelab does not hold this logbook.
+        Backups.Stored newest = backups.view().last();
+        backups.restoring(phone.account(), newest);
+        phone.mark = "3";
+        backups.restored(phone.account(), newest);
+        assertEquals(newest.id(), backups.view().last().id());
+        assertNull(backups.view().mark());
+        phone.mark = "4";
+        night();
+        assertEquals("4", backups.view().mark());
+    }
+
     @Test
     public void theAthleteGetsOneEvenWithoutAChange() {
         backups.turnOn(false);

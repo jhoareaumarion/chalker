@@ -52,6 +52,12 @@ internal static class AppApi
                 }
 
                 routes.MapRelay();
+                if (settings.BugReport is not null)
+                {
+                    // Outside the group: a member without a logbook can report too.
+                    e.MapReports(settings);
+                }
+
                 e.MapRelayReturn();
 
                 // Any other address or method: the token first, then 404. Without it they would meet the policy of the site.

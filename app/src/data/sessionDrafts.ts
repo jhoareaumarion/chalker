@@ -22,6 +22,14 @@ export const allRuns = async (data: Database) =>
     .filter(({ id }) => draftKind(id) === "run")
     .map(({ id, content }) => ({ sessionId: id.slice(RUN.length), content }));
 
+/** Whether a session is half done. A run whose session has gone cannot be ended, and is none. */
+export async function isRunning(data: Database): Promise<boolean> {
+  for (const { sessionId } of await allRuns(data)) {
+    if ((await data.query("select 1 from sessions where id = ?", sessionId)).length > 0) return true;
+  }
+  return false;
+}
+
 /** Which kinds of drafts there are. */
 export async function draftKinds(data: Database) {
   const kinds = (await data.all(sessionDrafts)).map(({ id }) => draftKind(id));

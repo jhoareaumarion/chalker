@@ -115,8 +115,11 @@ final class Backups {
         void progress(long done, long total);
     }
 
-    /** What a page shows. */
-    record View(boolean on, String owner, Stored last, Problem failed, boolean running, long done, long total, long ended, boolean late) {}
+    /**
+     * What a page shows. `mark` is what the logbook held in the last one, null when this phone has not made it itself or
+     * has restored one since.
+     */
+    record View(boolean on, String owner, Stored last, String mark, Problem failed, boolean running, long done, long total, long ended, boolean late) {}
 
     private static final long DAY = TimeUnit.DAYS.toMillis(1);
     /** Between two figures of the progress, in milliseconds. */
@@ -564,7 +567,7 @@ final class Backups {
             // Over once the right account is back: the next try says the rest.
             Problem before = failed == Problem.OTHER_ACCOUNT ? null : failed;
             Problem problem = on && paused != null ? paused : before;
-            return new View(on, owner, mine(), problem, running, done, total, ended, late);
+            return new View(on, owner, mine(), mine() != null && lastAt > 0 ? lastMark : null, problem, running, done, total, ended, late);
         }
     }
 

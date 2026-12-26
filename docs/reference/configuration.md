@@ -50,8 +50,8 @@ A missing or malformed required setting stops the process at startup with a mess
 | `Chalker__TrustedProxies` | no | empty | Comma-separated CIDR ranges from which `X-Forwarded-For` is believed. Empty: the header is ignored and the connection's address is the client. |
 | `Chalker__RateLimit__RequestsPerSecond` | no | `20` | Per client address; beyond it the answer is 429. |
 | `Chalker__Features__Warmup` | no | `true` | The warm-up flag of Strength and Renfo parts (ADR [0028](../explanation/adr/0028-warm-up-for-strength-and-renfo.md)): the session form offers it, the pages show it, and flagged work counts nothing in the muscle map. `false` turns it off: flags already saved are kept but ignored. Any other value stops the process at startup. See [Turn a feature on or off](../how-to/turn-a-feature-on-or-off.md). |
-| `Chalker__BugReport__Token` | no, secret | empty | GitHub fine-grained token with "Issues: read and write" on the feedback repository only. Empty: no bug report page and no link to it, and no `data-request` issue when an athlete adds a movement (#418; ADR [0024](../explanation/adr/0024-bug-reports-as-github-issues.md)). |
-| `Chalker__BugReport__Repository` | no | `jhoareaumarion/chalker-feedbacks` | Where reports become issues, as `owner/name`. Keep it private: the issues carry names and email addresses. |
+| `Chalker__BugReport__Token` | no, secret | empty | GitHub fine-grained token with "Issues: read and write" on the feedback repository only. Empty: no bug report page and no link to it, `POST /api/v1/reports` answers 404, and no `data-request` issue when an athlete adds a movement (#418; ADR [0024](../explanation/adr/0024-bug-reports-as-github-issues.md)). |
+| `Chalker__BugReport__Repository` | no | `jhoareaumarion/chalker-feedbacks` | Where reports become issues, as `owner/name`. Keep it private: the issues carry names, and the email addresses of those reported from the site. |
 | `Chalker__Push__PublicKey` | no | empty | VAPID public key of Web Push, base64url (ADR [0027](../explanation/adr/0027-push-notifications.md)). Set both keys or neither. Neither: no page offers notifications. Neither also means no session reminder and no notification of a new PR at 19:00. See [Set up push notifications](../how-to/set-up-push-notifications.md). |
 | `Chalker__Push__PrivateKey` | no, secret | empty | The private key of the same pair, base64url. |
 | `Chalker__PhotoReading__BaseUrl` | no | empty | Base URL of an OpenAI-compatible service that reads a photo of the whiteboard (ADR [0041](../explanation/adr/0041-whiteboard-photo-reading.md)), for example the in-cluster address of LiteLLM. Set it with the key (next row), or neither: no photo import, « Quel WOD ? » has no photo rows and the photo handler answers 404. |
@@ -123,8 +123,9 @@ Everything under `/api`, except [the return of the relay](#the-relay-for-polar-a
 | `GET /api/v1/backups` | `{"backups":[{"id":"<uuid>","receivedAt":"<UTC time>","size":<bytes>,"format":1,"sha256":"<hex>"}]}`, the last received first |
 | `GET /api/v1/backups/{id}` | the bytes sent, with the same two headers, so that the app checks what it received |
 | `DELETE /api/v1/backups/{id}` | 204 |
+| `POST /api/v1/reports` | 204: the report of a bug is an issue of the feedback repository (#1134, ADR [0024](../explanation/adr/0024-bug-reports-as-github-issues.md)). [Its body](#the-report-of-a-bug-from-the-app). Only with `Chalker__BugReport__Token`; a member who has no athlete can send one too |
 
-The last four exist only with `Chalker__Backups__Path`, and only ever show the athlete's own backups: another's is 404.
+The four under `/api/v1/backups` exist only with `Chalker__Backups__Path`, and only ever show the athlete's own backups: another's is 404.
 
 An error is JSON, never a redirect or a page: `{"error":"<code>"}`.
 
@@ -132,7 +133,7 @@ An error is JSON, never a redirect or a page: `{"error":"<code>"}`.
 | --- | --- | --- |
 | 401 | `invalid_token` | no token, or one that is not valid |
 | 403 | `not_a_member` | the account is outside the organization |
-| 403 | `unknown_athlete` | a member who has no athlete: they sign in on the site once |
+| 403 | `unknown_athlete` | a member who has no athlete: they sign in on the site once. Not for a report |
 | 400 | `bad_request` | a backup without its two headers, or an `after` that is not an identifier |
 | 404 | `not_found` | unknown address or method, or no backup of this athlete with this identifier |
 | 408 | `timeout` | nothing of the body came for 30 seconds |
@@ -141,9 +142,15 @@ An error is JSON, never a redirect or a page: `{"error":"<code>"}`.
 | 422 | `damaged` | the bytes received are not those of the checksum, or there are none |
 | 429 | `busy` | another backup of this athlete is being received, or another export of theirs is being sent: ask again later |
 | 503 | `unavailable` | Keycloak, the database or the volume of the backups cannot be reached |
+| 424 | `github_unavailable` | GitHub did not take the report, or cannot be reached: send it again later |
+| 429 | `too_many_reports` | 5 reports of this athlete within the last hour |
 | 500 | `server_error` | anything else |
 
 The addresses of the relay add codes of their own, [below](#the-relay-for-polar-and-withings). The rate limit is the one of the site; its 429 has no body. There is no antiforgery token here: it protects a cookie, which a browser sends by itself, and a token is not sent that way.
+
+#### The report of a bug from the app
+
+`POST /api/v1/reports` takes a JSON body of 64 KiB at most: `id`, a UUID made by the app for this report; `title` (100 characters) and `description` (4000), with the rules of the page `/bug-report`; `diagnosis`, optional (8000), shown in a code block; `appVersion`, `androidVersion` and `phoneModel`. The server adds the athlete's name and id, the UTC time, its own version and the trace id; no email address. A member without an athlete is named by their account at Keycloak (`sub`). Nothing of the report is logged or stored. The same `id` sent again within a day makes no second issue; the server remembers it in memory, so a restart forgets it.
 
 **Which backups are kept.** After each one stored, the others go except:
 

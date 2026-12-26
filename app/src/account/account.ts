@@ -35,8 +35,8 @@ export const signOut = async () => {
   if (Capacitor.isNativePlatform()) await homelabOfThePhone.signOut();
 };
 
-/** Opens the site in the browser. */
-export const openSite = () => phone.openSite();
+/** Opens the site in the browser: its home page, or the entries that wait to be sent. */
+export const openSite = (page?: "outbox") => phone.openSite(page ? { page } : {});
 
 /** The versions and the model of the phone; a dash for each in a browser, `npm run dev` alone. */
 export const aboutPhone = (): Promise<AboutPhone> =>

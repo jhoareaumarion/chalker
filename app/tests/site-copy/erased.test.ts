@@ -132,6 +132,7 @@ const does: Readonly<Record<string, () => Promise<readonly [readonly Change[], P
 /** Nothing of these is the athlete's. */
 const notEntered = [
   "site_copies", // it is what is compared
+  "site_switches", // a passage that is not over: another copy begins it again
   "brand_readings", // where a reading is: the next one begins again
   "bookings", // of the calendar of the phone: the next reading fills it again
 ];

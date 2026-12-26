@@ -593,6 +593,16 @@ public class HomelabTest {
     }
 
     @Test
+    public void theSwitchAndANewAthleteHaveTheirAddresses() throws Exception {
+        signIn();
+        server.answers.put("/api/v1/switch", () -> new Answer(409, "{\"error\":\"site_changed\"}"));
+        Posts.Answer answer = Posts.send(homelab, Posts.To.of("switch"), "{\"copy\":\"c\",\"backup\":\"b\"}");
+        assertEquals(409, answer.status());
+        assertEquals("{\"error\":\"site_changed\"}", answer.body());
+        assertEquals("/api/v1/athlete", Posts.To.of("athlete").path);
+    }
+
+    @Test
     public void thePageNamesNoAddressAndSendsNoLongText() {
         for (String to : new String[] { "", "/api/v1/reports", "https://example.test/api/v1/reports", "backups" }) {
             assertThrows(IllegalArgumentException.class, () -> Posts.To.of(to));

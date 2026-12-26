@@ -10,10 +10,18 @@ import { newId } from "../../src/storage/ids";
 import { migrations } from "../../src/storage/migrations/migrations";
 import { COPY, openFile, RESTORED } from "../../src/storage/open";
 import { type Sqlite, statement } from "../../src/storage/sqlite";
-import { bodyWeights, bookings, records, sessionDrafts, sessions } from "../../src/storage/tables";
+import {
+  bodyWeights,
+  bookings,
+  dismissals,
+  records,
+  sessionDrafts,
+  sessions,
+  siteSwitches,
+} from "../../src/storage/tables";
 import { newFiles } from "../backup/node-files";
 import { everything } from "../storage/held";
-import { allSessions, fill } from "../storage/made-up";
+import { allSessions, fill, rows, siteSwitch } from "../storage/made-up";
 import { newSqlite } from "../storage/node";
 
 const key = newRecoveryKey();
@@ -312,4 +320,28 @@ it("one that is stopped brings nothing, and does not get in the way of the next"
   await Promise.all([first, second]);
   expect(slow.calls).toEqual(["release"]);
   expect(phone.restore.get().at).toBe("restored");
+});
+
+it("a passage to the app that was not over is not restored; one that is over is", async () => {
+  const asked = { ...siteSwitch, switchedAt: null, deletionFrom: null };
+  for (const [kept, expected] of [
+    [asked, []],
+    [siteSwitch, [siteSwitch]],
+  ] as const) {
+    const backup = await aBackup((data) => data.write(save(siteSwitches, kept)));
+    const phone = await aPhone();
+    await phone.restore.start(from(backup.path).picked, key);
+    expect(phone.restore.get().at).toBe("restored");
+    expect(await phone.data.all(siteSwitches)).toEqual(expected);
+  }
+});
+
+it("counts the PRs put aside since the backup, one for each press", async () => {
+  const backup = await aBackup();
+  const phone = await aPhone({ filled: true });
+  const createdAt = "2026-12-24T10:00:00.000Z";
+  const aside = [1, 3].map((reps) => save(dismissals, { ...rows.dismissals[0], id: newId(), reps, createdAt }));
+  await phone.data.write(...aside);
+  await phone.restore.start(from(backup.path).picked, key);
+  expect(phone.restore.get()).toMatchObject({ at: "question", lost: { others: 1 } });
 });

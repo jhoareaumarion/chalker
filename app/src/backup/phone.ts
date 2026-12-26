@@ -51,8 +51,11 @@ export interface BackupState {
   readonly on: boolean;
   /** The account that turned them on: they go to no other. */
   readonly owner?: string;
-  /** The last one that the homelab confirmed. */
-  readonly last?: StoredBackup;
+  /**
+   * The last one that the homelab confirmed. `mark` (src/storage/mark.ts) is what the logbook held in it, when this phone
+   * made it and has restored none since.
+   */
+  readonly last?: StoredBackup & { readonly mark?: string };
   /** Why the one that was tried after it was not made. */
   readonly failed?: BackupProblem;
   readonly running?: Progress;
