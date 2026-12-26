@@ -254,6 +254,37 @@ it("an erg is in max calories or metres, and the score is in that unit", async (
   expect(amrap.movements).toMatchObject([{ maxUnit: "m", reps: null, quantities: [] }]);
 });
 
+it("an EMOM has movements in max, and one total", async () => {
+  await start();
+  await pick("EMOM");
+  await next();
+  await movement("Double under", async () => {
+    await tick("Max reps");
+    expect(textOf(page())).toContain("Tu notes un seul total à la fin de l'EMOM.");
+  });
+  await movement("Row erg", () => tick("Max cal"));
+  await movement("Burpee");
+  await press("Continuer");
+  expect(texts(".mv-sum")).toEqual(["1:00 · max reps", "1:00 · max cal", "1:00"]);
+  await next();
+  await next();
+  await shows("Date et score");
+  await type("Reps et calories en tout", "399");
+  await next();
+  await press("Passer");
+  await shows("Ta séance");
+  expect(texts(".tile-scheme")).toEqual(["Max reps", "Max cal", "10"]);
+  expect(texts(".session-head strong")).toEqual(["399 reps"]);
+  await press("Enregistrer la séance");
+  const { part } = await onlySession();
+  expect(part).toMatchObject({ type: "emom", totalReps: 399 });
+  expect(part.movements.map((set) => [set.reps, set.maxUnit])).toEqual([
+    [null, "reps"],
+    [null, "cal"],
+    [null, undefined],
+  ]);
+});
+
 it("a WOD to come asks neither a score nor the RPE, and is planned", async () => {
   await start();
   await pick("AMRAP");

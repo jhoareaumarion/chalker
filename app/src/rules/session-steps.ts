@@ -500,7 +500,7 @@ function lineOf(part: SessionPart, blank: StepsLine, saved: PartMovement, alone:
   const loaded = { value: weight ? typed(weight.value) : "", pair: weight?.pair === true };
   const carries = !renfo && metresChoiceOf(blank.name) !== null;
 
-  if (saved.maxUnit && saved.maxUnit !== "reps") {
+  if (!turn && saved.maxUnit && saved.maxUnit !== "reps") {
     // A max of metres may have its load beside it.
     if (!alone || saved.reps !== null || amount || (weight && !(carries && saved.maxUnit === "m"))) return null;
     const n = stepsStartCount(saved.maxUnit, blank.name);
@@ -525,7 +525,10 @@ function lineOf(part: SessionPart, blank: StepsLine, saved: PartMovement, alone:
 
   if (weight && load === "") return null;
   const line = { ...blank, ...loaded };
-  if (turn) return saved.reps === null ? { ...line, count: "s", seconds: text(saved.intervalSeconds) } : null;
+  if (turn) {
+    const max = saved.maxUnit !== undefined;
+    return saved.reps === null ? { ...line, count: "s", seconds: text(saved.intervalSeconds), max } : null;
+  }
   if (saved.reps !== null) return { ...line, n: String(saved.reps) };
   return alone ? { ...line, max: true } : null;
 }

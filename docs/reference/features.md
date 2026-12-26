@@ -183,6 +183,7 @@ Force parts: [0017](../explanation/adr/0017-force-part-several-lifts-and-a-cap.m
 
 - An EMOM can give each movement its duration, 0:10 to 10:00 ([0053](../explanation/adr/0053-wod-libre-step-by-step.md)): the movements follow one another and start again until the total is reached, even in the middle of a turn. A movement that starts within a minute ends within it, and a turn ends on a whole minute: 0:30 + 0:30, 0:20 + 0:40, 1:30 + 0:30. The total holds at least one turn. A line without a duration among others that have one lasts a minute.
 - The card, the page of the session and the run show the durations when one of them is not a minute: « Burpee – 0:30 ». The score is one number, reps and calories added together; the reps planned are not asked, so nothing fills it in. Such an EMOM is no attempt of a benchmark.
+- **Movements in max** (#1293, ADR [0071](../explanation/adr/0071-a-max-and-its-unit.md); the app only). A movement of such an EMOM counted in reps, or an erg, is « Libre », as before, or in « Max reps » or « Max cal »: the pages say « Double under – max reps », with its duration when one is not a minute. The score stays one total, reps and calories together; what was done of each movement is not kept.
 - The session form does not give durations to a part that has none: it shows and corrects those of a part that has them, and « Refaire » copies them. Only the steps of « WOD libre » make them.
 
 ### The blocks of a For Time (#744)

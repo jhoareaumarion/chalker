@@ -25,6 +25,7 @@ import {
   STEPS_USUAL_METRES,
   STEPS_USUAL_SECONDS,
   STEPS_USUAL_SHORT_METRES,
+  stepsEmomMax,
   stepsInTurn,
   stepsKeepLine,
   stepsStartCount,
@@ -55,8 +56,9 @@ export function FiguresStep() {
     return newStepsLine(part, movement, "", start);
   });
   const typed = entry.typed && !("sets" in entry.typed.line) ? entry.typed.line : first;
-  // With another movement, one in max is given its figure.
-  const line = { ...typed, max: typed.max && alone };
+  const emomMax = stepsEmomMax(part, typed);
+  // With another movement in the rounds of an AMRAP, one in max is given its figure.
+  const line = { ...typed, max: typed.max && (alone || emomMax !== null) };
   const set = (more: Partial<StepsLine>) => change((now) => ({ ...now, typed: { at, line: { ...line, ...more } } }));
   /** Another way to count: what was wrong with the former one is not said any more. */
   const turn = (more: Partial<StepsLine>) => {
@@ -161,7 +163,7 @@ export function FiguresStep() {
           onChange={(kind) => turn({ count: kind })}
         />
       )}
-      {line.max && <p className="hint">{texts(unit ? `${hint}.${unit}` : hint)}</p>}
+      {line.max && !emomMax && <p className="hint">{texts(unit ? `${hint}.${unit}` : hint)}</p>}
       {count === "s" ? (
         <Duration
           label={texts("Steps.Duration")}
@@ -198,6 +200,18 @@ export function FiguresStep() {
           </>
         )
       )}
+      {emomMax && (
+        <SegmentedChoice
+          label={texts("Steps.Figures.Goal")}
+          options={[
+            { value: "free", text: texts("Steps.Figures.Goal.Free") },
+            { value: "max", text: stepsMaxSaid(line, words) },
+          ]}
+          value={line.max ? "max" : "free"}
+          onChange={(goal) => turn({ max: goal === "max" })}
+        />
+      )}
+      {line.max && emomMax && <p className="hint">{texts(`Steps.Emom.Max.Hint.${emomMax}`)}</p>}
       {offered && (
         <div className="stack-sm">
           <SegmentedChoice

@@ -438,11 +438,19 @@ export const stepsMadeRounds = (part: StepsPart): number | null => roundCountsOf
 /** What each line of an AMRAP counts in one round: the most of it in the last one. */
 export const stepsCountsOf = (part: StepsPart): readonly number[] => roundCountsOf(part).counts;
 
-/** What a line in max is asked for as many as possible of. */
-export const stepsLineMax = ({ count }: StepsLine): MaxUnit => (count === "cal" || count === "m" ? count : "reps");
+/** What a line in max is asked for as many as possible of. In an EMOM its count is its time: an erg is then in calories. */
+export function stepsLineMax({ count, countedIn }: StepsLine): MaxUnit {
+  if (count === "cal" || count === "m") return count;
+  return count === "s" && countedIn === "cal" ? "cal" : "reps";
+}
 
-/** What the score counts when the rounds are a single movement in max; null otherwise. */
-export function stepsMaxUnit({ lines }: StepsPart): MaxUnit | null {
+/** In an EMOM done in turn, a movement counted in reps or in calories can be in max; one in metres or held cannot. */
+export const stepsEmomMax = (part: StepsPart, { countedIn }: StepsLine): "reps" | "cal" | null =>
+  stepsInTurn(part) && (countedIn === "reps" || countedIn === "cal") ? countedIn : null;
+
+/** What the score of an AMRAP counts when its rounds are a single movement in max; null otherwise. */
+export function stepsMaxUnit({ type, lines }: StepsPart): MaxUnit | null {
+  if (type !== "amrap") return null;
   const [only, ...others] = lines;
   return only?.max && others.length === 0 ? stepsLineMax(only) : null;
 }
@@ -722,10 +730,10 @@ export function stepsPartForm(part: StepsPart, ahead: boolean): PartForm {
   const buyIn = buyInOf(part);
   const lines = [...buyIn, ...movementLines(part)];
   const sets = lines.map((line) => setsOf(part, line));
-  // Max reps is told by a line without reps (ADR 0071).
+  // In an AMRAP, max reps is told by a line without reps (ADR 0071).
   const maxes = lines.flatMap((line, i) => {
     const unit = stepsLineMax(line);
-    return line.max && unit !== "reps" ? [{ line: i, unit }] : [];
+    return line.max && (unit !== "reps" || type === "emom") ? [{ line: i, unit }] : [];
   });
   // A For Time that is an attempt has no block of rounds, which no benchmark has: it would no longer be one.
   const blocks = stepsInBlocks(part) && !part.attempt ? part.blocks : [];
