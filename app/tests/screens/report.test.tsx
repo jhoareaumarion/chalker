@@ -6,7 +6,7 @@ import { App } from "../../src/App";
 import { followAccount } from "../../src/account/account";
 import { catalogues } from "../../src/catalogues";
 import { logbook } from "../../src/logbook";
-import { places, restart } from "../../src/navigation";
+import { followLinks, places, restart } from "../../src/navigation";
 import { followReports, reports } from "../../src/reports/reports";
 import { Database } from "../../src/storage/database";
 import { openFile } from "../../src/storage/open";
@@ -99,6 +99,7 @@ const network = (event: "online" | "offline") => act(async () => void dispatchEv
 
 followAccount();
 followReports();
+followLinks();
 
 beforeEach(async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -276,4 +277,29 @@ it("opens filled in with the name of a movement, and the text is the athlete's",
   await shows("Merci, ton signalement est envoyé.");
   expect(phone.posts[0]?.description).toBe("Autre chose");
   expect(places.get().at(-1)?.address).toBe("/report/Wall%20walk%201%2F2");
+});
+
+it.each(["Pompes 100 %", "100%25 strict", "Clean / jerk", "Développé couché", "Burpee 🔥", "Trou # ? & + .."])(
+  "opens filled in with « %s », as it was typed",
+  async (name) => {
+    // The address is that of the link, as the screens that add a movement make it.
+    await go(`/report/${encodeURIComponent(name)}`);
+    await shows("Signaler un bug");
+    expect(typed()).toEqual([
+      `Mouvement à ajouter : ${name}`,
+      `Je propose d’ajouter « ${name} » au catalogue de tout le groupe.`,
+    ]);
+  },
+);
+
+it("reads the name from the link that is followed, whatever is in it", async () => {
+  const name = "Développé 100 % / 🔥";
+  const link = document.createElement("a");
+  link.href = `#/report/${encodeURIComponent(name)}`;
+  await act(async () => {
+    onScreen()?.append(link);
+    link.click();
+    link.remove();
+  });
+  await waitFor(() => expect(typed()[0]).toBe(`Mouvement à ajouter : ${name}`));
 });

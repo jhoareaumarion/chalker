@@ -50,7 +50,7 @@
 <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 01-8 0V4zM8 6H5a3 3 0 003 4.5M16 6h3a3 3 0 01-3 4.5M12 13v4M8 20h8M10 17h4v3h-4z"/></symbol>
 <symbol id="i-sprout" viewBox="0 0 24 24"><path d="M12 21v-9M12 13C12 9 9 6.5 4 6.5c0 4.5 3 6.5 8 6.5zM12 10.5C12 7 14.5 4 20 4c0 4.5-3 6.5-8 6.5zM7 21h10"/></symbol>
 </svg>
-<div class="mock-bar" lang="en"><a href="index.html">&#8592; Mockup gallery</a> <span>confidentialite.html</span> <span>#943 #944 #1138</span></div>
+<div class="mock-bar" lang="en"><a href="index.html">&#8592; Mockup gallery</a> <span>confidentialite.html</span> <span>#943 #944 #1138 #1134</span></div>
 <a class="skip-link" href="#contenu">Aller au contenu</a>
 <header class="topbar">
 <span class="brand"><svg class="brand-mark" viewBox="0 0 28 28" aria-hidden="true" focusable="false"><rect class="brand-chalk" x="3" y="9" width="17" height="11" rx="2.5" transform="rotate(-18 11.5 14.5)"/><circle class="brand-dust" cx="23" cy="21" r="1.6"/><circle class="brand-dust" cx="25" cy="15.5" r="1.1"/><circle class="brand-dust" cx="19.5" cy="24.5" r="1.1"/></svg> Chalker</span>
@@ -84,7 +84,7 @@
 <section id="android" class="stack-lg" aria-labelledby="h-android">
 <div class="stack-sm">
 <h2 id="h-android">L'appli Android</h2>
-<p>Elle marche sans compte. Un compte Chalker ne sert qu'à reprendre ton carnet du site, à le sauvegarder et à connecter Polar ou Withings.</p>
+<p>Elle marche sans compte. Un compte Chalker ne sert qu'à reprendre ton carnet du site, à le sauvegarder, à connecter Polar ou Withings et à signaler un bug.</p>
 </div>
 <section class="stack-sm" aria-labelledby="h-phone">
 <h3 id="h-phone">Ce qui est sur ton téléphone</h3>
@@ -92,8 +92,9 @@
 <li>ton carnet : tes séances, tes records, tes skills, ton sexe, ta taille, ton poids, ta fatigue et tes courbatures si tu les notes, tes réglages</li>
 <li>ce que Polar et Withings envoient, rangé dans ton carnet</li>
 <li>ta clé de récupération et tes accès à Chalker, Polar et Withings</li>
+<li>ce que tu écris dans un signalement de bug, tant qu'il n'est pas parti</li>
 </ul>
-<p>Ton carnet ne quitte ton téléphone que dans les sauvegardes que tu actives, et dans ce que tu enregistres ou copies toi-même. Android ne le copie ni dans ton compte Google, ni sur un autre téléphone.</p>
+<p>Ton carnet ne quitte ton téléphone que dans les sauvegardes que tu actives, dans ce que tu enregistres ou copies toi-même, et dans ce que tu écris toi-même dans un signalement de bug. Android ne le copie ni dans ton compte Google, ni sur un autre téléphone.</p>
 <p>Ta clé et tes accès sont chiffrés. Ton carnet, lui, n'est pas chiffré par Chalker : ce sont les protections d'Android qui le gardent. Verrouille ton téléphone.</p>
 <p>Reprendre ton carnet du site en fait une copie : tes données restent aussi sur le site.</p>
 </section>
@@ -140,6 +141,13 @@
 </ul>
 <p>Tu choisis où les ranger. L'appli ne les efface pas ensuite.</p>
 </section>
+<section class="stack-sm" aria-labelledby="h-report">
+<h3 id="h-report">Signaler un bug, dans Profil</h3>
+<p>Un signalement part avec ton texte, ton nom, la date et l'heure, la version de l'appli et d'Android, le modèle de ton téléphone et ton identifiant interne. Ton adresse e-mail n'y est pas. Si tu n'as pas de carnet sur le site, ton identifiant de connexion remplace ton nom et ton identifiant interne.</p>
+<p>Un diagnostic n'est ajouté que si tu coches la case, et tu peux le lire avant : versions, écran, langue, fuseau horaire, réseau, et l'état de ton compte, des sauvegardes, des rappels, de Polar et de Withings. Aucune séance, charge, note, mesure, ni aucun mouvement.</p>
+<p>Sans réseau, il attend sur ton téléphone et part quand l'appli est ouverte avec du réseau. Tu peux le supprimer avant.</p>
+<p>Il est enregistré dans un espace privé sur GitHub. La personne qui gère Chalker le traite avec des assistants d'IA : Claude, d'Anthropic, qui peut donc recevoir tout ce que contient le signalement, et des modèles installés chez elle. GitHub et Anthropic sont des entreprises américaines : ces données peuvent sortir de l'Union européenne.</p>
+</section>
 <section class="stack-sm" aria-labelledby="h-google">
 <h3 id="h-google">Google Play</h3>
 <p>L'appli s'installe et se met à jour par Google Play. Tant qu'elle est en test, ton adresse Google est dans sa liste de testeurs.</p>
@@ -148,12 +156,13 @@
 </section>
 <section class="stack-sm" aria-labelledby="h-erase">
 <h3 id="h-erase">Effacer mes données, dans Profil</h3>
-<p>Sont effacés de ton téléphone : ton carnet, ta clé de récupération et tes accès à Chalker, Polar et Withings.</p>
+<p>Sont effacés de ton téléphone : ton carnet, ta clé de récupération, tes accès à Chalker, Polar et Withings, et les signalements de bug pas encore partis.</p>
 <p>Restent :</p>
 <ul class="bullets">
 <li>tes sauvegardes sur le serveur, sauf si tu coches la case pour les effacer aussi</li>
 <li>l'accès donné chez Withings : retire-le dans ton compte Withings (pour Polar, l'appli le demande à Polar, s'il y a du réseau)</li>
 <li>les fichiers que tu as enregistrés</li>
+<li>tes signalements de bug déjà envoyés</li>
 <li>tes données sur le site, ton compte et les journaux techniques</li>
 </ul>
 <p>Désinstaller l'appli efface ton carnet de ton téléphone, mais pas tes sauvegardes, ni l'accès donné chez Polar et Withings.</p>
@@ -268,7 +277,7 @@
 <ul class="bullets">
 <li>ton compte de connexion (identifiant, nom, e-mail)</li>
 <li>les mouvements que tu as ajoutés, sans ton nom</li>
-<li>tes signalements de bug sur GitHub, avec ton nom et ton adresse e-mail</li>
+<li>tes signalements de bug sur GitHub, avec ton nom (et ton adresse e-mail pour ceux envoyés depuis le site)</li>
 <li>les sauvegardes du site et les journaux, 14 jours au plus</li>
 <li>la copie de secours des sauvegardes de ton appli Android, chiffrée, environ deux semaines</li>
 <li>ce que Withings, Polar, Garmin et les autres services ci-dessus ont de leur côté</li>
@@ -302,7 +311,7 @@
 <section class="stack-sm" aria-labelledby="h-logs">
 <h3 id="h-logs">Journaux techniques</h3>
 <p>Le serveur note chaque demande du site et de l'appli : laquelle, avec quel résultat, en combien de temps, et ton identifiant interne, pas ton nom. Il note aussi la taille de tes sauvegardes, mais ni tes mesures, ni tes accès à Polar et Withings. Ces journaux sont effacés au bout de 14 jours.</p>
-<p>L'appli ne contacte le serveur que pour ton compte, tes sauvegardes, la reprise de ton carnet du site et la connexion à Polar ou Withings.</p>
+<p>L'appli ne contacte le serveur que pour ton compte, tes sauvegardes, la reprise de ton carnet du site, la connexion à Polar ou Withings et tes signalements de bug.</p>
 </section>
 <section class="stack-sm" aria-labelledby="h-rights">
 <h3 id="h-rights">Tes droits</h3>
