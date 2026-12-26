@@ -26,11 +26,17 @@ export function ToKnowFindings({ findings, movements }: { findings: readonly ToK
 
 function said(finding: ToKnow, movements: Movements): { title: string; facts: readonly string[] } {
   switch (finding.kind) {
-    case "muscles":
+    case "muscles": {
+      const worked = listed(finding.movements.map((id) => movements.get(id)?.name ?? ""));
       return {
         title: tiredTitle(finding),
-        facts: [texts("Prep.Muscles.Why", listed(finding.movements.map((id) => movements.get(id)?.name ?? "")))],
+        facts: [
+          finding.title.length < finding.muscles.length
+            ? texts("Prep.Muscles.Why.All", listed(muscleNames(finding.muscles)), worked)
+            : texts("Prep.Muscles.Why", worked),
+        ],
       };
+    }
     case "shortNights":
       return {
         title: texts("Prep.ShortNights.Title", String(finding.seconds.length)),
@@ -54,18 +60,27 @@ function said(finding: ToKnow, movements: Movements): { title: string; facts: re
   }
 }
 
-/** « Quadriceps et fessiers encore chargés », agreed with the names. */
-function tiredTitle({ muscles: ids }: TiredMuscles) {
-  const names = ids.map((id, i) => {
-    const name = muscleTexts(`Muscle.${id}` as keyof typeof muscles);
-    return i === 0 ? name : name.toLocaleLowerCase("fr-FR");
-  });
+/** « Quadriceps et fessiers encore chargés », « Quadriceps, fessiers et 2 autres encore chargés », agreed with all. */
+function tiredTitle({ muscles: ids, title }: TiredMuscles) {
+  const names = muscleNames(title);
+  const others = ids.length - title.length;
+  if (others > 0) {
+    names.push(others === 1 ? texts("Prep.Muscles.Others.One") : texts("Prep.Muscles.Others.Other", String(others)));
+  }
   const agreed = ids.every((id) => FEMININE.has(id))
     ? "Prep.Muscles.Feminine"
     : ids.length === 1 && ids.every((id) => SINGULAR.has(id))
       ? "Prep.Muscles.One"
       : "Prep.Muscles.Many";
   return texts(agreed, listed(names));
+}
+
+/** The French names, as they are listed in a sentence. */
+function muscleNames(ids: readonly string[]) {
+  return ids.map((id, i) => {
+    const name = muscleTexts(`Muscle.${id}` as keyof typeof muscles);
+    return i === 0 ? name : name.toLocaleLowerCase("fr-FR");
+  });
 }
 
 /** « A, B et C ». */
