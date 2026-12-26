@@ -21,6 +21,7 @@ public class ChalkerFactory(PostgresServer postgres) : WebApplicationFactory<Pro
     public static readonly Uri PublicUrl = new("https://chalker.test");
 
     private string _database = "";
+    private string? _connection;
 
     /// <summary>Settings a test class changes before the application starts.</summary>
     public Dictionary<string, string?> Settings { get; } = [];
@@ -98,6 +99,7 @@ public class ChalkerFactory(PostgresServer postgres) : WebApplicationFactory<Pro
         builder.ConfigureTestServices(services =>
         {
             services.AddSingleton<IStartupFilter, LocalPortStartupFilter>();
+            _connection = services.Select(s => s.ImplementationInstance).OfType<Operations.ChalkerSettings>().Single().Database.ConnectionString;
             services.RemoveAll<ILoggerProvider>();
             services.AddSingleton<ILoggerProvider>(Logs);
             services.AddSingleton<TimeProvider>(Time);
@@ -143,8 +145,20 @@ public class ChalkerFactory(PostgresServer postgres) : WebApplicationFactory<Pro
     public override async ValueTask DisposeAsync()
     {
         await base.DisposeAsync();
-        // Release this factory's idle connections, so the many test databases do not exhaust the server.
-        Npgsql.NpgsqlConnection.ClearAllPools();
+        // Shown with a test that fails: an answer 500 does not say why.
+        foreach (var line in Logs.Lines.Where(l => l.StartsWith("Error ", StringComparison.Ordinal)))
+        {
+            TestContext.Current.TestOutputHelper?.WriteLine(line);
+        }
+
+        // Release this factory's idle connections, so the many test databases do not exhaust the server. Its own only: a test
+        // that runs at the same time would have to open its connections again in the middle of a request.
+        if (_connection is not null)
+        {
+            await using var own = new Npgsql.NpgsqlConnection(_connection);
+            Npgsql.NpgsqlConnection.ClearPool(own);
+        }
+
         if (_database.Length > 0)
         {
             await postgres.DropDatabase(_database);
