@@ -10,11 +10,14 @@ interface Input {
 
 const files: Record<string, Record<string, string>> = { run, sessionErrors };
 
+/** The texts that the site does not have: the maxes of ADR 0071. */
+const added = ["Run.Wod.Max.cal", "Run.Wod.Max.m"];
+
 compare("run-texts", ({ file, keys }: Input) => keys.map((key) => files[file]?.[key]));
 
 it("every text of a run is compared", () => {
   const compared = [...(inputs("run-texts") as ReadonlyMap<string, Input>).values()];
   expect(compared.map(({ file, keys }) => [file, keys])).toEqual(
-    Object.entries(files).map(([file, texts]) => [file, Object.keys(texts)]),
+    Object.entries(files).map(([file, texts]) => [file, Object.keys(texts).filter((key) => !added.includes(key))]),
   );
 });

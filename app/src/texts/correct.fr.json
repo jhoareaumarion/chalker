@@ -52,6 +52,8 @@
   "Add.Title": "Ajouter une partie",
   "Benchmark.Eyebrow": "Benchmark",
   "Steps.Round.MaxHint": "Un seul mouvement en max reps : ton score sera un nombre de reps.",
+  "Steps.Round.MaxHint.cal": "Un seul mouvement en max cal : ton score sera un nombre de calories.",
+  "Steps.Round.MaxHint.m": "Un seul mouvement en max distance : ton score sera un nombre de mètres.",
   "Steps.Block.Rounds": "Nombre de rounds",
   "Steps.Block.Rounds.Less": "Un round de moins",
   "Steps.Block.Rounds.More": "Un round de plus",

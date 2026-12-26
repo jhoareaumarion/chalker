@@ -11,7 +11,7 @@ import {
   type WodPart,
 } from "./run-model";
 import type { PlayedStep, RunPlan, RunPlanPart } from "./run-plan";
-import { amrapPartIsMaxReps } from "./session";
+import { amrapPartMaxUnit } from "./session";
 import { SESSION_INPUT_MAX_COUNT } from "./session-fields";
 import { type FormError, sessionInputScore } from "./session-input";
 import { stepsSecondsOf } from "./steps-rules";
@@ -120,8 +120,8 @@ export function runScoreStart({ part, tiles, sum, setRounds }: RunWod): RunScore
   if (part.type === "emom") {
     return newRunScore({ totalReps: sum > 0 && sum <= SESSION_INPUT_MAX_COUNT ? String(sum) : "" });
   }
-  // Its score is a number of reps.
-  if (amrapPartIsMaxReps(part)) return newRunScore({ rounds: "0", extraReps: "" });
+  // Its score is one number.
+  if (amrapPartMaxUnit(part)) return newRunScore({ rounds: "0", extraReps: "" });
   const isTiled = tiles.some((tile) => tile.count > 0);
   return newRunScore({
     rounds: setRounds === null ? "" : String(setRounds),

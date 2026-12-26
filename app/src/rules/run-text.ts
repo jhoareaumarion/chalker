@@ -7,6 +7,7 @@ import {
   partTextBenchmarkOf,
   partTextDuration,
   partTextHeadings,
+  partTextMax,
   partTextPerSide,
   partTextTimes,
   partTextTitle,
@@ -15,7 +16,7 @@ import {
 import { quantityCode } from "./quantity";
 import { type RunAdjustment, type RunBlock, runBarbellLoads, runLadder, type WodPart } from "./run-model";
 import type { RunWord, RunWords } from "./run-words";
-import { amrapPartIsMaxReps, type EmomPart, emomPartInTurn, emomPartTotalSeconds } from "./session";
+import { amrapPartMaxUnit, type EmomPart, emomPartInTurn, emomPartTotalSeconds } from "./session";
 import { type AdjustedValue, SESSION_ADJUSTMENT_RECOVERY_MINUTES } from "./session-adjustment";
 import type { Equipment } from "./session-equipment";
 import { type RunStep, sessionRunIsWod } from "./session-run";
@@ -91,17 +92,24 @@ const emomLength = (words: RunWords, part: EmomPart) =>
 /** What a WOD asks for: « Le plus de tours possible ». */
 export function runWodTarget(words: RunWords, part: WodPart): string {
   if (part.type === "for_time") return words.run("Run.Wod.ForTime");
-  if (part.type === "amrap") return words.run(amrapPartIsMaxReps(part) ? "Run.Wod.MaxReps" : "Run.Wod.Amrap");
+  if (part.type === "amrap") {
+    const max = amrapPartMaxUnit(part);
+    return words.run(max === null ? "Run.Wod.Amrap" : max === "reps" ? "Run.Wod.MaxReps" : `Run.Wod.Max.${max}`);
+  }
   if (emomPartInTurn(part)) return words.run("Run.Wod.InTurn");
   if (part.intervalSeconds === 60) return words.run("Run.Wod.Emom");
   return words.run("Run.Wod.EmomEvery", runLength(words, part.intervalSeconds));
 }
 
-/** The heading of a score: "AMRAP A · 14 min", or "Fran · Rx". */
+/** The heading of a score: "AMRAP A · 14 min", "AMRAP · 12 min · Max distance", or "Fran · Rx". */
 export function runScoreTitle(words: RunWords, part: WodPart, letter: string | null): string {
   if (partTextBenchmarkOf(words, part)) return partTextTitle(words, part);
   const name = `${runPartName(words, { part, letter }, null)} · `;
-  if (part.type === "amrap") return name + runLength(words, part.durationSeconds);
+  if (part.type === "amrap") {
+    const max = amrapPartMaxUnit(part);
+    const asked = max === null || max === "reps" ? "" : ` · ${partTextMax(words, max)}`;
+    return name + runLength(words, part.durationSeconds) + asked;
+  }
   if (part.type === "emom") return name + emomLength(words, part);
   const cap = part.timeCapSeconds;
   return cap === null ? name : name + words.run("Run.Wod.CapOf", runLength(words, cap));
@@ -110,7 +118,7 @@ export function runScoreTitle(words: RunWords, part: WodPart, letter: string | n
 /** The label above the lines of a WOD; null when a buy-in or blocks head them. */
 export function runWodLines(words: RunWords, part: WodPart): string | null {
   if (partTextHeadings(words, part).size > 0) return null;
-  if (part.type === "for_time" || (part.type === "amrap" && amrapPartIsMaxReps(part))) {
+  if (part.type === "for_time" || (part.type === "amrap" && amrapPartMaxUnit(part))) {
     return words.run("Run.Wod.Lines.ForTimePart");
   }
   if (part.type === "amrap") return words.run("Run.Wod.Lines.AmrapPart");

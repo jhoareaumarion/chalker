@@ -11,6 +11,8 @@
   "Run.Wod.CapOf": "cap {0}",
   "Run.Wod.Intervals": "{0} × {1}",
   "Run.Wod.MaxReps": "Max de reps dans le temps",
+  "Run.Wod.Max.cal": "Max de calories dans le temps",
+  "Run.Wod.Max.m": "Max de mètres dans le temps",
   "Run.Wod.Amrap": "Le plus de tours possible",
   "Run.Wod.InTurn": "Chaque mouvement à son tour, en boucle",
   "Run.Wod.Emom": "Chaque minute",
