@@ -451,7 +451,7 @@ Primary key: (`athlete_id`, `id`). Rows are kept.
 
 The app keeps the data of its one athlete in SQLite, in the private storage of the phone (#1084, ADR [0066](../explanation/adr/0066-local-first-app.md)). It has the tables above with the same columns and the same checks, except what follows. `app/src/storage/migrations/` makes them, and `app/src/storage/tables.ts` says which type of `app/src/rules/` goes in which table.
 
-Three tables are only there: `session_feelings` and `session_drafts`, below, and `site_copies` (#1090): the last copy of the logbook of the site, at most one row, `site`. `copied_at`; `figures`, what the app worked out from its own rows then (`CopyFigures`); `differences`, where that was not what the site gives, `[]` when all matches (`CopyDifference`). It has neither `changed_at` nor a mark in `deletions`: it is no entry of the athlete's.
+Four tables are only there: `session_feelings`, `brand_readings` and `session_drafts`, below, and `site_copies` (#1090): the last copy of the logbook of the site, at most one row, `site`. `copied_at`; `figures`, what the app worked out from its own rows then (`CopyFigures`); `differences`, where that was not what the site gives, `[]` when all matches (`CopyDifference`). It has neither `changed_at` nor a mark in `deletions`: it is no entry of the athlete's.
 
 **`session_feelings`** (#1256, ADR [0070](../explanation/adr/0070-good-to-know-before-the-session.md) section 4): the fatigue and the soreness that the athlete rates before a session. One row at most by session, and none when nothing was answered.
 
@@ -464,6 +464,8 @@ Three tables are only there: `session_feelings` and `session_drafts`, below, and
 | `changed_at` | as in every table of the athlete's |
 
 A check refuses a row without any answer. It is written in the transaction that saves the session at the end of its run, and only then; nothing reads it but the [readable copy](readable-copy.md). Health data: never in a log or a bug report. A copy of the site brings none, and « tout effacer » empties it. In a backup made before this table, it is empty once restored.
+
+**`brand_readings`** (#1128, #1129): where the reading of each brand is, one row a brand, `polar` or `withings` ([what the readings do](brand-readings.md)). `cursor`, what the next reading goes on from, null to begin from the start; `read_at`, when the last complete one began, which the warning before Polar's data is lost counts from; `missed_from` and `missed_to`, the days that Polar no longer gave, null together, until the athlete has seen them. Neither `changed_at` nor a mark in `deletions`; a backup holds it, so that the app goes on from the logbook that is put back. In `wearable_records`, a night that the app read has the day of Polar as `source_id`, and `{ "sleep", "recharge" }`, the two answers of Polar, as `data`; one copied from the site keeps the form of Open Wearables.
 
 Not there: `athlete_id`, `auth_sessions`, `data_protection_keys`, `push_subscriptions`, `applied_operations`; of `athletes`, the sign-in, the name, the time zone and the connections to Open Wearables. `athletes` has one row at most, with an id that is the same on every phone, and none until the athlete begins a logbook: that row is what tells that there is one. Beginning a new one writes it, and so does a copy from the site. Its `family_order` is called `skillset_order`.
 

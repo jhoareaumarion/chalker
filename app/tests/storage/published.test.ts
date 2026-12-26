@@ -11,6 +11,7 @@ import {
   achievements,
   athletes,
   bodyWeights,
+  brandReadings,
   dismissals,
   type Kind,
   movements,
@@ -72,6 +73,7 @@ it.each(migrations.map((_, index) => index + 1))("version %i becomes the newest 
     ...(version < 2 ? [["session_drafts", 0]] : []),
     ...(version < 3 ? [["site_copies", 0]] : []),
     ...(version < 4 ? [["session_feelings", 0]] : []),
+    ...(version < 5 ? [["brand_readings", 0]] : []),
   ];
   expect(counts(count).toSorted()).toEqual([...before, ...added].toSorted());
   // Every row can still be read.
@@ -92,6 +94,7 @@ it.each(migrations.map((_, index) => index + 1))("version %i becomes the newest 
   expect(await database.all(sessionDrafts)).toHaveLength(version < 2 ? 0 : 1);
   expect(await database.all(siteCopies)).toHaveLength(version < 3 ? 0 : 1);
   expect(await database.all(sessionFeelings)).toHaveLength(version < 4 ? 0 : 2);
+  expect(await database.all(brandReadings)).toHaveLength(version < 5 ? 0 : 1);
   published.close();
   await fresh.close();
   await database.close();

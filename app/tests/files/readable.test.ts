@@ -26,8 +26,8 @@ const held = [
   "nights",
   "wearable_records",
 ];
-/** Typing and runs under way, what the copy of the site was checked with, and the marks of what was deleted. */
-const leftOut = ["session_drafts", "site_copies", "deletions"];
+/** Typing and runs under way, what the copy of the site was checked with, where the reading of each brand is, and the marks of what was deleted. */
+const leftOut = ["session_drafts", "site_copies", "brand_readings", "deletions"];
 
 async function filled() {
   const data = new Database(await openFile(await newSqlite()));
