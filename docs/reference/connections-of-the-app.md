@@ -1,6 +1,6 @@
 # The connections of the app to Polar and Withings
 
-Facts about how the Android app holds and uses its accesses (#1126, ADR [0069](../explanation/adr/0069-relay-for-polar-and-withings.md)). `BrandAccess.java` decides, `Connections.java` opens the page of a brand and answers `src/connections/`, `RenewalWorker.java` runs with the app closed. What is done with the data read is not here.
+Facts about how the Android app holds and uses its accesses (#1126, ADR [0069](../explanation/adr/0069-relay-for-polar-and-withings.md)), when it reads, and what its screens say (#1128, #1129). `BrandAccess.java` decides, `Connections.java` opens the page of a brand and answers `src/connections/`, `RenewalWorker.java` runs with the app closed. What is done with the data read is in [Reading Polar and Withings in the app](brand-readings.md).
 
 ## What is on the phone
 
@@ -60,6 +60,39 @@ It gives the status and the body, 16 MiB at most, or fails with `offline`, `unav
 ## Disconnecting
 
 The phone forgets the access first, then tells the brand: `done`, `offline`, `failed`, or `by-hand` at Withings, whose own address for it needs the secret of our application. Polar is asked to delete the registration (`DELETE /v3/users/<id>`). **On an old phone, this may end the access of the new one too**, and « Effacer mes données » does the same: a registration is that of the athlete, not of the phone. Not confirmed with a real account.
+
+## When the app reads
+
+`src/readings/automatically.ts` says when, `automatic.ts` how: one brand after the other, never two at once, and a brand that waits for its turn is not read twice.
+
+| When | What |
+| --- | --- |
+| The app opens | every brand that is connected, unless it was asked a moment ago by a sign-in, 1.5 seconds after Accueil is there: a reading shares the database with the pages |
+| It comes back to the front | the same, but not a brand asked less than 5 minutes ago, unless the network or a pause cut it |
+| The network comes back, the app in front | as above |
+| A sign-in to Chalker | as above: a paused brand goes on |
+| A brand has just been connected | that one, from the start (`brandConnected`) |
+| « Synchroniser maintenant » | that one |
+
+A result that the athlete has not seen yet stays on the page of the brand, whatever the next reading adds. Nothing is read during a session being done, but on request, nor **with the app closed**: the readers run in the page, and a work of WorkManager has none. A lost Polar is still asked, since a reading that works ends that state.
+
+## What the screens say
+
+They are the same for every brand; what differs is in `src/screens/apps/words.ts` and in the texts that begin with its name. The mockup is `connecter-appli-ecrans.html`.
+
+| Said | When |
+| --- | --- |
+| « Connecté » | the phone has an access. No reading for 7 days and the last one without a good answer: « Withings ne répond pas » too, with « Reconnecter ». That is what an access of Withings that has ended comes to, as long as `lost` cannot be told |
+| « En pause » | `paused` |
+| « Connexion perdue » | `lost` |
+| « À reconnecter » | the phone has no access, and the logbook has a row in `brand_readings`: a restored backup, a new phone |
+| « Accès partiel » | the last reading since the app opened was refused by conditions to accept at the brand |
+
+**A row of `brand_readings` says that the athlete wants the brand.** Connecting makes it, disconnecting deletes it once the access is forgotten and the reading under way has ended.
+
+On Accueil: a lost connection, a pause, a brand to connect again, and nights about to be lost when the reading of that day failed. « Plus tard » hides those of a brand until the next day (`localStorage`, `brand-notice-put-off-<brand>`). When the backups already ask for the sign-in, the pause is not said a second time.
+
+**Before nights are lost**, the phone shows one notification at 10:00, 21 days after the last complete reading, the app closed or not (`src/readings/warnings.ts`). It is in the list of the reminders, marked `always`: it does not need them to be turned on, only that Android allows the notifications of Chalker, which nothing here asks for. The next reading replaces it.
 
 ## Trying it with stubs
 

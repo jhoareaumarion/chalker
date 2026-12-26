@@ -7,6 +7,7 @@ import { followBackups } from "./backup/automatically";
 import { followConnections } from "./connections/connections";
 import { followLogbook } from "./logbook";
 import { followLinks } from "./navigation";
+import { followReadings } from "./readings/automatically";
 import { followReminders } from "./reminders/reminders";
 import { followUpdates } from "./update/update";
 
@@ -24,4 +25,5 @@ followUpdates();
 followAccount();
 followConnections();
 followBackups();
+followReadings();
 followReminders();
