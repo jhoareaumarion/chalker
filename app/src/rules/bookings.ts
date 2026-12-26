@@ -26,6 +26,13 @@ export interface Booking extends BookedEvent {
   readonly notGoing: boolean;
 }
 
+/** The athlete chooses what they do: Chalker offers a session. */
+export const isOpenGym = ({ name }: Pick<BookedClass, "name">) => name.toLowerCase().includes("open gym");
+
+/** Every class is at CrossFit MVP (owner, 2026-12-26), and only its name says when it is upstairs. */
+export const areaOfClass = ({ name }: Pick<BookedClass, "name">) =>
+  name.toLowerCase().includes("mezzanine") ? "mvp-mezzanine" : "mvp-floor";
+
 type Times = Pick<BookedEvent, "day" | "startsAt" | "endsAt">;
 
 /** A session belongs to a class from this long before it: a plan that is run takes the time at which it was begun. */

@@ -15,6 +15,7 @@ import { theSkillProgress } from "../../data/skills";
 import { useData } from "../../data/useData";
 import { BACK, focusTitle, open, useBack } from "../../navigation";
 import { page } from "../../page";
+import { areaOfClass } from "../../rules/bookings";
 import { RENFO_PLANNER_MAX_SKILLSETS } from "../../rules/renfo-planner-rules";
 import type { Skill } from "../../rules/skill-catalogue";
 import { type SkillProgress, skillProgressLevelOf, skillProgressStateOf } from "../../rules/skill-progress";
@@ -28,6 +29,7 @@ import {
 import { skillTextStanding } from "../../rules/skill-text";
 import { skillsetName } from "../../texts/texts";
 import { ClassEyebrow } from "../bookings/ClassEyebrow";
+import { preparing } from "../bookings/preparing";
 import { proposalTexts as texts } from "../entry/proposal";
 import { skillPageTexts } from "../skills/texts";
 import { proposalAddress, RENFO_CHOICE } from "./addresses";
@@ -43,7 +45,10 @@ function Renfo() {
   const progress = useData(theSkillProgress);
   const [skillsets, setSkillsets] = useState<readonly string[]>([]);
   const [skills, setSkills] = useState<readonly string[]>([]);
-  const [area, setArea] = useState(SKILL_RENFO_DEFAULT_AREA);
+  const [area, setArea] = useState(() => {
+    const booked = preparing();
+    return booked ? areaOfClass(booked) : SKILL_RENFO_DEFAULT_AREA;
+  });
   const [showAchieved, setShowAchieved] = useState(false);
   const [choosing, setChoosing] = useState(false);
   const [refused, setRefused] = useState(false);
