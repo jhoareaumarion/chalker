@@ -12,6 +12,7 @@ import { planStepsOf } from "../../rules/plan-steps";
 import { newStepsProposalEntry, type StepsEntry } from "../../rules/steps-flow";
 import type { Database } from "../../storage/database";
 import { newId } from "../../storage/ids";
+import { ClassEyebrow } from "../bookings/ClassEyebrow";
 import { planStepsNow, proposalTexts as texts } from "../entry/proposal";
 import { readSavedParts, texts as stepsTexts } from "../entry/source";
 import { askedBy, PROPOSAL, proposalAddress, RENFO_CHOICE } from "./addresses";
@@ -53,7 +54,7 @@ function Nothing() {
   return (
     <div className="stack">
       <div className="stack-sm">
-        <p className="eyebrow">{stepsTexts("Filled.Skills.Eyebrow")}</p>
+        <ClassEyebrow>{stepsTexts("Filled.Skills.Eyebrow")}</ClassEyebrow>
         <BackTitle href={BACK} title={stepsTexts("Steps.Summary.Title")} />
       </div>
       <Alert kind="error" role="alert">

@@ -47,7 +47,7 @@ it("says that there is nothing to do", () => {
 it("puts a booked class of today before what waits, and a later one after", () => {
   const booking = { id: "7", name: "WOD", startsAt: "18:30:00", endsAt: "19:30:00", notGoing: false };
   const at = (day: string) => {
-    const html = renderToStaticMarkup(<HomeToDo {...toDo} booked={{ ...booking, day }} />);
+    const html = renderToStaticMarkup(<HomeToDo {...toDo} next={{ booking: { ...booking, day }, session: null }} />);
     const text = words(html);
     expect(html).toContain(`class="btn" href="#/sessions/choose"`);
     return ["Prévue aujourd’hui", "Réservé dans Peppy", "Hier"].toSorted((a, b) => text.indexOf(a) - text.indexOf(b));

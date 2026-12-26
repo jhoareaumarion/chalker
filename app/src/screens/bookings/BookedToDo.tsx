@@ -1,6 +1,7 @@
 import type { Booking } from "../../rules/bookings";
 import type { Day } from "../../rules/days";
 import { NotGoingButton } from "./NotGoing";
+import { PrepareButton } from "./PrepareButton";
 import { texts, whenText } from "./words";
 
 /** The next booked class, in « À faire » (2a to 2c of cours-peppy.html). It has no page: nothing to open. */
@@ -12,6 +13,7 @@ export function BookedToDo({ booking, today }: { booking: Booking; today: Day })
         <p className="muted small num">{whenText(booking, today)}</p>
         <p className="muted small">{texts("Booked")}</p>
         <p className="todo-action">
+          <PrepareButton booking={booking} />
           <NotGoingButton booking={booking} />
         </p>
       </article>

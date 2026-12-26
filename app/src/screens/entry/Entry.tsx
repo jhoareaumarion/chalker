@@ -22,6 +22,7 @@ import {
   stepsEntryIsSame,
   stepsEntryIsStarted,
   stepsFirstRefused,
+  stepsForClass,
   stepsNext,
   stepsRefusedAt,
 } from "../../rules/steps-flow";
@@ -31,6 +32,7 @@ import { newId } from "../../storage/ids";
 import { ATHLETE_ID, movements, records, sessions } from "../../storage/tables";
 import { isTab } from "../../tabs";
 import { common } from "../../texts/texts";
+import { preparing } from "../bookings/preparing";
 import { tellSaved } from "./AfterSave";
 import { type EntrySource, readEntry, texts } from "./source";
 import { errorText, type Step, StepContext, type StepError } from "./step";
@@ -44,8 +46,15 @@ const minuteNow = () => {
 };
 
 /** A new session, one question at a time. `asked` is what it begins with when no draft waits. */
-export function Entry({ asked }: { asked: StepsEntry }) {
+export function Entry({ asked: given }: { asked: StepsEntry }) {
   const source = useData(readEntry);
+  // The class that « Préparer » was pressed on, as it was then.
+  const [asked] = useState(() => {
+    const booked = preparing();
+    if (!booked) return given;
+    const ahead = given.proposal !== null || stepsIsAhead(`${booked.day}T${booked.startsAt.slice(0, 5)}`, minuteNow());
+    return stepsForClass(given, booked, ahead);
+  });
   return source && <Drafted asked={asked} source={source} />;
 }
 

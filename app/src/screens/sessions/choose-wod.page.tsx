@@ -6,6 +6,7 @@ import { BACK } from "../../navigation";
 import { page } from "../../page";
 import stepsFr from "../../texts/steps.fr.json";
 import { reader } from "../../texts/texts";
+import { ClassEyebrow } from "../bookings/ClassEyebrow";
 import { ENTRY } from "../entry/openEntry";
 
 const texts = reader(stepsFr);
@@ -15,7 +16,7 @@ function ChooseWod() {
   return (
     <div className="stack">
       <div className="stack-sm">
-        <p className="eyebrow">{texts("ChooseWod.Eyebrow")}</p>
+        <ClassEyebrow>{texts("ChooseWod.Eyebrow")}</ClassEyebrow>
         <BackTitle href={BACK} title={texts("ChooseWod.Title")} />
       </div>
       <p className="muted">{texts("ChooseWod.Intro")}</p>

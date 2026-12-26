@@ -1,3 +1,4 @@
+import type { BookedClass } from "./bookings";
 import type { MovementAliases } from "./movement-aliases";
 import { type MovementChoices, movementChoicesFind, movementMatcherFind } from "./movement-choices";
 import { NEW_MOVEMENT_PREFIX } from "./new-session";
@@ -50,6 +51,14 @@ function proposalOf(given: unknown): StepsProposal | null {
     day: given.day,
     summary: fit({ minutes: 0, warmupMinutes: 0, movements: 0 }, given.summary),
   };
+}
+
+/** The class it is for; null for what is not one. */
+function bookedOf(given: unknown): BookedClass | null {
+  if (!isLoose(given)) return null;
+  const { name, day, startsAt, endsAt } = given;
+  if (typeof name !== "string" || typeof day !== "string") return null;
+  return typeof startsAt === "string" && typeof endsAt === "string" ? { name, day, startsAt, endsAt } : null;
 }
 
 /** What a line has when the version that wrote it did not know of it. */
@@ -190,6 +199,7 @@ export function stepsEntryRead(content: string, choices: MovementChoices, aliase
     at: place(kept.at),
     typed: null,
     proposal: proposalOf(kept.proposal),
+    booked: bookedOf(kept.booked),
   };
   const typed = isLoose(kept.typed) && isLoose(kept.typed.line) && isLoose(kept.typed.at) ? kept.typed : null;
   if (!typed) return stepsArrive(entry, entry.at);

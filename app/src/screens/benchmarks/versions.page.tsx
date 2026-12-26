@@ -13,6 +13,7 @@ import { save } from "../../storage/database";
 import { database } from "../../storage/storage";
 import { athletes } from "../../storage/tables";
 import { common, partTexts } from "../../texts/texts";
+import { ClassEyebrow } from "../bookings/ClassEyebrow";
 import { NoScreen } from "../NoScreen";
 import { useAction } from "../prs/useAction";
 import { readVersions } from "./readBenchmarks";
@@ -63,7 +64,7 @@ function Versions({ benchmark: benchmarkKey }: { benchmark: string }) {
 
   return (
     <div className="stack">
-      <p className="eyebrow">{benchmarkTexts("Bench.Step2")}</p>
+      <ClassEyebrow>{benchmarkTexts("Bench.Step2")}</ClassEyebrow>
       <BackTitle href={BACK} title={benchmark.name} />
       <p className="muted">{meta === "" ? type : `${type} · ${meta}`}</p>
       {!read.sex && (

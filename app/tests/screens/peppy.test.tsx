@@ -278,7 +278,9 @@ it("a class whose time has a session is shown once, by its session", async () =>
     }),
   );
   await start(true, openGym);
-  await shows("Rien de prévu aujourd’hui.");
+  // Accueil keeps the plan until its day, with its class.
+  await shows("Jeu. 31 déc. · 8:30 – 10:00", "Open Gym - Mezzanine · Réservé dans Peppy");
+  expect(document.querySelectorAll(".todo-card")).toHaveLength(1);
   await go("/sessions");
   await shows("Planifiée");
   expect(text()).not.toContain("Open Gym");

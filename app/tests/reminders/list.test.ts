@@ -21,6 +21,10 @@ describe("reminderList", () => {
     expect(held).toBeNull();
   });
 
+  it("has none before a plan of a class booked in Peppy, which reminds of it (ADR 0072)", () => {
+    expect(reminderList([{ ...plan, booked: true }], null).reminders.map(({ kind }) => kind)).toEqual(["after"]);
+  });
+
   it("changes the keys of a plan that is moved, so that it is reminded again", () => {
     const moved = reminderList([{ ...plan, performedAt: "18:00:00" }], null).reminders.map(({ key }) => key);
 
