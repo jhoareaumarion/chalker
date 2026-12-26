@@ -67,7 +67,7 @@
     <value>L'appli Android</value>
   </data>
   <data name="App.Intro" xml:space="preserve">
-    <value>Elle marche sans compte. Un compte Chalker ne sert qu'à reprendre ton carnet du site, à le sauvegarder et à connecter Polar ou Withings.</value>
+    <value>Elle marche sans compte. Un compte Chalker ne sert qu'à reprendre ton carnet du site, à le sauvegarder, à connecter Polar ou Withings et à signaler un bug.</value>
   </data>
   <data name="App.Phone.Title" xml:space="preserve">
     <value>Ce qui est sur ton téléphone</value>
@@ -82,7 +82,7 @@
     <value>ta clé de récupération et tes accès à Chalker, Polar et Withings</value>
   </data>
   <data name="App.Phone.Stays" xml:space="preserve">
-    <value>Ton carnet ne quitte ton téléphone que dans les sauvegardes que tu actives, et dans ce que tu enregistres ou copies toi-même. Android ne le copie ni dans ton compte Google, ni sur un autre téléphone.</value>
+    <value>Ton carnet ne quitte ton téléphone que dans les sauvegardes que tu actives, dans ce que tu enregistres ou copies toi-même, et dans ce que tu écris toi-même dans un signalement de bug. Android ne le copie ni dans ton compte Google, ni sur un autre téléphone.</value>
   </data>
   <data name="App.Phone.Protection" xml:space="preserve">
     <value>Ta clé et tes accès sont chiffrés. Ton carnet, lui, n'est pas chiffré par Chalker : ce sont les protections d'Android qui le gardent. Verrouille ton téléphone.</value>
@@ -169,7 +169,7 @@
     <value>Effacer mes données, dans Profil</value>
   </data>
   <data name="App.Erase.Erased" xml:space="preserve">
-    <value>Sont effacés de ton téléphone : ton carnet, ta clé de récupération et tes accès à Chalker, Polar et Withings.</value>
+    <value>Sont effacés de ton téléphone : ton carnet, ta clé de récupération, tes accès à Chalker, Polar et Withings, et les signalements de bug pas encore partis.</value>
   </data>
   <data name="App.Erase.Backups" xml:space="preserve">
     <value>tes sauvegardes sur le serveur, sauf si tu coches la case pour les effacer aussi</value>
@@ -199,7 +199,7 @@
     <value>Les e-mails d'invitation et de mot de passe passent par la messagerie Proton, en Suisse, avec ton adresse e-mail.</value>
   </data>
   <data name="Logs.App" xml:space="preserve">
-    <value>L'appli ne contacte le serveur que pour ton compte, tes sauvegardes, la reprise de ton carnet du site et la connexion à Polar ou Withings.</value>
+    <value>L'appli ne contacte le serveur que pour ton compte, tes sauvegardes, la reprise de ton carnet du site, la connexion à Polar ou Withings et tes signalements de bug.</value>
   </data>
   <data name="Kept.Title" xml:space="preserve">
     <value>Ce que le site enregistre</value>
@@ -427,7 +427,7 @@
     <value>les mouvements que tu as ajoutés, sans ton nom</value>
   </data>
   <data name="Delete.Reset.Reports" xml:space="preserve">
-    <value>tes signalements de bug sur GitHub, avec ton nom et ton adresse e-mail</value>
+    <value>tes signalements de bug sur GitHub, avec ton nom (et ton adresse e-mail pour ceux envoyés depuis le site)</value>
   </data>
   <data name="Delete.Reset.Backups" xml:space="preserve">
     <value>les sauvegardes du site et les journaux, 14 jours au plus</value>
@@ -476,5 +476,26 @@
   </data>
   <data name="Link.Connect" xml:space="preserve">
     <value>Ce que Chalker fait de tes données</value>
+  </data>
+  <data name="App.Phone.Report" xml:space="preserve">
+    <value>ce que tu écris dans un signalement de bug, tant qu'il n'est pas parti</value>
+  </data>
+  <data name="App.Report.Title" xml:space="preserve">
+    <value>Signaler un bug, dans Profil</value>
+  </data>
+  <data name="App.Report.Sent" xml:space="preserve">
+    <value>Un signalement part avec ton texte, ton nom, la date et l'heure, la version de l'appli et d'Android, le modèle de ton téléphone et ton identifiant interne. Ton adresse e-mail n'y est pas. Si tu n'as pas de carnet sur le site, ton identifiant de connexion remplace ton nom et ton identifiant interne.</value>
+  </data>
+  <data name="App.Report.Diagnosis" xml:space="preserve">
+    <value>Un diagnostic n'est ajouté que si tu coches la case, et tu peux le lire avant : versions, écran, langue, fuseau horaire, réseau, et l'état de ton compte, des sauvegardes, des rappels, de Polar et de Withings. Aucune séance, charge, note, mesure, ni aucun mouvement.</value>
+  </data>
+  <data name="App.Report.Waiting" xml:space="preserve">
+    <value>Sans réseau, il attend sur ton téléphone et part quand l'appli est ouverte avec du réseau. Tu peux le supprimer avant.</value>
+  </data>
+  <data name="App.Report.Where" xml:space="preserve">
+    <value>Il est enregistré dans un espace privé sur GitHub. La personne qui gère Chalker le traite avec des assistants d'IA : Claude, d'Anthropic, qui peut donc recevoir tout ce que contient le signalement, et des modèles installés chez elle. GitHub et Anthropic sont des entreprises américaines : ces données peuvent sortir de l'Union européenne.</value>
+  </data>
+  <data name="App.Erase.Reports" xml:space="preserve">
+    <value>tes signalements de bug déjà envoyés</value>
   </data>
 </root>

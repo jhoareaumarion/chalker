@@ -18,6 +18,7 @@ import { stepsFormModelIsEstimated, stepsFormModelMaxOf } from "../../../rules/s
 import { stepsFinds, stepsNewName } from "../../../rules/steps-moves";
 import { stepsInBlocks, stepsLineCount, stepsProblemOf, stepsWithLift } from "../../../rules/steps-rules";
 import { stepsLineSaid, stepsNameOf, stepsProblemSaid, stepsTypeName } from "../../../rules/steps-text";
+import { ProposeLink } from "../../report/ProposeLink";
 import { proposalTexts, useMove } from "../proposal";
 import { StepLink } from "../StepLink";
 import { StepPage } from "../StepPage";
@@ -189,6 +190,7 @@ export function MovesStep() {
             {texts("Steps.Moves.Create", searched)}
           </Button>
           <p className="hint">{texts("Steps.Moves.Create.Hint")}</p>
+          <ProposeLink movement={searched} />
         </div>
       )}
       {message && (

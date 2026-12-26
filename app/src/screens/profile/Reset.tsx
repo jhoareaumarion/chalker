@@ -21,6 +21,7 @@ import {
 import { useData } from "../../data/useData";
 import { startAgain } from "../../logbook";
 import { forgetReminders } from "../../reminders/reminders";
+import { reports } from "../../reports/reports";
 import { database } from "../../storage/storage";
 import { useStore } from "../../store";
 import eraseFr from "../../texts/erase.fr.json";
@@ -92,6 +93,7 @@ function Question({ onClose }: { onClose: () => void }) {
           forgetReminders,
           forgetConnections,
           signOut,
+          forgetReports: reports.forget,
         });
       } catch (error) {
         // The word stays: only try again.

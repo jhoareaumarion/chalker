@@ -9,6 +9,7 @@ import { followLogbook } from "./logbook";
 import { followLinks } from "./navigation";
 import { followReadings } from "./readings/automatically";
 import { followReminders } from "./reminders/reminders";
+import { followReports } from "./reports/reports";
 import { followUpdates } from "./update/update";
 
 const root = document.getElementById("app");
@@ -27,3 +28,4 @@ followConnections();
 followBackups();
 followReadings();
 followReminders();
+followReports();

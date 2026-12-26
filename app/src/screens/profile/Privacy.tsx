@@ -4,6 +4,7 @@ import { LinkButton } from "../../components/LinkButton";
 import { List } from "../../components/List";
 import { Row } from "../../components/Row";
 import { ChangelogLink } from "../changelog/ChangelogLink";
+import { ReportRow } from "../report/ReportRow";
 import { texts } from "./texts";
 
 /** Public, for the app and the site: no sign-in. Capacitor opens the address of another site in the browser. */
@@ -24,13 +25,14 @@ function usePrivacyPage() {
   return { link: { href: ADDRESS, onClick }, problem };
 }
 
-/** « Nouveautés » and « Confidentialité », together as on the site. */
+/** « Nouveautés », « Signaler un bug » and « Confidentialité », together as on the site. */
 export function AppRows() {
   const { link, problem } = usePrivacyPage();
   return (
     <div className="stack-sm">
       <List>
         <ChangelogLink />
+        <ReportRow />
         <Row {...link} title={texts("Privacy.Title")} note={texts("Privacy.Note")} />
       </List>
       {problem}

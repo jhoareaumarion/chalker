@@ -14,6 +14,7 @@ import { database } from "../../storage/storage";
 import { ATHLETE_ID, movements } from "../../storage/tables";
 import liftAddFr from "../../texts/liftAdd.fr.json";
 import { common, reader } from "../../texts/texts";
+import { ProposeLink } from "../report/ProposeLink";
 
 const texts = reader(liftAddFr);
 
@@ -97,6 +98,7 @@ export function AddLift({ searched, onAdded }: { searched: string; onAdded: () =
         <Button type="submit" block icon="i-plus" busy={saving}>
           {texts("Add.Submit")}
         </Button>
+        {name.trim() && !existing && <ProposeLink movement={name.trim()} />}
       </form>
     </Card>
   );

@@ -63,6 +63,8 @@ export interface Erasing {
   /** The accesses to Polar and Withings (src/connections). */
   forgetConnections: () => Promise<void>;
   signOut: () => Promise<void>;
+  /** The reports of a bug that wait or are typed (src/reports). */
+  forgetReports: () => void;
 }
 
 /** Nothing that the erasing takes away is there. */
@@ -82,7 +84,7 @@ async function isErased(data: Database): Promise<boolean> {
  */
 export async function eraseEverything(
   data: Database,
-  { eraseCopies, backing, eraseBackups, forgetReminders, forgetConnections, signOut }: Erasing,
+  { eraseCopies, backing, eraseBackups, forgetReminders, forgetConnections, signOut, forgetReports }: Erasing,
   now = new Date().toISOString(),
 ): Promise<void> {
   const again = await backing.stop(eraseBackups).catch((error: unknown) => {
@@ -100,6 +102,7 @@ export async function eraseEverything(
     });
     if (!done) await goOn(error);
   });
+  forgetReports();
   const forgotten = await backing.forget().then(
     () => null,
     (error: unknown) => new KeyKeptError(error),

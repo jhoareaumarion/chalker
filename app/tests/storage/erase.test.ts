@@ -70,6 +70,7 @@ async function begun(change?: (file: SqliteFile) => SqliteFile) {
     forgetReminders,
     forgetConnections: async () => {},
     signOut,
+    forgetReports: () => {},
   };
   const erase = (more: Partial<Erasing> = {}) => eraseEverything(data, { ...erasing, ...more }, now);
   return { sqlite, file, data, backups, phone, homelab, erase };

@@ -108,6 +108,7 @@ it("gives the phone the reminders after each change, down to none once everythin
     forgetReminders,
     forgetConnections: async () => {},
     signOut: async () => {},
+    forgetReports: () => {},
   });
   expect(phone.forget).toHaveBeenCalled();
   await becomes([]);
