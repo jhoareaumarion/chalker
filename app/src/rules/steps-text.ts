@@ -42,6 +42,7 @@ export type StepsTextKey =
   | "MaxReps"
   | `Max.${"cal" | "m"}`
   | `Steps.Emom.Max.${"reps" | "cal"}`
+  | "Steps.Renfo.Max.Done"
   | `Steps.Round.MaxAlone.${"cal" | "m"}`
   | "BuyIn.Of"
   | "Block"
@@ -209,11 +210,23 @@ function said(line: StepsLine, words: StepsText, short: boolean, side: string, d
 
 const numberOf = (typed: string) => Number(partFormParseNumber(typed)?.toString() ?? 0);
 
-/** « 4 × 10 reps · 17,5 kg ×2 », or « 10 · 8 · 10 · 12 reps · 20 à 40 kg » when the sets differ. */
-function rowsSaid({ cols, rows }: StepsLine, words: StepsText, short: boolean, side: string, dashed: boolean): string {
+/**
+ * « 4 × 10 reps · 17,5 kg ×2 », or « 10 · 8 · 10 · 12 reps · 20 à 40 kg » when the sets differ. In max reps,
+ * « 12 · 9 · 8 reps · max », and « 3 × max reps » until they are done.
+ */
+function rowsSaid(
+  { cols, rows, max }: StepsLine,
+  words: StepsText,
+  short: boolean,
+  side: string,
+  dashed: boolean,
+): string {
   const all = (cols ?? []).map((unit, c) => {
     const values = (rows ?? []).map(({ v }) => v[c] ?? "");
     const given = values.filter((value) => value !== "");
+    if (max && unit === "reps" && given.length === 0) {
+      return sided(times(values.length, words.text("Steps.Emom.Max.reps")), side, short);
+    }
     if (given.length === 0) return "";
     if (unit === "kg" || unit === "cm") {
       const sorted = given.toSorted((one, other) => numberOf(one) - numberOf(other));
@@ -234,7 +247,8 @@ function rowsSaid({ cols, rows }: StepsLine, words: StepsText, short: boolean, s
       unit === "reps" ? (short ? first : repsSaid(Number(first), words)) : inTime ? measure(first) : `${first} ${unit}`;
     return sided(times(values.length, each), beside, short);
   });
-  return all.filter(Boolean).join(side && short ? "\n" : " · ");
+  const isDone = max && rows?.some(({ v }) => v[cols?.indexOf("reps") ?? -1]);
+  return [...all, isDone ? words.text("Steps.Renfo.Max.Done") : ""].filter(Boolean).join(side && short ? "\n" : " · ");
 }
 
 /** « 4 × 5 à 75 % », or « 4 × 5 » for sets with no %. */

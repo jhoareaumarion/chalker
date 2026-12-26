@@ -1,12 +1,28 @@
 import { describe, expect, it } from "vitest";
+import { Decimal } from "../../src/rules/decimal";
 import { newMovementChoices } from "../../src/rules/movement-choices";
+import { movementTilesOf } from "../../src/rules/movement-tiles";
 import { partTextContents, partTextHeadings, partTextScore } from "../../src/rules/part-text";
 import { runScoreTitle, runWodTarget, runWodTiles } from "../../src/rules/run-text";
-import { type AmrapPart, amrapPartIsMaxReps, amrapPartMaxUnit, type MaxUnit } from "../../src/rules/session";
+import {
+  type AccessoryPart,
+  type AmrapPart,
+  amrapPartIsMaxReps,
+  amrapPartMaxUnit,
+  type MaxUnit,
+  type SessionPart,
+} from "../../src/rules/session";
 import { partFormCopyOf, partFormToFields } from "../../src/rules/session-form";
 import { sessionInputScore, sessionInputValidate } from "../../src/rules/session-input";
-import { type NewLine, newAmrapPart, newEmomPart, sessionPartListMovements } from "../../src/rules/session-rules";
+import {
+  type NewLine,
+  newAccessoryPart,
+  newAmrapPart,
+  newEmomPart,
+  sessionPartListMovements,
+} from "../../src/rules/session-rules";
 import { newRunResult, sessionRunFinish } from "../../src/rules/session-run-finish";
+import { sessionRunSteps } from "../../src/rules/session-run-steps";
 import { sessionStepsOf } from "../../src/rules/session-steps";
 import { stepsMaxUnit, stepsPartForms } from "../../src/rules/steps-rules";
 import { movement, movementCatalogue, movements, session } from "../comparison/made-up";
@@ -181,6 +197,88 @@ describe("an EMOM with movements in max", () => {
         ],
         totalReps: "399",
       },
+    ]);
+  });
+});
+
+describe("a Renfo with sets of max reps", () => {
+  const load = (kg: number) => [{ unit: "kg" as const, value: Decimal.of(kg), pair: true }];
+  const renfo = (name: string, reps: readonly (number | null)[], kg: readonly number[] = []): AccessoryPart =>
+    sessionPartListMovements(
+      newAccessoryPart(null, newId),
+      [
+        {
+          movementId: movement(name).id,
+          maxUnit: "reps",
+          sets: reps.map((n, i) => ({ ...set(n), quantities: kg[i] === undefined ? [] : load(kg[i]) })),
+        },
+      ],
+      0,
+      null,
+      null,
+      null,
+      newId,
+    );
+  const said = (part: SessionPart) => partTextContents(runWords, part, movements);
+  const tiles = (part: SessionPart) =>
+    movementTilesOf(part, movements, () => null, runWords).map(({ scheme }) => scheme);
+  const source = {
+    movement: (id: string) => choices.byId.get(id) ?? null,
+    figure: () => "",
+    max: () => ({ max: "", estimated: false }),
+    attempt: () => null,
+  };
+  const none = [null, null, null];
+
+  it("says the reps done, or that they are not said", () => {
+    expect(said(renfo("Pull-up", [12, 9, 8]))).toEqual(["Pull-up – 12 · 9 · 8 reps · max"]);
+    expect(said(renfo("Pull-up", none))).toEqual(["Pull-up – 3 × max reps"]);
+    expect(said(renfo("Pull-up", [12, null, 8]))).toEqual(["Pull-up – 12 · — · 8 reps · max"]);
+    expect(said(renfo("Pull-up", [1]))).toEqual(["Pull-up – 1 rep · max"]);
+    expect(said(renfo("DB Bench press", [14, 11, 9], [20, 20, 20]))).toEqual([
+      "DB Bench press – 14 · 11 · 9 reps – 2×20 kg · max",
+    ]);
+    expect(said(renfo("DB Bench press", [14, 9], [20, 25]))).toEqual([
+      "DB Bench press : 14 – 2×20 kg · 9 – 2×25 kg · max",
+    ]);
+    expect([[12, 9, 8], none, [null], [10, 10]].flatMap((reps) => tiles(renfo("Pull-up", reps)))).toEqual([
+      "12-9-8 · max",
+      "3 × max reps",
+      "Max reps",
+      "2 × 10 · max",
+    ]);
+  });
+
+  it.each([{ reps: [12, 9, 8] }, { reps: [12] }])("comes back to the steps with its sets: $reps", ({ reps }) => {
+    const [part] = sessionStepsOf(session("2026-12-20", [renfo("Pull-up", reps)]), source) ?? [];
+    const [line] = part?.blocks[0]?.lines ?? [];
+    expect(line).toMatchObject({ max: true, rows: reps.map((n) => ({ v: [String(n)] })) });
+    const [form] = stepsPartForms(part ? [part] : [], false);
+    expect(form).toMatchObject({ maxes: [{ line: 0, unit: "reps" }], reps: ["12"] });
+    // A plan, or the session done again, has no reps.
+    const [ahead] = stepsPartForms(part ? [part] : [], true);
+    const copy = partFormCopyOf(renfo("Pull-up", reps), movements);
+    for (const again of [ahead, copy]) {
+      expect(again).toMatchObject({ maxes: [{ line: 0, unit: "reps" }], reps: [null] });
+      expect(again?.moreSets.map((more) => more.reps)).toEqual(reps.slice(1).map(() => null));
+    }
+  });
+
+  it("is not a hold, for a carry", () => {
+    const planned = { ...session("2026-12-20", [renfo("KB Farmer carry", none, [24, 24, 24])]), isPlanned: true };
+    expect(sessionRunSteps(planned, movements).map(({ kind }) => kind)).toEqual(["set", "set", "set"]);
+    expect(sessionStepsOf(planned, source)?.[0]?.blocks[0]?.lines[0]).toMatchObject({ max: true, hold: false });
+  });
+
+  it("keeps the reps of each set of its run, and leaves out a set of none", () => {
+    const planned = { ...session("2026-12-20", [renfo("Pull-up", none)]), isPlanned: true };
+    const results = new Map([12, 0, 8].map((reps, i) => [i, newRunResult(reps, null)]));
+    const start = { on: "2026-12-20", at: "18:00:00" };
+    const done = sessionRunFinish(planned, results, start, "2026-12-20T17:30:00Z", [], new Map(), movements, newId);
+    const [part] = done?.parts ?? [];
+    expect(part?.type === "accessory" && part.movements.map(({ reps, maxUnit }) => [reps, maxUnit])).toEqual([
+      [12, "reps"],
+      [8, "reps"],
     ]);
   });
 });

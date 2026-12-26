@@ -11,10 +11,10 @@ import { page } from "../page";
 import { useStore } from "../store";
 import { common } from "../texts/texts";
 import { ConnectedApps } from "./apps/ConnectedApps";
-import { ChangelogLink } from "./changelog/ChangelogLink";
 import { DeviceSection } from "./profile/DeviceSection";
 import { Logbook } from "./profile/Logbook";
 import { useNotice } from "./profile/notice";
+import { AppRows } from "./profile/Privacy";
 import { ProfileSections } from "./profile/ProfileSections";
 import { Reset } from "./profile/Reset";
 
@@ -88,7 +88,7 @@ function Profile() {
       <ProfileSections />
       <ConnectedApps />
       <DeviceSection />
-      <ChangelogLink />
+      <AppRows />
       <Reset />
     </div>
   );

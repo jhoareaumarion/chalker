@@ -20,6 +20,7 @@ import { amrapPartMaxUnit, type EmomPart, emomPartInTurn, emomPartTotalSeconds }
 import { type AdjustedValue, SESSION_ADJUSTMENT_RECOVERY_MINUTES } from "./session-adjustment";
 import type { Equipment } from "./session-equipment";
 import { type RunStep, sessionRunIsWod } from "./session-run";
+import { sessionRunIsMaxSet } from "./session-run-rules";
 
 // Pages/Sessions/Run.cshtml: the texts that the page of a run writes itself. Those of the step being done are in
 // run-screen.ts, those of the summary in run-recap.ts.
@@ -159,7 +160,11 @@ export function runStepLine(words: RunWords, step: RunStep): string {
   if (sessionRunIsWod(part)) return runWodName(words, part);
   const said = [
     movement,
-    reps === null ? null : `${reps} ${runRepsWord(words, runStepSide(words, step))}`,
+    reps === null
+      ? sessionRunIsMaxSet(step)
+        ? words.run("Run.Max.Line")
+        : null
+      : `${reps} ${runRepsWord(words, runStepSide(words, step))}`,
     loadKg && `${pair ? "2 × " : ""}${runNumber(loadKg)} kg`,
     seconds === null ? null : partTextDuration(seconds),
     runStepOthers(step) || null,

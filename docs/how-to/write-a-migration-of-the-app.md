@@ -36,14 +36,19 @@ npx vitest run tests/storage   # twice the first time
 - Until its pull request is merged, the newest version may change: delete its file and run the tests again.
 - Add a test of what the migration does to the data, when it does more than adding.
 
-## 3. Run the tests on Android
+## 3. Run the tests on Android, before the merge
 
-The SQLite of the phone is that of the plugin, not that of Node. The same tests run there, in place of « Chalker test » and on databases of their own. From `app/`, with a phone or an emulator that `adb` sees:
+The SQLite of the phone is that of the plugin, not that of Node. The same tests run there, in place of « Chalker test » and on databases of their own. **Run them before the merge of a migration**: each merge of the app is published at once, and CI does not run them on Android. Run them also for each new version of `@capacitor-community/sqlite` or of Tink.
+
+From `app/`, with the Node of `.node-version` ([how to get it](../../CLAUDE.md#commands)), a JDK 21, the Android SDK 37 and a phone or an emulator that `adb` sees:
 
 ```sh
-npm run build:phone-tests
+npm ci
+npm run build:phone-tests   # the tests in place of the app, then `cap sync`, which also writes the list of the plugins
 (cd android && ./gradlew assembleDebug)
 adb install -r android/app/build/outputs/apk/debug/app-debug.apk   # then open « Chalker test »
 ```
 
-The screen lists the tests, those of the backups, of the erasing and of the copy from the site too, and ends with « N tests, 0 failed ». `npm run build:android` brings the app back. CI does not run them on Android: do it for each migration, and for each new version of `@capacitor-community/sqlite` or of Tink.
+The screen lists the tests, those of the backups, of the erasing and of the copy from the site too, and ends with « N tests, 0 failed ». `npm run build:android` brings the app back.
+
+Vitest does not run on a phone: `tests/storage/on-a-phone/vitest.ts` stands in for it, with what these tests use. A matcher that it lacks is a type error of `npm run typecheck` (`tsconfig.phone-tests.json`): add it there, with its case in `vitest.test.ts` when it could pass whatever it is given.

@@ -205,6 +205,12 @@ export interface PartMovement {
   readonly quantities: readonly LineQuantity[];
 }
 
+/**
+ * A set of max reps of a Renfo: its reps are those done, null until they are said. Every set of its line is one.
+ */
+export const partMovementIsMaxSet = (part: SessionPart, set: PartMovement): boolean =>
+  part.type === "accessory" && set.maxUnit === "reps";
+
 /** A unit and a value on a movement line: 25 kg, 500 m. */
 export interface LineQuantity {
   readonly id: string;

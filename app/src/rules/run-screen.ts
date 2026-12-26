@@ -9,6 +9,7 @@ import {
   runBarKg,
   runIsChanged,
   runIsDone,
+  runMaxStart,
   runNextPart,
   runPartEnd,
   runSecondsLeft,
@@ -99,7 +100,7 @@ const kilograms = (loadKg: Decimal, pair: boolean) => `${pair ? "2 × " : ""}${r
 /** What a set asks, « 5 reps · 100 kg », with its corrections. */
 export function runPlanned(words: RunWords, { step, reps, loadKg }: PlayedSet): string {
   const said = [
-    reps ? `${reps} ${runRepsWord(words, step.side)}` : null,
+    reps ? `${reps} ${runRepsWord(words, step.side)}` : step.isMax ? words.run("Run.Max.Line") : null,
     loadKg && kilograms(loadKg, step.pair),
     step.seconds ? partTextDuration(step.seconds) : null,
     step.kind === "free" ? null : step.detail || null,
@@ -163,7 +164,12 @@ export interface RunStepView {
   readonly setUp: { readonly part: number; readonly title: string; readonly movements: readonly string[] } | null;
   readonly next: { readonly name: string; readonly detail: string } | null;
   /** The main button; `isTimer` when it starts a timer. */
-  readonly main: { readonly text: string; readonly isTimer: boolean } | null;
+  readonly main: {
+    readonly text: string;
+    readonly isTimer: boolean;
+    /** A set in max with no rep noted yet. */
+    readonly isWaiting?: true;
+  } | null;
   readonly canFail: boolean;
   /** For a WOD whose clock was launched, its only control: whether it is paused. */
   readonly clock: { readonly isPaused: boolean } | null;
@@ -192,7 +198,8 @@ export function runStepView(words: RunWords, plan: RunPlan, progress: RunProgres
   const isOver = isWod && isLaunched && part.endsAt === null && Math.ceil(part.leftSeconds ?? 0) === 0;
   const isTimed = step.kind === "timed" || isWod;
   const isCorrectable = !isRest && asks === null;
-  const side = step.reps === null ? null : current.side;
+  const side = step.reps === null && !step.isMax ? null : current.side;
+  const shown = step.isMax ? (reps ?? runMaxStart(plan, progress)) : reps;
   const following = runNextPart(progress);
 
   const phase = () => {
@@ -206,6 +213,7 @@ export function runStepView(words: RunWords, plan: RunPlan, progress: RunProgres
   const target = () => {
     // Once a WOD is launched, the room is for its time.
     if (isRest || (isWod && isLaunched)) return "";
+    if (step.isMax) return [run("Run.Max"), boxCm && `${runNumber(boxCm)} cm`].filter(Boolean).join(" · ");
     if (side !== null) return unbroken(asDone(words, current));
     if (isVariant) return boxCm ? `${runNumber(boxCm)} cm` : "";
     return step.detail;
@@ -254,8 +262,8 @@ export function runStepView(words: RunWords, plan: RunPlan, progress: RunProgres
           }
         : null,
     reps:
-      isCorrectable && step.reps !== null
-        ? { value: String(reps), unit: runRepsWord(words, current.side), isChanged: reps !== step.reps }
+      isCorrectable && shown !== null
+        ? { value: String(shown), unit: runRepsWord(words, current.side), isChanged: !step.isMax && reps !== step.reps }
         : null,
     load:
       isCorrectable && step.loadable && !isVariant
@@ -278,7 +286,14 @@ export function runStepView(words: RunWords, plan: RunPlan, progress: RunProgres
     canStopSearch: searches && asks === null && (step.searchAdds !== null || (isRest && step.added !== null)),
     setUp: setUp(),
     next: next(),
-    main: asks === null ? { text: main(), isTimer: !isRest && (preparing || (isTimed && !isLaunched)) } : null,
+    main:
+      asks === null
+        ? {
+            text: main(),
+            isTimer: !isRest && (preparing || (isTimed && !isLaunched)),
+            ...(step.isMax && shown === 0 && { isWaiting: true as const }),
+          }
+        : null,
     canFail: step.isForce && asks === null,
     clock: isWod && isLaunched && !isOver ? { isPaused: paused } : null,
     controls: isWod
@@ -304,6 +319,7 @@ const reserveLabel = ({ run }: RunWords, reserve: number) => {
 
 /** Why a set has its load: a retry, a lighter one, or where the search of a first max is. */
 function hintOf({ run }: RunWords, step: PlayedStep, searches: boolean): string | null {
+  if (step.isMax) return run("Run.Max.Hint");
   if (step.added?.how === "retry") return run("Run.Failed.RetryHint");
   if (step.added?.how === "lowered") return run("Run.Failed.LowerHint");
   if (!searches || step.kind !== "set") return null;

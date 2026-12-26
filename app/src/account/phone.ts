@@ -10,6 +10,22 @@ export interface SignedIn {
 /** Why something could not be done: the codes of Account.java. */
 export type Problem = "offline" | "signed-out" | "not-member" | "unknown-athlete" | "unavailable";
 
+/** The addresses of Chalker that can be posted to, by name: Java holds them (Posts.java). */
+export type PostTo = "report";
+
+/** What Chalker answered to a post, with any status. */
+export interface Posted {
+  status: number;
+  body: string;
+}
+
+/** The versions of the app and of Android, and the model of the phone. */
+export interface AboutPhone {
+  app: string;
+  android: string;
+  model: string;
+}
+
 export interface Head {
   /** Names the answer for `read` and `close`. */
   id: number;
@@ -25,6 +41,9 @@ export interface Phone {
   signIn(options: { another: boolean }): Promise<{ result: "signed-in" | "left" | "refused"; name?: string }>;
   signOut(): Promise<void>;
   openSite(): Promise<void>;
+  /** A JSON text, as the athlete who is signed in. */
+  post(options: { to: PostTo; body: string }): Promise<Posted>;
+  about(): Promise<AboutPhone>;
   /** Ends with the first byte of the answer. `id` is chosen by the page, which can so close a request that waits. */
   request(options: { id: number; path: string }): Promise<Head>;
   /** The next piece, in base64, when it is asked for; no piece at the end. */

@@ -10,12 +10,12 @@
     "dev": "vite",
     "format": "biome check --write",
     "lint": "biome ci",
-    "typecheck": "tsc && tsc --project src/rules",
+    "typecheck": "tsc && tsc --project tsconfig.phone-tests.json && tsc --project src/rules",
     "test": "vitest run",
     "test:browser": "playwright test",
     "build": "vite build",
     "build:android": "vite build && cap sync android",
-    "build:phone-tests": "vite build --config vite.phone-tests.config.ts && cap copy android",
+    "build:phone-tests": "vite build --config vite.phone-tests.config.ts && cap sync android",
     "preview": "vite preview"
   },
   "dependencies": {

@@ -8,7 +8,7 @@ import { Card } from "../../components/Card";
 import { useData } from "../../data/useData";
 import { BACK, open } from "../../navigation";
 import { page } from "../../page";
-import type { Entries } from "../../site-copy/check";
+import type { Erased } from "../../site-copy/check";
 import { readLastCopy } from "../../site-copy/copying";
 import { siteCopy } from "../../site-copy/site-copy";
 import { checkText, failureText, figureLines, freshText, moment, texts } from "../../site-copy/words";
@@ -21,7 +21,7 @@ import { ReplaceDialog } from "../import/ReplaceDialog";
 function SiteCopyPage() {
   const copy = useData(readLastCopy);
   const [asking, setAsking] = useState(false);
-  const [entries, setEntries] = useState<Entries | null>(null);
+  const [erased, setErased] = useState<Erased | null>(null);
   useEffect(
     () => () => {
       // What it told is read; a copy that has just begun goes on.
@@ -32,13 +32,13 @@ function SiteCopyPage() {
   );
 
   const ask = async () => {
-    setEntries(await siteCopy.toErase());
+    setErased(await siteCopy.toErase());
     setAsking(true);
   };
   const replace = () => {
     setAsking(false);
     siteCopy.leave();
-    siteCopy.accept(entries);
+    siteCopy.accept(erased);
     open(account.get().state === "signed-in" ? "/import" : "/import/sign-in");
   };
 
@@ -67,7 +67,7 @@ function SiteCopyPage() {
           </ActionBar>
           <ReplaceDialog
             open={asking}
-            entries={entries}
+            erased={erased}
             copiedAt={copy.copiedAt}
             onClose={() => setAsking(false)}
             onConfirm={replace}

@@ -574,6 +574,34 @@ public class HomelabTest {
         assertEquals(Homelab.Problem.SIGNED_OUT, problemOf(() -> homelab.send("POST", "/api/v1/backups", Map.of(), body("x"))));
     }
 
+    @Test
+    public void thePagePostsToTheAddressesOfItsListAndReadsTheAnswer() throws Exception {
+        signIn();
+        server.answers.put("/api/v1/reports", () -> new Answer(429, "{\"error\":\"too_many_reports\"}"));
+        Posts.Answer answer = Posts.send(homelab, Posts.To.of("report"), "{\"title\":\"Essai\"}");
+        assertEquals(429, answer.status());
+        assertEquals("{\"error\":\"too_many_reports\"}", answer.body());
+        Request sent = server.last("/api/v1/reports");
+        assertEquals(List.of("POST", "Bearer access-1", "{\"title\":\"Essai\"}"), List.of(sent.method, sent.token, sent.body));
+
+        server.answers.put("/api/v1/reports", () -> new Answer(503, "{}"));
+        assertEquals(Homelab.Problem.UNAVAILABLE, problemOf(() -> Posts.send(homelab, Posts.To.REPORT, "{}")));
+        server.answers.put("/api/v1/reports", () -> new Answer(403, "{\"error\":\"not_a_member\"}"));
+        assertEquals(Homelab.Problem.NOT_MEMBER, problemOf(() -> Posts.send(homelab, Posts.To.REPORT, "{}")));
+        homelab.signOut();
+        assertEquals(Homelab.Problem.SIGNED_OUT, problemOf(() -> Posts.send(homelab, Posts.To.REPORT, "{}")));
+    }
+
+    @Test
+    public void thePageNamesNoAddressAndSendsNoLongText() {
+        for (String to : new String[] { "", "/api/v1/reports", "https://example.test/api/v1/reports", "backups" }) {
+            assertThrows(IllegalArgumentException.class, () -> Posts.To.of(to));
+        }
+        String large = "x".repeat(Posts.LONGEST + 1);
+        assertThrows(IllegalArgumentException.class, () -> Posts.send(homelab, Posts.To.REPORT, large));
+        assertEquals(0, server.requests.size());
+    }
+
     private static boolean aBodyIsWatched() {
         return Thread.getAllStackTraces().keySet().stream().anyMatch(thread -> thread.getName().equals("chalker-body"));
     }

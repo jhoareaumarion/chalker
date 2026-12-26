@@ -633,6 +633,9 @@
   <data name="Reset.Wearables" xml:space="preserve">
     <value>Tes applis connectées et ce qu'elles ont collecté</value>
   </data>
+  <data name="Reset.AppBackups" xml:space="preserve">
+    <value>Les sauvegardes chiffrées de ton appli Android, si tu en as</value>
+  </data>
   <data name="Reset.WearablesFailed" xml:space="preserve">
     <value>Ton compte n'a pas été réinitialisé, et rien n'a été effacé. Les données de tes applis connectées n'ont pas pu être supprimées. Réessaie dans quelques minutes.</value>
   </data>
