@@ -1,6 +1,6 @@
 # 0074. In the app, a warm-up holds only movements the athlete has unlocked
 
-- Status: proposed; built before it is accepted, as the owner asked on 2026-12-26
+- Status: accepted by the owner on 2026-12-26
 - Date: 2026-12-26
 - Issues: #1361
 - Amends: [0028](0028-warm-up-for-strength-and-renfo.md) and [0029](0029-planned-sessions-and-proposed-renfo.md), the choice and the dose of the warm-up, for the app only

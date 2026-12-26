@@ -1,6 +1,6 @@
 # 0028. Warm-up is on, for Strength and Renfo parts only
 
-- Status: accepted by the owner on 2026-12-15; the decisions were confirmed on 2026-12-13 (#220)
+- Status: accepted by the owner on 2026-12-15; the decisions were confirmed on 2026-12-13 (#220); the choice and the dose of the warm-up are amended by [0074](0074-warm-up-of-unlocked-movements.md) for the app
 - Date: 2026-12-13
 - Issues: #220
 - Supersedes: [0022](0022-warm-up-behind-a-switch.md)
