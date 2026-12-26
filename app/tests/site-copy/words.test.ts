@@ -10,6 +10,7 @@ import {
   failureText,
   figureLines,
   freshText,
+  importText,
   moment,
   sessionLine,
 } from "../../src/site-copy/words";
@@ -110,6 +111,24 @@ it("what would be erased is counted", () => {
   expect(eraseText({ sessions: 0, others: 0, drafts: 1, run: true }, "Since")).toEqual({
     title: "Une séance en cours de saisie sera effacée",
     note: `Elle n’est pas encore enregistrée. ${run}.`,
+  });
+});
+
+it("an import says what goes, then what comes back", () => {
+  const none = { sessions: 0, others: 0, drafts: 0, run: false, deletedSessions: 0, deletedOthers: 0, received: false };
+  expect(importText({ ...none, sessions: 2, deletedSessions: 1, received: true }, "Since")).toEqual({
+    title: "2 séances seront effacées",
+    note:
+      "Tu les as notées dans l’appli depuis la dernière copie. Elles ne sont pas sur le site. " +
+      "1 séance supprimée dans l’appli reviendra. Des données reçues de tes applis seront effacées.",
+  });
+  expect(importText({ ...none, deletedSessions: 2, deletedOthers: 1 }, "Since")).toEqual({
+    title: "2 séances supprimées dans l’appli reviendront",
+    note: "Tu pourras les supprimer à nouveau après l’import. 1 saisie supprimée dans l’appli reviendra.",
+  });
+  expect(importText({ ...none, received: true }, "Since")).toEqual({
+    title: "Des données reçues de tes applis seront effacées",
+    note: "Des nuits, entraînements ou pesées sont arrivés dans l’appli, ou tu les as associés à une séance.",
   });
 });
 

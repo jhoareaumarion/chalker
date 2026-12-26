@@ -7,7 +7,7 @@ import { sessionDateHeading } from "../rules/session-date";
 import type { CopyDifference, CopyFigures } from "../storage/tables";
 import siteCopyFr from "../texts/siteCopy.fr.json";
 import { reader } from "../texts/texts";
-import type { Entries } from "./check";
+import type { Entries, Erased } from "./check";
 import type { CopyState } from "./copying";
 import { megabytes } from "./copying";
 
@@ -144,4 +144,18 @@ export function eraseText(
     title: sessions > 0 && others > 0 ? both : only,
     note: [note, ...unsaved.map((one) => `${one}.`)].join(" "),
   };
+}
+
+/** What an import takes away: what is erased, then what comes back, then what came from other applications. */
+export function importText(erased: Erased, from: "Since" | "Here"): { title: string; note: string } {
+  const { sessions, others, drafts, run, deletedSessions, deletedOthers, received } = erased;
+  const entries = sessions + others + drafts > 0 || run ? eraseText(erased, from) : null;
+  const back = [
+    ...(deletedSessions > 0 ? [counted("Back.Sessions", deletedSessions)] : []),
+    ...(deletedOthers > 0 ? [counted("Back.Entries", deletedOthers)] : []),
+  ];
+  const more = [...back, ...(received ? [texts("Erase.Received")] : [])];
+  const [first = "", ...rest] = entries ? [entries.title, ...more] : more;
+  const why = entries?.note ?? texts(back.length > 0 ? "Back.Note" : "Erase.Received.Note");
+  return { title: first, note: [why, ...rest.map((one) => `${one}.`)].join(" ") };
 }

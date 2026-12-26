@@ -62,6 +62,7 @@ The server may read a watch between two parts: a night of the last 3 days may be
 
 - **Movements.** One whose `nameKey` the app has takes the identifier of the app, wherever it is named; the others come with their own. Then the seed is completed, as at each opening.
 - **The check.** The app compares `check` with what it works out from its own rows: the counts, the sums, the PRs and the skills by the rules of `app/src/rules/`. It is made before the seed is completed, which may merge two movements that are two on the site. A skill is compared by its level; its state only when both trees have the same skills. The athlete sees each difference, and chooses whether to keep the copy.
+- **What it erases.** Over a logbook, the app first says all that goes: what was noted since the last copy, a session half typed, what came from other applications, and what was deleted here and comes back. It counts again just before it puts the copy in place, and asks again when something was noted meanwhile. While a session is being run, it copies nothing.
 - **The archive.** Only the records of the list are kept. When one is missing or has changed, the app asks for the export again, up to 3 times in all, and only for the records it does not have yet.
 
 `app/tests/site-copy/from-the-server/` holds an answer of each address, which the tests of the app load. `AppExportTests` compares them with what the server answers. After a change of the shape:
