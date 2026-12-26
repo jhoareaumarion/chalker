@@ -73,7 +73,7 @@ function Lift({ id }: { id: string }) {
 
 ### Measure
 
-`tests/data/speed.test.ts` reads 5 years in several ways. On a computer it says little: on a phone, each query crosses the bridge of Capacitor. [Run the tests on Android](write-a-migration-of-the-app.md#3-run-the-tests-on-android): the lines « Speed » give the time of each reading. They use databases of their own; those of « Chalker test » stay.
+`tests/data/speed.test.ts` reads 5 years in several ways. On a computer it says little: on a phone, each query crosses the bridge of Capacitor. [Run the tests on Android](write-a-migration-of-the-app.md#3-run-the-tests-on-android-before-the-merge): the lines « Speed » give the time of each reading. They use databases of their own; those of « Chalker test » stay.
 
 ### The first arrival
 

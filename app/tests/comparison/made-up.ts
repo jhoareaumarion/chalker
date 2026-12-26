@@ -21,7 +21,7 @@ import type {
   StrengthSet,
 } from "../../src/rules/session";
 import { newSkillCatalogue, type Skill } from "../../src/rules/skill-catalogue";
-import { inputs } from "./compare";
+import { inputs } from "./cases";
 
 // The made-up data of MadeUp.cs, for the tests of the rules, and the same builders. Shared by every port, as MadeUp.cs:
 // what only one of them needs stays in its test.

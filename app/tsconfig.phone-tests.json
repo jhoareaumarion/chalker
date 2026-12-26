@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "paths": { "vitest": ["./tests/storage/on-a-phone/vitest.ts"] },
+    "types": ["vite/client", "node"]
+  },
+  "files": ["tests/storage/on-a-phone/main.ts"],
+  "include": []
+}
