@@ -503,6 +503,66 @@ describe("the picker of a Renfo for skills", () => {
   });
 });
 
+// ADR 0074, in the app only.
+describe("the warm-up", () => {
+  /** Each targeted movement of the warm-up, with its sets. */
+  const warmup = (plan: Plan) => {
+    const [part] = planPropose(plan).parts;
+    if (!part?.warmup) throw new Error("No warm-up");
+    return part.movements.slice(1).map((id, i) => {
+      const qty = part.qty.find((q) => q.line === i + 1);
+      const sets = 1 + part.moreSets.filter((s) => s.line === i + 1).length;
+      return `${sets} x ${nameOf(id)} ${part.reps[i + 1] ?? `${qty?.value} ${qty?.unit}`}`;
+    });
+  };
+  const forBench = (...unlocked: string[]) =>
+    made(forLifts(["Bench press"], { records: [bench], levels: done(...unlocked) }));
+  const all = done(...skillCatalogue.all.map((s) => s.key));
+
+  it("asks for push-ups once they are unlocked, else for an easier version", () => {
+    expect(warmup(forBench("knee-push-up", "push-up")).join()).toContain("x Push-up 5");
+    const knees = warmup(forBench("knee-push-up")).join();
+    expect(knees).toContain("x Knee push-up 5");
+    expect(knees).not.toContain("x Push-up");
+    const none = warmup(forBench()).join();
+    expect(none).toContain("x Scap push-up 10");
+    expect(none).not.toMatch(/x (Push-up|Knee push-up)/);
+  });
+
+  it("does not take a skill that is only started", () => {
+    const levels = { ...done("knee-push-up"), "push-up": 5 };
+    const plan = made(forLifts(["Bench press"], { records: [bench], levels }));
+    expect(warmup(plan).join()).toContain("x Knee push-up 5");
+  });
+
+  it("never holds a skill that is not achieved, nor a Cossack squat without the walking lunge", () => {
+    const inTree = new Set(skillCatalogue.all.map((s) => s.name));
+    for (const lift of ["Back squat", "Bench press", "Deadlift", "Strict press"]) {
+      const lines = warmup(made(forLifts([lift], { records: [record(lift, 1, 100, today)] })));
+      const names = lines.map((l) => l.replace(/^\d+ x (.*?) \d.*$/, "$1"));
+      expect(names.filter((n) => inTree.has(n) || n === "Cossack squat")).toEqual([]);
+    }
+  });
+
+  it("asks for air squats before the walking lunge is unlocked", () => {
+    const records = [record("Back squat", 1, 100, today)];
+    const plan = made(forLifts(["Back squat"], { records, levels: done("air-squat") }));
+    expect(warmup(plan)).toEqual(["3 x Glute bridge 10", "3 x Air squat 10"]);
+  });
+
+  it("asks for a movement 3 times at most", () => {
+    const sets = skillCatalogue.all.flatMap((skill) => {
+      const plan = forSkills([skill.key], { levels: all });
+      return plan ? warmup(plan).map((l) => Number(l.split(" ")[0])) : [];
+    });
+    expect(Math.max(...sets)).toBe(3);
+  });
+
+  it("keeps the rule of the site for the comparison", () => {
+    expect(warmup({ ...forBench(), asSite: true }).join()).toContain("x Push-up 10");
+  });
+});
+
 // ADR 0073, in the app only.
 describe("the reps of a movement without a load", () => {
   const press = record("Strict press", 1, 50, today);

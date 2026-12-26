@@ -1,5 +1,5 @@
 import { movementKeyOf } from "./movement";
-import { type MovementCatalogue, movementCatalogueFind } from "./movement-catalogue";
+import { type MovementCatalogue, movementCatalogueFind, type SeedMovement } from "./movement-catalogue";
 import { type TrainingArea, trainingAreaAllows } from "./place-catalogue";
 
 // WarmupMovements.cs: the movements that warm up given muscles, from the list the owner approved.
@@ -32,12 +32,14 @@ export const WARMUP_MOVEMENTS_TARGETED: readonly string[] = [
  * One general movement, then as few targeted ones as a greedy choice finds to work every muscle. A movement works its
  * principal muscles; a muscle that is principal in no targeted movement also counts where it is secondary. The general
  * movement is the one that works the most of what no targeted movement reaches, then the most muscles; ties keep the
- * order of the lists. With an area, only movements that can be done there are chosen.
+ * order of the lists. With an area, only movements that can be done there are chosen; `can` leaves targeted movements
+ * out, those the athlete has not unlocked (ADR 0074, in the app only).
  */
 export function warmupMovementsFor(
   muscles: readonly string[],
   catalogue: MovementCatalogue,
   area: TrainingArea | null = null,
+  can: (movement: SeedMovement) => boolean = () => true,
 ): readonly string[] {
   const seed = (name: string) => {
     const movement = movementCatalogueFind(catalogue, movementKeyOf(name));
@@ -45,7 +47,7 @@ export function warmupMovementsFor(
     return movement;
   };
   const here = (names: readonly string[]) => names.filter((n) => area === null || trainingAreaAllows(area, seed(n)));
-  const targeted = here(WARMUP_MOVEMENTS_TARGETED);
+  const targeted = here(WARMUP_MOVEMENTS_TARGETED).filter((n) => can(seed(n)));
 
   const left = new Set(muscles);
   const principal = new Set(targeted.flatMap((n) => seed(n).muscles.principal));

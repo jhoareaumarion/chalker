@@ -69,6 +69,12 @@ const WARMUP_GENERAL_MINUTES = 4;
 
 const WARMUP_REPS = 10;
 
+/** ADR 0074, in the app only. */
+const WARMUP_MAX_SETS = 3;
+
+/** Movements that are not in the tree, by the key of the skill they ask for: they are harder than it. */
+const WARMUP_ASKS_FOR: Readonly<Record<string, string>> = { "Cossack squat": "walking-lunge" };
+
 /** What a proposal is made from. */
 export interface PlanSetup {
   readonly data: PlanData;
@@ -84,7 +90,7 @@ export interface PlanSetup {
   /** The setting of the site, on by default: without it no warm-up is proposed nor marked. */
   readonly warmupEnabled: boolean;
   readonly text: PlanText;
-  /** Proposes as the frozen site does, without what ADR 0073 changed: for the comparison with the C# only. */
+  /** Proposes as the frozen site does, without what ADR 0073 and ADR 0074 changed: for the comparison with the C# only. */
   readonly asSite?: boolean;
 }
 
@@ -367,19 +373,31 @@ export function planPracticeText({ text }: Plan, { kind, instruction }: Practice
   return text("Plan.Part.Target", text("Plan.Part.Type.Transfer"), target + version);
 }
 
-/** A general movement for some minutes, then sets of the movements that work the muscles of the Renfo. */
+/**
+ * A general movement for some minutes, then sets of the movements that work the muscles of the Renfo. Those of the skill
+ * tree are there once their skill is achieved, at half of its goal (ADR 0074).
+ */
 function warmupPart(plan: Plan, proposal: RenfoProposal): PartForm {
-  const { data, choices, area, text } = plan;
+  const { data, choices, area, text, progress, asSite } = plan;
   const muscles = new Set(renfoProposalMovements(proposal).flatMap((name) => seedOf(plan, name).muscles.principal));
-  const names = warmupMovementsFor([...muscles], data.catalogue, area);
-  const sets = renfoPlannerWarmupSets(names.length - 1);
+  const unlocked = (movement: SeedMovement) => {
+    const key = WARMUP_ASKS_FOR[movement.name] ?? skillOf(plan, movement)?.key;
+    return key === undefined || progress.achieved.has(key);
+  };
+  const names = warmupMovementsFor([...muscles], data.catalogue, area, asSite ? undefined : unlocked);
+  const planned = renfoPlannerWarmupSets(names.length - 1);
+  const sets = asSite ? planned : Math.min(planned, WARMUP_MAX_SETS);
+  const amountOf = (name: string, usual: number) => {
+    const goal = asSite ? null : skillOf(plan, seedOf(plan, name))?.goal;
+    return String(goal ? Math.ceil(goal.amount / 2) : usual);
+  };
   const lines = names.map((name, line): { reps: string | null; quantity: Partial<QuantityForm> | null } => {
     if (line === 0) {
       return { reps: null, quantity: { unit: quantityCode("minute"), value: String(WARMUP_GENERAL_MINUTES) } };
     }
     return isHeld(plan, name)
-      ? { reps: null, quantity: { unit: quantityCode("second"), value: String(RENFO_PLANNER_HOLD_SECONDS) } }
-      : { reps: String(WARMUP_REPS), quantity: null };
+      ? { reps: null, quantity: { unit: quantityCode("second"), value: amountOf(name, RENFO_PLANNER_HOLD_SECONDS) } }
+      : { reps: amountOf(name, WARMUP_REPS), quantity: null };
   });
   return newPartForm({
     type: "accessory",
@@ -393,6 +411,10 @@ function warmupPart(plan: Plan, proposal: RenfoProposal): PartForm {
     ),
   });
 }
+
+/** The skill that a movement is, if any. */
+const skillOf = ({ data, tree }: Plan, movement: SeedMovement) =>
+  tree.all.find((s) => movementCatalogueOfSkill(data.catalogue, s) === movement);
 
 /** The reps of a line: those filled in, and the target. */
 export interface PlannedReps {
@@ -421,10 +443,10 @@ export function planRepsOf(plan: Plan, name: string, prescription: Prescription)
  * done; null for a movement that has a load, is held, or is not a skill counted in reps.
  */
 function bestOf(plan: Plan, name: string): number | null {
-  const { data, tree, progress } = plan;
+  const { data, progress } = plan;
   const seed = movementCatalogueFind(data.catalogue, movementKeyOf(name));
   if (!seed || seed.isLift || seed.unit === "kg" || renfoPlannerIsHeld(seed)) return null;
-  const skill = tree.all.find((s) => movementCatalogueOfSkill(data.catalogue, s) === seed);
+  const skill = skillOf(plan, seed);
   if (skill?.goal?.unit !== "reps" && skill?.goal?.unit !== "repsPerLeg") return null;
   const { id } = movementNamed(plan, name);
   const done = data.history
