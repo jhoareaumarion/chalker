@@ -19,6 +19,11 @@ import { nodeSqlite } from "../storage/node";
 
 const storage = vi.hoisted((): { data: Promise<unknown> } => ({ data: Promise.resolve() }));
 vi.mock("../../src/storage/storage", () => ({ database: () => storage.data }));
+// The times shown are those of the zone, wherever the tests run.
+vi.mock("../../src/clock", async (original) => ({
+  ...(await original<typeof import("../../src/clock")>()),
+  timeZone: () => "Europe/Paris",
+}));
 
 const TODAY = "2026-12-24";
 
