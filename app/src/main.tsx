@@ -10,6 +10,7 @@ import { followLogbook } from "./logbook";
 import { followLinks } from "./navigation";
 import { followReadings } from "./readings/automatically";
 import { followReminders } from "./reminders/reminders";
+import { followReports } from "./reports/reports";
 import { followSwitch } from "./switch/switch";
 import { followUpdates } from "./update/update";
 
@@ -31,3 +32,4 @@ followReadings();
 followPeppy();
 followSwitch();
 followReminders();
+followReports();

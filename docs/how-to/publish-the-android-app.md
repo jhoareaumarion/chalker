@@ -97,17 +97,21 @@ On App content > Privacy policy: `https://chalker.hoareau-marion.eu/privacy`. Go
 | Do you provide a way for users to request that their data is deleted? | Yes | The address to write to is on the privacy page; the app deletes its backups itself. For a link: the address of the privacy page |
 | Independent security review | No | There was none |
 
-**Data types.** Tick these three, and no other:
+**Data types.** Tick these six, and no other:
 
 | Type | Collected or shared | Ephemeral | Required | Purposes |
 | --- | --- | --- | --- | --- |
 | Personal info > Email address | Collected | No | Optional | Account management |
 | Personal info > User IDs | Collected | No | Optional | App functionality, Account management |
 | App activity > App interactions | Collected | No | Optional | Analytics |
+| Personal info > Name | Collected | No | Optional | App functionality |
+| App activity > Other user-generated content | Collected | No | Optional | App functionality |
+| App info and performance > Diagnostics | Collected | No | Optional | App functionality |
 
 - **Email address, User IDs**: the sign-in page that the app opens and the internal identifier of the athlete, in each request. Optional, since the app works without an account (« a user has control over its collection and can use the app without providing it »). The identifier that Polar and Withings give for the athlete also passes through the relay, in memory only.
 - **App interactions**: the server logs each request, with the identifier, for 14 days. Google has no purpose for finding faults but « Analytics », whose definition includes « to diagnose and fix bugs or crashes ». Nothing measures how athletes use the app.
-- **Nothing is shared**: no data goes from the app to a third party. The athlete signs in to Polar and Withings on their own pages.
+- **Name, other user-generated content, diagnostics**: « Signaler un bug » (#1134), only when the athlete sends one: the server adds their name, the report holds their text, the versions and the model of the phone, and the diagnosis if they add it.
+- **Nothing is shared**: the report becomes an issue in a private repository on GitHub, a service provider that Google does not count as sharing, after an action of the athlete; no other data goes from the app to a third party. The athlete signs in to Polar and Withings on their own pages.
 
 **What not to tick, and why**
 
@@ -115,12 +119,11 @@ On App content > Privacy policy: `https://chalker.hoareau-marion.eu/privacy`. Go
 | --- | --- |
 | Health info, Fitness info | On the phone, they are « only processed locally ». In a backup, they leave it « unreadable by you or anyone other than the sender and recipient as a result of end-to-end encryption », which is out of scope: only the athlete has the key ([the file](../reference/backup-file.md)). What comes from Polar and Withings arrives on the phone without passing through the server, and « collect » means « transmitting data from your app off a user's device » |
 | Calendar events | The booked classes of Peppy (ADR [0072](../explanation/adr/0072-classes-booked-in-peppy.md)) are read and kept on the phone, « only processed locally ». In a backup they are encrypted end to end, as the rest of the logbook |
-| Name | The app sends none: the server already has the one of the account |
 | Files and docs | A file that the athlete saves goes where they choose, not to Chalker |
-| Crash logs, Diagnostics | The app has no library for them. Google collects those of Android vitals itself, from users who [agreed to it](https://support.google.com/googleplay/android-developer/answer/9859174) |
+| Crash logs | The app has no library for them. Google collects those of Android vitals itself, from users who [agreed to it](https://support.google.com/googleplay/android-developer/answer/9859174) |
 | Device or other IDs | None is read. The in-app updates library of Google sends « device metadata » and the version of the app to Google Play ([its data safety](https://developer.android.com/guide/playcore/in-app-updates#data-safety)); Google names no identifier there |
 
-Look at the form again when the app sends something new: the whiteboard photo and the bug report would each add a type.
+Look at the form again when the app sends something new: the whiteboard photo would add a type.
 
 ### Declare the notification of a run
 

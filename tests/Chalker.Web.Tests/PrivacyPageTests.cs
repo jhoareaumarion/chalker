@@ -49,7 +49,9 @@ public class PrivacyPageTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Contains("Seule ta clé de récupération l'ouvre", parts[0].TextContent, StringComparison.Ordinal);
         Assert.Contains("Il ne les garde pas et ne les écrit dans aucun journal.", parts[0].TextContent, StringComparison.Ordinal);
         // Not in the app: nothing announces them there.
-        Assert.DoesNotMatch("(?i)garmin|photo|mistral|bug|open wearables", parts[0].TextContent);
+        Assert.DoesNotMatch("(?i)garmin|photo|mistral|open wearables", parts[0].TextContent);
+        // #1134: the report of the app has no email address, unlike that of the site.
+        Assert.Contains("Ton adresse e-mail n'y est pas.", parts[0].TextContent, StringComparison.Ordinal);
         Assert.Contains("tes données sont enregistrées sur le serveur de Chalker", parts[1].TextContent, StringComparison.Ordinal);
         Assert.Contains("Les sauvegardes chiffrées de ton appli Android sont effacées aussi.", parts[1].TextContent, StringComparison.Ordinal);
     }

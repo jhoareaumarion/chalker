@@ -45,6 +45,7 @@ it("leaves no text of what was deleted in the file", async () => {
     forgetReminders: async () => {},
     forgetConnections: async () => {},
     signOut: async () => {},
+    forgetReports: () => {},
   });
 
   expect(read()).toBe(false);

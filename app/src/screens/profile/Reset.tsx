@@ -22,6 +22,7 @@ import {
 import { useData } from "../../data/useData";
 import { startAgain } from "../../logbook";
 import { forgetReminders } from "../../reminders/reminders";
+import { reports } from "../../reports/reports";
 import { database } from "../../storage/storage";
 import { useStore } from "../../store";
 import { forgetSwitch } from "../../switch/switch";
@@ -98,6 +99,7 @@ function Question({ onClose }: { onClose: () => void }) {
             for (const end of ends) if (end.status === "rejected") throw end.reason;
           },
           signOut,
+          forgetReports: reports.forget,
         });
       } catch (error) {
         // The word stays: only try again.
