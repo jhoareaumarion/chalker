@@ -75,6 +75,7 @@ export default defineConfig({
   build: { assetsInlineLimit: 0 },
   test: {
     include: ["tests/**/*.test.{ts,tsx}"],
+    globalSetup: "tests/temporary-folder.ts",
     // Tests that only compute or draw pages have passed 5 s on a loaded computer. A hang is reported after this long.
     testTimeout: 20_000,
   },
