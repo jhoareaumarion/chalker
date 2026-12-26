@@ -154,7 +154,7 @@
   "polar.Receives.1": "tes entraînements : durée, fréquence cardiaque et zones",
   "polar.Receives.2": "tes nuits : sommeil, fréquence cardiaque et variabilité cardiaque",
   "polar.First": "Tes 28 dernières nuits tout de suite. Tes entraînements à partir de maintenant : Polar ne donne pas ceux d’avant.",
-  "polar.Then": "À chaque ouverture. Polar ne donne que les 4 dernières semaines : Chalker te prévient avant que tu perdes des données.",
+  "polar.Then": "À chaque ouverture. Polar ne donne que les 4 dernières semaines : Chalker te prévient avant que tu perdes des données, si ses notifications sont autorisées.",
   "polar.Coming": "Tes entraînements arriveront à partir de maintenant.",
   "polar.Keeps": "Tes entraînements et tes nuits déjà reçus restent sur ce téléphone si tu déconnectes Polar.",
   "polar.Stops": "Tes entraînements et tes nuits n’arriveront plus. Ceux déjà reçus restent sur ce téléphone.",
