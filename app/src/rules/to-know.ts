@@ -82,8 +82,8 @@ export interface ToKnowHistory {
 
 /**
  * The findings of a plan, the first two in the order of the ADR: muscles, short nights, load of the week, nocturnal
- * heart rate. Short nights that last night is part of are left out when it decides the suggestion: see
- * `toKnowLastNight`. Nothing of the nights before the bands are active.
+ * heart rate. The short nights are left out when « Pourquoi » already says that last night was short, whatever decided
+ * the suggestion: see `toKnowLastNight`. Nothing of the nights before the bands are active.
  */
 export function toKnowOf(
   plan: readonly SessionPart[],
@@ -94,7 +94,7 @@ export function toKnowOf(
 ): readonly ToKnow[] {
   return [
     toKnowMuscles(plan, map, fatigue, muscles),
-    reading && !lastNightDecides(reading) ? shortNights : null,
+    reading && !lastNightSaidShort(reading) ? shortNights : null,
     toKnowLoad(load),
     reading && toKnowHeartRate(reading),
   ]
@@ -102,13 +102,12 @@ export function toKnowOf(
     .slice(0, TO_KNOW_MOST);
 }
 
-/** The count of short nights that joins the finding of last night, when last night decides the suggestion. */
+/** The count of short nights that joins the finding of last night, when that finding says it was short. */
 export function toKnowLastNight({ reading, shortNights }: ToKnowNights): number | null {
-  return reading && shortNights && lastNightDecides(reading) ? shortNights.seconds.length : null;
+  return reading && shortNights && lastNightSaidShort(reading) ? shortNights.seconds.length : null;
 }
 
-const lastNightDecides = (reading: NightReading) =>
-  nightPrepFindings(reading).some(({ measure, isDown }) => measure === "sleep" && isDown);
+const lastNightSaidShort = (reading: NightReading) => nightPrepFindings(reading).some(({ place }) => place === "short");
 
 /**
  * The short nights, against the usual duration of `NightBands`, among the last 4 that have one, of the last 7 dates and

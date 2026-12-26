@@ -212,21 +212,32 @@ describe("several short nights", () => {
     expect(toKnowShortNights(nights, today)).toBeNull();
   });
 
-  it("join the finding of last night when it decides the suggestion, and take no place then", () => {
-    const decided = read(short(0, 1, 2));
-    expect(decided.reading?.suggestion).toBe("lightenWod");
-    expect(toKnowLastNight(decided)).toBe(3);
-    expect(
-      toKnowOf([], map, { fatigue: {}, load: trend([1, 1, 1, 1], 0) }, MOVEMENT_CATALOGUE_MUSCLES, decided),
-    ).toEqual([]);
-    const before = read(short(1, 2, 3));
-    expect(before.reading?.suggestion).toBe("none");
-    expect(toKnowLastNight(before)).toBeNull();
-    // Active recovery is decided by the RMSSD alone: the short night is not what decides it.
-    const recover = read(nightsOf((age) => ({ ...(age < 3 && { hours: 5.5 }), ...(age < 7 && { rmssd: 40 }) })));
-    expect(recover.reading?.suggestion).toBe("recover");
-    expect(toKnowLastNight(recover)).toBeNull();
-  });
+  // The nights of the last 7 dates give the RMSSD its place; the 3 short ones are with last night, or before it.
+  const suggestions = [
+    ["none", "not short", [1, 2, 3], null],
+    ["lighten", "short", [0, 1, 2], 63],
+    ["lighten", "not short", [1, 2, 3], 63],
+    ["recover", "short", [0, 1, 2], 40],
+    ["recover", "not short", [1, 2, 3], 40],
+    ["lightenWod", "short", [0, 1, 2], null],
+  ] as const;
+
+  it.each(suggestions)(
+    "with the suggestion %s and last night %s, are said once",
+    (suggestion, night, ages: readonly number[], rmssd) => {
+      const slept = read(
+        nightsOf((age) => ({
+          ...(ages.includes(age) && { hours: 5.5 }),
+          ...(rmssd !== null && age < 7 && { rmssd }),
+        })),
+      );
+      expect(slept.reading?.suggestion).toBe(suggestion);
+      expect(slept.reading?.sleep?.isShort).toBe(night === "short");
+      const found = toKnowOf([], map, { fatigue: {}, load: trend([1, 1, 1, 1], 0) }, MOVEMENT_CATALOGUE_MUSCLES, slept);
+      expect(toKnowLastNight(slept)).toBe(night === "short" ? 3 : null);
+      expect(found.map(({ kind }) => kind)).toEqual(night === "short" ? [] : ["shortNights"]);
+    },
+  );
 });
 
 describe("the heart rate of the nights", () => {
