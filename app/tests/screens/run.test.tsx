@@ -959,6 +959,11 @@ async function aHeavyWeek() {
 describe("« À savoir » before the session", () => {
   const summary = () => textOf(page().querySelector(".prep-fold summary"));
   const found = () => all(".prep-fold .prep-finding").map(textOf);
+  /** The sign before each finding, with its colour. */
+  const signs = () =>
+    all(".prep-fold .prep-finding .prep-mark").map(
+      (mark) => `${mark.querySelector("use")?.getAttribute("href")?.split("#")[1]} ${mark.getAttribute("class")}`,
+    );
   const fold = () => page().querySelector<HTMLDetailsElement>(".prep-fold");
 
   it("shows without a watch, open, with the muscles then the load, and lasts until the run is begun", async () => {
@@ -1059,6 +1064,21 @@ describe("« À savoir » before the session", () => {
     expect(found().join()).toContain("5h30 de sommeil · habituel 7h303e nuit courte sur les 4 dernières");
     expect(found().join()).not.toContain("nuits courtes");
     expect(textOf(page())).not.toContain("À savoir");
+    // The short night is out of the ordinary and decides nothing here: neither a check nor an arrow (#1322).
+    expect(signs()).toEqual(["i-down icon prep-mark prep-mark-down", "i-info icon prep-mark"]);
+  });
+
+  it("puts no check beside an RMSSD above the usual values", async () => {
+    await lowNights();
+    await data.write(
+      ...(await data.all(nights)).map((night) =>
+        save(nights, { ...night, meanRmssd: Number(night.id.slice("night-".length)) < 7 ? 90 : night.meanRmssd }),
+      ),
+    );
+    await openRun(await plan([force()]));
+    expect(textOf(page().querySelector(".prep-title"))).toBe("Séance normale");
+    expect(found()[0]).toContain("Ta VFC est au-dessus de tes valeurs");
+    expect(signs()).toEqual(["i-info icon prep-mark", "i-check icon prep-mark prep-mark-ok"]);
   });
 
   it("joins the count to last night when it decides, without saying it again", async () => {

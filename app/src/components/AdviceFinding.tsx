@@ -9,6 +9,8 @@ export interface AdviceFindingProps {
   title: string;
   /** It weighs in the advice. */
   drives?: boolean;
+  /** A measure out of its usual values: without weighing in the advice, an i and no colour, never a check. */
+  unusual?: boolean;
   /** « 54 ms sur 7 nuits, −8 % », « habituel 56–62 ms ». */
   facts: readonly string[];
   /** Its chart. */
@@ -16,7 +18,8 @@ export interface AdviceFindingProps {
 }
 
 /** One thing said before a session: an item of a <ul className="prep-findings"> in SessionAdvice. */
-export function AdviceFinding({ measure, title, drives, facts, children }: AdviceFindingProps) {
+export function AdviceFinding({ measure, title, drives, unusual, facts, children }: AdviceFindingProps) {
+  const sign = measure && drives ? "down" : measure && !unusual ? "ok" : null;
   return (
     <li
       className={classes(
@@ -27,8 +30,8 @@ export function AdviceFinding({ measure, title, drives, facts, children }: Advic
     >
       <p className="prep-finding-head">
         <Icon
-          name={measure ? (drives ? "i-down" : "i-check") : "i-info"}
-          className={measure ? (drives ? "prep-mark prep-mark-down" : "prep-mark prep-mark-ok") : "prep-mark"}
+          name={sign === "down" ? "i-down" : sign === "ok" ? "i-check" : "i-info"}
+          className={sign ? `prep-mark prep-mark-${sign}` : "prep-mark"}
         />
         <strong>{title}</strong>
       </p>
