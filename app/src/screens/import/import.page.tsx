@@ -18,7 +18,7 @@ import { useData } from "../../data/useData";
 import { logbook, logbookBegun, START } from "../../logbook";
 import { close, focusTitle, open, restart, useBack } from "../../navigation";
 import { page } from "../../page";
-import type { Entries } from "../../site-copy/check";
+import type { Erased } from "../../site-copy/check";
 import { type CopyState, megabytes } from "../../site-copy/copying";
 import { siteCopy } from "../../site-copy/site-copy";
 import {
@@ -45,7 +45,7 @@ import { useScreenOn } from "./useScreenOn";
 function Import() {
   const state = useStore(siteCopy);
   const former = useStore(siteCopy.former);
-  const [question, setQuestion] = useState<Entries | null>(null);
+  const [question, setQuestion] = useState<Erased | null>(null);
   /** What follows the copy. */
   const [after, setAfter] = useState<"backups" | "ready" | null>(null);
 
@@ -53,7 +53,7 @@ function Import() {
     if (siteCopy.get().at !== "none") return;
     // Asked already from Profil; but no way here may erase an entry without a word.
     siteCopy.toAsk().then(
-      (entries) => (entries ? setQuestion(entries) : void siteCopy.start()),
+      (erased) => (erased ? setQuestion(erased) : void siteCopy.start()),
       () => void siteCopy.start(), // it says what is wrong with the data
     );
   }, []);
@@ -69,7 +69,7 @@ function Import() {
   useEffect(focusTitle, [view]);
 
   const leaves = state.at === "failed" || state.at === "empty";
-  useBack(!question && state.at !== "none", () => {
+  useBack(!question && state.at !== "none" && state.at !== "asks", () => {
     if (after === "backups") setAfter(null);
     else if (leaves) toTheStart();
   });
@@ -82,24 +82,29 @@ function Import() {
   }
   switch (state.at) {
     case "none":
+    case "asks": {
+      const erased = state.at === "asks" ? state.erased : question;
       return (
         <div className="stack">
           <h1>{texts("Copying")}</h1>
           <ReplaceDialog
-            open={question !== null}
-            entries={question}
-            copiedAt={null}
+            open={erased !== null}
+            erased={erased}
+            copiedAt={former?.copiedAt ?? null}
             onClose={() => {
               setQuestion(null);
+              siteCopy.leave();
               close();
             }}
             onConfirm={() => {
               setQuestion(null);
+              siteCopy.accept(erased);
               void siteCopy.start();
             }}
           />
         </div>
       );
+    }
     case "running":
       return <Running step={state.step} />;
     case "failed":

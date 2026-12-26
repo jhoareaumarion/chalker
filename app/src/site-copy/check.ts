@@ -1,4 +1,4 @@
-import { draftKind, draftKinds } from "../data/sessionDrafts";
+import { allRuns, draftKind } from "../data/sessionDrafts";
 import { Decimal } from "../rules/decimal";
 import { prRulesCurrentPr } from "../rules/pr-rules";
 import type { RepMaxRecord } from "../rules/rep-max-record";
@@ -195,7 +195,41 @@ export interface Entries {
   readonly run: boolean;
 }
 
-export async function entriesSince(database: Database, copiedAt: string | null): Promise<Entries> {
+/** All that a copy from the site would take away from this logbook. */
+export interface Erased extends Entries {
+  /** Sessions of the copy that the athlete deleted here: they come back. */
+  readonly deletedSessions: number;
+  /** Records, skills and weights of the copy, deleted here. */
+  readonly deletedOthers: number;
+  /**
+   * Nights, workouts or weigh-ins that came here from other applications, or a workout that the athlete linked to a session
+   * or put aside: a reading writes the same rows, so nothing tells how many of these there are.
+   */
+  readonly received: boolean;
+}
+
+export const erasesNothing = ({ sessions, others, drafts, run, deletedSessions, deletedOthers, received }: Erased) =>
+  sessions + others + drafts + deletedSessions + deletedOthers === 0 && !run && !received;
+
+/** The start of the ids (UUID version 7) of the rows made at an instant. */
+const idAt = (instant: string) =>
+  Date.parse(instant)
+    .toString(16)
+    .padStart(12, "0")
+    .replace(/^(.{8})/, "$1-");
+
+async function isRunning(database: Database): Promise<boolean> {
+  for (const { sessionId } of await allRuns(database)) {
+    if ((await database.query("select 1 from sessions where id = ?", sessionId)).length > 0) return true;
+  }
+  return false;
+}
+
+/**
+ * Every table that holds something of the athlete's is counted here, or goes with one that is:
+ * tests/site-copy/erased.test.ts fails on one that is not.
+ */
+export async function entriesSince(database: Database, copiedAt: string | null): Promise<Erased> {
   const since = copiedAt ?? "";
   // `changed_at` alone would also count what the app did by itself: a movement renamed by the catalogue, a PR announced.
   const later = "changed_at > ?1 and updated_at > ?1";
@@ -209,16 +243,41 @@ export async function entriesSince(database: Database, copiedAt: string | null):
     `skill_achievements where ${later}`,
     `body_weights where ${later} and source is null`,
     "movements where changed_at > ?1 and created_at > ?1 and created_by_athlete_id is not null",
+    // « Ignorer » a PR to attempt: one answer, at one rep count or at all those of the lift.
+    "(select 1 from pr_attempt_dismissals where created_at > ?1 group by movement_id, created_at)",
+    // Saved with the session that they are of, which is then counted already.
+    `session_feelings where rated_at > ?1 and not exists (select 1 from sessions s
+      where s.id = session_feelings.id and s.changed_at > ?1 and s.updated_at > ?1)`,
     // The settings of a new logbook are no entry.
     ...(copiedAt === null ? [] : ["athletes where changed_at > ?1"]),
   ];
   let sum = 0;
   for (const rows of others) sum += await number(rows);
   const drafts = (await database.all(sessionDrafts)).filter(({ id }) => draftKind(id) === "typed");
+  // Of what came with the copy: one that was made here since, then deleted, is not on the site. The records of a session
+  // that is deleted go in the same instant as it.
+  const deleted = (rows: string) =>
+    number(
+      `deletions d where d.deleted_at > ?1 and substr(d.row_id, 1, 13) <= '${idAt(copiedAt ?? "1970-01-01")}' and ${rows}`,
+    );
+  const received = [
+    ...["workouts", "nights", "wearable_records"].map((table) => `${table} where changed_at > ?1`),
+    "body_weights where changed_at > ?1 and source is not null and weight_kg is not null",
+  ];
+  const cameSince = await Promise.all(received.map(number));
   return {
     sessions: await number(`sessions where ${later} and created_at > ?1`),
     others: sum,
     drafts: drafts.length,
-    run: (await draftKinds(database)).run,
+    // One whose session has gone cannot be ended.
+    run: await isRunning(database),
+    deletedSessions: await deleted("d.table_name = 'sessions'"),
+    deletedOthers:
+      (await deleted(`(d.table_name in ('skill_achievements', 'body_weights')
+        or (d.table_name = 'rep_max_records' and not exists (select 1 from deletions s
+          where s.table_name = 'sessions' and s.deleted_at = d.deleted_at)))`)) +
+      // A weigh-in that was received keeps its row, without its values.
+      (await number(`body_weights where ${later} and source is not null and weight_kg is null`)),
+    received: cameSince.some((rows) => rows > 0),
   };
 }

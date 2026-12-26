@@ -1,10 +1,12 @@
 import { expect, it } from "vitest";
+import { runDraft } from "../../src/data/sessionDrafts";
 import { CopyError, type CopySource } from "../../src/site-copy/copy";
 import { type CopyState, siteCopying } from "../../src/site-copy/copying";
 import { Database, save } from "../../src/storage/database";
+import { newId } from "../../src/storage/ids";
 import { IMPORTED, openFile } from "../../src/storage/open";
-import { bodyWeights, sessionDrafts, sessions } from "../../src/storage/tables";
-import { fill, weight } from "../storage/made-up";
+import { bodyWeights, nights, sessionDrafts, sessions } from "../../src/storage/tables";
+import { fill, rows, weight } from "../storage/made-up";
 import { newSqlite } from "../storage/node";
 import { copyCatalogues, exported, siteOf } from "./made-up-site";
 
@@ -130,7 +132,7 @@ it("what is here is asked about, once", async () => {
   await new Promise((resolve) => setTimeout(resolve, 5));
   const now = new Date().toISOString();
   await database.write(save(bodyWeights, { ...weight, createdAt: now, updatedAt: now }));
-  expect(await copy.toAsk()).toEqual({ sessions: 0, others: 1, drafts: 0, run: false });
+  expect(await copy.toAsk()).toMatchObject({ sessions: 0, others: 1, drafts: 0, run: false });
 });
 
 it("a session being typed is asked about, also when it is begun after the answer", async () => {
@@ -139,7 +141,79 @@ it("a session being typed is asked about, also when it is begun after the answer
   copy.accept(await copy.toErase());
   expect(await copy.toAsk()).toBe(null);
   await database.write(save(sessionDrafts, { id: "new", content: "{}" }));
-  expect(await copy.toAsk()).toEqual({ sessions: 0, others: 0, drafts: 1, run: false });
+  expect(await copy.toAsk()).toMatchObject({ sessions: 0, others: 0, drafts: 1, run: false });
+  await copy.start();
+  expect(copy.get().at).toBe("asks");
+  copy.accept(await copy.toErase());
   await copy.start();
   expect(await database.all(sessionDrafts)).toEqual([]);
+});
+
+/** A site whose answer does something here in the middle of the copy: the page may have been left meanwhile. */
+const meanwhile = (does: () => Promise<unknown>): CopySource => ({
+  async *read(path) {
+    yield* siteOf().source.read(path);
+    if (path === "/export") await does();
+  },
+});
+
+it("what is noted while the copy comes is never erased without a word", async () => {
+  const { copy, database, given, nothingAside } = await copying(siteOf().source);
+  await copy.start();
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  const noted = () => ({
+    ...weight,
+    id: newId(),
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  });
+  given.source = meanwhile(() => database.write(save(bodyWeights, { ...noted(), measuredOn: "2027-01-02" })));
+  await copy.start();
+  expect(copy.get()).toMatchObject({ at: "asks", erased: { others: 1 } });
+  expect(await nothingAside()).toBe(true);
+  expect(await database.count("body_weights", "measured_on = '2027-01-02'")).toBe(1);
+
+  // The answer is for what was said, and no more.
+  copy.accept(await copy.toErase());
+  given.source = meanwhile(() => database.write(save(bodyWeights, { ...noted(), measuredOn: "2027-01-03" })));
+  await copy.start();
+  expect(copy.get()).toMatchObject({ at: "asks", erased: { others: 2 } });
+
+  // It holds for a try that failed.
+  copy.accept(await copy.toErase());
+  given.source = {
+    // biome-ignore lint/correctness/useYield: it fails before anything comes.
+    async *read() {
+      throw new CopyError("network");
+    },
+  };
+  await copy.start();
+  expect(copy.get().at).toBe("failed");
+  given.source = siteOf().source;
+  await copy.start();
+  expect(copy.get().at).toBe("copied");
+  expect(await copy.toErase()).toBe(null);
+});
+
+it("a run is never erased, whatever was answered", async () => {
+  const { copy, database } = await copying(siteOf().source);
+  await copy.start();
+  const [session] = await database.all(sessions, "is_planned = 1");
+  if (!session) throw new Error("The copy has none");
+  await database.write(save(sessionDrafts, { id: runDraft(session.id), content: "{}" }));
+  copy.accept(await copy.toErase());
+  expect(await copy.toAsk()).toMatchObject({ run: true });
+  await copy.start();
+  expect(copy.get()).toMatchObject({ at: "asks", erased: { run: true } });
+  expect((await database.all(sessionDrafts)).length).toBe(1);
+});
+
+it("a night that comes from the watch during the copy asks nothing", async () => {
+  const { copy, database, given } = await copying(siteOf().source);
+  await copy.start();
+  given.source = meanwhile(() =>
+    database.write(save(nights, { ...rows.nights[0], id: newId(), wakeDate: "2027-01-02" })),
+  );
+  await copy.start();
+  expect(copy.get().at).toBe("copied");
 });

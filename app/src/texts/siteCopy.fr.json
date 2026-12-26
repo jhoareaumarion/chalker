@@ -149,6 +149,16 @@
   "Erase.Since.Other": "Tu les as notées dans l’appli depuis la dernière copie. Elles ne sont pas sur le site.",
   "Erase.Here.One": "Tu l’as notée dans l’appli. Elle n’est pas sur le site.",
   "Erase.Here.Other": "Tu les as notées dans l’appli. Elles ne sont pas sur le site.",
+  "Erase.Received": "Des données reçues de tes applis seront effacées",
+  "Erase.Received.Note": "Des nuits, entraînements ou pesées sont arrivés dans l’appli, ou tu les as associés à une séance.",
+  "Back.Sessions.One": "1 séance supprimée dans l’appli reviendra",
+  "Back.Sessions.Other": "{0} séances supprimées dans l’appli reviendront",
+  "Back.Entries.One": "1 saisie supprimée dans l’appli reviendra",
+  "Back.Entries.Other": "{0} saisies supprimées dans l’appli reviendront",
+  "Back.Note": "Tu pourras les supprimer à nouveau après l’import.",
+  "Run": "Termine d’abord ta séance",
+  "Run.Note": "Tu as commencé une séance. L’import effacerait sa progression : termine-la, ou quitte-la sans l’enregistrer.",
+  "Close": "Fermer",
   "Erase.Backup.One": "Elle n’est pas dans la sauvegarde.",
   "Erase.Backup.Other": "Elles ne sont pas dans la sauvegarde."
 }

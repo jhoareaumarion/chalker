@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
+import { runDraft } from "../src/data/sessionDrafts";
 import { Decimal } from "../src/rules/decimal";
-import { Database, save } from "../src/storage/database";
+import { Database, remove, save } from "../src/storage/database";
 import { newId } from "../src/storage/ids";
 import { openFile } from "../src/storage/open";
 import type { Sqlite } from "../src/storage/sqlite";
@@ -305,10 +306,21 @@ test("what was noted in the app since is counted before it is erased", async ({ 
       save(sessions, { ...noted, id: newId() }),
       save(sessions, { ...noted, id: newId() }),
       save(sessionDrafts, { id: "new", content: "{}" }),
+      save(sessionDrafts, { id: runDraft(first.id), content: "{}" }),
     );
   });
-  await button(page, "Importer à nouveau").click();
   const dialog = page.getByRole("dialog");
+  // The progress of a run is never erased.
+  await button(page, "Importer à nouveau").click();
+  await expect(dialog).toContainText("Termine d’abord ta séance");
+  await expect(dialog.getByRole("button")).toHaveText(["Fermer"]);
+  await button(page, "Fermer").click();
+  await expect(dialog).toHaveCount(0);
+  await inData(sqlite, async (database) => {
+    const runs = await database.all(sessionDrafts, "id <> 'new'");
+    await database.write(...runs.map(({ id }) => remove(sessionDrafts, id)));
+  });
+  await button(page, "Importer à nouveau").click();
   await expect(dialog).toContainText("2 séances seront effacées");
   await expect(dialog).toContainText("depuis la dernière copie");
   await expect(dialog).toContainText("Une séance en cours de saisie sera effacée.");

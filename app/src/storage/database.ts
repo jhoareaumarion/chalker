@@ -156,12 +156,19 @@ export class Database {
 
   /**
    * Puts a database that was made aside, and closed, in place of everything here (open.ts): all, or nothing and an
-   * error. This Database goes on with the new data.
+   * error. This Database goes on with the new data. With `seen`, what `changes` was when the athlete was told what goes:
+   * false, and nothing is replaced, when something changed since.
    */
-  replaceWith(sqlite: Sqlite, name: string): Promise<void> {
-    return this.#change(async () => {
-      await putInPlace(sqlite, this.#file, name);
-      this.#logbook.set({ from: name });
+  replaceWith(sqlite: Sqlite, name: string, seen?: number): Promise<boolean> {
+    return this.#inTurn(async () => {
+      if (seen !== undefined && this.#changes.get() !== seen) return false;
+      try {
+        await putInPlace(sqlite, this.#file, name);
+        this.#logbook.set({ from: name });
+      } finally {
+        this.#changes.set(this.#changes.get() + 1);
+      }
+      return true;
     });
   }
 
