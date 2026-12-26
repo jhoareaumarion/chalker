@@ -89,7 +89,7 @@ a, button, input, select, textarea, label, summary { touch-action: manipulation;
 /* Headings are plain bold text in the body face, in sentence case. The
    element is chosen for the outline; .item-title and .eyebrow change the
    look. */
-h1, h2, h3 {
+h1, h2, h3, h4 {
   font-family: var(--font-body);
   font-weight: 700;
   line-height: var(--lh-tight);
