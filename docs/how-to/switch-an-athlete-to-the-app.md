@@ -21,6 +21,8 @@ An iPhone or a computer says nothing of the app nor of the day to come: tell the
 
 ## Before the first invitation
 
+**The setting stays unset for now**: it waits for the owner's own switch and for the first invited athlete.
+
 Set `Chalker__AndroidApp__Url` to the address that opens Chalker in the Play Store for a tester: in the Play Console, Test and release > Testing > Internal testing > Testers, « Copy link ». Add the Google account of the athlete to the list of testers first: for anyone else the link answers that the app is not available.
 
 **The setting also changes the first sign-in of any new member on an Android phone**, invited to the app or not: it shows « Bienvenue sur Chalker », with Google Play or « Continuer sur le site », and creates nothing before that choice. So set it only once the app can open a new logbook (#1142). Without it, the site never speaks of the app, whatever `switch invite` recorded.

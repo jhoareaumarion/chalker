@@ -47,6 +47,10 @@ Choose a list of rows over a list of cards when items have no inner structure. C
 
 `dl.dl`: label and value pairs in two columns, labels in secondary ink, values in weight 600. For the facts of one thing (intervals, total duration, load; display name, member since). The label column is 9 rem at most (7 rem under 360 px) and long values wrap.
 
+## Facts
+
+`ul.facts`: what to know before choosing, two to four facts, each a decorative icon and a sentence whose first words are in `strong`. On a `.card`. Not a list of links, nor label and value pairs (`dl.dl`).
+
 ## Empty state
 
 `.empty`: a centred block, without a frame, that stands where a list would be.
