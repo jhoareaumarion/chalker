@@ -1,6 +1,6 @@
 # 0073. In the app, the reps of a movement without a load follow the athlete's best
 
-- Status: proposed on 2026-12-26; the owner asked for this ADR and for its implementation right behind it, and has the figures of section 2 to confirm
+- Status: accepted by the owner on 2026-12-26, the figures of section 2 included
 - Date: 2026-12-26
 - Issues: #1351, #1352, #1353, epic #1349
 - Amends: [0035](0035-types-of-renfo.md), « the prescription of a movement », for the app only
