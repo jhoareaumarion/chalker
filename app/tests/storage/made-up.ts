@@ -20,10 +20,12 @@ import {
   nights,
   records,
   type SiteCopy,
+  type SiteSwitch,
   sessionDrafts,
   sessionFeelings,
   sessions,
   siteCopies,
+  siteSwitches,
   type WearableRecord,
   wearableRecords,
   workouts,
@@ -229,6 +231,21 @@ export const siteCopy: SiteCopy = {
   differences: [{ area: "prs", site: "3", here: "2", unit: null, missing: ["Power clean, 3RM"], changed: [] }],
 };
 
+export const siteSwitch: SiteSwitch = {
+  copy: "made-up-copy",
+  exportedAt: "2026-12-23T17:03:58.000Z",
+  copiedAt: siteCopy.copiedAt,
+  figures: siteCopy.figures,
+  kept: "phone",
+  leftOut: [{ table: "sessions", id: "left-out", at: "2026-12-20T10:00:00.000Z" }],
+  first: false,
+  backupId: "made-up-backup",
+  backupReceivedAt: "2026-12-23T17:20:00.000Z",
+  askedAt: "2026-12-23T17:21:00.000Z",
+  switchedAt: "2026-12-23T17:21:01.000Z",
+  deletionFrom: "2027-01-22",
+};
+
 export const brandReading: BrandReading = {
   id: "polar",
   cursor: "1797100000",
@@ -251,8 +268,8 @@ export const someBookings: readonly Booking[] = [
 
 const removed = { ...weight, id: id(), measuredOn: "2026-12-01" };
 
-/** What fills every table, a deletion included. */
-export const everything: readonly Change[] = [
+/** What a logbook held before there was a switch (version 7). */
+export const withoutSwitch: readonly Change[] = [
   save(athletes, athlete),
   ...someMovements.map((row) => save(movements, row)),
   ...[...allSessions.values()].map((row) => save(sessions, row)),
@@ -273,5 +290,8 @@ export const everything: readonly Change[] = [
   save(bodyWeights, removed),
   remove(bodyWeights, removed.id),
 ];
+
+/** What fills every table, a deletion included. */
+export const everything: readonly Change[] = [...withoutSwitch, save(siteSwitches, siteSwitch)];
 
 export const fill = (database: Database) => database.write(...everything);

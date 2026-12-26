@@ -17,4 +17,6 @@ const seen = (table: string, column: string, where = "") =>
 export const mark = `select case when exists (select 1 from athletes) then ${[
   ...followedTables.map((table) => seen(table, "changed_at", theirs[table])),
   seen("deletions", "deleted_at"),
+  // The site deletes its data only once a backup came after the switch: this makes the worker send one by itself.
+  "(select coalesce(max(switched_at), '') from site_switches)",
 ].join(" || ',' || ")} end`;

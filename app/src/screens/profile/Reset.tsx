@@ -24,6 +24,7 @@ import { forgetReminders } from "../../reminders/reminders";
 import { reports } from "../../reports/reports";
 import { database } from "../../storage/storage";
 import { useStore } from "../../store";
+import { forgetSwitch } from "../../switch/switch";
 import eraseFr from "../../texts/erase.fr.json";
 import { reader } from "../../texts/texts";
 import { useAction } from "../prs/useAction";
@@ -104,6 +105,7 @@ function Question({ onClose }: { onClose: () => void }) {
         setWord("");
         return;
       }
+      forgetSwitch();
       startAgain();
     });
 
@@ -114,8 +116,10 @@ function Question({ onClose }: { onClose: () => void }) {
       onClose={() => {
         if (busy) return;
         // The data is gone: there is no logbook to come back to.
-        if (failed === "StillSignedIn" || failed === "KeyKept") startAgain();
-        else onClose();
+        if (failed === "StillSignedIn" || failed === "KeyKept") {
+          forgetSwitch();
+          startAgain();
+        } else onClose();
       }}
       title={texts("Question")}
       describedBy={described}

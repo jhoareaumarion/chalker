@@ -1,12 +1,13 @@
 import "../../backup/backup.test";
 import "../../site-copy/copy.test";
+import "../../switch/place.test";
 import "../erase.test";
 import "../open.test";
 import "../storage.test";
 import "../../data/speed.test";
 import { tests } from "./vitest";
 
-// Runs the tests of the storage, of the backups and of the copy from the site, then the measures, one after the other and
+// Runs the tests of the storage, of the backups, of the copy from the site and of the passage to the app, then the measures, one after the other and
 // writes what they gave, in the page and in its title.
 
 const list = document.querySelector("ul");

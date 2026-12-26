@@ -3,9 +3,9 @@ import { Database, remove, save } from "../../src/storage/database";
 import { mark } from "../../src/storage/mark";
 import { openFile } from "../../src/storage/open";
 import { statement } from "../../src/storage/sqlite";
-import { ATHLETE_ID, athletes, bodyWeights, movements } from "../../src/storage/tables";
+import { ATHLETE_ID, athletes, bodyWeights, movements, siteSwitches } from "../../src/storage/tables";
 import { movement } from "../comparison/made-up";
-import { athlete, fill, weight } from "./made-up";
+import { athlete, fill, siteSwitch, weight } from "./made-up";
 import { newSqlite } from "./node";
 
 const later = () => new Promise((resolve) => setTimeout(resolve, 5));
@@ -51,6 +51,13 @@ it("The mark is null without a logbook, and then moves with each change of the a
       createdByAthleteId: ATHLETE_ID,
     }),
   );
+  expect(await moved()).toBe(true);
+  // The switch asks for one more backup, by itself: what goes before it does not.
+  await database.write(save(siteSwitches, { ...siteSwitch, switchedAt: null, deletionFrom: null }));
+  await moved();
+  await database.write(save(siteSwitches, { ...siteSwitch, switchedAt: null, deletionFrom: null, first: true }));
+  expect(await moved()).toBe(false);
+  await database.write(save(siteSwitches, siteSwitch));
   expect(await moved()).toBe(true);
   expect(new Set(seen.slice(1)).size).toBeGreaterThan(5);
 });

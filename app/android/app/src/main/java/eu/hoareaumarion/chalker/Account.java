@@ -212,10 +212,12 @@ public class Account extends Plugin {
         });
     }
 
+    /** The home page of the site, or « À envoyer » with `page` "outbox": the page of the app names no address. */
     @PluginMethod
     public void openSite(PluginCall call) {
+        String path = "outbox".equals(call.getString("page")) ? "/outbox" : "";
         try {
-            getActivity().startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(BuildConfig.SITE)));
+            getActivity().startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(BuildConfig.SITE + path)));
             call.resolve();
         } catch (ActivityNotFoundException noBrowser) {
             call.reject("No browser", Homelab.Problem.UNAVAILABLE.code);

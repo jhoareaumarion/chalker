@@ -11,7 +11,8 @@ Facts about the daily backups of the Android app (#1093, ADR [0066](../explanati
 | `backup-now` | « Sauvegarder maintenant », the end of the first set-up, a sign-in after a pause | none: without a network it says so at once |
 
 - They are works of WorkManager, which keeps them over a restart of the phone and an update of the app. The app plans the night again each time it opens and after each run, so that a clock that moved does not shift it for long. Android counts the time that passes, not the clock: a night planned with a wrong clock keeps its delay until the app opens. One planned more than 26 hours ahead is cancelled first, since WorkManager never plans before the last time that it planned.
-- **Nothing changed, nothing sent.** The app compares a mark: for each table that is followed ([data model](data-model.md)), how many rows there are and the sum of their `changed_at`, and the same of the deletions. The movements of the catalogue do not count. « Sauvegarder maintenant » always makes one. Each one begins by asking the homelab for its list, and a night without a change stops there; that also keeps the sign-in, which ends after 30 days without use.
+- **Nothing changed, nothing sent.** The app compares a mark: for each table that is followed ([data model](data-model.md)), how many rows there are and the sum of their `changed_at`, and the same of the deletions, then when the athlete switched from the site to the app: the switch makes one more backup leave by itself. The movements of the catalogue do not count. « Sauvegarder maintenant » always makes one. Each one begins by asking the homelab for its list, and a night without a change stops there; that also keeps the sign-in, which ends after 30 days without use.
+- **What the last one held.** The state that the page reads gives this mark with the last backup, when this phone made it: the switch from the site to the app names a backup only when the logbook still has the same mark at that moment (`src/switch/switching.ts`). After a restore, or with a backup made by another phone, there is none, and another backup is made first.
 - **One account.** They go to the account that turned them on, and to no other: the logbook of one athlete never pushes out the backups of another who signs in on the same phone, nor erases them. To change account, turn them off, then on.
 - **One phone.** Only the phone whose backup is the newest one of the homelab sends: see [Two phones](#two-phones).
 - **One at a time.** The one that waits makes nothing when the one before it began after it was asked for.
@@ -33,7 +34,7 @@ The homelab keeps the newest backup of each of the last 7 days and of the last 4
 
 1. The file is downloaded to `no_backup/chalker.received`, and its size and SHA-256 are compared with those of the list. Another key is then tried on the same file.
 2. It is decrypted into the database `chalker-restored`, checked and migrated ([The file of a backup](backup-file.md)). The catalogue of this version of the app is added.
-3. Over a logbook, the app says what is on the phone and not in the backup, and waits. It compares the rows by id and by the time of their last change; the date of the server proves nothing. A correction made with a clock that was behind is not seen. The PR attempts that were put aside are not mentioned.
+3. Over a logbook, the app says what is on the phone and not in the backup, and waits. It compares the rows by id and by the time of their last change; the date of the server proves nothing. A correction made with a clock that was behind is not seen.
 4. `Database.replaceWith` puts it in place, and deletes the database aside and the copy from before a migration, which is of the former logbook.
    What was open of the former logbook closes, as after a copy of the site (`closeFormer` in `src/logbook.ts`): a run with its notification and its sounds, a session half typed. Neither writes anything in the new one.
 5. The backups go on for the account that is signed in. A phone whose own key has made backups keeps it, since nothing else may open them; otherwise the key that opened the backup becomes that of the phone. If this fails, the logbook stays restored and the last screen says that they did not start again.
@@ -116,6 +117,7 @@ On an emulator with Android 16, December 2026, against a real server on the same
 | `no_backup/chalker.received`, `databases/chalker-restoredSQLite.db` | the file and what it holds, during a restore |
 | `no_backup/androidx.work.workdb` | what WorkManager planned |
 | `localStorage`, `backup-warning-put-off` | the day of the last « Plus tard » |
+| `localStorage`, `site-of-the-logbook` | what the site last said of where the logbook is, and to which account. « Effacer mes données » removes it |
 
 ## Permissions
 
