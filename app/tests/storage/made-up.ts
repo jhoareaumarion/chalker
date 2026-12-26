@@ -1,5 +1,6 @@
 import { newAthlete } from "../../src/rules/athlete";
 import type { BodyWeight } from "../../src/rules/body-weight";
+import type { Booking } from "../../src/rules/bookings";
 import { Decimal } from "../../src/rules/decimal";
 import type { Night } from "../../src/rules/night";
 import type { RepMaxRecord } from "../../src/rules/rep-max-record";
@@ -12,6 +13,7 @@ import {
   athletes,
   type BrandReading,
   bodyWeights,
+  bookings,
   brandReadings,
   dismissals,
   movements,
@@ -235,6 +237,18 @@ export const brandReading: BrandReading = {
   missedTo: "2026-11-12",
 };
 
+export const someBookings: readonly Booking[] = [
+  {
+    id: "1",
+    name: "Open Gym - Mezzanine",
+    day: "2026-12-31",
+    startsAt: "08:30:00",
+    endsAt: "10:00:00",
+    notGoing: true,
+  },
+  { id: "108", name: "WOD", day: "2026-12-28", startsAt: "18:30:00", endsAt: "19:30:00", notGoing: false },
+];
+
 const removed = { ...weight, id: id(), measuredOn: "2026-12-01" };
 
 /** What fills every table, a deletion included. */
@@ -255,6 +269,7 @@ export const everything: readonly Change[] = [
   save(sessionDrafts, { id: "new", content: '{"parts":[]}' }),
   save(siteCopies, siteCopy),
   save(brandReadings, brandReading),
+  ...someBookings.map((row) => save(bookings, row)),
   save(bodyWeights, removed),
   remove(bodyWeights, removed.id),
 ];

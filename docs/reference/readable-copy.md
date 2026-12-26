@@ -22,4 +22,4 @@ It is UTF-8, one object. The names inside the lists are those of the types of `a
 
 ## What it does not hold
 
-No token of the sign-in, no recovery key, nothing of a session that is being typed or run, nothing of the copy from the site, nor of where the reading of Polar and Withings is, nor of what was deleted (`session_drafts`, `site_copies`, `brand_readings`, `deletions`). A table that a later migration adds has to be named in `app/tests/files/readable.test.ts`, which fails otherwise.
+No token of the sign-in, no recovery key, nothing of a session that is being typed or run, nothing of the copy from the site, nor of where the reading of Polar and Withings is, nor of the classes booked in Peppy, nor of what was deleted (`session_drafts`, `site_copies`, `brand_readings`, `bookings`, `deletions`). A table that a later migration adds has to be named in `app/tests/files/readable.test.ts`, which fails otherwise.

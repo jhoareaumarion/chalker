@@ -133,6 +133,7 @@ const does: Readonly<Record<string, () => Promise<readonly [readonly Change[], P
 const notEntered = [
   "site_copies", // it is what is compared
   "brand_readings", // where a reading is: the next one begins again
+  "bookings", // of the calendar of the phone: the next reading fills it again
 ];
 
 it("every table is counted, or said not to be an entry", async () => {

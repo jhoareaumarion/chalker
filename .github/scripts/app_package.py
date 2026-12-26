@@ -21,6 +21,7 @@ PERMISSIONS = {
     # To unlock the phone before the recovery key is shown again (#1093); the second one is for Android 8.
     "android.permission.USE_BIOMETRIC",
     "android.permission.USE_FINGERPRINT",
+    "android.permission.READ_CALENDAR",  # the classes booked in Peppy, once connected (#1301, ADR 0072)
     "android.permission.VIBRATE",  # the end of a timer of a run (#1119)
     # The run in a notification, on time with the phone locked (#1122), which also needs WAKE_LOCK and POST_NOTIFICATIONS.
     "android.permission.FOREGROUND_SERVICE",
