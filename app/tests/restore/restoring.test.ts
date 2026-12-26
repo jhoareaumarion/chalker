@@ -10,7 +10,7 @@ import { newId } from "../../src/storage/ids";
 import { migrations } from "../../src/storage/migrations/migrations";
 import { COPY, openFile, RESTORED } from "../../src/storage/open";
 import { type Sqlite, statement } from "../../src/storage/sqlite";
-import { bodyWeights, records, sessionDrafts, sessions } from "../../src/storage/tables";
+import { bodyWeights, bookings, records, sessionDrafts, sessions } from "../../src/storage/tables";
 import { newFiles } from "../backup/node-files";
 import { everything } from "../storage/held";
 import { allSessions, fill } from "../storage/made-up";
@@ -105,6 +105,16 @@ it("on a new phone, it goes in place by itself, then the backups go on", async (
   expect(calls).toEqual(["file", "hold", "go on with the typed key", "release"]);
   expect((await phone.data.all(sessions)).length).toBe(allSessions.size);
   expect(await phone.aside()).toBe(0);
+});
+
+it("leaves the bookings empty, whatever the backup and the phone held: they are of the calendar of one phone", async () => {
+  const backup = await aBackup();
+  const phone = await aPhone({ filled: true });
+  expect(await phone.data.all(bookings)).toHaveLength(2);
+  await phone.restore.start(from(backup.path).picked, key);
+  await phone.restore.confirm();
+  expect(phone.restore.get().at).toBe("restored");
+  expect(await phone.data.all(bookings)).toEqual([]);
 });
 
 it("another key says so and changes nothing, and the next one is tried on the same file", async () => {

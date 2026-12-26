@@ -766,6 +766,31 @@ export default {
     },
     {
       section: "s-prep",
+      demo: 2,
+      render: () => (
+        <SessionAdvice open lighter title="Passe en récup active" reason="VFC bien basse sur 7 nuits" source="Polar">
+          <h3 className="prep-section">Pourquoi</h3>
+          <ul className="prep-findings">
+            <AdviceFinding
+              measure="nights"
+              drives
+              unusual
+              title="Ta VFC est bien sous tes valeurs"
+              facts={["48 ms sur 7 nuits, −19\u202f%", "habituel 56–62 ms"]}
+            />
+            <AdviceFinding
+              measure="sleep"
+              unusual
+              title="Ta nuit a été courte"
+              facts={["5h30 de sommeil · habituel 7h20"]}
+            />
+          </ul>
+          {yours}
+        </SessionAdvice>
+      ),
+    },
+    {
+      section: "s-prep",
       only: ".run-list",
       render: () => (
         <ol className="run-list stack-sm">

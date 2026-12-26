@@ -14,6 +14,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(LogbookFiles.class);
         registerPlugin(Account.class);
         registerPlugin(Connections.class);
+        registerPlugin(PeppyCalendar.class);
         registerPlugin(Reminders.class);
         registerPlugin(ScreenOn.class);
         registerPlugin(MusicLower.class);
