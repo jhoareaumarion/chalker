@@ -50,7 +50,7 @@ export interface PrepProps {
   onCancel: (() => void) | null;
   /** « À savoir », of a run that is not begun. */
   findings: readonly ToKnow[];
-  /** The short nights of the last 4, last night included, when it decides the suggestion; null else. */
+  /** The short nights of the last 4, last night included, when « Pourquoi » says it was short; null else. */
   shortNights: number | null;
   movements: Movements;
 }

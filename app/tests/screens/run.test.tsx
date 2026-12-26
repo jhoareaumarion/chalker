@@ -1042,6 +1042,20 @@ describe("« À savoir » before the session", () => {
     expect(all(".actionbar button").map(named)).toEqual(["Commencer"]);
   });
 
+  it("says a short last night once in an active recovery too, which it does not decide", async () => {
+    await steadyNights((age) => (age < 3 ? 5.5 : 7.5));
+    await data.write(
+      ...(await data.all(nights)).map((night) =>
+        save(nights, { ...night, meanRmssd: Number(night.id.slice("night-".length)) < 7 ? 40 : night.meanRmssd }),
+      ),
+    );
+    await openRun(await plan([force()]));
+    expect(textOf(page().querySelector(".prep-title"))).toBe("Passe en récup active");
+    expect(found().join()).toContain("5h30 de sommeil · habituel 7h303e nuit courte sur les 4 dernières");
+    expect(found().join()).not.toContain("nuits courtes");
+    expect(textOf(page())).not.toContain("À savoir");
+  });
+
   it("joins the count to last night when it decides, without saying it again", async () => {
     await steadyNights((age) => (age < 3 ? 5.5 : 7.5));
     await openRun(await plan([force()]));
