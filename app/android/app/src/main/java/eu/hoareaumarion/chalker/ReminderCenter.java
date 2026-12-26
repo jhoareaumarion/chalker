@@ -14,6 +14,7 @@ import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 import java.time.ZoneId;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Random;
 import java.util.Set;
 
@@ -128,30 +129,28 @@ final class ReminderCenter {
                 else notifications.cancel(key, NOTIFICATION);
             }
 
-            Long next = null;
-            if (!enabled(context)) {
-                for (String key : shown) notifications.cancel(key, NOTIFICATION);
-            } else {
-                ReminderSchedule.Plan plan = ReminderSchedule.plan(
-                    list.reminders,
-                    shown,
-                    // Kept with the list: void once Android stopped the app during the run, or nothing would let go of it.
-                    RunService.isGoingOn(list.held) ? list.held : null,
-                    System.currentTimeMillis(),
-                    ZoneId.systemDefault()
-                );
-                next = plan.next;
-                // Refused, it is not marked: given back in Android's settings, it is shown if still due.
-                if (!plan.due.isEmpty() && allowed(context)) {
-                    channel(context, list.channel);
-                    for (ReminderSchedule.Reminder due : plan.due) {
-                        shown.add(due.key);
-                        show(context, due.key, due.title, due.bodies.get(RANDOM.nextInt(due.bodies.size())), due.address);
-                    }
+            List<ReminderSchedule.Reminder> wanted = ReminderSchedule.wanted(list.reminders, enabled(context));
+            for (ReminderSchedule.Reminder reminder : list.reminders) {
+                if (!wanted.contains(reminder) && shown.contains(reminder.key)) notifications.cancel(reminder.key, NOTIFICATION);
+            }
+            ReminderSchedule.Plan plan = ReminderSchedule.plan(
+                wanted,
+                shown,
+                // Kept with the list: void once Android stopped the app during the run, or nothing would let go of it.
+                RunService.isGoingOn(list.held) ? list.held : null,
+                System.currentTimeMillis(),
+                ZoneId.systemDefault()
+            );
+            // Refused, it is not marked: given back in Android's settings, it is shown if still due.
+            if (!plan.due.isEmpty() && allowed(context)) {
+                channel(context, list.channel);
+                for (ReminderSchedule.Reminder due : plan.due) {
+                    shown.add(due.key);
+                    show(context, due.key, due.title, due.bodies.get(RANDOM.nextInt(due.bodies.size())), due.address);
                 }
             }
             kept.edit().putStringSet("shown", shown).apply();
-            arm(context, next);
+            arm(context, plan.next);
         }
     }
 

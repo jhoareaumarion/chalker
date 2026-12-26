@@ -36,8 +36,10 @@ final class ReminderSchedule {
         final List<String> bodies;
         /** What a tap opens. */
         final String address;
+        /** Shown even when the reminders of the sessions are off. */
+        final boolean always;
 
-        Reminder(String key, String session, String date, String time, long from, long until, String title, List<String> bodies, String address) {
+        Reminder(String key, String session, String date, String time, long from, long until, String title, List<String> bodies, String address, boolean always) {
             this.key = key;
             this.session = session;
             this.date = date;
@@ -47,6 +49,7 @@ final class ReminderSchedule {
             this.title = title;
             this.bodies = bodies;
             this.address = address;
+            this.always = always;
         }
     }
 
@@ -92,7 +95,8 @@ final class ReminderSchedule {
                         one.getLong("until"),
                         one.getString("title"),
                         texts,
-                        one.getString("address")
+                        one.getString("address"),
+                        one.optBoolean("always")
                     )
                 );
             }
@@ -100,6 +104,13 @@ final class ReminderSchedule {
             throw new IllegalArgumentException("A list of reminders that cannot be read", error);
         }
         return listed;
+    }
+
+    /** Those to show when the reminders of the sessions are on, or off. */
+    static List<Reminder> wanted(List<Reminder> reminders, boolean enabled) {
+        List<Reminder> wanted = new ArrayList<>();
+        for (Reminder reminder : reminders) if (enabled || reminder.always) wanted.add(reminder);
+        return wanted;
     }
 
     static final class Plan {

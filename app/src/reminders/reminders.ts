@@ -2,6 +2,7 @@ import { Capacitor } from "@capacitor/core";
 import { logbook } from "../logbook";
 import { open, restart } from "../navigation";
 import { isOnScreen } from "../onScreen";
+import { readingWarnings } from "../readings/warnings";
 import { sessionInProgress } from "../sessionInProgress";
 import type { Database } from "../storage/database";
 import { database } from "../storage/storage";
@@ -29,7 +30,7 @@ const plans = {
 
 /** Gives the phone the reminders of what the database holds now. The session being done is not reminded of itself. */
 export async function giveReminders(data: Database) {
-  await phone.set(reminderList(await data.all(plans), sessionInProgress.get()));
+  await phone.set(reminderList(await data.all(plans), sessionInProgress.get(), await readingWarnings(data)));
 }
 
 /** Again once Android was asked somewhere else: the notification of a run asks for the same permission. */
@@ -54,7 +55,7 @@ export const testReminders = () =>
   phone.test({ title: texts("Push.Test.Title"), body: texts("Push.Test.Body"), address: "/profile" });
 
 /** Any application can start the app with an address: only those of a notification are followed. */
-const ADDRESS = /^\/(profile|sessions\/[0-9a-zA-Z-]+(\/edit)?)$/;
+const ADDRESS = /^\/(profile(\/apps\/[a-z]+)?|sessions\/[0-9a-zA-Z-]+(\/edit)?)$/;
 
 /** A tap on a notification: its page, with Accueil behind it. */
 export function openReminder(address: string) {

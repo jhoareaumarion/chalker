@@ -121,7 +121,7 @@ function Weights() {
       <SettingsTitle title={texts("Weight.Label")} />
       {notice && (
         <Alert kind="success" role="status">
-          {notice}
+          {notice.text}
         </Alert>
       )}
       {read && last?.weightKg && (

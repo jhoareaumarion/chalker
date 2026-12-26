@@ -1,7 +1,7 @@
 import { componentTexts } from "../texts/texts";
 import { AppIcon } from "./AppIcon";
 import { classes } from "./classes";
-import { Icon } from "./Icon";
+import { Icon, type IconName } from "./Icon";
 import { StretchedLink } from "./StretchedLink";
 
 export interface AppTileProps {
@@ -12,12 +12,13 @@ export interface AppTileProps {
   logo?: string;
   /**
    * "soon": not available yet. "connect": the whole tile leads to `href`, `text` is « Connecter ». "connected": `text`
-   * is « Connecté » and `link` the text of the link to `href`.
+   * is « Connecté », or another state with its `icon`, and `link` the text of the link to `href`, `name` what it says to
+   * a screen reader.
    */
   status:
     | { is: "soon" }
     | { is: "connect"; href: string; text: string }
-    | { is: "connected"; href: string; text: string; link: string };
+    | { is: "connected"; href: string; text: string; link: string; name?: string; icon?: IconName };
 }
 
 /** An application of the catalogue. An item of a <ul className="app-tiles">. */
@@ -41,9 +42,11 @@ export function AppTile({ name, brings, logo, status }: AppTileProps) {
         {status.is === "connected" && (
           <>
             <span className="tag">
-              <Icon name="i-check" /> {status.text}
+              <Icon name={status.icon ?? "i-check"} /> {status.text}
             </span>
-            <StretchedLink href={status.href}>{status.link}</StretchedLink>
+            <StretchedLink href={status.href} {...(status.name && { name: status.name })}>
+              {status.link}
+            </StretchedLink>
           </>
         )}
       </div>

@@ -407,3 +407,29 @@ h4.eyebrow {
 .part-label > .tag {
   white-space: nowrap;
 }
+
+/* The state of an app and its link, one under the other with a large text. */
+.app-tile-foot {
+  flex-wrap: wrap;
+}
+.app-tile-foot .tag {
+  white-space: normal;
+}
+
+/* An app that is connected, in Profil and on its page: with a large text its state goes under its logo, its cross under both. */
+.row:has(> .app-icon),
+.row-split:has(> a.row > .app-icon) {
+  flex-wrap: wrap;
+}
+.row:has(> .app-icon) > .row-main {
+  flex-basis: 5rem;
+}
+.row:has(> .app-icon) .tag {
+  white-space: normal;
+}
+.row-split > a.row:has(> .app-icon) {
+  flex: 1 1 9rem;
+}
+.row-split > a.row + .btn {
+  margin-left: auto;
+}

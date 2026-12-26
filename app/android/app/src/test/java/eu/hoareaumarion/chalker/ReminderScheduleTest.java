@@ -23,7 +23,7 @@ public class ReminderScheduleTest {
         reminder("a|after", HOUR, 13 * HOUR);
 
     private static ReminderSchedule.Reminder reminder(String key, long from, long until) {
-        return new ReminderSchedule.Reminder(key, "a", "2026-12-24", "12:00:00", from, until, "Titre", List.of("Texte"), "/sessions/a");
+        return new ReminderSchedule.Reminder(key, "a", "2026-12-24", "12:00:00", from, until, "Titre", List.of("Texte"), "/sessions/a", false);
     }
 
     private static final String LIST =
@@ -40,6 +40,16 @@ public class ReminderScheduleTest {
         assertEquals(List.of("Un", "Deux"), listed.reminders.get(0).bodies);
         assertEquals(-HOUR, listed.reminders.get(0).from);
         assertEquals(List.of(), ReminderSchedule.read("{}").reminders);
+    }
+
+    /** The warning of a brand has nothing to do with the sessions; Android alone keeps it back (ReminderCenter.allowed). */
+    @Test
+    public void withTheRemindersOffOnlyWhatIsAlwaysSaidIsLeft() {
+        String always = LIST.replace("\"title\"", "\"always\":true,\"title\"");
+
+        assertEquals(List.of(), ReminderSchedule.wanted(ReminderSchedule.read(LIST).reminders, false));
+        assertEquals(1, ReminderSchedule.wanted(ReminderSchedule.read(LIST).reminders, true).size());
+        assertEquals(1, ReminderSchedule.wanted(ReminderSchedule.read(always).reminders, false).size());
     }
 
     /** As one written by another version may be: the phone then drops it (ReminderCenter.refresh). */

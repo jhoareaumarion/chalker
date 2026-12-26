@@ -18,6 +18,7 @@ import { lastLine, summaryLines, texts } from "../../restore/words";
 import { megabytes } from "../../site-copy/copying";
 import { eraseText, figureLines, moment } from "../../site-copy/words";
 import { update } from "../../update/update";
+import { AppsToReconnect } from "../apps/AppsToReconnect";
 import { Facts } from "../import/Facts";
 import { useScreenOn } from "../import/useScreenOn";
 
@@ -234,6 +235,7 @@ export function Restored({
             </span>
           </li>
         )}
+        <AppsToReconnect />
       </ul>
       <ActionBar>
         <Button look="primary" onClick={home}>

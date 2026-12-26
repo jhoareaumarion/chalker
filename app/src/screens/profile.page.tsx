@@ -10,6 +10,7 @@ import { focusTitle, useBack } from "../navigation";
 import { page } from "../page";
 import { useStore } from "../store";
 import { common } from "../texts/texts";
+import { ConnectedApps } from "./apps/ConnectedApps";
 import { ChangelogLink } from "./changelog/ChangelogLink";
 import { DeviceSection } from "./profile/DeviceSection";
 import { Logbook } from "./profile/Logbook";
@@ -45,8 +46,8 @@ function Profile() {
     <div className="stack-lg">
       <h1>{common("Nav.Profile")}</h1>
       {notice && (
-        <Alert kind="success" role="status">
-          {notice}
+        <Alert kind="success" role="status" {...(notice.title && { title: notice.title })}>
+          {notice.title ? <p>{notice.text}</p> : notice.text}
         </Alert>
       )}
       {signOutEnd === "done" && signedIn.state === "signed-out" && (
@@ -85,6 +86,7 @@ function Profile() {
         </section>
       )}
       <ProfileSections />
+      <ConnectedApps />
       <DeviceSection />
       <ChangelogLink />
       <Reset />
