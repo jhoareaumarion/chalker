@@ -1,6 +1,6 @@
 # 0071. In the app, a max is kept with its unit, on the line of the movement
 
-- Status: proposed
+- Status: accepted by the owner on 2026-12-26
 - Date: 2026-12-26
 - Issues: #1288, epic #1287
 - Amends: [0053](0053-wod-libre-step-by-step.md), « Max reps needs no column », for the app only
