@@ -268,8 +268,8 @@ export const someBookings: readonly Booking[] = [
 
 const removed = { ...weight, id: id(), measuredOn: "2026-12-01" };
 
-/** What fills every table, a deletion included. */
-export const everything: readonly Change[] = [
+/** What a logbook held before there was a switch (version 7). */
+export const withoutSwitch: readonly Change[] = [
   save(athletes, athlete),
   ...someMovements.map((row) => save(movements, row)),
   ...[...allSessions.values()].map((row) => save(sessions, row)),
@@ -285,11 +285,13 @@ export const everything: readonly Change[] = [
   ...rows.nights.map((row) => save(nights, row)),
   save(sessionDrafts, { id: "new", content: '{"parts":[]}' }),
   save(siteCopies, siteCopy),
-  save(siteSwitches, siteSwitch),
   save(brandReadings, brandReading),
   ...someBookings.map((row) => save(bookings, row)),
   save(bodyWeights, removed),
   remove(bodyWeights, removed.id),
 ];
+
+/** What fills every table, a deletion included. */
+export const everything: readonly Change[] = [...withoutSwitch, save(siteSwitches, siteSwitch)];
 
 export const fill = (database: Database) => database.write(...everything);

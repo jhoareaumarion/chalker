@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { Database } from "../../src/storage/database";
+import { Database, save } from "../../src/storage/database";
 import { migrations } from "../../src/storage/migrations/migrations";
 import { COPY, MigrationError, NAME, NewerDatabaseError, openFile } from "../../src/storage/open";
 import { type Sqlite, type SqliteFile, statement } from "../../src/storage/sqlite";
-import { sessions } from "../../src/storage/tables";
+import { bookings, sessions, siteSwitches } from "../../src/storage/tables";
 import { everything, held } from "./held";
-import { allSessions, fill } from "./made-up";
+import { allSessions, fill, siteSwitch, withoutSwitch } from "./made-up";
 import { newSqlite } from "./node";
 
 // These tests also run on a phone: docs/how-to/write-a-migration-of-the-app.md.
@@ -73,6 +73,25 @@ describe("A migration", () => {
     expect(marks.length).toBe(allSessions.size);
     await file.close();
     expect(await held(sqlite, COPY)).toEqual(before);
+  });
+
+  it("brings a logbook of version 7 to the switch, with its classes booked", async () => {
+    const sqlite = await newSqlite();
+    const former = await openFile(sqlite, migrations.slice(0, 7));
+    await new Database(former).write(...withoutSwitch);
+    const { rows: before, version } = await everything(former);
+    expect(version).toEqual([{ user_version: 7 }]);
+    await former.close();
+
+    const file = await openFile(sqlite);
+    const { rows: after } = await everything(file);
+    expect(after).toEqual(before); // a table without a row is not in either
+    const database = new Database(file);
+    expect((await database.all(bookings)).length).toBe(2);
+    expect(await database.all(siteSwitches)).toEqual([]);
+    await database.write(save(siteSwitches, siteSwitch));
+    expect(await database.all(siteSwitches)).toEqual([siteSwitch]);
+    await file.close();
   });
 
   it("that fails halfway leaves everything as it was, and is tried again", async () => {
