@@ -6,7 +6,7 @@ import { Database, save } from "../src/storage/database";
 import { newId } from "../src/storage/ids";
 import { openFile } from "../src/storage/open";
 import type { Sqlite } from "../src/storage/sqlite";
-import { sessions } from "../src/storage/tables";
+import { sessionDrafts, sessions } from "../src/storage/tables";
 import { androidWithYears } from "./years";
 
 /** A Force part, a Renfo with a hold and a rest, and an AMRAP, planned for the day. */
@@ -160,6 +160,12 @@ test("a run whose page is lost opens again on its rest, and fits a phone of 320 
   await main.getByRole("button", { name: "Série terminée" }).click();
   await expect(main.getByRole("timer")).toHaveText("4:00");
   expect(await calls()).toContain("keepOn");
+  // The screen does not wait for the set to be written: a reload at once could cut the write off.
+  const data = new Database(await openFile(sqlite));
+  const keptStep = async () =>
+    JSON.parse((await data.all(sessionDrafts))[0]?.content ?? "null")?.progress.parts[0].step;
+  await expect.poll(keptStep).toBe(1);
+  await data.close();
 
   await at(70);
   await page.reload();
