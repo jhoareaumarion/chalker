@@ -4,6 +4,7 @@ using Chalker.Web.BodyMap;
 using Chalker.Web.Data;
 using Chalker.Web.Operations;
 using Chalker.Web.Pages.Prs;
+using Chalker.Web.Security;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
@@ -17,6 +18,7 @@ namespace Chalker.Web.Pages.Sessions;
 /// then for lifts the Force part of each. The athlete changes what they like, then saves it as a plan. Nothing is
 /// saved before. A choice that breaks a rule leads back to the choices; an address with both skills and lifts too.
 /// </summary>
+[Changes]
 internal sealed class PlanModel(
     ChalkerDbContext db, Clock clock, MovementCatalogue catalogue, TimeProvider time, DataRequests dataRequests, SkillCatalogue skills,
     ChalkerSettings settings, IStringLocalizer<Resources.Sessions> text, PlaceCatalogue places,

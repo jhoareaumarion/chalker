@@ -1,6 +1,7 @@
 using Chalker.Domain;
 using Chalker.Web.Data;
 using Chalker.Web.Pages.Skills;
+using Chalker.Web.Security;
 using Microsoft.AspNetCore.Html;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -14,6 +15,7 @@ namespace Chalker.Web.Pages.Start;
 /// marks it with every prerequisite it is missing, a tap on an achieved one removes it with every achieved skill that
 /// depends on it; each tap is saved at once and the page comes back at the node.
 /// </summary>
+[Changes]
 internal sealed class SkillsModel(ChalkerDbContext db, SkillCatalogue catalogue, IStringLocalizer<Resources.Skills> text, Clock clock, TimeProvider time) : PageModel
 {
     /// <summary>What a tap did, carried by the redirect for the status line only.</summary>

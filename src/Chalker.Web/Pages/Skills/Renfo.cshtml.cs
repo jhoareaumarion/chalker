@@ -1,5 +1,6 @@
 using Chalker.Domain;
 using Chalker.Web.Data;
+using Chalker.Web.Security;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
@@ -10,6 +11,7 @@ namespace Chalker.Web.Pages.Skills;
 /// ones are shown on request only. A skillset none of whose skills is offered is not shown (#353).
 /// Each step is a GET form; a complete choice leads to the proposal.
 /// </summary>
+[Changes]
 internal sealed class RenfoModel(ChalkerDbContext db, SkillCatalogue catalogue, PlaceCatalogue places) : PageModel
 {
     public const string SkillsStep = "skills";

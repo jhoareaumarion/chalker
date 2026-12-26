@@ -1,10 +1,12 @@
 using System.Globalization;
 using Chalker.Web.Data;
+using Chalker.Web.Security;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Chalker.Web.Pages.Profile;
 
 /// <summary>The default box height, dumbbell and kettlebell (#98).</summary>
+[Changes]
 internal sealed class StandardsModel(ChalkerDbContext db) : SettingsPageModel(db)
 {
     /// <summary>The values, as the radio buttons send them.</summary>

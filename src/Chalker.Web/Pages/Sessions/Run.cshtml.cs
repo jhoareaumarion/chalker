@@ -2,6 +2,7 @@ using System.Globalization;
 using Chalker.Domain;
 using Chalker.Web.Data;
 using Chalker.Web.Operations;
+using Chalker.Web.Security;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
@@ -13,6 +14,7 @@ namespace Chalker.Web.Pages.Sessions;
 /// A planned session done step by step (#265, ADR 0032): every step is rendered, and /assets/run.js shows one at a
 /// time. Another athlete's session is not found (ADR 0005). A done session, or one of a later day, is not run.
 /// </summary>
+[Changes(ShowsKeptEntries = true)]
 internal sealed class RunModel(
     ChalkerDbContext db,
     Clock clock,

@@ -2,6 +2,7 @@ using Chalker.Web.Data;
 using Chalker.Web.Operations;
 using Chalker.Web.Pages.Sessions;
 using Chalker.Web.Resources;
+using Chalker.Web.Security;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
 
@@ -12,6 +13,7 @@ namespace Chalker.Web.Pages.Profile;
 /// (case and accents ignored, as the lift catalogue). Tiles come in three groups: connectable, « Bientôt », already
 /// connected; alphabetical inside each. Adding an app is one entry of <see cref="Entries"/> and its two resource keys.
 /// </summary>
+[Changes]
 internal sealed class AppsModel(ChalkerDbContext db, ChalkerSettings settings, WearablesAccount account, IStringLocalizer<Apps> t) : SettingsPageModel(db)
 {
     public enum AppStatus

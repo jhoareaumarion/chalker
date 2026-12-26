@@ -72,13 +72,33 @@ They are looked at in this order: `already_switched`, `site_changed`, `backup_ne
 
 ## A new member: `POST /api/v1/athlete`
 
-*Not served yet.* No body. Creates the athlete of a member of the organization who has none, with the state `none`. 200, with the body of `GET /api/v1/me`. For someone who is already an athlete it changes nothing and answers the same.
+*Not served yet.* It reads nothing of what is sent: a small body, such as the `{}` that the app sends with every request, is ignored. One over 8 KiB is refused, as by the relay (413 `too_large`). Creates the athlete of a member of the organization who has none, with the state `none`. 200, with the body of `GET /api/v1/me`. For someone who is already an athlete it changes nothing and answers the same.
 
 The app calls it once, right after a sign-in that the athlete asked for to start a new logbook, when `/me` answers 403 `unknown_athlete`. Never for « Reprendre mon carnet du site », nor from work in the background: an account that was reset on the site would come back by itself, without a logbook there. Every other address keeps answering 403 `unknown_athlete`.
 
 ## After the switch
 
-The backups, the relay for Polar and Withings, `/me` and the export (until the deletion) answer as before, whatever the state.
+The backups, the relay for Polar and Withings, `/me`, the bug report and the export (until the deletion) answer as before, whatever the state. So they do for an athlete whose site is read only by an agreed date.
+
+## The site is read only
+
+From the switch on, and from the day agreed with the operator (`read_only_from`, midnight in the athlete's zone), the site refuses the changes. `SiteRules` alone decides, and it is asked twice:
+
+| Where | What it does |
+| --- | --- |
+| The gate, in front of the pages (`ReadOnlySite.cs`) | Refuses every request that is not a reading, unless the page says otherwise. Answers 422 with the header `Chalker-Read-Only: 1` and a page that says why; the scripts then leave the form as it was typed, and the outbox keeps the entry. Closes the pages of forms, which lead home |
+| The save (`ChalkerDbContext.SaveChangesAsync`) | Holds the athlete's row, reads it, and refuses: a switch made since the request came in is seen |
+
+| On the page | Read only by date | Switched |
+| --- | --- | --- |
+| nothing: what is sent to it changes the logbook | refused | refused |
+| `[Changes]`: a page of a form, closed too | refused | refused |
+| `[Changes(SiteChange.OwnData)]`: the reset, the disconnection of an app | allowed | refused |
+| `[AlwaysOpen]`: signing out, the errors, the privacy page, « À envoyer » | allowed | allowed |
+
+**The addresses under `/api/v1` are not behind the gate**: they have a pipeline of their own, and none changes the logbook of the site. One that would is refused by the save, by default: 409 `site_read_only`. A test lists every address that is not a reading (`ReadOnlySiteTests`): add a new one there, with what it changes.
+
+Once the site has deleted the logbook (`deleted`), or never had one (`none`), every page leads to `/in-the-app`, which says so.
 
 ## On the phone
 

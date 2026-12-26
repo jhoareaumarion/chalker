@@ -1,6 +1,7 @@
 @page "/"
 @model IndexModel
 @inject IStringLocalizer<Common> T
+@inject IStringLocalizer<Switch> SwitchText
 @inject IStringLocalizer<Chalker.Web.Resources.Sessions> SessionsT
 @{
     ViewData["Title"] = T["Home.Title"].Value;
@@ -11,13 +12,22 @@
 <p class="eyebrow">@Model.Today.ToString(T["Date.WithWeekday"], System.Globalization.CultureInfo.CurrentCulture)</p>
 <h1>@T["Home.Welcome", User.Identity!.Name!]</h1>
 </div>
-@if (Model.Completed.Count > 0)
+@if (Site.ReadOnly)
+{
+<div class="alert"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-info"/></svg><div class="alert-body row-main stack-sm">
+<p class="alert-title">@SwitchText[Site.ByDate ? "Home.ByDate.Title" : "Home.Title"]</p>
+<p>@(Site.ByDate ? SwitchText["Home.ByDate.Text"] : SwitchText["Home.Text", Site.SwitchedOn!.Value.ToString(T["Date.Short"], System.Globalization.CultureInfo.CurrentCulture)])</p>
+</div></div>
+}
+@if (Model.Completed.Count > 0 && !Site.ReadOnly)
 {
 var names = string.Join(", ", Model.Completed.Select(m => $"« {m.Name} »"));
 <div class="alert" role="status"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-info"/></svg><div class="alert-body"><p>@T[Model.Completed.Count == 1 ? "Home.Completed.One" : "Home.Completed.Many", names]</p><form method="post" asp-page-handler="Seen">@foreach (var movement in Model.Completed)
 {<input type="hidden" name="ids" value="@movement.Id" />}<button type="submit" class="btn btn-sm">@T["Home.Completed.Seen"]</button></form></div></div>
 }
 @* #1004, ADR 0064 section 2: the sessions the phone holds, counted by the script from its outbox; without the script, no outbox and no banner. *@
+@if (!Site.ReadOnly)
+{
 <div class="alert" role="status" data-outbox-banner hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-offline"/></svg><div class="alert-body row-main"><p><strong data-one="@T["Outbox.Count.One"]" data-many="@T["Outbox.Count.Many"]" data-refused-one="@T["Outbox.Refused.One"]" data-refused-many="@T["Outbox.Refused.Many"]"></strong></p><p class="small" data-outbox-banner-text>@T["Home.Outbox.Text"]</p></div><a class="btn btn-sm" href="/outbox">@T["Outbox.See"]</a></div>
 @* #1004, ADR 0064 section 2: one row of cards in a fixed order: the session of today, the sessions to rate, the plans of past days, the PRs found. The arrows and the count are the script's; « Nouvelle séance » (ADR 0052) in every case. *@
 <section aria-labelledby="h-todo" class="stack-sm" data-todo>
@@ -42,6 +52,7 @@ else
 }
 <div class="btn-row"><a class="@(Model.Shown is null ? "btn btn-primary" : "btn")" href="/sessions/choose"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @SessionsT["New.Button"]</a></div>
 </section>
+}
 @* #1005, ADR 0064 section 3: four tiles, whether I am in a state to train now; left out before the first done session. *@
 @if (Model.Forme is { } forme)
 {

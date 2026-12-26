@@ -5,6 +5,7 @@
 @inject IStringLocalizer<Common> Common
 @inject IStringLocalizer<Feedback> Feedback
 @inject IStringLocalizer<Privacy> Privacy
+@inject IStringLocalizer<Switch> SwitchText
 @{
     ViewData["Title"] = T["Title"].Value;
     ViewData["Nav"] = "profile";
@@ -31,7 +32,7 @@
         {
 <span class="tag tag-modified"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg> @T["Row.Lost"]</span>
             // A link inside a link is not valid: the watch's page carries « Reconnecter ».
-            if (!inLink)
+            if (!inLink && !Site.ReadOnly)
             {
 <text> </text><a href="@state.App.ConnectPath" aria-label="@T[state.App.Name + ".Reconnect"]">@T["Row.Reconnect"]</a>
             }
@@ -49,6 +50,29 @@
 <span class="nowrap">@Model.SyncLine(synced, T, culture)</span>
         }
     }
+}
+@if (Site.Switched)
+{
+@* #1139: reading, and leaving. Not the reset, which would erase the backups of the app. *@
+<div class="stack-lg">
+<h1>@T["Title"]</h1>
+<div class="card stack-sm">
+<dl class="dl">
+<dt>@T["Name"]</dt><dd>@Model.DisplayName</dd>
+<dt>@SwitchText["Profile.Since"]</dt><dd>@Site.SwitchedOn!.Value.ToString(Common["Date.Short"], culture)</dd>
+<dt>@SwitchText["Profile.Deletion"]</dt><dd>@(Site.DeletionFrom is { } from ? SwitchText["Profile.Deletion.From", from.ToString(Common["Date.Short"], culture)] : SwitchText["Profile.Deletion.Waits"])</dd>
+</dl>
+</div>
+<p class="muted small">@SwitchText["Profile.Contact"]</p>
+<section class="stack-sm" aria-labelledby="h-app">
+<h2 id="h-app">@T["App.Title"]</h2>
+<ul class="list">
+<li><a class="row" href="/privacy"><span class="row-main"><span class="row-title">@Privacy["Link"]</span></span><span class="row-end"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></span></a></li>
+</ul>
+</section>
+<partial name="_SignOutButton" model="@("btn-block")" />
+</div>
+return;
 }
 <div class="stack-lg">
 <h1>@T["Title"]</h1>
@@ -71,6 +95,8 @@
 </dl>
 <p class="muted small">@T["NameSource"]</p>
 </div>
+@if (!Site.ReadOnly)
+{
 <section class="stack-sm" aria-labelledby="h-settings">
 <h2 id="h-settings">@T["Settings.Title"]</h2>
 <ul class="list">
@@ -87,13 +113,26 @@
 <partial name="_Sex" model='new SexChoice(Model.Sex, T["Sex.Hint"].Value, null, true)' />
 </form>
 </section>
+}
+@if (!Site.ReadOnly || Model.HeightCm is not null || Model.LastWeight is not null || Model.Composition is not null)
+{
 <section class="stack-sm" aria-labelledby="h-body">
 <h2 id="h-body">@T["Body.Title"]</h2>
 <ul class="list">
+@if (!Site.ReadOnly)
+{
 <li><partial name="_SettingsRow" model='new SettingsRow("/profile/height", T["Height.Label"].Value, Model.HeightCm is { } cm ? T["Height.Cm", cm].Value : T["Body.None"].Value)' /></li>
+}
+else if (Model.HeightCm is { } height)
+{
+<li><div class="row"><span class="row-main"><span class="row-title">@T["Height.Label"]</span><br><span class="muted small">@T["Height.Cm", height]</span></span></div></li>
+}
+@if (!Site.ReadOnly || Model.LastWeight is not null)
+{
 <li><partial name="_SettingsRow" model='Model.LastWeight is { } last
     ? new SettingsRow("/profile/weight", T["Weight.Label"].Value, T[last.Received ? "Weight.Summary.Withings" : "Weight.Summary", MeasureField.Kg(last.WeightKg), last.MeasuredOn.ToString(Common["Date.Short"], culture)].Value)
     : new SettingsRow("/profile/weight/new", T["Weight.Label"].Value, T["Body.None"].Value)' /></li>
+}
 @if (Model.Composition is { } composition)
 {
 @* Once a weigh-in brought a body composition (#833): the values of the latest that has one. *@
@@ -102,19 +141,20 @@
 </ul>
 <p class="muted small">@T["Body.Private"]</p>
 </section>
-@if (Model.Apps.Count > 0)
+}
+@if (Model.Apps.Count > 0 && (!Site.ReadOnly || Model.Listed.Any()))
 {
 @* « Applis et appareils » (#854, #862): only the connected apps, one row each; a lost connection counts as connected. « › » opens the catalogue. Absent without Open Wearables. *@
 var listed = Model.Listed.ToList();
 <section class="stack-sm" aria-labelledby="h-connections">
-<div class="section-head"><h2 id="h-connections">@T["Apps.Title"]</h2><a class="btn btn-ghost btn-icon" href="/profile/apps" aria-label="@T["Apps.Add"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></a></div>
+<div class="section-head"><h2 id="h-connections">@T["Apps.Title"]</h2>@if (!Site.ReadOnly) {<a class="btn btn-ghost btn-icon" href="/profile/apps" aria-label="@T["Apps.Add"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></a>}</div>
 @if (listed.Count > 0)
 {
 <ul class="list">
 @foreach (var (state, synced) in listed)
 {
     var app = state.App;
-@if (app.IsWatch)
+@if (app.IsWatch && !Site.ReadOnly)
 {
 <li class="row-split"><a class="row" href="@app.SettingsPath">@{await AppLogo(app);}<span class="row-main"><span class="row-title">@T[app.Name + ".Name"]</span><br><span class="muted small">@{await StateLine(state, synced, true);}</span></span><span class="row-end"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></span></a>@{await Disconnect(app);}</li>
 }
@@ -149,7 +189,7 @@ else
 </dialog>
 }
 }
-@if (Model.PushPublicKey is not null)
+@if (Model.PushPublicKey is not null && !Site.ReadOnly)
 {
 <section class="stack-sm" aria-labelledby="h-device">
 <h2 id="h-device">@T["Device.Title"]</h2>
@@ -173,7 +213,7 @@ else
 <h2 id="h-app">@T["App.Title"]</h2>
 <ul class="list">
 <li><a class="row" href="/changelog"><span class="row-main"><span class="row-title">@T["Changelog.Title"]</span><br><span id="app-version" class="muted small">@T["Changelog.Installed", Model.Version]</span></span><span class="row-end"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></span></a></li>
-@if (Model.CanReportBugs)
+@if (Model.CanReportBugs && !Site.ReadOnly)
 {
 <li><a id="report-bug" class="row" href="/bug-report"><span class="row-main"><span class="row-title">@Feedback["Link"]</span></span><span class="row-end"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></span></a></li>
 }

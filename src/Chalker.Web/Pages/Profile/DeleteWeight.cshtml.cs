@@ -1,5 +1,6 @@
 using Chalker.Domain;
 using Chalker.Web.Data;
+using Chalker.Web.Security;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
@@ -10,6 +11,7 @@ namespace Chalker.Web.Pages.Profile;
 /// Deletes one of my weights after confirmation (#828). A weigh-in received from Withings keeps its row without its
 /// values, so that the next read does not bring it back (#833, ADR 0058). Another athlete's weight is not found (ADR 0005).
 /// </summary>
+[Changes]
 internal sealed class DeleteWeightModel(ChalkerDbContext db, Clock clock) : PageModel
 {
     public BodyWeight Weight { get; private set; } = null!;

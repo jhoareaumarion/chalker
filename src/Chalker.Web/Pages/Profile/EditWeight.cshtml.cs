@@ -1,4 +1,5 @@
 using Chalker.Web.Data;
+using Chalker.Web.Security;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -8,6 +9,7 @@ namespace Chalker.Web.Pages.Profile;
 /// Corrects one of my typed weights (#828). Another athlete's weight is not found (ADR 0005), nor a received weigh-in,
 /// which is corrected at Withings (ADR 0058).
 /// </summary>
+[Changes]
 internal sealed class EditWeightModel(ChalkerDbContext db, Clock clock) : WeightFormModel(db, clock)
 {
     public Guid Id { get; private set; }

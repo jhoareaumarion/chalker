@@ -31,3 +31,6 @@ public sealed class Apps;
 
 /// <summary>The public privacy page (#944) and the links to it.</summary>
 public sealed class Privacy;
+
+/// <summary>What the site says of the app that replaces it, and of being read only (#1139).</summary>
+public sealed class Switch;

@@ -7,7 +7,10 @@
 @* The list is filled by the outbox script from what the phone holds (#196, ADR 0025). *@
 <div class="stack">
 <h1>@T["Outbox.Title"]</h1>
+@if (!Site.ReadOnly)
+{
 <p class="muted">@T["Outbox.Intro"]</p>
+}
 <noscript><p>@T["Outbox.NoScript"]</p></noscript>
 <p data-outbox-empty hidden>@T["Outbox.Empty"]</p>
 <ul class="stack-sm" data-outbox-list></ul>
@@ -26,7 +29,7 @@
 <button type="button" class="btn btn-sm" data-outbox-mine hidden>@T["Outbox.KeepMine"]</button>
 <button type="button" class="btn btn-sm" data-outbox-recreate hidden>@T["Outbox.Recreate"]</button>
 <button type="button" class="btn btn-sm" data-outbox-retry>@T["Outbox.Retry"]</button>
-<a class="btn btn-sm" data-outbox-correct>@T["Outbox.Correct"]</a>
+<a class="btn btn-sm" data-outbox-correct>@T[Site.ReadOnly ? "Outbox.See" : "Outbox.Correct"]</a>
 <button type="button" class="btn btn-sm" data-outbox-discard>@T["Outbox.Discard"]</button>
 </div>
 </li></template>

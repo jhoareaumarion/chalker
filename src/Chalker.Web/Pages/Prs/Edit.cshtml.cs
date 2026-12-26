@@ -1,5 +1,6 @@
 using Chalker.Domain;
 using Chalker.Web.Data;
+using Chalker.Web.Security;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
@@ -7,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Chalker.Web.Pages.Prs;
 
 /// <summary>Correct one of my records (#40), under the rules of #28. Another athlete's record is not found (ADR 0005).</summary>
+[Changes(ShowsKeptEntries = true)]
 internal sealed class EditModel(ChalkerDbContext db, Microsoft.Extensions.Localization.IStringLocalizer<Resources.Common> common, Clock clock, TimeProvider time) : PageModel
 {
     [BindProperty]

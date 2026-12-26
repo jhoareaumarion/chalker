@@ -1,6 +1,7 @@
 using Chalker.Domain;
 using Chalker.Web.Data;
 using Chalker.Web.Operations;
+using Chalker.Web.Security;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
@@ -10,6 +11,7 @@ namespace Chalker.Web.Pages.Sessions;
 /// « WOD libre », one question at a time (#741, ADR 0053): a new session entered in steps that the script shows one by
 /// one. Nothing is sent before the summary, which posts the fields of the session form, checked as that form's are.
 /// </summary>
+[Changes(ShowsKeptEntries = true)]
 internal sealed class StepsModel(ChalkerDbContext db, Clock clock, MovementCatalogue catalogue, TimeProvider time, DataRequests dataRequests, MovementAliases aliases) : StepsFormModel(db, clock, catalogue, time, dataRequests, aliases)
 {
     public override (string Heading, string Submit) Texts => ("Steps.Title", "New.Submit");

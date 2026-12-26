@@ -19,6 +19,7 @@ Status: as designed on 2026-12-04. This page is the contract between the Chalker
 | --- | --- |
 | none | Runs the web server. Never changes the schema. |
 | `migrate` | Applies pending schema migrations, inserts missing seeded lifts, exits 0. Exits non-zero on any failure. Meant for an init container. Needs the database settings; does not need the `Auth` settings. |
+| `switch list \| invite <id> \| agree <id> <date \| none> \| undo <id>` | Run by the operator in the pod: where the logbook of each athlete is, and what the operator decides about it (#1139). Exits 1 when it changed nothing, 2 when the arguments are not understood. Needs the database settings only. See [switch an athlete to the app](../how-to/switch-an-athlete-to-the-app.md). |
 | `read-photo <photo> [--table]` | Run on a workstation: reads one photo of a board through the photo-reading service, and prints for each movement the name read, the name after cleaning and the movement matched, as JSON or as the table of the `board-names` issue (#492). Needs `Chalker__PhotoReading__BaseUrl` and `Chalker__PhotoReading__ApiKey`, from the environment or from user secrets; nothing else. Writes nothing to disk. See [amend the board name filter](../how-to/amend-the-board-name-filter.md). |
 
 ## Ports

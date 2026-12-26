@@ -1,5 +1,6 @@
 using Chalker.Domain;
 using Chalker.Web.Data;
+using Chalker.Web.Security;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
@@ -13,6 +14,7 @@ namespace Chalker.Web.Pages.Sessions;
 /// identity across edits. A plan, a position without an AMRAP, For Time or EMOM part, or another athlete's session is
 /// not found (ADR 0005); a benchmark or version that does not exist, or of another type, is a bad request.
 /// </summary>
+[Changes]
 internal sealed class MarkBenchmarkModel(ChalkerDbContext db, TimeProvider time, BenchmarkCatalogue catalogue, PartText partText, IStringLocalizer<Resources.Common> common, IStringLocalizer<Resources.Sessions> text) : PageModel
 {
     /// <summary>The key of the benchmark chosen, with <see cref="Level"/>.</summary>

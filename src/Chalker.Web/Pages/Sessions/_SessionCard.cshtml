@@ -30,7 +30,7 @@
 }</svg><p class="zone-legend num" aria-hidden="true">@foreach (var (number, minutes) in stack.Zones) {<span class="zone-key"><span class="zone-sw zone-sw-@number"></span>@S["Watch.Stack.Key", number, minutes]</span>}</p></div>
 }</div>
 }
-@if (Model.Proposed is { } proposed)
+@if (Model.Proposed is { } proposed && !Site.ReadOnly)
 {
 @* #902: above the card's link, as its chips; both answers come back to the card. *@
 <div class="watch-offer stack-sm"><p class="small"><strong>@S["Watch.Offer", proposed.Source, proposed.SpokenTime(S), proposed.Minutes]</strong></p>

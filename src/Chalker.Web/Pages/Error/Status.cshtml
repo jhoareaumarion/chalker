@@ -1,9 +1,21 @@
 @page "/error/{status:int:range(400,599)}"
 @model StatusModel
 @inject IStringLocalizer<Errors> T
+@inject IStringLocalizer<Switch> SwitchText
 @{
-    Layout = "_PlainLayout";
-    ViewData["Title"] = T[$"Status.{Model.TextCode}.Title"].Value;
+    // A change refused because the site is read only (#1139): the athlete's own page, with its bar.
+    var refusal = ViewContext.HttpContext.Features.Get<Chalker.Web.Security.SiteRefusal>();
+    Layout = refusal is null ? "_PlainLayout" : "_Layout";
+    ViewData["Title"] = refusal is null ? T[$"Status.{Model.TextCode}.Title"].Value : SwitchText["Refused.Page"].Value;
+}
+@if (refusal is not null)
+{
+<div class="stack-lg">
+<h1 class="visually-hidden">@SwitchText["Refused.Page"]</h1>
+<partial name="_ReadOnlyRefusal" model="refusal" />
+<a class="btn btn-block" href="/">@T["BackHome"]</a>
+</div>
+return;
 }
 <div class="stack-lg">
 <div class="stack-sm">

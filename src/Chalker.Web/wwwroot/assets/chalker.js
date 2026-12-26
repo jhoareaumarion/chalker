@@ -104,6 +104,12 @@ if (!window.htmx) {
       return;
     }
     const button = form.querySelector('button.is-busy');
+    if (event.detail.xhr?.getResponseHeader(READ_ONLY)) {
+      button?.classList.remove('is-busy');
+      if (button) button.disabled = false;
+      showReadOnly(event.detail.xhr.responseText);
+      return;
+    }
     if (button?.name) {
       const field = document.createElement('input');
       field.type = 'hidden';

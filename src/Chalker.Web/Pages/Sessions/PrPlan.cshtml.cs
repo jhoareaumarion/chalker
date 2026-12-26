@@ -4,6 +4,7 @@ using Chalker.Web.BodyMap;
 using Chalker.Web.Data;
 using Chalker.Web.Operations;
 using Chalker.Web.Pages.Prs;
+using Chalker.Web.Security;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
@@ -17,6 +18,7 @@ namespace Chalker.Web.Pages.Sessions;
 /// what they like, then saves it as a plan, run and validated like any plan (ADR 0029, 0032). Nothing is saved before.
 /// Which of the chosen lifts interfere is said on the page. A strength lift with nothing to estimate from is flagged as a first-PR search (#571): the run chooses its sets after the first.
 /// </summary>
+[Changes]
 internal sealed class PrPlanModel(
     ChalkerDbContext db, Clock clock, MovementCatalogue catalogue, TimeProvider time, DataRequests dataRequests, ChalkerSettings settings, MovementAliases aliases, PartText text,
     IStringLocalizer<Resources.Prs> prs, IStringLocalizer<Resources.Sessions> words, IStringLocalizer<Resources.Common> common) : FilledFormModel(db, clock, catalogue, time, dataRequests, aliases, text)

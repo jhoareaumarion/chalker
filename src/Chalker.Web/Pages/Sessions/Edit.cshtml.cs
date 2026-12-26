@@ -1,6 +1,7 @@
 using Chalker.Web.Operations;
 using Chalker.Domain;
 using Chalker.Web.Data;
+using Chalker.Web.Security;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,6 +13,7 @@ namespace Chalker.Web.Pages.Sessions;
 /// validates the plan (#204). The page holds the steps (ADR 0054), or the long form when it is asked for, without script,
 /// and for a movement no longer in the catalogue. Another athlete's session is not found (ADR 0005).
 /// </summary>
+[Changes(ShowsKeptEntries = true)]
 internal sealed class EditModel(ChalkerDbContext db, Clock clock, MovementCatalogue catalogue, TimeProvider time, DataRequests dataRequests, MovementAliases aliases, Microsoft.Extensions.Localization.IStringLocalizer<Resources.Common> common, PartText text) : StepsFormModel(db, clock, catalogue, time, dataRequests, aliases)
 {
     /// <summary>The session edited is a plan whose day has come: saving it marks it done (#204).</summary>

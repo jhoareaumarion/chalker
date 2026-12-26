@@ -1,6 +1,7 @@
 using Chalker.Domain;
 using Chalker.Web.Data;
 using Chalker.Web.Operations;
+using Chalker.Web.Security;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
@@ -11,7 +12,7 @@ namespace Chalker.Web.Pages.Profile;
 internal sealed record SettingsRow(string Url, string Title, string Values);
 
 /// <summary>The profile: the menu of the settings pages, with the current value of each (#363).</summary>
-internal sealed class IndexModel(ChalkerDbContext db, Clock clock, ChalkerSettings settings, SkillCatalogue skills, WearablesAccount wearables) : SettingsPageModel(db)
+internal sealed class IndexModel(ChalkerDbContext db, Clock clock, ChalkerSettings settings, SkillCatalogue skills, WearablesAccount wearables, SiteState site) : SettingsPageModel(db)
 {
     /// <summary>
     /// The state of each app of Open Wearables (#832, #862), with its last sync in the athlete's time zone; empty when
@@ -138,7 +139,7 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, ChalkerSettin
             PushEndpoints = await Db.PushSubscriptions.Select(s => s.Endpoint).ToListAsync();
         }
 
-        if (settings.Wearables is not null)
+        if (settings.Wearables is not null && !site.Switched)
         {
             var apps = new List<(ConnectionState, DateTimeOffset?)>();
             foreach (var state in await wearables.States(athlete, HttpContext.RequestAborted))

@@ -1,5 +1,6 @@
 using Chalker.Domain;
 using Chalker.Web.Data;
+using Chalker.Web.Security;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.Localization;
 
@@ -10,6 +11,7 @@ namespace Chalker.Web.Pages.Sessions;
 /// result and its version at the right of each row. <c>?q=</c> keeps the benchmarks whose name or Rx movements contain the
 /// text, case, accents and hyphens ignored: what the script does at each keystroke, and what a browser without it gets.
 /// </summary>
+[Changes]
 internal sealed class BenchmarksModel(ChalkerDbContext db, BenchmarkCatalogue catalogue, PartText partText, IStringLocalizer<Resources.Sessions> text) : PageModel
 {
     public sealed record Row(string Key, string Name, string Summary, string? Latest, string Search, bool Matches);

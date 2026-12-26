@@ -23,6 +23,10 @@ public class OfflinePagesTests(PostgresServer postgres) : IAsyncLifetime
 
         Assert.Equal(Assert.Single(response.Headers.GetValues("Chalker-Athlete")), list.RootElement.GetProperty("athlete").GetString());
         var pages = list.RootElement.GetProperty("pages").EnumerateArray().Select(p => (Url: p.GetProperty("url").GetString()!, As: p.GetProperty("as").GetString()!)).ToList();
+        // Copied one after the other, slowly: what enters a session comes first, before the many pages that only show something.
+        Assert.Equal(
+            ["/", "/outbox", "/sessions/new", "/sessions/new/steps", "/sessions/new/filled", "/sessions/choose", "/sessions/choose/wod", "/sessions", "/prs", "/prs/new", "/prs/plan", "/lifts"],
+            pages.Take(12).Select(p => p.As));
         Assert.Contains(("/sessions?shown=20", "/sessions"), pages);
         // #704: the two choice pages of « Nouvelle séance », not their old addresses.
         Assert.Contains(("/sessions/choose", "/sessions/choose"), pages);

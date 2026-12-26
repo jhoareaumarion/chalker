@@ -1,5 +1,6 @@
 using Chalker.Domain;
 using Chalker.Web.Data;
+using Chalker.Web.Security;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
@@ -10,6 +11,7 @@ namespace Chalker.Web.Pages.Skills;
 /// Clear my level on a skill after confirmation (#37, #15). The states that follow from it are derived, so nothing else
 /// changes.
 /// </summary>
+[Changes(ShowsKeptEntries = true)]
 internal sealed class RemoveModel(ChalkerDbContext db, SkillCatalogue catalogue, Microsoft.Extensions.Localization.IStringLocalizer<Resources.Common> common) : PageModel
 {
     public Skill Skill { get; private set; } = null!;

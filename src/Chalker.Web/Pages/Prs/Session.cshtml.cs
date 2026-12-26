@@ -3,6 +3,7 @@ using System.Text.Json;
 using Chalker.Domain;
 using Chalker.Web.BodyMap;
 using Chalker.Web.Data;
+using Chalker.Web.Security;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
@@ -16,6 +17,7 @@ namespace Chalker.Web.Pages.Prs;
 /// by level, and a mark when it is worth retesting (#623); the first-party script shows that for the lifts chosen as they are chosen. A GET form: a complete choice
 /// leads to the plan page, with the lifts in the address.
 /// </summary>
+[Changes]
 internal sealed class SessionModel(ChalkerDbContext db, MovementCatalogue catalogue, Clock clock, IStringLocalizer<Resources.Prs> t, IStringLocalizer<Resources.Common> common) : PageModel
 {
     /// <summary>The most lifts of a PR session.</summary>

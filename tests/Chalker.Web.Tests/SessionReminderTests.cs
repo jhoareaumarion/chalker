@@ -1,8 +1,10 @@
 using System.Globalization;
 using System.Net;
 using System.Text.Json;
+using Chalker.Web.Data;
 using Chalker.Web.Operations;
 using Chalker.Web.Tests.Infrastructure;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 
@@ -45,6 +47,31 @@ public sealed partial class NotificationTests
         Assert.Contains(before.GetProperty("body").GetString(), Bodies("Before"));
         Assert.Contains(after.GetProperty("body").GetString(), Bodies("After"));
         Assert.Equal($"/sessions/{id}/edit", after.GetProperty("url").GetString());
+    }
+
+    // #1139
+    [Theory]
+    [InlineData("switched_at = now()")]
+    [InlineData("read_only_from = '2020-01-01'")]
+    public async Task Nothing_is_reminded_while_the_site_is_read_only(string closed)
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        await Subscribe(browser, Phone);
+        var start = PlanTime;
+        await PlanSession(browser, start);
+        await Athletes(closed);
+
+        await RemindAt(start.AddMinutes(-60));
+        await RemindAt(start.AddMinutes(60));
+
+        Assert.Empty(_push.Requests);
+    }
+
+    /// <summary>Sets columns of every athlete.</summary>
+    private async Task Athletes(string columns)
+    {
+        await using var scope = _app.Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<ChalkerDbContext>().Database.ExecuteSqlRawAsync(string.Create(CultureInfo.InvariantCulture, $"update athletes set {columns}"), TestContext.Current.CancellationToken);
     }
 
     [Fact]

@@ -1,10 +1,12 @@
 using Chalker.Web.Data;
+using Chalker.Web.Security;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace Chalker.Web.Pages.Profile;
 
 /// <summary>Adds a weight (#828): today's, and the last weight, are proposed.</summary>
+[Changes]
 internal sealed class NewWeightModel(ChalkerDbContext db, Clock clock) : WeightFormModel(db, clock)
 {
     public async Task OnGetAsync()

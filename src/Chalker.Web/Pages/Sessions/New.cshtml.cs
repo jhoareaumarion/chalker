@@ -2,11 +2,13 @@ using Chalker.Web.Operations;
 using Chalker.Domain;
 using Chalker.Web.Data;
 using Chalker.Web.Auth;
+using Chalker.Web.Security;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Chalker.Web.Pages.Sessions;
 
 /// <summary>Log a training session (#26), with the current date and time to start with.</summary>
+[Changes(ShowsKeptEntries = true)]
 internal sealed class NewModel(ChalkerDbContext db, Clock clock, MovementCatalogue catalogue, TimeProvider time, DataRequests dataRequests, ChalkerSettings settings, PhotoReader reader, PhotoReadLimit limit, MovementAliases aliases, BoardNameRules nameRules) : SessionFormModel(db, clock, catalogue, time, dataRequests)
 {
     /// <summary>Photo import is on (ADR 0041): the script offers it, and the handler answers.</summary>

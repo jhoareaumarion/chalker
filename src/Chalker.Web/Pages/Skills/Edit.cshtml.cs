@@ -1,5 +1,6 @@
 using Chalker.Domain;
 using Chalker.Web.Data;
+using Chalker.Web.Security;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
@@ -7,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Chalker.Web.Pages.Skills;
 
 /// <summary>Change the date or note of my achievement (#37). Without one of mine there is nothing to find (ADR 0005).</summary>
+[Changes(ShowsKeptEntries = true)]
 internal sealed class EditModel(ChalkerDbContext db, SkillCatalogue catalogue, Microsoft.Extensions.Localization.IStringLocalizer<Resources.Common> common, Clock clock, TimeProvider time) : PageModel
 {
     [BindProperty]

@@ -2002,6 +2002,8 @@ html:has(.cal) { overflow-anchor: none; }
 
 /* The offline signal (#193): a bar above every screen while the server cannot be reached, and on the way back. */
 .netbar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: var(--s3); padding: var(--s2) var(--s4); border-bottom: var(--border) solid var(--line); }
+/* There for weeks (#1139): it leaves with the page, or it would hide the calendar and the tabs that stick to the top. */
+.netbar[data-read-only-bar] { position: static; }
 .netbar[hidden] { display: none; }
 .netbar-off { background: var(--inverse-bg); color: var(--inverse-ink); }
 .netbar-on { background: var(--ok-bg); border-bottom-color: var(--ok); }

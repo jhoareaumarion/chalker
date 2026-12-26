@@ -78,6 +78,7 @@ public class IsolationTests(PostgresServer postgres) : IAsyncLifetime
         ["Operations/WithingsSync.cs"] = (3, "where the site is in what it receives"),
         ["Operations/SessionReminders.cs"] = (3, "what the site has sent"),
         ["Operations/MovementCompletionNotices.cs"] = (1, "what the site has sent"),
+        ["Operations/SwitchCommand.cs"] = (1, "a lock, for the command of the operator"),
     };
 
     [Fact]

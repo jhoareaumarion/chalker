@@ -1,6 +1,7 @@
 using Chalker.Domain;
 using Chalker.Web.Data;
 using Chalker.Web.Operations;
+using Chalker.Web.Security;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Chalker.Web.Pages.Profile;
@@ -11,6 +12,7 @@ namespace Chalker.Web.Pages.Profile;
 /// without script. Reached from the watch's row of Profil; only for an athlete who has it connected (or lost), and only
 /// when it is offered.
 /// </summary>
+[Changes]
 internal sealed class WatchModel(ChalkerDbContext db, ChalkerSettings settings, WearablesAccount account, Clock clock) : SettingsPageModel(db)
 {
     /// <summary>What the radio buttons send: <c>auto</c> (what the watch says, or nothing), <c>chest</c> or <c>wrist</c>.</summary>

@@ -1,5 +1,6 @@
 using Chalker.Domain;
 using Chalker.Web.Data;
+using Chalker.Web.Security;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
@@ -7,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Chalker.Web.Pages.Prs;
 
 /// <summary>Record a rep-max for a lift (#28).</summary>
+[Changes(ShowsKeptEntries = true)]
 internal sealed class NewModel(ChalkerDbContext db, Clock clock, TimeProvider time) : PageModel
 {
     [BindProperty(SupportsGet = true)]

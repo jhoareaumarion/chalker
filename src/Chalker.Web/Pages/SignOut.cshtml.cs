@@ -1,5 +1,6 @@
 using Chalker.Web.Auth;
 using Chalker.Web.Data;
+using Chalker.Web.Security;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
@@ -16,6 +17,7 @@ namespace Chalker.Web.Pages;
 /// session and returns to "/". Open to non-members too, so the 403 page can sign out.
 /// </summary>
 [Authorize(Policy = Authentication.SignedInPolicy)]
+[AlwaysOpen]
 internal sealed class SignOutModel(ChalkerDbContext db, ILogger<SignOutModel> logger) : PageModel
 {
     public IActionResult OnGet() => Redirect("/");

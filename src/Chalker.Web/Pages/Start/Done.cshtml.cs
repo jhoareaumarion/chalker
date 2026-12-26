@@ -1,6 +1,7 @@
 using Chalker.Domain;
 using Chalker.Web.BodyMap;
 using Chalker.Web.Data;
+using Chalker.Web.Security;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
@@ -11,6 +12,7 @@ namespace Chalker.Web.Pages.Start;
 /// The recap of the first arrival (#448, ADR 0044): "Ton carnet est prêt". Everything is derived from what the athlete
 /// saved, nothing is stored for it. A skipped step leaves its section out; both skipped lead to the home page.
 /// </summary>
+[Changes]
 internal sealed class DoneModel(ChalkerDbContext db, SkillCatalogue catalogue) : PageModel
 {
     /// <summary>One skillset's tile: the skills achieved out of the skillset's total.</summary>

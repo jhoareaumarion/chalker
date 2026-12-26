@@ -1,10 +1,12 @@
 using System.Globalization;
 using Chalker.Web.Data;
+using Chalker.Web.Security;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Chalker.Web.Pages.Profile;
 
 /// <summary>The number of sessions a week the athlete aims at, or none (#613).</summary>
+[Changes]
 internal sealed class TargetModel(ChalkerDbContext db) : SettingsPageModel(db)
 {
     /// <summary>The target as the radio buttons send it: <c>none</c> or a number from 1 to 7.</summary>

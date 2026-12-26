@@ -2,6 +2,7 @@ using System.Globalization;
 using Chalker.Domain;
 using Chalker.Web.Auth;
 using Chalker.Web.Data;
+using Chalker.Web.Security;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
@@ -9,6 +10,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Chalker.Web.Pages.Skills;
 
 /// <summary>The order of the skillset tiles on my home page, changed one step at a time. No script is needed.</summary>
+[Changes]
 internal sealed class OrderModel(ChalkerDbContext db, SkillCatalogue catalogue) : PageModel
 {
     public IReadOnlyList<Skillset> Skillsets { get; private set; } = [];

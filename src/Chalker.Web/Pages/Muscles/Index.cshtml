@@ -49,7 +49,7 @@ else
 <ul>
 @foreach (var session in sessions)
 {
-<li><a href="/sessions/@session.Id/edit">@Chalker.Web.Pages.Sessions.SessionDate.Heading(session.PerformedOn, session.PerformedAt, Common["Date.WithWeekday"])</a>
+<li><a href="/sessions/@session.Id@(Site.ReadOnly ? "" : "/edit")">@Chalker.Web.Pages.Sessions.SessionDate.Heading(session.PerformedOn, session.PerformedAt, Common["Date.WithWeekday"])</a>
 <ul>@foreach (var movement in session.Movements)
 {<li><strong>@movement.Name</strong> <span class="muted small">@T[movement.Principal ? "ByMuscle.Principal" : "ByMuscle.Secondary"]</span></li>}</ul></li>
 }

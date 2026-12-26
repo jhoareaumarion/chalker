@@ -1,5 +1,7 @@
+using Chalker.Domain;
 using Chalker.Web.Data;
 using Chalker.Web.Operations;
+using Chalker.Web.Security;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Chalker.Web.Pages.Profile;
@@ -10,6 +12,7 @@ namespace Chalker.Web.Pages.Profile;
 /// so does everything Chalker received. If Open Wearables does not answer, nothing changes and the question comes back
 /// with an error.
 /// </summary>
+[Changes(SiteChange.OwnData)]
 internal sealed class AppDisconnectModel(ChalkerDbContext db, ChalkerSettings settings, OpenWearables wearables, ILogger<AppDisconnectModel> logger)
     : SettingsPageModel(db)
 {

@@ -43,8 +43,14 @@
             ? T["Home.Forme.Sessions.Aria.Count", regularity.ThisWeek, regularity.Met, weeks].Value
             : T["Home.Forme.Sessions.Aria.CountFirst", regularity.ThisWeek].Value;
     }
+
+    // Its last sentence offers to change the target.
+    if (Site.ReadOnly)
+    {
+        sessionsAria = sessionsAria[..(sessionsAria.LastIndexOf('.'))];
+    }
 }
-<li class="card card-link kpi" data-home="kpi-sessions"><h3 class="kpi-label"><a class="stretched" href="/profile/target" aria-label="@sessionsAria">@T["Home.Forme.Sessions"]</a>@Html.Raw(chevron)</h3><p class="kpi-value num">@(regularity.Target is { } max ? T["Home.Forme.Sessions.Ratio", regularity.ThisWeek, max].Value : regularity.ThisWeek.ToString(CultureInfo.CurrentCulture))@if (reached) {<text> </text><span class="tag kpi-tag"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> @T["Home.Forme.Sessions.Reached"]</span>}</p><p class="kpi-sub small muted num">@(regularity.Target is null ? T["Home.Forme.Sessions.Set"].Value : held ?? T["Home.Forme.Sessions.First"].Value)</p>@if (weeks > 0) {<span class="gauge kpi-weeks" aria-hidden="true">@foreach (var met in regularity.Weeks) {<i class="@(met ? "is-done" : null)"></i>}</span>}</li>
+<li class="card card-link kpi" data-home="kpi-sessions"><h3 class="kpi-label"><a class="stretched" href="@(Site.ReadOnly ? "/sessions" : "/profile/target")" aria-label="@sessionsAria">@T["Home.Forme.Sessions"]</a>@Html.Raw(chevron)</h3><p class="kpi-value num">@(regularity.Target is { } max ? T["Home.Forme.Sessions.Ratio", regularity.ThisWeek, max].Value : regularity.ThisWeek.ToString(CultureInfo.CurrentCulture))@if (reached) {<text> </text><span class="tag kpi-tag"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> @T["Home.Forme.Sessions.Reached"]</span>}</p><p class="kpi-sub small muted num">@(regularity.Target is null && !Site.ReadOnly ? T["Home.Forme.Sessions.Set"].Value : held ?? T["Home.Forme.Sessions.First"].Value)</p>@if (weeks > 0) {<span class="gauge kpi-weeks" aria-hidden="true">@foreach (var met in regularity.Weeks) {<i class="@(met ? "is-done" : null)"></i>}</span>}</li>
 @* Charge 7 j: the last 7 days against the mean of the 4 blocks before (the rule of #1012, the figure of « Tendances »). *@
 @{
     var current = load.Current.Load;

@@ -1,0 +1,21 @@
+@* #1139: on every page while the site is read only for the athlete. Not where there is nothing left to read. *@
+@inject IStringLocalizer<Switch> T
+@inject IStringLocalizer<Common> Common
+@{
+    var culture = System.Globalization.CultureInfo.CurrentCulture;
+    string Day(DateOnly? day) => day?.ToString(Common["Date.Short"], culture) ?? "";
+}
+@if (Site.ReadOnly && !Site.Gone)
+{
+<div class="netbar netbar-sync" role="status" data-read-only-bar>
+<svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-lock"/></svg>
+@if (Site.ByDate)
+{
+<p class="netbar-text"><strong>@T["Bar.ByDate"]</strong> <span class="netbar-sub">@T["Bar.Since", Day(Site.ReadOnlyFrom)]</span></p>
+}
+else
+{
+<p class="netbar-text"><strong>@T["Bar"]</strong> <span class="netbar-sub">@(Site.DeletionFrom is null ? T["Bar.Waits"] : T["Bar.From", Day(Site.DeletionFrom)])</span></p>
+}
+</div>
+}

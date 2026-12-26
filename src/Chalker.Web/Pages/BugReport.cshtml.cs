@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Security.Claims;
 using Chalker.Web.Auth;
 using Chalker.Web.Operations;
+using Chalker.Web.Security;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -9,6 +10,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace Chalker.Web.Pages;
 
 /// <summary>An athlete describes a bug; it becomes an issue in the private feedback repository (#180).</summary>
+[Changes]
 internal sealed class BugReportModel(ChalkerSettings settings, GitHubIssues issues, TimeProvider time) : PageModel
 {
     public const int TitleMaxLength = BugReports.TitleMaxLength;

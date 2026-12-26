@@ -1,5 +1,6 @@
 using Chalker.Web.Data;
 using Chalker.Web.Operations;
+using Chalker.Web.Security;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
 
@@ -10,6 +11,7 @@ namespace Chalker.Web.Pages.Profile;
 /// asks Open Wearables for the consent page of the app and goes there. The state that comes back is kept in a
 /// protected cookie of that app, with the athlete it was given to, for 15 minutes. « Reconnecter » posts here too.
 /// </summary>
+[Changes]
 internal sealed class AppConnectModel(ChalkerDbContext db, ChalkerSettings settings, WearablesAccount account, OpenWearables wearables, IDataProtectionProvider protection)
     : SettingsPageModel(db)
 {

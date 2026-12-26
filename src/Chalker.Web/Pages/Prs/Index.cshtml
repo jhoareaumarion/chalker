@@ -14,7 +14,7 @@
 <h1>@T["Board.Title"]</h1>
 <partial name="_SectionTabs" model='("/prs", Model.ShowsProgress)' />
 <ul class="stack-sm" data-outbox-pending="record" hidden></ul>
-@if (Model.Offers > 0)
+@if (Model.Offers > 0 && !Site.ReadOnly)
 {
 <a class="card card-link row" href="/records/offers"><span class="row-main"><span class="row-title">@T[Model.Offers == 1 ? "Board.Offers.One" : "Board.Offers.Many", Model.Offers]</span><span class="muted small">@T["Board.Offers.Text"]</span></span><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></a>
 }
@@ -23,8 +23,14 @@
 <div class="empty">
 <svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-prs"/></svg>
 <h2>@T["Board.Empty.Title"]</h2>
+@if (!Site.ReadOnly)
+{
 <p>@T["Board.Empty.Text"]</p>
+}
+@if (!Site.ReadOnly)
+{
 <a class="btn btn-primary btn-block" href="/prs/new"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Lift.Record"]</a>
+}
 </div>
 }
 else
@@ -56,13 +62,16 @@ else
 </ul></section></li>
 }
 </ul>
+@if (!Site.ReadOnly)
+{
 <div class="actionbar actionbar-above-tabs">
 <a class="btn" href="/prs/plan" data-sheet-open>@T["Plan.Title"]</a>
 <a class="btn btn-primary" href="/prs/new"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Lift.Record"]</a>
 </div>
 }
+}
 </div>
-@if (Model.Groups.Count > 0)
+@if (Model.Groups.Count > 0 && !Site.ReadOnly)
 {
 <dialog class="dialog dialog-sheet stack" aria-labelledby="sheet-h" data-sheet>
 <h2 id="sheet-h">@T["Plan.Title"]</h2>
