@@ -377,6 +377,66 @@ export const siteCopies: Kind<SiteCopy> = {
   read: async (query, where, values) => (await copies.read(query, where, values)).map(({ id: _, ...copy }) => copy),
 };
 
+/** A row that is on the site and that the athlete was told would not come. */
+export interface LeftOut {
+  readonly table: string;
+  readonly id: string;
+  /** When it was last changed on the site: changed again, it is another one to tell. */
+  readonly at: string;
+}
+
+/** The passage from the site to the app (src/switch/), from the copy that was checked. */
+export interface SiteSwitch {
+  /** What the server calls that copy, to give back with the switch. */
+  readonly copy: string;
+  /** By the clock of the server, as `backupReceivedAt`. */
+  readonly exportedAt: string;
+  /** By that of the phone. */
+  readonly copiedAt: string;
+  /** Those of the copy. */
+  readonly figures: CopyFigures;
+  /** The logbook that goes on: that of the site, or the one that was on this phone. */
+  readonly kept: "site" | "phone";
+  readonly leftOut: readonly LeftOut[];
+  /** Begun at the first opening: until the switch there is no other logbook here. */
+  readonly first: boolean;
+  /** The backup that the switch names. */
+  readonly backupId: string | null;
+  readonly backupReceivedAt: string | null;
+  /** The switch was asked for with that backup: the answer may be lost. */
+  readonly askedAt: string | null;
+  /** The two dates of the server, once it is done. */
+  readonly switchedAt: string | null;
+  readonly deletionFrom: Day | null;
+}
+
+const switches = kind<SiteSwitch & { readonly id: string }>(
+  "site_switches",
+  {
+    id: plain(),
+    copy: plain(),
+    exportedAt: plain(),
+    copiedAt: plain(),
+    figures: json(),
+    kept: plain(),
+    leftOut: json(),
+    first: truth,
+    backupId: plain(),
+    backupReceivedAt: plain(),
+    askedAt: plain(),
+    switchedAt: plain(),
+    deletionFrom: plain(),
+  },
+  "id",
+);
+
+/** One row at most, none for who never began it. */
+export const siteSwitches: Kind<SiteSwitch> = {
+  ...switches,
+  save: (one) => switches.save({ ...one, id: "site" }),
+  read: async (query, where, values) => (await switches.read(query, where, values)).map(({ id: _, ...one }) => one),
+};
+
 /** Where the reading of a brand is, and what came too late (src/readings/). */
 export interface BrandReading {
   /** "polar" or "withings". */

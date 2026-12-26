@@ -8,7 +8,7 @@ import { isBegun } from "../storage/begun";
 import type { Database } from "../storage/database";
 import { isFull } from "../storage/full";
 import { RESTORED } from "../storage/open";
-import type { Sqlite } from "../storage/sqlite";
+import { type Sqlite, statement } from "../storage/sqlite";
 import type { CopyFigures } from "../storage/tables";
 import { store } from "../store";
 import { type Lost, lostBy, type Summary, summaryOf } from "./lost";
@@ -150,6 +150,8 @@ export function restoring(
       const { movements, aliases, skills } = catalogues();
       // Its movements are those of the version of the app that made it.
       await aside.addSeed(movements, aliases, new Date().toISOString());
+      // A passage to the app that was not over is of the phone that began it: this one copies again.
+      await aside.write([statement("delete from site_switches where switched_at is null")]);
       const there = await summaryOf(aside);
       read = { key, figures: await figuresOf(aside, skills), there };
       const here = await data();

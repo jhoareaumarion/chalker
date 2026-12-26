@@ -93,6 +93,15 @@ export class Database {
     });
   }
 
+  /** The same, only when nothing changed since `changes` was `seen`: what was worked out from the logbook still holds. */
+  writeIf(seen: number, ...changes: readonly Change[]): Promise<boolean> {
+    return this.#inTurn(async () => {
+      if (this.#changes.get() !== seen) return false;
+      await this.#file.run(changes.flat()).finally(() => this.#changes.set(this.#changes.get() + 1));
+      return true;
+    });
+  }
+
   /**
    * Changes worked out from what the logbook holds: nothing comes between the reading and the writing, neither the hand
    * of the athlete nor another reading. All of them, or none and an error. False in another logbook, as `writeIn`.
