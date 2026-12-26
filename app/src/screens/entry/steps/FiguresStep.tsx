@@ -6,6 +6,7 @@ import { NumberField } from "../../../components/NumberField";
 import { SegmentedChoice } from "../../../components/SegmentedChoice";
 import { Segments } from "../../../components/Segments";
 import { Stepper } from "../../../components/Stepper";
+import { metresChoiceOf } from "../../../rules/metres";
 import { PART_MOVEMENT_MAX_REPS, PART_MOVEMENT_MAX_SETS } from "../../../rules/session";
 import { partFormNumber } from "../../../rules/session-form";
 import {
@@ -23,6 +24,7 @@ import {
   STEPS_USUAL_COUNTS,
   STEPS_USUAL_METRES,
   STEPS_USUAL_SECONDS,
+  STEPS_USUAL_SHORT_METRES,
   stepsInTurn,
   stepsKeepLine,
   stepsStartCount,
@@ -75,7 +77,9 @@ export function FiguresStep() {
 
   const { count, load } = line;
   const unit = count === "cal" || count === "m" ? count : null;
-  const usual = count === "m" ? STEPS_USUAL_METRES : STEPS_USUAL_COUNTS;
+  const choice = isRenfo || inTurn ? null : metresChoiceOf(line.name);
+  const short = metresChoiceOf(line.name) !== null;
+  const usual = count === "m" ? (short ? STEPS_USUAL_SHORT_METRES : STEPS_USUAL_METRES) : STEPS_USUAL_COUNTS;
   // A movement of a Renfo held for a time has a load of its own, typed.
   const held = isRenfo && count === "s";
   const pairable = load === "dumbbell" || load === "kettlebell";
@@ -121,7 +125,18 @@ export function FiguresStep() {
             { value: "m", text: texts("Steps.Figures.Metres") },
           ]}
           value={count}
-          onChange={(chosen) => turn({ count: chosen, n: stepsStartCount(chosen) })}
+          onChange={(chosen) => turn({ count: chosen, n: stepsStartCount(chosen, line.name) })}
+        />
+      )}
+      {choice && (
+        <SegmentedChoice
+          label={texts("Steps.Figures.CountIn")}
+          options={choice.map((value) => ({
+            value,
+            text: texts(value === "m" ? "Steps.Figures.Metres" : "Sets.Reps"),
+          }))}
+          value={count}
+          onChange={(chosen) => turn({ count: chosen, n: stepsStartCount(chosen, line.name) })}
         />
       )}
       {count !== "s" && alone && (
@@ -167,7 +182,7 @@ export function FiguresStep() {
               more={texts("Steps.Figures.More")}
               min={1}
               max={unit ? 9999 : PART_MOVEMENT_MAX_REPS}
-              by={unit === "m" ? 100 : 1}
+              by={unit === "m" ? (short ? 5 : 100) : 1}
               unit={unit ?? texts("Unit.Reps")}
               value={line.n}
               onChange={(n) => set({ n: n.trim() })}

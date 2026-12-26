@@ -1,5 +1,6 @@
 import type { Decimal } from "./decimal";
 import { frenchNumber } from "./french";
+import { metresChoiceOf } from "./metres";
 import { partTextDuration } from "./part-text";
 import { quantityCode } from "./quantity";
 import { renfoPlannerIsHeldInEachHand, renfoPlannerIsLoadedHold } from "./renfo-planner";
@@ -19,6 +20,7 @@ import {
 } from "./session";
 import { PART_MOVEMENT_MAX_REST_SECONDS, PART_MOVEMENT_MIN_REST_SECONDS } from "./session-rules";
 import { type StepsLoad, type StepsMovement, stepsFormModelCountOf, stepsFormModelLoadOf } from "./steps-form-model";
+import { stepsStartCount } from "./steps-rules";
 
 // Pages/Sessions/SessionSteps.cs: a saved session as the steps hold it, to correct it. Every number is a text, as typed,
 // with a decimal comma. `Part.Fields`, what the form of the site posts for a part that is not touched, is left out: the
@@ -418,8 +420,9 @@ function isSame(a: PartMovement, b: PartMovement): boolean {
 /** The sets of a movement one by one, each number in the unit it was saved in. */
 function typedOf(part: SessionPart, blank: StepsLine, sets: PartLine): StepsLine {
   const renfo = part.type === "accessory";
-  // A set saved with more keeps what the session form does: its first quantity, two in a Renfo.
-  const kept = (set: PartMovement) => partMovementOrderedQuantities(set).slice(0, renfo ? 2 : 1);
+  // A set saved with more keeps what the session form does: its first quantity, two in a Renfo or for a carry.
+  const carries = metresChoiceOf(blank.name) !== null;
+  const kept = (set: PartMovement) => partMovementOrderedQuantities(set).slice(0, renfo || carries ? 2 : 1);
   const isLoad = (code: string) => code === "kg" || code === "cm";
   const saved = [...new Set(sets.flatMap(kept).map((q) => quantityCode(q.unit)))];
   const units = [...saved.filter((u) => !isLoad(u)), ...saved.filter(isLoad)];
@@ -428,6 +431,7 @@ function typedOf(part: SessionPart, blank: StepsLine, sets: PartLine): StepsLine
   // The load the movement takes can be given where none was; a set outside a Renfo has one quantity.
   if (units.length === 0 && blank.load !== "") cols.push(blank.load === "box" ? "cm" : "kg");
   else if (renfo && cols.length === 1 && cols[0] === "s" && blank.load !== "box") cols.push("kg");
+  else if (!renfo && carries && blank.load !== "" && cols.join() === "m") cols.push("kg");
 
   return {
     ...blank,
@@ -483,10 +487,6 @@ const isAmount = ({ unit }: LineQuantity) => unit === "cal" || unit === "m" || u
 /** One movement as the steps count and load it; null when they have no field for what was saved: its sets are then typed. */
 function lineOf(part: SessionPart, blank: StepsLine, saved: PartMovement, alone: boolean): StepsLine | null {
   const { load } = blank;
-  if (saved.maxUnit && saved.maxUnit !== "reps") {
-    const max = { ...blank, count: saved.maxUnit, max: true, n: saved.maxUnit === "m" ? "400" : "10" };
-    return alone && saved.reps === null && saved.quantities.length === 0 ? max : null;
-  }
   const turn = isInTurn(part);
   const renfo = part.type === "accessory";
   const [amount, ...moreAmounts] = saved.quantities.filter(isAmount);
@@ -497,12 +497,24 @@ function lineOf(part: SessionPart, blank: StepsLine, saved: PartMovement, alone:
     if (weight.unit !== (load === "box" ? "cm" : "kg")) return null;
     if (weight.pair && load !== "dumbbell" && load !== "kettlebell") return null;
   }
+  const loaded = { value: weight ? typed(weight.value) : "", pair: weight?.pair === true };
+  const carries = !renfo && metresChoiceOf(blank.name) !== null;
+
+  if (saved.maxUnit && saved.maxUnit !== "reps") {
+    // A max of metres may have its load beside it.
+    if (!alone || saved.reps !== null || amount || (weight && !(carries && saved.maxUnit === "m"))) return null;
+    const n = stepsStartCount(saved.maxUnit, blank.name);
+    return { ...blank, ...loaded, count: saved.maxUnit, max: true, n };
+  }
 
   if (amount) {
     const { unit, value } = amount;
     if (saved.reps !== null || turn || value.scale > 0 || value.lessThan(1)) return null;
     const count = text(value.toInteger());
-    if (unit !== "second") return weight ? null : { ...blank, count: unit, n: count };
+    if (unit !== "second") {
+      if (weight && !(carries && unit === "m")) return null;
+      return { ...blank, ...loaded, count: unit, n: count };
+    }
     // Only a movement of a Renfo has both a time and a load.
     if (weight && (!renfo || weight.unit !== "kg")) return null;
     if (value.lessThan(PART_MOVEMENT_MIN_REST_SECONDS) || value.greaterThan(PART_MOVEMENT_MAX_REST_SECONDS))
@@ -512,7 +524,7 @@ function lineOf(part: SessionPart, blank: StepsLine, saved: PartMovement, alone:
   }
 
   if (weight && load === "") return null;
-  const line = { ...blank, value: weight ? typed(weight.value) : "", pair: weight?.pair === true };
+  const line = { ...blank, ...loaded };
   if (turn) return saved.reps === null ? { ...line, count: "s", seconds: text(saved.intervalSeconds) } : null;
   if (saved.reps !== null) return { ...line, n: String(saved.reps) };
   return alone ? { ...line, max: true } : null;

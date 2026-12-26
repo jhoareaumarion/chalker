@@ -8,6 +8,7 @@ import {
 import { benchmarkCatalogueCode, benchmarkCatalogueLevelFromCode } from "./benchmark-catalogue-rules";
 import { Decimal } from "./decimal";
 import { frenchNumber } from "./french";
+import { metresChoiceOf } from "./metres";
 import type { Movements } from "./movement";
 import {
   type MovementChoice,
@@ -581,6 +582,10 @@ export function partFormFrom(part: SessionPart, movements: Movements): PartForm 
     return asks ? [{ line, unit: quantityCode("kg"), pair: renfoPlannerIsHeldInEachHand(name) }] : [];
   });
   const maxes = lines.flatMap(([{ maxUnit }], line) => (maxUnit ? [{ line, unit: maxUnit }] : []));
+  // The sets of a line that can have a second quantity: a time with its load, or metres with theirs.
+  const paired = lines.map(
+    ([{ movementId }]) => part.type === "accessory" || metresChoiceOf(movements.get(movementId)?.name) !== null,
+  );
   const photo = part.sourceKind === "image";
   const amrap = part.type === "amrap" ? part : null;
   const forTime = part.type === "for_time" ? part : null;
@@ -607,12 +612,12 @@ export function partFormFrom(part: SessionPart, movements: Movements): PartForm 
     ...(maxes.length > 0 && { maxes }),
     reps: lines.map(([first]) => repsText(first)),
     qty: [
-      ...lines.flatMap(([first], line) => firstQuantities(part, line, first, units[line] ?? null)),
+      ...lines.flatMap(([first], line) => firstQuantities(line, first, units[line] ?? null, paired[line] === true)),
       ...holds.map(({ line, ...asked }) => newQuantityForm(line, asked)),
     ],
     moreSets: lines.flatMap(([, ...others], line) =>
       others.map((set) => {
-        const quantity = setQuantity(part, set, units[line] ?? null);
+        const quantity = setQuantity(set, units[line] ?? null, paired[line] === true);
         return newLineSetForm(line, { ...quantity, ...holds.find((h) => h.line === line), reps: repsText(set) });
       }),
     ),
@@ -652,13 +657,13 @@ export function partFormFrom(part: SessionPart, movements: Movements): PartForm 
 
 type Unit = { readonly unit: QuantityUnit; readonly pair: boolean };
 
-/** All the quantities of a first set, trimmed to one later; a Renfo carries the second beside the first. */
-function firstQuantities(part: SessionPart, line: number, set: PartMovement, unit: Unit | null): QuantityForm[] {
+/** All the quantities of a first set, trimmed to one later; a line that is `paired` has the second beside the first. */
+function firstQuantities(line: number, set: PartMovement, unit: Unit | null, paired: boolean): QuantityForm[] {
   const warmup = set.isWarmup;
   const all = partMovementOrderedQuantities(set);
-  if (all.length === 0 || part.type === "accessory") {
+  if (all.length === 0 || paired) {
     // The mark of a warm-up is on the quantity, even when there is none.
-    return unit || warmup ? [newQuantityForm(line, { ...setQuantity(part, set, unit), warmup })] : [];
+    return unit || warmup ? [newQuantityForm(line, { ...setQuantity(set, unit, paired), warmup })] : [];
   }
   return all.map((q) => {
     const value = partFormNumber(q.value);
@@ -666,11 +671,11 @@ function firstQuantities(part: SessionPart, line: number, set: PartMovement, uni
   });
 }
 
-function setQuantity(part: SessionPart, set: PartMovement, unit: Unit | null): Partial<QuantityForm> {
+function setQuantity(set: PartMovement, unit: Unit | null, paired: boolean): Partial<QuantityForm> {
   const [own, beside] = partMovementOrderedQuantities(set);
   const shown = own ?? unit;
   const value = own ? partFormNumber(own.value) : null;
-  const extra = part.type === "accessory" ? beside : undefined;
+  const extra = paired ? beside : undefined;
   return {
     unit: shown && quantityCode(shown.unit),
     pair: shown?.pair === true,
@@ -803,8 +808,9 @@ function lineOf(form: PartForm, movement: MovementChoice, index: number): LineFi
 }
 
 /**
- * The quantities of a set: its own, then in a Renfo the one beside it. A blank value is no quantity, whatever the unit. A
- * movement without a unit takes none, except the time of a line of a Renfo, and the load beside it.
+ * The quantities of a set: its own, then the one beside it, in a Renfo or for metres with a load. A blank value is no
+ * quantity, whatever the unit. A movement without a unit takes none, except the time of a line of a Renfo with the load
+ * beside it, and the metres of a handstand walk.
  */
 function quantitiesOf(form: PartForm, movement: MovementChoice, q: QuantityForm | null): readonly QuantityFields[] {
   if (!q) return [];
@@ -812,11 +818,13 @@ function quantitiesOf(form: PartForm, movement: MovementChoice, q: QuantityForm 
   const bell = movementChoiceIsBell(movement);
   const second = quantityCode("second");
   const inTime = renfo && (q.unit === second || q.extraUnit === second);
+  const metres = quantityCode("m");
+  const carried = !renfo && metresChoiceOf(movement.name) !== null && (q.unit === metres || q.extraUnit === metres);
   const fields: QuantityFields[] = [];
-  if ((!movement.noUnit || inTime) && !isBlank(q.value)) {
+  if ((!movement.noUnit || inTime || carried) && !isBlank(q.value)) {
     fields.push({ unit: q.unit, value: q.value, pair: q.pair && bell, allowed: partFormAllowed(movement, q) });
   }
-  if (renfo && !isBlank(q.extraValue) && !isBlank(q.extraUnit)) {
+  if ((renfo || carried) && !isBlank(q.extraValue) && !isBlank(q.extraUnit)) {
     const pair = q.extraPair && bell && q.extraUnit === quantityCode("kg");
     fields.push({ unit: q.extraUnit, value: q.extraValue, pair, allowed: null });
   }

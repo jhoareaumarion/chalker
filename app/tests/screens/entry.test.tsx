@@ -304,6 +304,29 @@ it("a For Time in two blocks, stopped by its cap, says what was missing", async 
   expect(part.repsMissing).toBe(12);
 });
 
+it("a carry is counted in metres, with its load", async () => {
+  await start();
+  await pick("For Time");
+  await press("Pas de time cap");
+  await press("Ajouter un mouvement");
+  await movement("KB Farmer carry", async () => {
+    expect(field("Distance").value).toBe("50");
+    await tick("24");
+    await tick("×2, une charge par main");
+  });
+  expect(texts(".pick-note").slice(0, 1)).toEqual(["50 m · 24 kg ×2"]);
+  await press("Continuer");
+  await next();
+  await next();
+  await type("Temps", "5:30");
+  await next();
+  await press("Passer");
+  await press("Enregistrer la séance");
+  const part = (await onlySession()).part as ForTimePart;
+  const saved = part.movements[0]?.quantities.map((q) => `${q.value.toString()} ${q.unit} ${q.pair}`);
+  expect(saved?.toSorted()).toEqual(["24 kg true", "50 m false"]);
+});
+
 it.each(["52,5", "52.5"])("a load typed %s is 52.5 kg, never 525, and no line of a WOD is a record", async (typed) => {
   await start();
   await pick("For Time");
