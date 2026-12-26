@@ -729,16 +729,17 @@ it("the phone locked, then the app stopped, during an EMOM: its interval and its
   expect((await saved(planned)).parts[0]).toMatchObject({ totalReps: 118 });
 });
 
-it("an AMRAP in words, one whose rounds are its sets, and one in max reps ask their own score", async () => {
+it("an AMRAP in words, one whose rounds are its sets, and those in max ask their own score", async () => {
   const planned = await plan([
     amrap(60, [], { description: "10 burpees\n200 m run" }),
     amrap(60, [line("Burpee", [5, 5, 5])]),
     amrap(60, [line("Burpee", [null])]),
+    amrap(60, [line("Row erg", [null]).map((set) => ({ ...set, maxUnit: "cal" }))]),
   ]);
   await openRun(planned);
   await press("Commencer");
   expect(textOf(page())).toContain("10 burpees200 m run");
-  for (const last of [false, false, true]) {
+  for (const last of [false, false, false, true]) {
     await press("Lancer le chrono");
     await goes(3);
     await goes(60);
@@ -749,12 +750,16 @@ it("an AMRAP in words, one whose rounds are its sets, and one in max reps ask th
   await choose("Tour complet");
   await type("Reps en tout", "31");
   await press("Continuer");
+  expect(textOf(page())).toContain("Max cal : Indique ton score.");
+  await type("Calories en tout", "87");
+  await press("Continuer");
   await press("Valider la séance");
   await wait(async () => expect((await saved(planned)).isPlanned).toBe(false));
   expect((await saved(planned)).parts).toMatchObject([
     { rounds: 0, extraReps: 4 },
     { rounds: 3, extraReps: 0 },
     { rounds: 0, extraReps: 31 },
+    { rounds: 0, extraReps: 87, movements: [{ maxUnit: "cal" }] },
   ]);
 });
 

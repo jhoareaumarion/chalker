@@ -43,6 +43,7 @@ export interface StepsLine {
   readonly kgPair: boolean;
   /** What was done of it in the last round of an AMRAP. */
   readonly done: string;
+  /** As many as possible is asked of it, in what `count` says. */
   readonly max: boolean;
   /** How many times the same set is done. */
   readonly series: string;
@@ -482,6 +483,10 @@ const isAmount = ({ unit }: LineQuantity) => unit === "cal" || unit === "m" || u
 /** One movement as the steps count and load it; null when they have no field for what was saved: its sets are then typed. */
 function lineOf(part: SessionPart, blank: StepsLine, saved: PartMovement, alone: boolean): StepsLine | null {
   const { load } = blank;
+  if (saved.maxUnit && saved.maxUnit !== "reps") {
+    const max = { ...blank, count: saved.maxUnit, max: true, n: saved.maxUnit === "m" ? "400" : "10" };
+    return alone && saved.reps === null && saved.quantities.length === 0 ? max : null;
+  }
   const turn = isInTurn(part);
   const renfo = part.type === "accessory";
   const [amount, ...moreAmounts] = saved.quantities.filter(isAmount);

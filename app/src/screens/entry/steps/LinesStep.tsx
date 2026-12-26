@@ -19,8 +19,8 @@ import {
 import {
   newStepsBlock,
   stepsInBlocks,
-  stepsIsMax,
   stepsLineCount,
+  stepsMaxUnit,
   stepsProblemOf,
   stepsTurnOf,
   stepsWithWay,
@@ -67,6 +67,7 @@ export function LinesStep() {
   };
 
   const problem = stepsProblemOf(part);
+  const max = at.buyIn ? null : stepsMaxUnit(part);
   /** What is wrong here, said on the page; what is wrong in another block is said there: the next page leads to it. */
   const isRight = () => {
     if (at.buyIn) {
@@ -202,7 +203,7 @@ export function LinesStep() {
           {stepsTurnsSaid(part, words)}
         </Computed>
       )}
-      {!at.buyIn && stepsIsMax(part) && <p className="hint">{texts("Steps.Round.MaxHint")}</p>}
+      {max && <p className="hint">{texts(max === "reps" ? "Steps.Round.MaxHint" : `Steps.Round.MaxHint.${max}`)}</p>}
       <div className="stack-sm">
         <Button
           ref={add}

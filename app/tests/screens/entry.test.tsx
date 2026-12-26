@@ -222,6 +222,38 @@ it("a buy-in comes before a movement in max reps, and the score is a number of r
   expect(amrap.movements.map((line) => line.isBuyIn)).toEqual([true, false]);
 });
 
+it("an erg is in max calories or metres, and the score is in that unit", async () => {
+  await start();
+  await pick("AMRAP");
+  await next();
+  await movement("Row erg", async () => {
+    await tick("Max cal");
+    expect(textOf(page())).toContain("Autant de calories que possible dans le temps.");
+    expect(textOf(page())).not.toContain("Valeurs courantes");
+    await tick("Mètres");
+    expect(textOf(page())).toContain("Autant de mètres que possible dans le temps.");
+  });
+  await press("Continuer");
+  await shows("Que fait-on dans un tour ?");
+  expect(texts(".mv-sum")).toEqual(["Max distance"]);
+  expect(textOf(page())).toContain("ton score sera un nombre de mètres.");
+  await next();
+  await next();
+  await shows("Date et score");
+  await next();
+  expect(error()).toEqual(["Indique ton score."]);
+  await type("Mètres en tout", "2450");
+  await next();
+  await press("Passer");
+  await shows("Ta séance");
+  expect(texts(".tile-scheme")).toEqual(["Max distance"]);
+  expect(texts(".session-head strong")).toEqual(["2 450 m"]);
+  await press("Enregistrer la séance");
+  const amrap = (await onlySession()).part as AmrapPart;
+  expect([amrap.rounds, amrap.extraReps]).toEqual([0, 2450]);
+  expect(amrap.movements).toMatchObject([{ maxUnit: "m", reps: null, quantities: [] }]);
+});
+
 it("a WOD to come asks neither a score nor the RPE, and is planned", async () => {
   await start();
   await pick("AMRAP");

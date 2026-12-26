@@ -1,6 +1,6 @@
 import type { StepsBlock, StepsLine, StepsPart, StepsSetLine } from "./session-steps";
 import { stepsInBlocks, stepsIsMax, stepsSoleRounds } from "./steps-rules";
-import { type StepsText, stepsLineSaid, stepsTypeName } from "./steps-text";
+import { type StepsText, stepsLineSaid, stepsMaxSaid, stepsTypeName } from "./steps-text";
 
 // wwwroot/assets/steps-edit.js, `bodyOf`: what a part of a session being corrected says on its card.
 
@@ -52,7 +52,7 @@ function lineSaid(part: StepsPart, line: StepsLine, words: StepsCardText): strin
   const perSide = part.type === "accessory" ? words.side(line.name) : null;
   const side = perSide === "arm" ? words.text("Side.arm") : perSide === "leg" ? words.text("Side.leg") : "";
   const first = max
-    ? `${words.text("MaxReps")} ${line.name}`
+    ? `${stepsMaxSaid(line, words)} ${line.name}`
     : count === "reps"
       ? [n, line.name, side].filter(Boolean).join(" ")
       : `${line.name} – ${count === "s" ? clock(Number(line.seconds)) : `${n} ${count}`}`;

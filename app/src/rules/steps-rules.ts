@@ -1,6 +1,7 @@
 import { Decimal } from "./decimal";
 import { quantityFromCode } from "./quantity";
 import {
+  type MaxUnit,
   PART_MOVEMENT_MAX_REPS,
   PART_MOVEMENT_MAX_SETS,
   type PartType,
@@ -430,10 +431,18 @@ export const stepsMadeRounds = (part: StepsPart): number | null => roundCountsOf
 /** What each line of an AMRAP counts in one round: the most of it in the last one. */
 export const stepsCountsOf = (part: StepsPart): readonly number[] => roundCountsOf(part).counts;
 
-/** A single movement in max reps, whose score is a number of reps. */
-export const stepsIsMax = ({ lines }: StepsPart) => lines.length === 1 && lines[0]?.max === true;
+/** What a line in max is asked for as many as possible of. */
+export const stepsLineMax = ({ count }: StepsLine): MaxUnit => (count === "cal" || count === "m" ? count : "reps");
 
-/** What the score is given in: an EMOM and max reps have one number. */
+/** What the score counts when the rounds are a single movement in max; null otherwise. */
+export function stepsMaxUnit({ lines }: StepsPart): MaxUnit | null {
+  const [only, ...others] = lines;
+  return only?.max && others.length === 0 ? stepsLineMax(only) : null;
+}
+
+export const stepsIsMax = (part: StepsPart) => stepsMaxUnit(part) !== null;
+
+/** What the score is given in: an EMOM and a movement in max have one number. */
 export function stepsUnitOf(part: StepsPart): StepsScore["unit"] {
   if (stepsIsMax(part) || part.type === "emom") return "reps";
   return stepsMadeRounds(part) === null ? part.score.unit : "rounds";
@@ -678,6 +687,7 @@ function setsOf(part: StepsPart, line: StepsLine): readonly StepsSet[] {
   }
   const quantity = (unit: string, value: string, pair = false): StepsQuantity => ({ unit, value, pair, was: null });
   const quantities = (): readonly StepsQuantity[] => {
+    if (line.max && stepsLineMax(line) !== "reps") return [];
     // The duration of a movement of an EMOM done in turn is its interval.
     if (line.count === "reps" || stepsInTurn(part)) {
       return line.value === "" ? [] : [quantity(loadUnit(line.load), line.value, line.pair)];
@@ -704,6 +714,11 @@ export function stepsPartForm(part: StepsPart, ahead: boolean): PartForm {
   const buyIn = buyInOf(part);
   const lines = [...buyIn, ...movementLines(part)];
   const sets = lines.map((line) => setsOf(part, line));
+  // Max reps is told by a line without reps (ADR 0071).
+  const maxes = lines.flatMap((line, i) => {
+    const unit = stepsLineMax(line);
+    return line.max && unit !== "reps" ? [{ line: i, unit }] : [];
+  });
   // A For Time that is an attempt has no block of rounds, which no benchmark has: it would no longer be one.
   const blocks = stepsInBlocks(part) && !part.attempt ? part.blocks : [];
   return newPartForm({
@@ -727,6 +742,7 @@ export function stepsPartForm(part: StepsPart, ahead: boolean): PartForm {
     moreSets: sets.flatMap(([, ...others], i) =>
       others.map((set) => newLineSetForm(i, { ...quantityOf(set), reps: set.reps || null })),
     ),
+    ...(maxes.length > 0 && { maxes }),
     ...(ahead ? {} : scoreOf(part, buyIn.length)),
   });
 }

@@ -1,4 +1,5 @@
 import { frenchDay } from "./french";
+import { partTextTotal } from "./part-text";
 import { partFormNumber, partFormParseNumber } from "./session-form";
 import type { SessionError } from "./session-input";
 import type { StepsBlock, StepsLift, StepsLine, StepsPart, StepsSetLine } from "./session-steps";
@@ -9,7 +10,9 @@ import {
   stepsExtraOf,
   stepsInBlocks,
   stepsIsCapped,
+  stepsLineMax,
   stepsMaxOf,
+  stepsMaxUnit,
   stepsPercentOf,
   stepsRoundsGiven,
   stepsSecondsOf,
@@ -37,6 +40,8 @@ export type StepsTextKey =
   | "Side.leg"
   | "Unit.Reps"
   | "MaxReps"
+  | `Max.${"cal" | "m"}`
+  | `Steps.Round.MaxAlone.${"cal" | "m"}`
   | "BuyIn.Of"
   | "Block"
   | "Block.Rounds.One"
@@ -164,6 +169,12 @@ export const stepsLineSaid = (
   dashed = short,
 ): string => said(line, words, short, sideOf(part, line, words), dashed);
 
+/** « Max reps », « Max cal » or « Max distance ». */
+export function stepsMaxSaid(line: StepsLine, { text }: StepsText): string {
+  const unit = stepsLineMax(line);
+  return text(unit === "reps" ? "MaxReps" : `Max.${unit}`);
+}
+
 function said(line: StepsLine, words: StepsText, short: boolean, side: string, dashed: boolean): string {
   if (line.rests) {
     const each = line.rests.map((seconds) => (seconds === "" ? "–" : clock(Number(seconds))));
@@ -181,7 +192,7 @@ function said(line: StepsLine, words: StepsText, short: boolean, side: string, d
         ? sided(short ? n : repsSaid(Number(n), words), side, short)
         : `${n} ${count}`;
   const one = [
-    max ? words.text("MaxReps") : counted,
+    max ? stepsMaxSaid(line, words) : counted,
     load && value ? `${value} ${load === "box" ? "cm" : "kg"}${pair ? " ×2" : ""}` : "",
     count === "s" && kg ? `${kg} kg${kgPair ? " ×2" : ""}` : "",
   ];
@@ -331,7 +342,10 @@ export function stepsScoreSaid(part: StepsPart, words: StepsText): string {
     /^[0-9]+$/.test(value.trim()) && Number(value) < 10 ** digits ? Number(value) : 0;
   const extra = inReps ? whole(total, 5) : stepsExtraOf(part);
   const rounds = inReps ? 0 : whole(stepsRoundsGiven(part), 3);
-  if (rounds === 0) return repsSaid(extra, words);
+  if (rounds === 0) {
+    const max = stepsMaxUnit(part) ?? "reps";
+    return max === "reps" ? repsSaid(extra, words) : partTextTotal(extra, max);
+  }
   return extra === 0
     ? text("Score.Amrap.Rounds", String(rounds))
     : text("Score.Amrap.Extra", String(rounds), String(extra));
@@ -361,8 +375,10 @@ export function stepsProblemSaid(problem: StepsProblem, { text }: StepsText): st
     }
     case "turnOverTotal":
       return text("Steps.Emom.TooLong", clock(problem.seconds), clock(problem.total));
-    case "maxNotAlone":
-      return text("Steps.Round.MaxAlone", problem.line.name);
+    case "maxNotAlone": {
+      const unit = stepsLineMax(problem.line);
+      return text(unit === "reps" ? "Steps.Round.MaxAlone" : `Steps.Round.MaxAlone.${unit}`, problem.line.name);
+    }
     default:
       return text(stepsErrorKey(problem.code));
   }
