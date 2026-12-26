@@ -90,7 +90,9 @@ describe("What the server really answers", () => {
 
     expect(await file.query("pragma foreign_key_check")).toEqual([]);
     expect(await file.query("select * from deletions")).toEqual([]);
-    expect(await database.all(siteCopies)).toEqual([copy]);
+    const { given, ...kept } = copy ?? { given: undefined };
+    expect(given).toEqual(document.copy ? { copy: document.copy, exportedAt: document.exportedAt } : null);
+    expect(await database.all(siteCopies)).toEqual([kept]);
     await database.close();
   });
 

@@ -22,6 +22,7 @@ export const erasedRows: readonly { readonly table: string; readonly where?: str
   { table: "skill_achievements" },
   { table: "body_weights" },
   { table: "site_copies" },
+  { table: "site_switches" },
   { table: "brand_readings" },
   { table: "bookings" },
   { table: "athletes" },

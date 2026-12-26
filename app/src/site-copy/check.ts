@@ -1,4 +1,4 @@
-import { allRuns, draftKind } from "../data/sessionDrafts";
+import { draftKind, isRunning } from "../data/sessionDrafts";
 import { Decimal } from "../rules/decimal";
 import { prRulesCurrentPr } from "../rules/pr-rules";
 import type { RepMaxRecord } from "../rules/rep-max-record";
@@ -217,13 +217,6 @@ const idAt = (instant: string) =>
     .toString(16)
     .padStart(12, "0")
     .replace(/^(.{8})/, "$1-");
-
-async function isRunning(database: Database): Promise<boolean> {
-  for (const { sessionId } of await allRuns(database)) {
-    if ((await database.query("select 1 from sessions where id = ?", sessionId)).length > 0) return true;
-  }
-  return false;
-}
 
 /**
  * Every table that holds something of the athlete's is counted here, or goes with one that is:

@@ -22,6 +22,7 @@ import {
   sessionFeelings,
   sessions,
   siteCopies,
+  siteSwitches,
   wearableRecords,
   workouts,
 } from "../../src/storage/tables";
@@ -76,6 +77,7 @@ it.each(migrations.map((_, index) => index + 1))("version %i becomes the newest 
     ...(version < 4 ? [["session_feelings", 0]] : []),
     ...(version < 5 ? [["brand_readings", 0]] : []),
     ...(version < 7 ? [["bookings", 0]] : []),
+    ...(version < 8 ? [["site_switches", 0]] : []),
   ];
   expect(counts(count).toSorted()).toEqual([...before, ...added].toSorted());
   // Every row can still be read.
@@ -98,6 +100,7 @@ it.each(migrations.map((_, index) => index + 1))("version %i becomes the newest 
   expect(await database.all(sessionFeelings)).toHaveLength(version < 4 ? 0 : 2);
   expect(await database.all(brandReadings)).toHaveLength(version < 5 ? 0 : 1);
   expect(await database.all(bookings)).toHaveLength(version < 7 ? 0 : 2);
+  expect(await database.all(siteSwitches)).toHaveLength(version < 8 ? 0 : 1);
   // Nothing was in max before the column (ADR 0071).
   const lines = (await database.all(sessions)).flatMap(({ parts }) => parts.flatMap((part) => part.movements));
   expect(lines.some((line) => line.maxUnit === "cal")).toBe(version >= 6);

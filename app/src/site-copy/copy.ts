@@ -50,6 +50,11 @@ export interface CopyCatalogues {
 /** `total` is an estimate until the end: the site does not announce the size of its answers. */
 export type CopyStep = { readonly step: "download"; readonly done: number; readonly total: number } | { step: "check" };
 
+/** A copy that was made, and what the switch says of it to the server; null from a site that does not know the switch. */
+export interface MadeCopy extends SiteCopy {
+  readonly given: { readonly copy: string; readonly exportedAt: string } | null;
+}
+
 /** The rows written at once: more would be held twice in memory, on their way to the database. */
 const BATCH = 512 * 1024;
 
@@ -67,10 +72,10 @@ export async function makeCopy(
   catalogues: CopyCatalogues,
   onStep: (step: CopyStep) => void,
   signal: AbortSignal,
-): Promise<SiteCopy | null> {
+): Promise<MadeCopy | null> {
   try {
     const database = new Database(await openImported(sqlite));
-    let copy: SiteCopy | null;
+    let copy: MadeCopy | null;
     try {
       copy = await new Copying(source, database, catalogues, onStep, signal).make();
     } finally {
@@ -114,7 +119,7 @@ class Copying {
     this.#signal = signal;
   }
 
-  async make(): Promise<SiteCopy | null> {
+  async make(): Promise<MadeCopy | null> {
     const { skills } = this.#catalogues;
     for (let tries = 1; ; tries++) {
       const brought = await this.#export();
@@ -136,7 +141,7 @@ class Copying {
       // A copy begins without a mark: nothing was deleted here.
       await this.#database.write([statement("delete from deletions")], save(siteCopies, copy));
       this.#signal.throwIfAborted();
-      return copy;
+      return { ...copy, given: brought.given };
     }
   }
 
@@ -156,6 +161,7 @@ class Copying {
     };
     const archive = new Map<string, string>();
     let figures: SiteFigures | undefined;
+    const given = { copy: "", exportedAt: "" };
     const missing = new Set(["athlete", "movements", "wearableRecords", ...Object.keys(rowsHere)]);
     const batch = this.#batch();
 
@@ -165,6 +171,8 @@ class Copying {
         figures = value as SiteFigures;
         if (Object.values(figures.counts).every((n) => n === 0)) return null;
         this.#total = this.#done + expectedBytes(figures.counts);
+      } else if (name === "copy" || name === "exportedAt") {
+        given[name] = String(value);
       } else if (name === "athlete") {
         await batch.add(athleteHere(value), 0);
       } else if (kind !== "row") {
@@ -184,7 +192,7 @@ class Copying {
     }
     if (!figures || missing.size > 0) throw new Error(`The export has no ${[...missing, "check"].join(", ")}`);
     await batch.end();
-    return { figures, id, archive };
+    return { figures, id, archive, given: given.copy && given.exportedAt ? given : null };
   }
 
   /**
