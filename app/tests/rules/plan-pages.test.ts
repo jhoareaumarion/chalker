@@ -258,26 +258,29 @@ describe("a Renfo for lifts", () => {
   });
 });
 
-describe("another movement on a line", () => {
-  const first: Draw = () => 0;
-  const choice = (plan: Plan, name: string): MovementChoice => {
-    const found = movementChoicesFind(plan.choices, movement(name).id);
-    if (!found) throw new Error(`${name} is not a choice`);
-    return found;
-  };
-  const move = (
-    plan: Plan,
-    parts: readonly PartForm[],
-    index: number,
-    line: number,
-    next: MovementChoice | Draw,
-    drawn: readonly string[] = [],
-  ) => planMove(plan, parts, index, line, drawn, next, benchmarkCatalogue);
-  const changed = (result: ReturnType<typeof move>): DrawnPart => {
-    if (!result?.part) throw new Error("Nothing changed");
-    return result;
-  };
+const first: Draw = () => 0;
 
+const move = (
+  plan: Plan,
+  parts: readonly PartForm[],
+  index: number,
+  line: number,
+  next: MovementChoice | Draw,
+  drawn: readonly string[] = [],
+) => planMove(plan, parts, index, line, drawn, next, benchmarkCatalogue);
+
+const changed = (result: ReturnType<typeof move>): DrawnPart => {
+  if (!result?.part) throw new Error("Nothing changed");
+  return result;
+};
+
+const choice = (plan: Plan, name: string): MovementChoice => {
+  const found = movementChoicesFind(plan.choices, movement(name).id);
+  if (!found) throw new Error(`${name} is not a choice`);
+  return found;
+};
+
+describe("another movement on a line", () => {
   it("brings its own sets, rest, reps, load and target when it is alone in its part", () => {
     const records = [record("Hang power clean", 1, 100, today)];
     const plan = made(forSkills(["double-under"], { records, levels: done("single-under") }));
@@ -497,5 +500,76 @@ describe("the picker of a Renfo for skills", () => {
     expect(choose([], ["ring-row"])).toBeUndefined();
     expect(choose(["pulling"], ["box-pull-up"])).toBeUndefined();
     expect(choose(["pulling"], ["ring-row"], "garage")).toBeUndefined();
+  });
+});
+
+// ADR 0073, in the app only.
+describe("the reps of a movement without a load", () => {
+  const press = record("Strict press", 1, 50, today);
+  const known = (level: number) => ({ ...done("knee-push-up", "push-up"), "pike-push-up": level });
+  const forPike = (level: number, more: More = {}, keys = ["pike-push-up"]) =>
+    made(
+      forSkills(keys, {
+        records: [press],
+        levels: known(level),
+        asked: Object.fromEntries(keys.map((key) => [key, "strength"])),
+        warmupEnabled: false,
+        ...more,
+      }),
+    );
+  const pike = (plan: Plan) => {
+    const part = planPropose(plan).parts.find((p) => p.movements.includes(movement("Pike push-up").id));
+    return part ? shown(part) : undefined;
+  };
+  const doneInPlan = (reps: number, more: Partial<Session> = {}) =>
+    session("2026-12-10", [accessory([line("Pike push-up", [reps, 1])])], {
+      plannedSets: [{ movementId: movement("Pike push-up").id } as PlannedSet],
+      ...more,
+    });
+  const says = (reps: string) => `Base · Pike push-up : ${reps} reps, d'après ton meilleur enchaînement.`;
+
+  it("are half of the best, up to the best", () => {
+    expect(pike(forPike(3))).toBe(`4 x Pike push-up 2, Rest 1:30: ${says("2 à 3")}`);
+    expect(pike(forPike(1))).toBe(`4 x Pike push-up 1, Rest 1:30: ${says("1 à 2")}`);
+    expect(pike(forPike(10))).toBe(`4 x Pike push-up 5, Rest 1:30: ${says("5 à 10")}`);
+  });
+
+  it("are 1 to 3 when none was ever done", () => {
+    const levels = done("knee-push-up", "push-up");
+    expect(pike(forPike(0, { levels }))).toBe(`4 x Pike push-up 1, Rest 1:30: ${says("1 à 3")}`);
+  });
+
+  it("follow the best set done from a plan when it is over the level", () => {
+    expect(pike(forPike(3, { history: [doneInPlan(8)] }))).toContain(says("4 à 8"));
+    expect(pike(forPike(5, { history: [doneInPlan(2)] }))).toContain(says("3 à 5"));
+    expect(pike(forPike(3, { history: [doneInPlan(11)] }))).toContain(says("6 à 11"));
+    expect(pike(forPike(3, { history: [doneInPlan(12)] }))).toBe(`4 x Pike push-up 12, Rest 1:30: ${BASE}`);
+  });
+
+  it("do not follow a warm-up", () => {
+    const warmup = [accessory([line("Pike push-up", [9])], { isWarmup: true })];
+    expect(pike(forPike(3, { history: [doneInPlan(9, { parts: warmup })] }))).toContain(says("2 à 3"));
+  });
+
+  it("are those of the line only, in a superset", () => {
+    const levels = { ...known(3), "ring-row": 3 };
+    const plan = forPike(3, { levels }, ["ring-row", "pike-push-up"]);
+    expect(pike(plan)).toMatch(/^4 x Pike push-up 2, Bicep curl 12.*Rest 1:30: Superset . · Base · 12 à 15 reps/);
+    expect(pike(plan)).toContain("en réserve. Pike push-up : 2 à 3 reps, d'après ton meilleur enchaînement.");
+  });
+
+  it("are given to a movement chosen by hand, and taken back from it", () => {
+    const plan = forPike(3);
+    const { parts } = planPropose(plan);
+    const index = parts.findIndex((p) => p.movements.includes(movement("Pike push-up").id));
+    const other = changed(move(plan, parts, index, 0, choice(plan, "Dead bug"))).part;
+    expect(shown(other)).toBe(`4 x Dead bug 12, Rest 1:30: ${BASE}`);
+    const again = parts.map((p, i) => (i === index ? other : p));
+    const back = changed(move(plan, again, index, 0, choice(plan, "Pike push-up"))).part;
+    expect(shown(back)).toBe(`4 x Pike push-up 2, Rest 1:30: ${says("2 à 3")}`);
+  });
+
+  it("stay 12 to 15 for the comparison with the site", () => {
+    expect(pike({ ...forPike(3), asSite: true })).toBe(`4 x Pike push-up 12, Rest 1:30: ${BASE}`);
   });
 });
