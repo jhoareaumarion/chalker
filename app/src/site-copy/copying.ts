@@ -5,6 +5,7 @@ import { type SiteCopy, siteCopies } from "../storage/tables";
 import { store } from "../store";
 import { type Erased, entriesSince, erasesNothing } from "./check";
 import { type CopyCatalogues, type CopyProblem, type CopySource, type CopyStep, copyError, makeCopy } from "./copy";
+import { newTurn, type Turn } from "./turn";
 
 export type CopyState =
   | { readonly at: "none" }
@@ -34,18 +35,12 @@ export function siteCopying(
   sqlite: Sqlite,
   data: () => Promise<Database>,
   catalogues: () => CopyCatalogues,
+  inTurn: Turn = newTurn(),
 ) {
   const state = store<CopyState>(none);
   const former = store<SiteCopy | null>(null);
   let stopping: AbortController | null = null;
   let accepted: Erased | null = null;
-  // One that was stopped is still tidying up when the next one starts: both have the same database aside.
-  let last: Promise<unknown> = Promise.resolve();
-  const inTurn = (work: () => Promise<unknown>) => {
-    const done = last.then(work);
-    last = done.catch(() => {});
-    return done;
-  };
   const drop = () => inTurn(() => sqlite.remove(IMPORTED)).catch(() => {}); // else at the next opening
 
   const failed = (problem: CopyProblem, { done, total }: { done: number; total: number }) =>

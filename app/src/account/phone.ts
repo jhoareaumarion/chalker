@@ -11,7 +11,7 @@ export interface SignedIn {
 export type Problem = "offline" | "signed-out" | "not-member" | "unknown-athlete" | "unavailable";
 
 /** The addresses of Chalker that can be posted to, by name: Java holds them (Posts.java). */
-export type PostTo = "report";
+export type PostTo = "report" | "switch" | "athlete";
 
 /** What Chalker answered to a post, with any status. */
 export interface Posted {
@@ -40,7 +40,8 @@ export interface Phone {
   /** Opens the sign-in page over the app, and ends when the athlete comes back. */
   signIn(options: { another: boolean }): Promise<{ result: "signed-in" | "left" | "refused"; name?: string }>;
   signOut(): Promise<void>;
-  openSite(): Promise<void>;
+  /** Its home page, or « À envoyer ». */
+  openSite(options: { page?: "outbox" }): Promise<void>;
   /** A JSON text, as the athlete who is signed in. */
   post(options: { to: PostTo; body: string }): Promise<Posted>;
   about(): Promise<AboutPhone>;
