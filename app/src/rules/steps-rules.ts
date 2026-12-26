@@ -285,15 +285,17 @@ export function stepsColsOf(way: "reps" | "s", load: StepsLoad | ""): readonly s
   return load === "" ? ["reps"] : ["reps", load === "box" ? "cm" : "kg"];
 }
 
-/** The sets done in reps, or in time. The load stays when it is said the same way. */
-export function stepsChangeWay(line: StepsLine, way: "reps" | "s"): StepsLine {
+/** The sets done in reps, in max reps, whose reps are said once done, or in time. The load stays when it is said the same way. */
+export function stepsChangeWay(line: StepsLine, chosen: "reps" | "max" | "s"): StepsLine {
+  const max = chosen === "max";
+  const way = max ? "reps" : chosen;
   const before = line.cols ?? [];
   const cols = stepsColsOf(way, line.load);
   const rows = line.rows?.map((row) => ({
     ...row,
-    v: cols.map((unit, c) => (c === 0 ? startOf(unit, "") : (row.v[before.indexOf(unit)] ?? ""))),
+    v: cols.map((unit, c) => (c === 0 ? (max ? "" : startOf(unit, "")) : (row.v[before.indexOf(unit)] ?? ""))),
   }));
-  return { ...line, count: way, cols, rows: rows ?? null };
+  return { ...line, count: way, max, cols, rows: rows ?? null };
 }
 
 /** The same movement counted once in each round, from its first set. */
@@ -644,7 +646,7 @@ export interface StepsWrongSet {
 }
 
 /**
- * Checks the sets of a movement. Each has a number in its first column, unless it was saved without one (`was`). With
+ * Checks the sets of a movement. Each has a number in its first column, unless it is in max or was saved without one (`was`). With
  * `open`, a movement that had a set with nothing on it when its page opened, a set may stay blank.
  */
 export function stepsCheckRows(line: StepsLine, open: boolean): StepsWrongSet | null {
@@ -657,7 +659,8 @@ export function stepsCheckRows(line: StepsLine, open: boolean): StepsWrongSet | 
       const right = unit === "reps" ? whole(value, 1, PART_MOVEMENT_MAX_REPS) : measure(value, 5, most);
       if (right === null) return { row, col };
     }
-    if (!open && (v.every((value) => value === "") || (v[0] === "" && was.length === 0))) return { row, col: 0 };
+    if (!open && !line.max && (v.every((value) => value === "") || (v[0] === "" && was.length === 0)))
+      return { row, col: 0 };
   }
   return null;
 }
@@ -729,11 +732,15 @@ export function stepsPartForm(part: StepsPart, ahead: boolean): PartForm {
 
   const buyIn = buyInOf(part);
   const lines = [...buyIn, ...movementLines(part)];
-  const sets = lines.map((line) => setsOf(part, line));
+  const sets = lines.map((line) => {
+    const own = setsOf(part, line);
+    // The reps of a set in max are those done: a plan has none.
+    return ahead && line.max ? own.map((set) => ({ ...set, reps: "" })) : own;
+  });
   // In an AMRAP, max reps is told by a line without reps (ADR 0071).
   const maxes = lines.flatMap((line, i) => {
     const unit = stepsLineMax(line);
-    return line.max && (unit !== "reps" || type === "emom") ? [{ line: i, unit }] : [];
+    return line.max && (unit !== "reps" || type !== "amrap") ? [{ line: i, unit }] : [];
   });
   // A For Time that is an attempt has no block of rounds, which no benchmark has: it would no longer be one.
   const blocks = stepsInBlocks(part) && !part.attempt ? part.blocks : [];

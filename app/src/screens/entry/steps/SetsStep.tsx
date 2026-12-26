@@ -58,8 +58,10 @@ export function SetsStep() {
     set({
       ...line,
       rows: sets.map((each): StepsRow => {
-        const v = each.values.map((value) => value.trim().replace(".", ","));
-        if ("row" in each) return { ...each.row, v, warm: each.warmup === true };
+        const typed = each.values.map((value) => value.trim().replace(".", ","));
+        if ("row" in each) return { ...each.row, v: typed, warm: each.warmup === true };
+        // The reps of a set in max are its own: a set just added has none yet.
+        const v = line.max ? typed.map((value, c) => (cols[c] === "reps" ? "" : value)) : typed;
         return { v, pair: rows.at(-1)?.pair === true, was: [], warm: false };
       }),
     });
@@ -105,16 +107,18 @@ export function SetsStep() {
         <SegmentedChoice
           label={texts("Steps.Figures.Goal")}
           options={[
-            { value: "reps", text: texts("Steps.Figures.Kind.Reps") },
-            { value: "s", text: texts("Steps.Figures.Kind.Time") },
+            { value: "reps", text: texts("Sets.Reps") },
+            { value: "max", text: texts("MaxReps") },
+            { value: "s", text: texts("Field.Time") },
           ]}
-          value={way}
+          value={line.max ? "max" : way}
           onChange={(chosen) => set(stepsChangeWay(line, chosen))}
         />
       )}
+      {line.max && rows.every(({ v }) => v[0] === "") && <p className="hint">{texts("Steps.Renfo.Max.Hint")}</p>}
       <SetList<RowSet>
         // The values that may be chosen are those of its columns.
-        key={way}
+        key={line.max ? "max" : way}
         columns={columns}
         sets={rows.map((row) => ({ values: row.v, warmup: row.warm, row }))}
         onChange={relist}

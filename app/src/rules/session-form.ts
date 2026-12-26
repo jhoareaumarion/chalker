@@ -511,8 +511,13 @@ export const partFormShareUnits = (form: PartForm): PartForm => ({
 /** A saved part to be done again: what it is made of, without its result, its photo nor its benchmark. */
 export function partFormCopyOf(part: SessionPart, movements: Movements): PartForm {
   const { rounds, extraReps, outcome, timeMin, timeSec, repsMissing, repsAtCap, totalReps } = newPartForm();
+  const form = partFormFrom(part, movements);
+  // The reps of a set in max are what was done.
+  const isMax = (line: number) => form.maxes?.some((max) => max.line === line) === true;
   return {
-    ...partFormFrom(part, movements),
+    ...form,
+    reps: form.reps.map((reps, line) => (isMax(line) ? null : reps)),
+    moreSets: form.moreSets.map((set) => (isMax(set.line) ? { ...set, reps: null } : set)),
     rounds,
     extraReps,
     outcome,
@@ -576,9 +581,10 @@ export function partFormFrom(part: SessionPart, movements: Movements): PartForm 
   // A set saved without a quantity shows the unit and the pair of the first set of its line that has one.
   const units = lines.map((sets) => sets.flatMap(partMovementOrderedQuantities)[0] ?? null);
   // A loaded hold planned without its load still asks for one, in kg.
-  const holds = lines.flatMap(([{ movementId }], line) => {
+  const holds = lines.flatMap(([{ movementId, maxUnit }], line) => {
     const name = movements.get(movementId)?.name ?? null;
-    const asks = part.type === "accessory" && !part.isWarmup && !units[line] && renfoPlannerIsLoadedHold(name);
+    const asks =
+      part.type === "accessory" && !part.isWarmup && !maxUnit && !units[line] && renfoPlannerIsLoadedHold(name);
     return asks ? [{ line, unit: quantityCode("kg"), pair: renfoPlannerIsHeldInEachHand(name) }] : [];
   });
   const maxes = lines.flatMap(([{ maxUnit }], line) => (maxUnit ? [{ line, unit: maxUnit }] : []));

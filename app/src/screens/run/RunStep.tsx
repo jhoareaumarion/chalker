@@ -113,7 +113,14 @@ export function RunStep({ run, state, press, onQuit }: RunScreenProps) {
       {kind === "wod" && <WodLines run={run} part={plan.parts[progress.part]?.part} />}
       {view.next && <RunNext title={texts("Run.Next")} {...view.next} />}
       <RunBar
-        main={main && { text: main.text, timer: main.isTimer, onPress: () => press("main") }}
+        main={
+          main && {
+            text: main.text,
+            timer: main.isTimer,
+            disabled: main.isWaiting === true,
+            onPress: () => press("main"),
+          }
+        }
         fail={view.canFail ? { text: runWords.run("Run.Failed"), onPress: () => press("fail") } : null}
         pause={
           view.clock && {

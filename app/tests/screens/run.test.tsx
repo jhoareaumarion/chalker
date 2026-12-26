@@ -368,6 +368,34 @@ it("a run saves the session as it was done, with its PR, its duration, its effor
   expect(places.get().some(({ address }) => address.endsWith("/run"))).toBe(false);
 });
 
+it("a set of max reps waits for its reps, and starts from those of the set before", async () => {
+  const planned = await plan([accessory([line("Pull-up", [null, null, null], [], { maxUnit: "reps" })])]);
+  await openRun(planned);
+  await press("Commencer");
+  expect(step()).toEqual(["À toi", "Pull-up", "Max reps"]);
+  expect(textOf(page())).toContain("Note les reps que tu as faites.");
+  expect(button("Série terminée").disabled).toBe(true);
+  await press("Plus de reps, Pull-up");
+  await press("Plus de reps, Pull-up");
+  await press("Série terminée");
+  expect(textOf(page().querySelector(".run-stepper strong"))).toBe("2");
+  await press("Moins de reps, Pull-up");
+  await press("Série terminée");
+  // As many as before: nothing to change.
+  await press("Série terminée");
+  await shows("Récapitulatif");
+  await says("2-1-1 · max");
+  expect(textOf(page())).not.toContain("Ajusté");
+  await press("Valider la séance");
+  await wait(async () => expect((await saved(planned)).isPlanned).toBe(false));
+  const [part] = (await saved(planned)).parts;
+  expect(part?.type === "accessory" && part.movements.map(({ reps, maxUnit }) => [reps, maxUnit])).toEqual([
+    [2, "reps"],
+    [1, "reps"],
+    [1, "reps"],
+  ]);
+});
+
 it("a finger that bounces does not end the rest that its set began", async () => {
   const planned = await plan([rows()]);
   await openRun(planned);

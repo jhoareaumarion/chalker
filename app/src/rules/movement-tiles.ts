@@ -18,6 +18,7 @@ import {
 } from "./part-text";
 import {
   type PartLine,
+  partMovementIsMaxSet,
   partMovementOrderedQuantities,
   type SessionPart,
   type StrengthPart,
@@ -126,6 +127,7 @@ function schemeOf(self: PartText, part: SessionPart, sets: PartLine, name: strin
   else {
     const max = partTextMaxOf(part, first);
     if (max) scheme = partTextMax(self, max);
+    else if (partMovementIsMaxSet(part, first)) scheme = maxSetsOf(self, sets);
   }
   // "3 × 10", a line of a block done 3 times; "3 rounds" for a movement with no reps.
   const rounds = part.blockRounds?.[first.block] ?? 1;
@@ -133,6 +135,16 @@ function schemeOf(self: PartText, part: SessionPart, sets: PartLine, name: strin
   const lasts = partTextInterval(part, first);
   if (lasts === null) return scheme;
   return scheme === "" ? lasts : `${lasts} · ${unbroken(scheme)}`;
+}
+
+/** "3 × max reps", then "12-9-8 · max"; the number of sets alone when there are too many to say each. */
+function maxSetsOf({ text }: PartText, sets: PartLine): string {
+  const reps = sets.map((s) => s.reps);
+  if (sets.length === 1 && reps[0] === null) return text("MaxReps");
+  if (reps.every((r) => r === null) || sets.length > 4) return `${sets.length} × ${text("MaxReps.Line")}`;
+  const [same] = reps;
+  const isSame = sets.length > 1 && reps.every((r) => r === same);
+  return `${isSame ? `${sets.length} × ${same}` : reps.map((r) => r ?? "–").join("-")} · ${text("MaxReps.Done")}`;
 }
 
 const unbroken = (text: string) => text.replaceAll(" ", "\u00a0");

@@ -28,6 +28,7 @@
   "MaxReps.Line": "max reps",
   "Max.cal.Line": "max cal",
   "Max.m.Line": "max distance",
+  "MaxReps.Done": "max",
   "Score.Strength": "{0} {1}",
   "Score.Capped.One": "Cap + {0} rep manquante",
   "Score.Capped.Other": "Cap + {0} reps manquantes",
