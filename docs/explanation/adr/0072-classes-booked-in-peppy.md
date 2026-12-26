@@ -3,8 +3,8 @@
 - Status: proposed
 - Date: 2026-12-26
 - Issues: #1299, epic #1297; what Peppy writes: #1298
-- Amends: [0046](0046-renfo-for-a-lift-pr.md), which has no area for a Renfo Haltéro, for the app only
-- Builds on: [0031](0031-planned-session-reminders.md), [0032](0032-run-a-planned-session.md), [0034](0034-training-places.md), [0052](0052-one-new-session-button.md), [0056](0056-proposed-sessions-on-the-summary.md), [0064](0064-home-page-in-three-sections.md), [0066](0066-local-first-app.md)
+- Amends: [0031](0031-planned-session-reminders.md), for the app only: no reminder before a session prepared for a class
+- Builds on: [0032](0032-run-a-planned-session.md), [0034](0034-training-places.md), [0052](0052-one-new-session-button.md), [0056](0056-proposed-sessions-on-the-summary.md), [0064](0064-home-page-in-three-sections.md), [0066](0066-local-first-app.md)
 
 ## Context
 
@@ -44,11 +44,13 @@ Chalker reads the events of the calendar « Peppy », and of no other, from toda
 | a number no longer there | the row goes. A prepared session stays, as an ordinary plan |
 | no permission, or no calendar « Peppy » | nothing changes |
 
-The app never deletes a session by itself, and a done session never changes. Should Peppy remove the cancelled events one day, the fourth line follows them with no change here; reading in the background would then be worth looking at again, for the reminders.
+The app never deletes a session by itself, and a done session never changes. Should Peppy remove the cancelled events one day, the fourth line follows them with no change here; reading in the background would then be worth looking at again, for the reminder that stays.
 
 ### 4. « Je n'y vais plus » on a prepared class
 
-The app asks whether to keep the session or delete it. Kept, it is an ordinary plan at the same time. A prepared session has its reminders as any plan has: if the class is cancelled in Peppy only, they still come.
+The app asks whether to keep the session or delete it. Kept, it is an ordinary plan at the same time.
+
+**No reminder before a session prepared for a class**: Peppy sends one already (owner, 2026-12-26). The one after it, to log the session, stays: Peppy has none. It still comes for a class that was cancelled in Peppy only.
 
 ### 5. Preparing uses « Nouvelle séance »
 
@@ -57,8 +59,9 @@ The app asks whether to keep the session or delete it. Kept, it is an ordinary p
 ### 6. An Open Gym
 
 - **A class is an Open Gym when its name contains « open gym »**, whatever the case. « Séance proposée » then comes first in « Quel type de séance ? ». Another class keeps the usual order, so one that is not recognised loses nothing.
-- **The area comes from the name**: « mezzanine » gives `mvp-mezzanine`, otherwise `mvp-floor`. It is chosen beforehand in the Renfo Skill, where it can be changed as today. Every class is at CrossFit MVP.
-- **The Renfo Haltéro follows the area too.** Its rule can already take one (`planForLifts`), but no screen gives it. On the mezzanine, a lift whose bar is dropped, or whose working load is over 60 kg, cannot be chosen, and the picker says why: as 0034 has it, a movement is left out rather than lightened. Outside a class nothing changes.
+- **The area comes from the name**: « mezzanine » gives `mvp-mezzanine`, otherwise `mvp-floor`. It is chosen beforehand in the Renfo Skill, where it can be changed as today, and whose rule of 0034 does not change. Every class is at CrossFit MVP.
+- **On the mezzanine, one general warning: the bar is not dropped** (owner, 2026-12-26). It is above the lifts of the Renfo Haltéro and of the PR session, and at the start of the run. No lift is refused, and nothing is said of the load: the athlete chooses.
+- Any session prepared for an Open Gym keeps its area in `sessions.area_key`, which the start of the run reads. The warning shows for every session whose area forbids dropping, a Renfo Skill planned without a class included. Outside the Renfo Skill the area filters nothing.
 
 ### 7. Permission, Google Play, backups
 
@@ -74,10 +77,11 @@ The app asks whether to keep the session or delete it. Kept, it is an ordinary p
 - A class cancelled in Peppy only stays in « À faire » until its day is over. The screen that connects Peppy says so.
 - A class booked on another phone or on the web may never come.
 - If Peppy renames its calendar, nothing arrives any more, and nothing is lost: the app says that it finds no calendar.
-- The app and the site differ on the area of a Renfo Haltéro. The C# does not change; the cases are tests of the app alone.
+- No rule ported from the C# changes.
 
 ## Alternatives considered
 
+- **Refusing, on the mezzanine, the lifts over 60 kg or whose bar is dropped**, as the Renfo Skill leaves movements out. The owner prefers a warning.
 - **A planned session without a part.** Every rule, screen and copy that reads a session would have to accept one with nothing in it, and a cancelled class would sit among the real plans.
 - **A stored link between the class and its session.** It has to be kept right after each correction, deletion, restore and new number. The time says the same.
 - **Peppy's servers.** They know the cancellations, but have no public access, and Chalker would keep a password.
