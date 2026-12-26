@@ -339,6 +339,10 @@ const TYPES = {
 
 const typeName = ({ text }: PartText, part: SessionPart) => text(TYPES[part.type]);
 
+/** What a line is asked for as many as possible of, in an AMRAP or an EMOM; null otherwise. */
+export const partTextMaxOf = (part: SessionPart, first: PartMovement): MaxUnit | null =>
+  part.type === "emom" ? (first.maxUnit ?? null) : first.isBuyIn ? null : maxOf(part);
+
 const maxOf = (part: SessionPart) => (part.type === "amrap" ? amrapPartMaxUnit(part) : null);
 
 /** How long a movement of an EMOM lasts, "0:30"; null when every one lasts a minute, or has no duration. */
@@ -414,7 +418,7 @@ export function partTextLine(self: PartText, part: SessionPart, movements: Movem
   // "Burpee – 0:30", in an EMOM whose movements do not all last a minute.
   const lasts = partTextInterval(part, first);
   if (lasts !== null) name = `${name} – ${lasts}`;
-  const max = first.isBuyIn ? null : maxOf(part);
+  const max = partTextMaxOf(part, first);
   // In a WOD, the metres of a carry are said before its load.
   const carried = part.type !== "accessory" && metresChoiceOf(partTextLiftName(movements, first.movementId)) !== null;
   if (max) {

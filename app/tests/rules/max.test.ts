@@ -5,7 +5,7 @@ import { runScoreTitle, runWodTarget, runWodTiles } from "../../src/rules/run-te
 import { type AmrapPart, amrapPartIsMaxReps, amrapPartMaxUnit, type MaxUnit } from "../../src/rules/session";
 import { partFormCopyOf, partFormToFields } from "../../src/rules/session-form";
 import { sessionInputScore, sessionInputValidate } from "../../src/rules/session-input";
-import { type NewLine, newAmrapPart, sessionPartListMovements } from "../../src/rules/session-rules";
+import { type NewLine, newAmrapPart, newEmomPart, sessionPartListMovements } from "../../src/rules/session-rules";
 import { newRunResult, sessionRunFinish } from "../../src/rules/session-run-finish";
 import { sessionStepsOf } from "../../src/rules/session-steps";
 import { stepsMaxUnit, stepsPartForms } from "../../src/rules/steps-rules";
@@ -136,5 +136,51 @@ describe("the unit of a max", () => {
     expect(part?.score).toMatchObject({ unit: "reps", total: "87" });
     const [form] = stepsPartForms(steps ?? [], false);
     expect(form).toMatchObject({ maxes: [{ line: 1, unit: "m" }], rounds: "0", extraReps: "87" });
+  });
+});
+
+describe("an EMOM with movements in max", () => {
+  const emom = (intervals: readonly number[]) =>
+    sessionPartListMovements(
+      newEmomPart(null, 60, 10, 399, newId),
+      [{ ...line("reps"), movementId: movement("Burpee").id }, line("cal")],
+      0,
+      intervals,
+      null,
+      null,
+      newId,
+    );
+  const source = {
+    movement: (id: string) => choices.byId.get(id) ?? null,
+    figure: () => "",
+    max: () => ({ max: "", estimated: false }),
+    attempt: () => null,
+  };
+
+  it("says what is in max, and its one total", () => {
+    expect(partTextContents(runWords, emom([60, 60]), movements)).toEqual(["Burpee – max reps", "Row erg – max cal"]);
+    expect(partTextContents(runWords, emom([30, 30]), movements)).toEqual([
+      "Burpee – 0:30 – max reps",
+      "Row erg – 0:30 – max cal",
+    ]);
+    expect(partTextScore(runWords, emom([60, 60]), movements)).toBe("399 reps");
+  });
+
+  it("comes back when the session is corrected", () => {
+    const [part] = sessionStepsOf(session("2026-12-20", [emom([60, 60])]), source) ?? [];
+    expect(part?.lines.map(({ count, max }) => [count, max])).toEqual([
+      ["s", true],
+      ["s", true],
+    ]);
+    expect(part && stepsMaxUnit(part)).toBeNull();
+    expect(stepsPartForms(part ? [part] : [], false)).toMatchObject([
+      {
+        maxes: [
+          { line: 0, unit: "reps" },
+          { line: 1, unit: "cal" },
+        ],
+        totalReps: "399",
+      },
+    ]);
   });
 });
