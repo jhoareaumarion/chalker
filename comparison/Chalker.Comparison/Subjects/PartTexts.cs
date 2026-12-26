@@ -197,10 +197,11 @@ internal sealed class SiteTexts : Subject
         yield return Of("trends", key => SessionTextData.Texts<Web.Resources.Sessions>()[key]);
     }
 
+    // The app has texts of its own, that the site does not: its tests list them.
     private static Case Of(string file, Func<string, Microsoft.Extensions.Localization.LocalizedString> read)
     {
         using var texts = JsonDocument.Parse(File.ReadAllText(Path.Combine(Repository.Root, "app", "src", "texts", file + ".fr.json")));
-        string[] keys = [.. texts.RootElement.EnumerateObject().Select(t => t.Name)];
-        return new(file, new { file, keys }, () => keys.Select(key => read(key) is { ResourceNotFound: false } text ? text.Value : null));
+        string[] keys = [.. texts.RootElement.EnumerateObject().Select(t => t.Name).Where(key => !read(key).ResourceNotFound)];
+        return new(file, new { file, keys }, () => keys.Select(key => read(key).Value));
     }
 }

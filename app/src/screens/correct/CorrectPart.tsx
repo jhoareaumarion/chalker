@@ -29,6 +29,7 @@ import {
   stepsInBlocks,
   stepsIsMax,
   stepsLineCount,
+  stepsMaxUnit,
   stepsProblemOf,
   stepsTurnOf,
   stepsWithWay,
@@ -165,6 +166,7 @@ export function CorrectPart({ correction, draws, said }: CorrectPartProps) {
   const added = renfo && !(part as StepsCorrected).origin && !part.proposed && part.attempt === null;
   const alone = part.blocks.filter((block) => block.lines.length > 0).length <= 1;
   const wrong = error && error.field !== "rounds" ? error.message : undefined;
+  const max = stepsMaxUnit(part);
   return (
     <StepPage
       title={part.attempt ?? stepsTypeName(part.type, words)}
@@ -330,7 +332,9 @@ export function CorrectPart({ correction, draws, said }: CorrectPartProps) {
       {part.type === "emom" && part.turn !== false && part.lines.length > 0 && !stepsProblemOf(part) && (
         <p className="muted num">{texts("Steps.Emom.Turn", clock(stepsTurnOf(part.lines)))}</p>
       )}
-      {stepsIsMax(part) && <p className="hint">{correctTexts("Steps.Round.MaxHint")}</p>}
+      {max && (
+        <p className="hint">{correctTexts(max === "reps" ? "Steps.Round.MaxHint" : `Steps.Round.MaxHint.${max}`)}</p>
+      )}
       {wrong && (
         <div role="alert">
           <ErrorMessage id="entry-part-error">{wrong}</ErrorMessage>

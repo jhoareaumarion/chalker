@@ -1,13 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { newMovementChoices } from "../../src/rules/movement-choices";
+import { partTextContents, partTextHeadings, partTextScore } from "../../src/rules/part-text";
+import { runScoreTitle, runWodTarget, runWodTiles } from "../../src/rules/run-text";
 import { type AmrapPart, amrapPartIsMaxReps, amrapPartMaxUnit, type MaxUnit } from "../../src/rules/session";
 import { partFormCopyOf, partFormToFields } from "../../src/rules/session-form";
 import { sessionInputScore, sessionInputValidate } from "../../src/rules/session-input";
-import { type NewLine, newAmrapPart, sessionPartListMovements } from "../../src/rules/session-rules";
+import { type NewLine, newAmrapPart, newEmomPart, sessionPartListMovements } from "../../src/rules/session-rules";
 import { newRunResult, sessionRunFinish } from "../../src/rules/session-run-finish";
+import { sessionStepsOf } from "../../src/rules/session-steps";
+import { stepsMaxUnit, stepsPartForms } from "../../src/rules/steps-rules";
 import { movement, movementCatalogue, movements, session } from "../comparison/made-up";
+import { runWords } from "./run-words";
 
 // ADR 0071, in the app only: the C# knows no max but the one of reps, whose cases are in `sessions.test.ts`.
+
+const choices = newMovementChoices(movements.values(), movementCatalogue);
 
 let made = 0;
 const newId = () => `id-${++made}`;
@@ -50,13 +57,34 @@ describe("amrapPartMaxUnit", () => {
   });
 });
 
+describe("the words of a max", () => {
+  it.each([
+    ["reps", "87 reps", "max reps", "Max reps", "Max de reps dans le temps", "AMRAP A · 12 min"],
+    ["cal", "87 cal", "max cal", "Max cal", "Max de calories dans le temps", "AMRAP A · 12 min · Max cal"],
+    ["m", "87 m", "max distance", "Max distance", "Max de mètres dans le temps", "AMRAP A · 12 min · Max distance"],
+  ] as const)("in %s", (unit, score, asked, scheme, target, title) => {
+    const part = amrap([line(undefined, 15), line(unit)], { buyIn: 1, rounds: 0 });
+    expect(partTextScore(runWords, part, movements)).toBe(score);
+    expect(partTextContents(runWords, part, movements)).toEqual(["Buy-in 15 Row erg", `Row erg – ${asked}`]);
+    expect([...partTextHeadings(runWords, part).values()]).toEqual(["Buy-in", "Ensuite"]);
+    expect(runWodTiles(runWords, part, movements).map((tile) => tile.scheme)).toContain(scheme);
+    expect([runWodTarget(runWords, part), runScoreTitle(runWords, part, "A")]).toEqual([target, title]);
+  });
+
+  it("groups the thousands of a distance", () => {
+    expect(partTextScore(runWords, { ...amrap([line("m")], { rounds: 0 }), extraReps: 2450 }, movements)).toBe(
+      "2\u202f450 m",
+    );
+  });
+});
+
 describe("the unit of a max", () => {
   const plan = amrap([line("cal")]);
   const planned = { ...plan, rounds: null, extraReps: null };
 
   it("goes with a session done again, without its score", () => {
     const form = partFormCopyOf(amrap([line("cal")], { rounds: 0 }), movements);
-    const fields = partFormToFields(form, newMovementChoices(movements.values(), movementCatalogue));
+    const fields = partFormToFields(form, choices);
     const { value } = sessionInputValidate(
       "2026-12-20T18:30",
       null,
@@ -74,10 +102,7 @@ describe("the unit of a max", () => {
   it("stays with the plan that is done, with its score", () => {
     const { scored } = sessionInputScore(
       planned,
-      partFormToFields(
-        { ...partFormCopyOf(planned, movements), rounds: "0", extraReps: "87" },
-        newMovementChoices(movements.values(), movementCatalogue),
-      ),
+      partFormToFields({ ...partFormCopyOf(planned, movements), rounds: "0", extraReps: "87" }, choices),
       newId,
     );
     expect(scored).toMatchObject({ rounds: 0, extraReps: 87 });
@@ -94,5 +119,68 @@ describe("the unit of a max", () => {
     const [part] = done?.parts ?? [];
     expect(part).toMatchObject({ extraReps: 87, movements: [{ maxUnit: "cal", reps: null }] });
     expect(amrapPartMaxUnit(part as AmrapPart)).toBe("cal");
+  });
+
+  it("comes back when the session is corrected, and is saved again", () => {
+    const steps = sessionStepsOf(
+      session("2026-12-20", [amrap([line(undefined, 15), line("m")], { buyIn: 1, rounds: 0 })]),
+      {
+        movement: (id) => choices.byId.get(id) ?? null,
+        figure: () => "",
+        max: () => ({ max: "", estimated: false }),
+        attempt: () => null,
+      },
+    );
+    const [part] = steps ?? [];
+    expect(part && stepsMaxUnit(part)).toBe("m");
+    expect(part?.score).toMatchObject({ unit: "reps", total: "87" });
+    const [form] = stepsPartForms(steps ?? [], false);
+    expect(form).toMatchObject({ maxes: [{ line: 1, unit: "m" }], rounds: "0", extraReps: "87" });
+  });
+});
+
+describe("an EMOM with movements in max", () => {
+  const emom = (intervals: readonly number[]) =>
+    sessionPartListMovements(
+      newEmomPart(null, 60, 10, 399, newId),
+      [{ ...line("reps"), movementId: movement("Burpee").id }, line("cal")],
+      0,
+      intervals,
+      null,
+      null,
+      newId,
+    );
+  const source = {
+    movement: (id: string) => choices.byId.get(id) ?? null,
+    figure: () => "",
+    max: () => ({ max: "", estimated: false }),
+    attempt: () => null,
+  };
+
+  it("says what is in max, and its one total", () => {
+    expect(partTextContents(runWords, emom([60, 60]), movements)).toEqual(["Burpee – max reps", "Row erg – max cal"]);
+    expect(partTextContents(runWords, emom([30, 30]), movements)).toEqual([
+      "Burpee – 0:30 – max reps",
+      "Row erg – 0:30 – max cal",
+    ]);
+    expect(partTextScore(runWords, emom([60, 60]), movements)).toBe("399 reps");
+  });
+
+  it("comes back when the session is corrected", () => {
+    const [part] = sessionStepsOf(session("2026-12-20", [emom([60, 60])]), source) ?? [];
+    expect(part?.lines.map(({ count, max }) => [count, max])).toEqual([
+      ["s", true],
+      ["s", true],
+    ]);
+    expect(part && stepsMaxUnit(part)).toBeNull();
+    expect(stepsPartForms(part ? [part] : [], false)).toMatchObject([
+      {
+        maxes: [
+          { line: 0, unit: "reps" },
+          { line: 1, unit: "cal" },
+        ],
+        totalReps: "399",
+      },
+    ]);
   });
 });

@@ -6,6 +6,7 @@ import { NumberField } from "../../../components/NumberField";
 import { SegmentedChoice } from "../../../components/SegmentedChoice";
 import { Segments } from "../../../components/Segments";
 import { Stepper } from "../../../components/Stepper";
+import { metresChoiceOf } from "../../../rules/metres";
 import { PART_MOVEMENT_MAX_REPS, PART_MOVEMENT_MAX_SETS } from "../../../rules/session";
 import { partFormNumber } from "../../../rules/session-form";
 import {
@@ -23,12 +24,15 @@ import {
   STEPS_USUAL_COUNTS,
   STEPS_USUAL_METRES,
   STEPS_USUAL_SECONDS,
+  STEPS_USUAL_SHORT_METRES,
+  stepsEmomMax,
   stepsInTurn,
   stepsKeepLine,
   stepsStartCount,
 } from "../../../rules/steps-rules";
+import { stepsMaxSaid } from "../../../rules/steps-text";
 import { StepPage } from "../StepPage";
-import { texts } from "../source";
+import { texts, words } from "../source";
 import { errorOf, errorText, usePart, useStep } from "../step";
 import { chosenMovement } from "./chosen";
 import { Duration } from "./Duration";
@@ -40,7 +44,7 @@ export function FiguresStep() {
   const part = usePart();
   const isRenfo = part.type === "accessory";
   const inTurn = stepsInTurn(part);
-  /** The movement is, or would be, alone in the rounds: only then can it be in max reps. */
+  /** The movement is, or would be, alone in the rounds: only then can it be in max. */
   const alone = part.type === "amrap" && !at.buyIn && part.lines.every((_, i) => i === at.line);
 
   const [first] = useState((): StepsLine => {
@@ -52,8 +56,9 @@ export function FiguresStep() {
     return newStepsLine(part, movement, "", start);
   });
   const typed = entry.typed && !("sets" in entry.typed.line) ? entry.typed.line : first;
-  // With another movement, one in max reps is given its reps.
-  const line = { ...typed, max: typed.max && alone };
+  const emomMax = stepsEmomMax(part, typed);
+  // With another movement in the rounds of an AMRAP, one in max is given its figure.
+  const line = { ...typed, max: typed.max && (alone || emomMax !== null) };
   const set = (more: Partial<StepsLine>) => change((now) => ({ ...now, typed: { at, line: { ...line, ...more } } }));
   /** Another way to count: what was wrong with the former one is not said any more. */
   const turn = (more: Partial<StepsLine>) => {
@@ -74,7 +79,9 @@ export function FiguresStep() {
 
   const { count, load } = line;
   const unit = count === "cal" || count === "m" ? count : null;
-  const usual = count === "m" ? STEPS_USUAL_METRES : STEPS_USUAL_COUNTS;
+  const choice = isRenfo || inTurn ? null : metresChoiceOf(line.name);
+  const short = metresChoiceOf(line.name) !== null;
+  const usual = count === "m" ? (short ? STEPS_USUAL_SHORT_METRES : STEPS_USUAL_METRES) : STEPS_USUAL_COUNTS;
   // A movement of a Renfo held for a time has a load of its own, typed.
   const held = isRenfo && count === "s";
   const pairable = load === "dumbbell" || load === "kettlebell";
@@ -84,6 +91,7 @@ export function FiguresStep() {
       : (load === "ball" ? STEPS_BALL_KG : standardsValues(load)).map(partFormNumber);
   const offered = values && typed.value !== "" && !values.includes(line.value) ? [...values, line.value] : values;
   const countError = errorOf(step, "n");
+  const hint = part.withBuyIn && part.buyIn.length > 0 ? "Steps.Figures.Max.Hint.BuyIn" : "Steps.Figures.Max.Hint";
   return (
     <StepPage
       title={line.name}
@@ -119,15 +127,26 @@ export function FiguresStep() {
             { value: "m", text: texts("Steps.Figures.Metres") },
           ]}
           value={count}
-          onChange={(chosen) => turn({ count: chosen, n: stepsStartCount(chosen) })}
+          onChange={(chosen) => turn({ count: chosen, n: stepsStartCount(chosen, line.name) })}
         />
       )}
-      {count === "reps" && alone && (
+      {choice && (
+        <SegmentedChoice
+          label={texts("Steps.Figures.CountIn")}
+          options={choice.map((value) => ({
+            value,
+            text: texts(value === "m" ? "Steps.Figures.Metres" : "Sets.Reps"),
+          }))}
+          value={count}
+          onChange={(chosen) => turn({ count: chosen, n: stepsStartCount(chosen, line.name) })}
+        />
+      )}
+      {count !== "s" && alone && (
         <SegmentedChoice
           label={texts("Steps.Figures.Goal")}
           options={[
             { value: "count", text: texts("Steps.Figures.Goal.Count") },
-            { value: "max", text: texts("MaxReps") },
+            { value: "max", text: stepsMaxSaid(line, words) },
           ]}
           value={line.max ? "max" : "count"}
           onChange={(goal) => turn({ max: goal === "max" })}
@@ -144,11 +163,7 @@ export function FiguresStep() {
           onChange={(kind) => turn({ count: kind })}
         />
       )}
-      {line.max && (
-        <p className="hint">
-          {texts(part.withBuyIn && part.buyIn.length > 0 ? "Steps.Figures.Max.Hint.BuyIn" : "Steps.Figures.Max.Hint")}
-        </p>
-      )}
+      {line.max && !emomMax && <p className="hint">{texts(unit ? `${hint}.${unit}` : hint)}</p>}
       {count === "s" ? (
         <Duration
           label={texts("Steps.Duration")}
@@ -169,7 +184,7 @@ export function FiguresStep() {
               more={texts("Steps.Figures.More")}
               min={1}
               max={unit ? 9999 : PART_MOVEMENT_MAX_REPS}
-              by={unit === "m" ? 100 : 1}
+              by={unit === "m" ? (short ? 5 : 100) : 1}
               unit={unit ?? texts("Unit.Reps")}
               value={line.n}
               onChange={(n) => set({ n: n.trim() })}
@@ -185,6 +200,18 @@ export function FiguresStep() {
           </>
         )
       )}
+      {emomMax && (
+        <SegmentedChoice
+          label={texts("Steps.Figures.Goal")}
+          options={[
+            { value: "free", text: texts("Steps.Figures.Goal.Free") },
+            { value: "max", text: stepsMaxSaid(line, words) },
+          ]}
+          value={line.max ? "max" : "free"}
+          onChange={(goal) => turn({ max: goal === "max" })}
+        />
+      )}
+      {line.max && emomMax && <p className="hint">{texts(`Steps.Emom.Max.Hint.${emomMax}`)}</p>}
       {offered && (
         <div className="stack-sm">
           <SegmentedChoice

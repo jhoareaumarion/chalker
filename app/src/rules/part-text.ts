@@ -8,15 +8,17 @@ import {
   benchmarkVersion,
 } from "./benchmark-catalogue";
 import type { PrescriptionDifference } from "./benchmark-prescription";
-import type { Decimal } from "./decimal";
+import { Decimal } from "./decimal";
 import { frenchNumber } from "./french";
+import { metresChoiceOf } from "./metres";
 import { type Movements, movementKeyOf } from "./movement";
 import { type MovementCatalogue, movementCatalogueFind } from "./movement-catalogue";
 import { type QuantityUnit, quantityCode } from "./quantity";
 import {
-  amrapPartIsMaxReps,
+  amrapPartMaxUnit,
   emomPartShowsIntervals,
   emomPartTotalSeconds,
+  type MaxUnit,
   type PartLine,
   type PartMovement,
   partMovementOrderedQuantities,
@@ -64,6 +66,8 @@ export type PartTextKey =
   | "Run.Wod.Lines.AmrapPart"
   | "MaxReps"
   | "MaxReps.Line"
+  | `Max.${"cal" | "m"}`
+  | `Max.${"cal" | "m"}.Line`
   | "Score.Strength"
   | "Score.Capped.One"
   | "Score.Capped.Other"
@@ -298,12 +302,12 @@ export function partTextHeadings(self: PartText, part: SessionPart): ReadonlyMap
 /** "Buy-in 15 cal": what an AMRAP asks once before its rounds. */
 export const partTextBuyIn = ({ text }: PartText, asked: string) => text("BuyIn.Of", asked);
 
-/** "Max reps", in the place of the reps of a movement that has none to give. */
-export const partTextMaxReps = ({ text }: PartText) => text("MaxReps");
+/** "Max reps", "Max cal" or "Max distance", in the place of the figures of a movement that has none to give. */
+export const partTextMax = ({ text }: PartText, unit: MaxUnit) => text(unit === "reps" ? "MaxReps" : `Max.${unit}`);
 
-/** What heads the lines that follow a buy-in: "Un tour", or "Ensuite" for a movement in max reps. */
+/** What heads the lines that follow a buy-in: "Un tour", or "Ensuite" for a movement in max. */
 export const partTextAfterBuyIn = ({ text }: PartText, part: SessionPart) =>
-  text(isMaxReps(part) ? "BuyIn.Then" : "Run.Wod.Lines.AmrapPart");
+  text(maxOf(part) ? "BuyIn.Then" : "Run.Wod.Lines.AmrapPart");
 
 /** The type, with "2× " before it when the part was done more than once. */
 export const partTextType = (self: PartText, part: SessionPart) =>
@@ -335,7 +339,11 @@ const TYPES = {
 
 const typeName = ({ text }: PartText, part: SessionPart) => text(TYPES[part.type]);
 
-const isMaxReps = (part: SessionPart) => part.type === "amrap" && amrapPartIsMaxReps(part);
+/** What a line is asked for as many as possible of, in an AMRAP or an EMOM; null otherwise. */
+export const partTextMaxOf = (part: SessionPart, first: PartMovement): MaxUnit | null =>
+  part.type === "emom" ? (first.maxUnit ?? null) : first.isBuyIn ? null : maxOf(part);
+
+const maxOf = (part: SessionPart) => (part.type === "amrap" ? amrapPartMaxUnit(part) : null);
 
 /** How long a movement of an EMOM lasts, "0:30"; null when every one lasts a minute, or has no duration. */
 export const partTextInterval = (part: SessionPart, set: PartMovement): string | null =>
@@ -373,7 +381,10 @@ export function partTextScore(self: PartText, part: SessionPart, movements: Move
       return part.totalReps === null ? null : reps(self, part.totalReps);
     case "amrap":
       if (part.rounds === null) return null;
-      if (part.rounds === 0) return reps(self, part.extraReps ?? 0);
+      if (part.rounds === 0) {
+        const max = amrapPartMaxUnit(part) ?? "reps";
+        return max === "reps" ? reps(self, part.extraReps ?? 0) : partTextTotal(part.extraReps ?? 0, max);
+      }
       return part.extraReps
         ? text("Score.Amrap.Extra", String(part.rounds), String(part.extraReps))
         : text("Score.Amrap.Rounds", String(part.rounds));
@@ -407,11 +418,21 @@ export function partTextLine(self: PartText, part: SessionPart, movements: Movem
   // "Burpee – 0:30", in an EMOM whose movements do not all last a minute.
   const lasts = partTextInterval(part, first);
   if (lasts !== null) name = `${name} – ${lasts}`;
-  if (!first.isBuyIn && isMaxReps(part)) return `${name} – ${self.text("MaxReps.Line")}${quantitiesOf(first)}`;
+  const max = partTextMaxOf(part, first);
+  // In a WOD, the metres of a carry are said before its load.
+  const carried = part.type !== "accessory" && metresChoiceOf(partTextLiftName(movements, first.movementId)) !== null;
+  if (max) {
+    const asked = self.text(max === "reps" ? "MaxReps.Line" : `Max.${max}.Line`);
+    return `${name} – ${asked}${quantitiesOf(first, carried)}`;
+  }
   const side = partTextSide(self, part, movements, sets);
   if (side !== null) name = `${name} ${side}`;
 
-  const said = sets.map((set) => ({ reps: set.reps, quantities: quantitiesOf(set), warmup: isWarm(self, part, set) }));
+  const said = sets.map((set) => ({
+    reps: set.reps,
+    quantities: quantitiesOf(set, carried),
+    warmup: isWarm(self, part, set),
+  }));
   const groups = grouped(
     said,
     (a, b) => a.reps === b.reps && a.quantities === b.quantities && a.warmup === b.warmup,
@@ -468,7 +489,7 @@ function group(count: number, reps: number | null, quantities: string): string {
   return times + (quantities === "" ? "—" : quantities.slice(" – ".length));
 }
 
-function quantitiesOf(set: PartMovement): string {
+function quantitiesOf(set: PartMovement, carried: boolean): string {
   const all = partMovementOrderedQuantities(set);
   const said = (quantities: typeof all) =>
     quantities.map((q) => `${q.pair ? "2×" : ""}${partTextQuantityText(q.value, q.unit)}`);
@@ -476,7 +497,9 @@ function quantitiesOf(set: PartMovement): string {
   const load = all.filter((q) => q.unit === "kg");
   const time = all.filter((q) => q.unit === "second" || q.unit === "minute");
   if (all.length === 2 && load.length === 1 && time.length === 1) return ` – ${said([...time, ...load]).join(" · ")}`;
-  return said(all)
+  const metres = all.filter((q) => q.unit === "m");
+  const ordered = carried && all.length === 2 && load.length === 1 && metres.length === 1 ? [...metres, ...load] : all;
+  return said(ordered)
     .map((quantity) => ` – ${quantity}`)
     .join("");
 }
@@ -504,6 +527,10 @@ export const partTextLiftName = (movements: Movements, liftId: string) => moveme
 
 /** A load with a decimal comma and its unit: "62,5 kg". */
 export const partTextKilograms = ({ text }: PartText, load: Decimal) => text("Load", frenchNumber(load, "0.##"));
+
+/** The score of a max of calories or metres: "87 cal", "2 450 m". */
+export const partTextTotal = (count: number, unit: Exclude<MaxUnit, "reps">) =>
+  partTextQuantityText(Decimal.of(count), unit);
 
 const reps = ({ text }: PartText, count: number) =>
   text(count === 1 ? "Score.Reps.One" : "Score.Reps.Other", String(count));

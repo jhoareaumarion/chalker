@@ -222,6 +222,69 @@ it("a buy-in comes before a movement in max reps, and the score is a number of r
   expect(amrap.movements.map((line) => line.isBuyIn)).toEqual([true, false]);
 });
 
+it("an erg is in max calories or metres, and the score is in that unit", async () => {
+  await start();
+  await pick("AMRAP");
+  await next();
+  await movement("Row erg", async () => {
+    await tick("Max cal");
+    expect(textOf(page())).toContain("Autant de calories que possible dans le temps.");
+    expect(textOf(page())).not.toContain("Valeurs courantes");
+    await tick("Mètres");
+    expect(textOf(page())).toContain("Autant de mètres que possible dans le temps.");
+  });
+  await press("Continuer");
+  await shows("Que fait-on dans un tour ?");
+  expect(texts(".mv-sum")).toEqual(["Max distance"]);
+  expect(textOf(page())).toContain("ton score sera un nombre de mètres.");
+  await next();
+  await next();
+  await shows("Date et score");
+  await next();
+  expect(error()).toEqual(["Indique ton score."]);
+  await type("Mètres en tout", "2450");
+  await next();
+  await press("Passer");
+  await shows("Ta séance");
+  expect(texts(".tile-scheme")).toEqual(["Max distance"]);
+  expect(texts(".session-head strong")).toEqual(["2 450 m"]);
+  await press("Enregistrer la séance");
+  const amrap = (await onlySession()).part as AmrapPart;
+  expect([amrap.rounds, amrap.extraReps]).toEqual([0, 2450]);
+  expect(amrap.movements).toMatchObject([{ maxUnit: "m", reps: null, quantities: [] }]);
+});
+
+it("an EMOM has movements in max, and one total", async () => {
+  await start();
+  await pick("EMOM");
+  await next();
+  await movement("Double under", async () => {
+    await tick("Max reps");
+    expect(textOf(page())).toContain("Tu notes un seul total à la fin de l'EMOM.");
+  });
+  await movement("Row erg", () => tick("Max cal"));
+  await movement("Burpee");
+  await press("Continuer");
+  expect(texts(".mv-sum")).toEqual(["1:00 · max reps", "1:00 · max cal", "1:00"]);
+  await next();
+  await next();
+  await shows("Date et score");
+  await type("Reps et calories en tout", "399");
+  await next();
+  await press("Passer");
+  await shows("Ta séance");
+  expect(texts(".tile-scheme")).toEqual(["Max reps", "Max cal", "10"]);
+  expect(texts(".session-head strong")).toEqual(["399 reps"]);
+  await press("Enregistrer la séance");
+  const { part } = await onlySession();
+  expect(part).toMatchObject({ type: "emom", totalReps: 399 });
+  expect(part.movements.map((set) => [set.reps, set.maxUnit])).toEqual([
+    [null, "reps"],
+    [null, "cal"],
+    [null, undefined],
+  ]);
+});
+
 it("a WOD to come asks neither a score nor the RPE, and is planned", async () => {
   await start();
   await pick("AMRAP");
@@ -270,6 +333,29 @@ it("a For Time in two blocks, stopped by its cap, says what was missing", async 
   const part = (await onlySession()).part as ForTimePart;
   expect(part.movements[0]?.quantities.map((q) => q.value.toString())).toEqual(["52.5"]);
   expect(part.repsMissing).toBe(12);
+});
+
+it("a carry is counted in metres, with its load", async () => {
+  await start();
+  await pick("For Time");
+  await press("Pas de time cap");
+  await press("Ajouter un mouvement");
+  await movement("KB Farmer carry", async () => {
+    expect(field("Distance").value).toBe("50");
+    await tick("24");
+    await tick("×2, une charge par main");
+  });
+  expect(texts(".pick-note").slice(0, 1)).toEqual(["50 m · 24 kg ×2"]);
+  await press("Continuer");
+  await next();
+  await next();
+  await type("Temps", "5:30");
+  await next();
+  await press("Passer");
+  await press("Enregistrer la séance");
+  const part = (await onlySession()).part as ForTimePart;
+  const saved = part.movements[0]?.quantities.map((q) => `${q.value.toString()} ${q.unit} ${q.pair}`);
+  expect(saved?.toSorted()).toEqual(["24 kg true", "50 m false"]);
 });
 
 it.each(["52,5", "52.5"])("a load typed %s is 52.5 kg, never 525, and no line of a WOD is a record", async (typed) => {

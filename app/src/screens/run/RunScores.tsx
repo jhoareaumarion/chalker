@@ -11,10 +11,11 @@ import { partTextDuration } from "../../rules/part-text";
 import { type RunScore, type RunWod, runCountOf, runScoreError } from "../../rules/run-model";
 import type { RunPlanPart } from "../../rules/run-plan";
 import { runCheckScores, runScoredParts, runScoreExtra, runScoreTime } from "../../rules/run-progress";
-import { amrapPartHasBuyIn, amrapPartIsMaxReps } from "../../rules/session";
+import { amrapPartHasBuyIn, amrapPartMaxUnit } from "../../rules/session";
 import type { FormError } from "../../rules/session-input";
 import { runWords } from "../../run/words";
 import { newId } from "../../storage/ids";
+import { isCounted, maxScoreError } from "../entry/maxScore";
 import { texts as entryTexts } from "../entry/source";
 import { RunTitle } from "./RunTitle";
 import { Stopped } from "./Stopped";
@@ -34,7 +35,14 @@ export function RunScores({ state, press, onQuit }: RunScreenProps) {
     if (wrong.length === 0) press("scored");
   };
   const errorOf = (part: number) => errors.find((error) => error.part === part)?.error ?? null;
-  const textOf = (wod: RunWod, error: FormError) => runScoreError(runWords, error, wod.tiles);
+  const textOf = (wod: RunWod, error: FormError) => {
+    const max = wod.part.type === "amrap" ? amrapPartMaxUnit(wod.part) : null;
+    return maxScoreError(
+      max,
+      progress.scores[wod.part.position]?.extraReps ?? "",
+      runScoreError(runWords, error, wod.tiles),
+    );
+  };
   return (
     <section className="stack">
       <RunTitle onQuit={onQuit}>{runWords.run("Run.Score.Title")}</RunTitle>
@@ -114,11 +122,12 @@ function AmrapScore({ wod, score, error, onType }: ScoreProps) {
   const { part, tiles, setRounds } = wod;
   if (part.type !== "amrap") return null;
   const { rounds, extraReps, lastRoundState, lastRound } = score;
-  if (amrapPartIsMaxReps(part)) {
+  const max = amrapPartMaxUnit(part);
+  if (max) {
     return (
       <NumberField
-        label={entryTexts("Steps.Score.Total")}
-        unit={entryTexts("Unit.Reps")}
+        label={entryTexts(isCounted(max) ? `Steps.Score.Total.${max}` : "Steps.Score.Total")}
+        unit={isCounted(max) ? max : entryTexts("Unit.Reps")}
         maxLength={5}
         hint={amrapPartHasBuyIn(part) && entryTexts("Steps.Score.NoBuyIn")}
         value={extraReps ?? ""}

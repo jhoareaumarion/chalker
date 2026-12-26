@@ -1,6 +1,6 @@
 import type { StepsBlock, StepsLine, StepsPart, StepsSetLine } from "./session-steps";
 import { stepsInBlocks, stepsIsMax, stepsSoleRounds } from "./steps-rules";
-import { type StepsText, stepsLineSaid, stepsTypeName } from "./steps-text";
+import { type StepsText, stepsLineSaid, stepsMaxSaid, stepsTimeSaid, stepsTypeName } from "./steps-text";
 
 // wwwroot/assets/steps-edit.js, `bodyOf`: what a part of a session being corrected says on its card.
 
@@ -51,11 +51,12 @@ function lineSaid(part: StepsPart, line: StepsLine, words: StepsCardText): strin
   const { count, n, max, load, value, pair, kg, kgPair } = line;
   const perSide = part.type === "accessory" ? words.side(line.name) : null;
   const side = perSide === "arm" ? words.text("Side.arm") : perSide === "leg" ? words.text("Side.leg") : "";
-  const first = max
-    ? `${words.text("MaxReps")} ${line.name}`
-    : count === "reps"
-      ? [n, line.name, side].filter(Boolean).join(" ")
-      : `${line.name} – ${count === "s" ? clock(Number(line.seconds)) : `${n} ${count}`}`;
+  const first =
+    max && count !== "s"
+      ? `${stepsMaxSaid(line, words)} ${line.name}`
+      : count === "reps"
+        ? [n, line.name, side].filter(Boolean).join(" ")
+        : `${line.name} – ${count === "s" ? stepsTimeSaid(line, words, " – ") : `${n} ${count}`}`;
   const loaded = load && value ? `${value} ${load === "box" ? "cm" : "kg"}${pair ? " ×2" : ""}` : "";
   const held = count === "s" && kg ? `${kg} kg${kgPair ? " ×2" : ""}` : "";
   return unbroken([first, loaded, held].filter(Boolean).join(" – "));
