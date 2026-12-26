@@ -51,6 +51,9 @@ const CLOCKS_MS = 10 * 60 * 1000;
 
 const before = (instant: string, ms: number) => new Date(Date.parse(instant) - ms).toISOString();
 
+/** Whether a row is as the last copy wrote it: its date is that of the copying, neither later nor much earlier. */
+export const isUntouched = (changed: string, base: string) => changed <= base && changed >= before(base, COPYING_MS);
+
 /** A row that an athlete enters. `key` is what the two sides know it by. */
 interface Entered {
   readonly key: string;
@@ -146,13 +149,7 @@ function compareRows(
   }
   for (const row of phone.values()) {
     if (site.has(row.key)) continue;
-    const cameWithCopy =
-      base !== null &&
-      row.created <= base &&
-      row.at <= base &&
-      row.changed <= base &&
-      row.changed >= before(base, COPYING_MS);
-    if (cameWithCopy) deletedThere++;
+    if (base !== null && row.created <= base && row.at <= base && isUntouched(row.changed, base)) deletedThere++;
     else here.push(row);
   }
   return { there, here, deletedHere, deletedThere };

@@ -66,7 +66,7 @@ it("the logbook of the site comes with what only this phone received", async () 
     site((document) => sessionThere(document, uuid(1), later())),
   );
   expect(keeps).toBe("site");
-  expect(await keepSites(phone, sqlite, begun, seen)).toBe(true);
+  expect(await keepSites(phone, sqlite, begun, seen, both.base)).toBe(true);
   expect(await phone.find(sessions, uuid(1))).not.toBeNull();
   expect(await phone.find(nights, night.id)).toEqual(night);
   expect(await phone.all(brandReadings)).toEqual([brandReading]);
@@ -80,7 +80,7 @@ it("nothing is replaced when something was noted since the comparison", async ()
   const both = await phoneWithCopy();
   const { begun, seen } = await compared(both);
   await note(both.phone);
-  expect(await keepSites(both.phone, both.sqlite, begun, seen)).toBe(false);
+  expect(await keepSites(both.phone, both.sqlite, begun, seen, both.base)).toBe(false);
   expect(await keepPhones(both.phone, both.sqlite, begun, seen)).toBe(false);
   expect(await both.phone.count("body_weights", "measured_on = '2026-12-01'")).toBe(1);
   expect(await both.phone.all(siteSwitches)).toEqual([]);
@@ -206,7 +206,24 @@ it("the end of the app while the logbook is put in place leaves the former one o
           }))
         : sqlite.open(name),
   };
-  await expect(keepSites(phone, broken, begun, seen)).rejects.toThrow("Stopped");
+  await expect(keepSites(phone, broken, begun, seen, both.base)).rejects.toThrow("Stopped");
   expect(await phone.count("sessions")).toBe(4);
   expect(await phone.all(siteSwitches)).toEqual([]);
+});
+
+it("what the site no longer has of the last copy does not come back with this phone's", async () => {
+  const both = await phoneWithCopy();
+  const { phone, sqlite, base } = both;
+  const [night] = await phone.all(nights);
+  if (!night) throw new Error("There is none");
+  const { begun, seen } = await compared(
+    both,
+    site((document) => {
+      document.nights = [];
+      document.bodyWeights.splice(0, 1);
+    }),
+  );
+  expect(await keepSites(phone, sqlite, begun, seen, base)).toBe(true);
+  expect(await phone.all(nights)).toEqual([]);
+  expect(await phone.count("body_weights")).toBe(2);
 });

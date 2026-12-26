@@ -31,10 +31,19 @@ export async function withSite<T>(sqlite: Sqlite, work: (site: Database) => Prom
   }
 }
 
-/** The logbook of the site takes the place of this one, with what only this phone received. False: compare again. */
-export async function keepSites(phone: Database, sqlite: Sqlite, begun: SiteSwitch, seen: number): Promise<boolean> {
+/**
+ * The logbook of the site takes the place of this one, with what only this phone received since `base`, the date of the
+ * former copy. False: compare again.
+ */
+export async function keepSites(
+  phone: Database,
+  sqlite: Sqlite,
+  begun: SiteSwitch,
+  seen: number,
+  base: string | null,
+): Promise<boolean> {
   await withSite(sqlite, async (site) =>
-    site.write(...(await receivedChanges(phone, site)), save(siteSwitches, begun)),
+    site.write(...(await receivedChanges(phone, site, base)), save(siteSwitches, begun)),
   );
   return phone.replaceWith(sqlite, IMPORTED, seen);
 }

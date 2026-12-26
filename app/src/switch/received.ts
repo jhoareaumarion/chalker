@@ -1,7 +1,7 @@
 import type { Night } from "../rules/night";
 import { type Change, type Database, save } from "../storage/database";
 import { bodyWeights, brandReadings, nights, type WearableRecord, wearableRecords, workouts } from "../storage/tables";
-import { deletionsOf, idsIn } from "./compare";
+import { deletionsOf, idsIn, isUntouched } from "./compare";
 
 // The nights, workouts and weigh-ins that only the logbook left behind has: they were read from Polar or Withings, by the
 // site or by this phone, and the brand may no longer give them.
@@ -9,10 +9,22 @@ import { deletionsOf, idsIn } from "./compare";
 /**
  * What puts in `to` what `from` alone has received. One that `to` has by itself is there under another id: it is known by
  * what the brand says of it, as src/readings/ does. One that was deleted in `to` does not come back.
+ *
+ * `base` is when `from` was itself copied from the site that `to` is a fresh copy of: what came then, was not touched
+ * since and is not in `to` was taken away on the site.
  */
-export async function receivedChanges(from: Database, to: Database): Promise<readonly Change[]> {
-  const deletions = await deletionsOf(to);
-  const isGone = (table: string, id: string) => deletions.has(`${table} ${id}`);
+export async function receivedChanges(
+  from: Database,
+  to: Database,
+  base: string | null = null,
+): Promise<readonly Change[]> {
+  const gone = new Set((await deletionsOf(to)).keys());
+  if (base !== null) {
+    for (const table of ["workouts", "nights", "wearable_records", "body_weights"])
+      for (const { id, changed_at } of await from.query(`select id, changed_at from ${table}`))
+        if (isUntouched(String(changed_at), base)) gone.add(`${table} ${id}`);
+  }
+  const isGone = (table: string, id: string) => gone.has(`${table} ${id}`);
   const keys = async (database: Database, sql: string) =>
     new Set((await database.query(sql)).flatMap((row) => Object.values(row).map(String)));
 
@@ -49,7 +61,8 @@ export async function receivedChanges(from: Database, to: Database): Promise<rea
   }
 
   for (const weight of await from.all(bodyWeights, "source is not null and weight_kg is not null")) {
-    if (!weighIns.has(`${weight.source}${weight.sourceAt}`)) changes.push(save(bodyWeights, weight));
+    if (!weighIns.has(`${weight.source}${weight.sourceAt}`) && !isGone("body_weights", weight.id))
+      changes.push(save(bodyWeights, weight));
   }
 
   const missing = (await from.all(recordNames)).filter(({ id, provider, kind, sourceId }) => {
