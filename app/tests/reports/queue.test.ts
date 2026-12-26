@@ -1,7 +1,7 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { type Account, HomelabError } from "../../src/account/homelab";
 import type { Posted } from "../../src/account/phone";
-import { descriptionOf, type Report, reportQueue, titleOf } from "../../src/reports/queue";
+import { descriptionOf, PAUSE, type Report, reportQueue, titleOf } from "../../src/reports/queue";
 
 const report = (id: string, account = "a@exemple.fr"): Report => ({
   id,
@@ -26,7 +26,8 @@ const storage = {
 let signedIn: Account;
 const account = { get: () => signedIn };
 const sent = vi.fn<(to: "report", value: unknown) => Promise<Posted>>();
-const queue = () => reportQueue({ post: sent, account, storage });
+let time: number;
+const queue = () => reportQueue({ post: sent, account, storage, now: () => time });
 const offline = () => Promise.reject(new HomelabError("offline"));
 const answers = (status: number) => async () => ({ status, body: "" });
 const ids = () => sent.mock.calls.map(([, value]) => (value as { id: string }).id);
@@ -35,6 +36,7 @@ beforeEach(() => {
   kept.clear();
   sent.mockReset().mockImplementation(answers(204));
   signedIn = { state: "signed-in", name: "a@exemple.fr" };
+  time = Date.UTC(2026, 11, 26, 9);
 });
 
 it("sends what the server takes, with the phone it was written on", async () => {
@@ -84,6 +86,39 @@ it("goes on waiting while the server does not answer, and stops at the first tha
   await its.flush();
   expect(ids()).toEqual(["1"]);
   expect(its.waiting.get().map(({ id }) => id)).toEqual(["1", "2"]);
+});
+
+/** A report that waits for a network, then a server that answers `status` when the network is back. */
+const answeredInTheQueue = async (status: number) => {
+  sent.mockImplementation(offline);
+  const its = queue();
+  await its.send(report("1"));
+  sent.mockClear().mockImplementation(answers(status));
+  await its.flush();
+  return its;
+};
+
+it("tries one that the server has no place for only once at each opening of the app", async () => {
+  const its = await answeredInTheQueue(404);
+  await its.flush();
+  await its.flush();
+  expect(ids()).toEqual(["1"]);
+  await its.flush(true);
+  expect(ids()).toEqual(["1", "1"]);
+  expect(its.waiting.get()).toHaveLength(1);
+});
+
+it.each([429, 424])("waits an hour after a %i, the app opened again or not", async (status) => {
+  await answeredInTheQueue(status);
+  time += PAUSE - 1;
+  const again = queue(); // the app was closed
+  await again.flush(true);
+  expect(ids()).toEqual(["1"]);
+  time += 1;
+  sent.mockImplementation(answers(204));
+  await again.flush(true);
+  expect(ids()).toEqual(["1", "1"]);
+  expect(again.waiting.get()).toEqual([]);
 });
 
 it("sends a report with no other account than the one it was written under", async () => {

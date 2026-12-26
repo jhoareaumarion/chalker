@@ -6,14 +6,17 @@ import { reportQueue } from "./queue";
 /** Those of the app: `useStore(reports.waiting)`. */
 export const reports = reportQueue({ post, account });
 
-/** Sends what waits when the app opens, comes back to the front, finds the network again, and after a sign-in. */
+/**
+ * Sends what waits when the app opens, comes back to the front, finds the network again, and after a sign-in. Never on a
+ * timer.
+ */
 export function followReports() {
   if (!Capacitor.isNativePlatform()) return;
-  const flush = () => {
-    if (isOnScreen()) void reports.flush().catch(() => {});
+  const flush = (opening: boolean) => {
+    if (isOnScreen()) void reports.flush(opening).catch(() => {});
   };
-  document.addEventListener("visibilitychange", flush);
-  addEventListener("online", flush);
-  account.subscribe(flush);
-  flush();
+  document.addEventListener("visibilitychange", () => flush(true));
+  addEventListener("online", () => flush(false));
+  account.subscribe(() => flush(false));
+  flush(true);
 }

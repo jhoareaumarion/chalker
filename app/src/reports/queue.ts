@@ -10,6 +10,10 @@ export const DESCRIPTION_MAX_LENGTH = 4000;
 
 const WAITING = "report-waiting";
 const DRAFT = "report-draft";
+const WAIT = "report-wait";
+
+/** After a 429 or a 424, those that wait are not tried again before this long, in milliseconds. */
+export const PAUSE = 60 * 60 * 1000;
 
 /** What is in the form. `id` is new at each change: the server makes one issue of the same report sent twice. */
 export interface Draft {
@@ -40,9 +44,11 @@ export interface Outside {
   readonly post: (to: "report", value: unknown) => Promise<Posted>;
   readonly account: Pick<Store<Account>, "get">;
   readonly storage?: Pick<Storage, "getItem" | "setItem" | "removeItem" | "key" | "length">;
+  /** Milliseconds. */
+  readonly now?: () => number;
 }
 
-export function reportQueue({ post, account, storage = localStorage }: Outside) {
+export function reportQueue({ post, account, storage = localStorage, now = Date.now }: Outside) {
   const read = <T>(key: string): T | null => {
     try {
       return JSON.parse(storage.getItem(key) ?? "null") as T | null;
@@ -59,6 +65,13 @@ export function reportQueue({ post, account, storage = localStorage }: Outside) 
   const remove = (id: string) => keep(waiting.get().filter((report) => report.id !== id));
   /** One sending of a report at a time, whoever asks. */
   const sending = new Map<string, Promise<Outcome>>();
+  /** The server has answered that it did not take one: those that wait are left until the app is opened again. */
+  let held = false;
+  const paused = () => {
+    const until = read<number>(WAIT) ?? 0;
+    // A clock that went back does not hold them for longer than the pause.
+    return now() < until && until - now() <= PAUSE;
+  };
 
   async function attempt({ id, title, description, diagnosis, about }: Report): Promise<Outcome> {
     try {
@@ -72,10 +85,14 @@ export function reportQueue({ post, account, storage = localStorage }: Outside) 
         phoneModel: about.model,
       });
       if (status >= 200 && status < 300) return "sent";
+      held = true;
+      if (status === 429 || status === 424) storage.setItem(WAIT, JSON.stringify(now() + PAUSE));
       return status === 429 ? "too-many" : "failed";
     } catch (error) {
       const problem = error instanceof HomelabError ? error.problem : null;
-      return problem === "offline" || problem === "signed-out" || problem === "not-member" ? problem : "failed";
+      if (problem === "offline" || problem === "signed-out") return problem;
+      held = true;
+      return problem === "not-member" ? problem : "failed";
     }
   }
 
@@ -109,8 +126,13 @@ export function reportQueue({ post, account, storage = localStorage }: Outside) 
       return outcome;
     },
 
-    /** Sends those that wait and are of the account that is signed in; the first that does not leave stops the others. */
-    async flush() {
+    /**
+     * Sends those that wait and are of the account that is signed in; the first that does not leave stops the others.
+     * `opening`: the app is opened, or comes back to the front. Nothing else tries again after the server said no.
+     */
+    async flush(opening = false) {
+      if (opening) held = false;
+      if (held || paused()) return;
       for (const report of waiting.get()) {
         const now = account.get();
         if (now.state !== "signed-in" || now.name !== report.account) continue;

@@ -70,6 +70,11 @@ export function ReportScreen({ movement = "" }: { movement?: string }) {
     setDraft(next);
     reports.keepDraft(next, movement);
     setEnd(null);
+    // What was refused is no longer said of a field that changes.
+    setRefused(({ title, description }) => ({
+      title: title && now.title === undefined,
+      description: description && now.description === undefined,
+    }));
   };
 
   const send = async () => {

@@ -27,12 +27,17 @@ export interface Facts {
 
 const yes = (value: boolean) => (value ? "oui" : "non");
 
+/** The states, as the athlete reads them; a failure keeps its code. */
+const accounts = { opening: "inconnu", "signed-in": "connecté", "signed-out": "déconnecté" } as const;
+const brands = { none: "non connecté", connected: "connecté", paused: "en pause", lost: "connexion perdue" } as const;
+const reminders = { on: "activés", off: "désactivés", denied: "refusés par Android" } as const;
+
 export function diagnosisOf(facts: Facts): string {
   const { about, screen, backups, connections, readings } = facts;
   const webView = /Chrome\/([\d.]+)/.exec(facts.userAgent)?.[1] ?? "inconnue";
   const brand = (name: "polar" | "withings") => {
     const cut = readings[name].ended?.cut;
-    return `${connections?.[name] ?? "inconnu"}${cut ? `, dernière lecture : ${cut}` : ""}`;
+    return `${connections ? brands[connections[name]] : "inconnu"}${cut ? `, dernière lecture : ${cut}` : ""}`;
   };
   return [
     `Appli : ${about.app}`,
@@ -44,10 +49,10 @@ export function diagnosisOf(facts: Facts): string {
     `Fuseau horaire : ${facts.zone}`,
     `Base de données : migration ${facts.database}`,
     `Réseau : ${yes(facts.online)}`,
-    `Compte Chalker : ${facts.account}`,
+    `Compte Chalker : ${accounts[facts.account]}`,
     `Sauvegardes : ${backups.on ? "activées" : "désactivées"}, en retard : ${yes(backups.late)}, dernier échec : ${backups.failed ?? "aucun"}`,
     `Polar : ${brand("polar")}`,
     `Withings : ${brand("withings")}`,
-    `Rappels : ${facts.reminders ?? "inconnu"}`,
+    `Rappels : ${facts.reminders ? reminders[facts.reminders] : "inconnu"}`,
   ].join("\n");
 }

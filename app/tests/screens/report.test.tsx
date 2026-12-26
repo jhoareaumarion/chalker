@@ -143,6 +143,14 @@ it("refuses what the site refuses, with its words", async () => {
   expect(phone.posts).toEqual([]);
 });
 
+it("no longer says of a field that it was refused once it changes", async () => {
+  await click("Envoyer");
+  await shows("Écris une phrase");
+  await fillIn();
+  expect(text()).not.toContain("Écris une phrase");
+  expect(text()).not.toContain("Décris le problème en");
+});
+
 it("asks to sign in first, and keeps the text", async () => {
   phone.name = undefined;
   await act(async () => phone.changed({}));
