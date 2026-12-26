@@ -10,7 +10,9 @@ interface Input {
 compare("plan-texts", ({ keys }: Input) => keys.map((key) => (planText as Record<string, string>)[key]));
 
 it("every text of a proposal is compared", () => {
-  expect((inputs("plan-texts").get("planText") as Input).keys).toEqual(Object.keys(planText));
+  expect((inputs("plan-texts").get("planText") as Input).keys).toEqual(
+    Object.keys(planText).filter((key) => key !== "Plan.Part.Reps.Best"), // of the app only (ADR 0073)
+  );
 });
 
 it("every instruction of a regression has its text", () => {

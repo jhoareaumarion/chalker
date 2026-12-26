@@ -2,6 +2,7 @@
   "Plan.Part.Warmup": "Environ 10 min, à allure facile.",
   "Plan.Part.Superset": "Superset {0} · {1}",
   "Plan.Part.Reps": "{0} à {1} reps, en gardant 1 à 3 reps en réserve.",
+  "Plan.Part.Reps.Best": "{0} : {1} à {2} reps, d'après ton meilleur enchaînement.",
   "Plan.Part.Target": "{0} · {1}",
   "Plan.Part.Type.Base": "Base",
   "Plan.Part.Type.Strength": "Force",

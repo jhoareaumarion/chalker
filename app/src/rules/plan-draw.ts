@@ -12,6 +12,7 @@ import {
   planDefaultFor,
   planPracticeText,
   planPrescriptionOf,
+  planRepsOf,
   planTarget,
 } from "./plan-proposal";
 import { quantityCode } from "./quantity";
@@ -174,6 +175,7 @@ export function planReplaced(
   const replaced = old && !old.isRest ? old.name : null;
   const prescription = planPrescriptionOf(plan, choice.name, replaced);
   const was = replaced === null ? null : { name: replaced, prescription: planPrescriptionOf(plan, replaced) };
+  const { reps } = planRepsOf(plan, choice.name, prescription);
   const defaultFor = planDefaultFor(plan);
 
   const seed = movementCatalogueFind(data.catalogue, movementKeyOf(choice.name));
@@ -184,6 +186,8 @@ export function planReplaced(
   if (was && !prescriptionEquals(was.prescription, prescription)) {
     form = withoutReps(form, line);
     if (others.length === 0) form = dosed(plan, form, prescription);
+  } else if (was && planRepsOf(plan, was.name, prescription).reps !== reps) {
+    form = withoutReps(form, line);
   }
 
   // A movement for a skill in transfer takes the practice of its kind.
@@ -203,7 +207,7 @@ export function planReplaced(
   const now = { name: choice.name, prescription };
   const before = planTarget(plan, [...others, was ?? now]);
   const after = planTarget(plan, [...others, now]);
-  form = partFormReset(form, line, choice, takesReps ? String(prescription.reps) : null, load, defaultFor);
+  form = partFormReset(form, line, choice, takesReps ? String(reps) : null, load, defaultFor);
   return { ...form, description: form.description?.replaceAll(before, () => after) ?? null };
 }
 

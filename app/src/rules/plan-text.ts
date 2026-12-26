@@ -14,11 +14,12 @@ export type PlanRegression =
   | "tucked"
   | "more-upright";
 
-/** The keys of the site. */
+/** The keys of the site, and "Plan.Part.Reps.Best", of the app only (ADR 0073). */
 export type PlanTextKey =
   | "Plan.Part.Warmup"
   | "Plan.Part.Superset"
   | "Plan.Part.Reps"
+  | "Plan.Part.Reps.Best"
   | "Plan.Part.Target"
   | "Plan.Part.Type.Base"
   | "Plan.Part.Type.Strength"

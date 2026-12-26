@@ -60,6 +60,8 @@ function planOf(given: Athlete): Plan {
     athlete: { ...newAthlete(), barKg, sex, partRestSeconds },
     warmupEnabled: given.warmups,
     text: planTexts,
+    // The app gives other reps to a movement without a load (ADR 0073), tested in plan-pages.test.ts.
+    asSite: true,
   };
   const area = placeCatalogueFindArea(placeCatalogue, given.area);
   const ids = given.lifts.map((name) => movement(name).id);

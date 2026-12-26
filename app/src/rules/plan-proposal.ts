@@ -56,8 +56,9 @@ import {
   partFormOneQuantityPerLine,
   type QuantityForm,
 } from "./session-form";
+import { sessionRunSteps } from "./session-run-steps";
 import type { Skill, SkillCatalogue } from "./skill-catalogue";
-import type { SkillProgress } from "./skill-progress";
+import { type SkillProgress, skillProgressLevelOf } from "./skill-progress";
 import { warmupMovementsFor } from "./warmup-movements";
 
 // Pages/Sessions/Plan.cshtml.cs: the Renfo proposed for chosen skills (ADR 0029), or for one or two lifts whose PR the
@@ -83,6 +84,8 @@ export interface PlanSetup {
   /** The setting of the site, on by default: without it no warm-up is proposed nor marked. */
   readonly warmupEnabled: boolean;
   readonly text: PlanText;
+  /** Proposes as the frozen site does, without what ADR 0073 changed: for the comparison with the C# only. */
+  readonly asSite?: boolean;
 }
 
 /** A chosen lift: the 1RM it starts from, its Force part, and the same as the chart and the tiles read it. */
@@ -296,16 +299,17 @@ function forcePart({ lifts, warmupEnabled }: Plan, { lift, sets }: LiftPart): Pa
 /** The movements of a part, each with its reps or its time and its load, then their rest. */
 function blockPart(plan: Plan, { movements, prescription }: RenfoPart, description: string): PartForm {
   const { data, choices } = plan;
-  const found = movements.map((name) => ({ movement: movementNamed(plan, name), held: isHeld(plan, name) }));
+  const found = movements.map((name) => ({
+    movement: movementNamed(plan, name),
+    held: isHeld(plan, name),
+    reps: planRepsOf(plan, name, prescription).reps,
+  }));
   return newPartForm({
     type: "accessory",
     times: String(prescription.sets),
     description,
     movements: [...found.map(({ movement }) => movement.id), restOf(choices).id],
-    reps: [
-      ...found.map(({ held }) => (held ? null : String(prescription.reps))),
-      partTextDuration(prescription.restSeconds),
-    ],
+    reps: [...found.map(({ held, reps }) => (held ? null : String(reps))), partTextDuration(prescription.restSeconds)],
     qty: found.flatMap(({ movement, held }, line) => {
       const load = held ? planHold(data, movement) : planLoad(data, movement, prescription);
       return load ? [newQuantityForm(line, load)] : [];
@@ -379,6 +383,46 @@ function warmupPart(plan: Plan, proposal: RenfoProposal): PartForm {
   });
 }
 
+/** The reps of a line: those filled in, and the target. */
+export interface PlannedReps {
+  readonly reps: number;
+  readonly minReps: number;
+  readonly maxReps: number;
+  /** They follow the athlete's best, not the prescription. */
+  readonly byBest: boolean;
+}
+
+/**
+ * The reps of a movement proposed with this prescription (ADR 0073). In base, a movement without a load that is a skill in
+ * reps follows the athlete's best while it is under those of the prescription: 12 reps would be out of reach.
+ */
+export function planRepsOf(plan: Plan, name: string, prescription: Prescription): PlannedReps {
+  const { reps, minReps, maxReps } = prescription;
+  const best = plan.asSite || !prescriptionEquals(prescription, PRESCRIPTION_BASE) ? null : bestOf(plan, name);
+  if (best === null || best >= minReps) return { reps, minReps, maxReps, byBest: false };
+  if (best === 0) return { reps: 1, minReps: 1, maxReps: 3, byBest: true };
+  const half = Math.ceil(best / 2);
+  return { reps: half, minReps: half, maxReps: Math.max(best, 2), byBest: true };
+}
+
+/**
+ * The most reps known of a movement: its level as a skill, or a set of it done in a Renfo from a plan. 0 when none was
+ * done; null for a movement that has a load, is held, or is not a skill counted in reps.
+ */
+function bestOf(plan: Plan, name: string): number | null {
+  const { data, tree, progress } = plan;
+  const seed = movementCatalogueFind(data.catalogue, movementKeyOf(name));
+  if (!seed || seed.isLift || seed.unit === "kg" || renfoPlannerIsHeld(seed)) return null;
+  const skill = tree.all.find((s) => movementCatalogueOfSkill(data.catalogue, s) === seed);
+  if (skill?.goal?.unit !== "reps" && skill?.goal?.unit !== "repsPerLeg") return null;
+  const { id } = movementNamed(plan, name);
+  const done = data.history
+    .flatMap((session) => sessionRunSteps(session, data.movements))
+    .filter((s) => s.movementId === id && s.part.type === "accessory" && !s.part.isWarmup && !s.line?.isWarmup)
+    .map((s) => s.reps ?? 0);
+  return Math.max(skillProgressLevelOf(progress, skill) ?? 0, ...done);
+}
+
 /** What a part of these movements says: the names of their prescriptions, then the reps and the time to aim for. */
 export function planTarget(
   plan: Plan,
@@ -393,11 +437,19 @@ export function planTarget(
     if (prescriptionEquals(p, PRESCRIPTION_POWER)) return text("Plan.Part.Type.Power");
     return text(prescriptionEquals(p, PRESCRIPTION_STRENGTH) ? "Plan.Part.Type.Strength" : "Plan.Part.Type.Base");
   });
-  const reps = distinct(lines.filter((l) => !isTimed(l.name)).map((l) => l.prescription)).map((p) =>
-    prescriptionEquals(p, PRESCRIPTION_POWER)
-      ? text("Plan.Part.Power", String(p.reps))
-      : text("Plan.Part.Reps", String(p.minReps), String(p.maxReps)),
-  );
+  const counted = lines
+    .filter((l) => !isTimed(l.name))
+    .map((l) => ({ ...l, own: planRepsOf(plan, l.name, l.prescription) }));
+  const reps = [
+    ...distinct(counted.filter((l) => !l.own.byBest).map((l) => l.prescription)).map((p) =>
+      prescriptionEquals(p, PRESCRIPTION_POWER)
+        ? text("Plan.Part.Power", String(p.reps))
+        : text("Plan.Part.Reps", String(p.minReps), String(p.maxReps)),
+    ),
+    ...counted
+      .filter((l) => l.own.byBest)
+      .map(({ name, own }) => text("Plan.Part.Reps.Best", name, String(own.minReps), String(own.maxReps))),
+  ];
   const hold = lines.some((l) => isTimed(l.name))
     ? [text("Plan.Part.Hold", String(RENFO_PLANNER_HOLD_SECONDS), String(RENFO_PLANNER_MAX_HOLD_SECONDS))]
     : [];
