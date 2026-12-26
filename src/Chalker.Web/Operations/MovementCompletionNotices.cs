@@ -59,6 +59,10 @@ internal sealed class MovementCompletionNotices(
                 db.PushSubscriptions.RemoveRange(devices.Where((_, i) => outcomes[i] == PushOutcome.Gone));
                 await db.SaveChangesAsync(cancellation);
             }
+            catch (LogbookGoneException)
+            {
+                logger.LogInformation("Completion notice stopped for athlete {AthleteId}: the site has no logbook of theirs any more", movement.Author);
+            }
             catch (Exception e) when (!cancellation.IsCancellationRequested)
             {
                 logger.LogError(e, "Completion notice failed for movement {MovementId}", movement.Id);

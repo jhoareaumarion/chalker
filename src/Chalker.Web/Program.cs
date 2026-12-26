@@ -36,8 +36,9 @@ if (args is ["migrate"])
 
 if (args is ["switch", .. var switchArgs])
 {
-    // The operator's, in the pod (#1139): it reads the database alone.
-    return await SwitchCommand.Run(switchArgs, builder.Configuration, TimeProvider.System, Console.Out, Console.Error);
+    // The operator's, in the pod (#1139): it reads the database alone, but for a deletion (#1141).
+    using var loggerFactory = LoggerFactory.Create(l => l.AddConsole(o => o.LogToStandardErrorThreshold = LogLevel.Trace).SetMinimumLevel(LogLevel.Warning));
+    return await SwitchCommand.Run(switchArgs, builder.Configuration, TimeProvider.System, Console.Out, Console.Error, loggerFactory);
 }
 
 if (args is ["read-photo", .. var photoArgs])

@@ -83,7 +83,7 @@ One row per member who has signed in (#23).
 | `switched_at` | timestamptz | null; when the app became the logbook ([the switch](switch-to-the-app.md)). Set alone, without `deletion_from`, for an athlete whom the app created: the site never had their logbook |
 | `switch_backup_id` | uuid | null; the backup named by the switch, by which the same request sent again is known |
 | `deletion_from` | date | null; the first day on which the logbook may be deleted from the site, 30 days after the switch in the athlete's zone. Fixed by the switch |
-| `site_deleted_at` | timestamptz | null; when the site deleted it (#1141). The row itself stays, for the backups |
+| `site_deleted_at` | timestamptz | null; when the site deleted it (#1141). The row itself stays, for the backups and the relay: see below |
 | `switch_undone_at`, `undone_switched_at` | timestamptz | null; when the operator last undid a switch, and when that switch had been made |
 | `undo_seen_at` | timestamptz | null; when the athlete closed the message that says so |
 | `app_invited_at` | timestamptz | null; when the operator invited them to the app |
@@ -92,6 +92,8 @@ One row per member who has signed in (#23).
 | `read_only_seen_on` | date | null; the day they last closed the message that announces it |
 
 Unique: (`issuer`, `subject`); `wearables_user_id`. Email and username are not stored. Check `ck_athletes_switch`: `switch_backup_id`, `deletion_from` and `site_deleted_at` are null as long as `switched_at` is.
+
+After [the deletion](switch-to-the-app.md#the-deletion) the row keeps `id`, `issuer`, `subject`, `display_name`, `joined_at`, `last_sign_in_at`, `time_zone` (the rotation of the backups counts the days by it), `site_revision` and the dates of the switch and of its undo. Every other column goes back to the value of a new athlete. A test lists the columns: a new one has to be decided there.
 
 ### `movements`
 
@@ -130,6 +132,8 @@ ASP.NET Core data-protection key ring. The shape is defined by the framework's E
 ## Athlete-owned tables
 
 An athlete who resets their account from the profile (#554) deletes, in one transaction, their row of `athletes` and every row they own: their sessions (with their parts, sets, lines, quantities and planned sets), records, skill achievements, weights, the archive of their watch (`wearable_records`) and its workouts (`workouts`) and nights (`nights`), push subscriptions and applied operations, and their `auth_sessions` (cascade), so that every device is signed out. The movements they added stay in `movements` with `created_by_athlete_id` cleared. Shared tables are otherwise unchanged. Their next sign-in creates a new row of `athletes`, with a new `id`. The backups of their phone (below) go once that transaction is committed: a reset that fails keeps them. If their volume cannot be read or written, nothing is reset.
+
+The [deletion after a switch](switch-to-the-app.md#the-deletion) (#1141) deletes the same rows, by the same code (`AthleteRows.cs`), but keeps the row of `athletes` and the backups. What the site receives by itself is saved with that row held, and refused once the logbook is deleted.
 
 The encrypted backups of the Android app (#1092, ADR [0066](../explanation/adr/0066-local-first-app.md)) are the one thing an athlete owns that is not in a table: they are files in a folder named after `athletes.id`, on a volume of their own ([configuration](configuration.md#what-the-cluster-must-provide)). All the server knows of one is its athlete, its date, its size, its format version and its SHA-256. The date is the time the server finished receiving it, by its clock then; it is in the file, it is what the list shows, and the rotation takes its days and weeks from it. The order, in the list as in the rotation, is that of arrival: it is in the identifier, a UUID version 7 always made later than those already there, whose time is therefore not a date to show. The folder has no meaning without the row of `athletes`: deleting that row otherwise than by a reset leaves the files behind.
 

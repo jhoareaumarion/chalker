@@ -69,7 +69,7 @@ internal sealed class WearablesAccount(ChalkerDbContext db, ChalkerSettings sett
             // First seen connected: a user the operator attached, connected from the portal.
             if (!known)
             {
-                await db.Athletes.Where(a => a.Id == athlete.Id)
+                await db.Athletes.Where(a => a.Id == athlete.Id && a.SiteDeletedAt == null)
                     .Where(IsNull(app))
                     .ExecuteUpdateAsync(set => set.SetProperty(app.ConnectedAt, time.GetUtcNow()), cancellationToken);
             }
@@ -105,7 +105,7 @@ internal sealed class WearablesAccount(ChalkerDbContext db, ChalkerSettings sett
             return null;
         }
 
-        var saved = await db.Athletes.Where(a => a.Id == athlete.Id && a.WearablesUserId == null)
+        var saved = await db.Athletes.Where(a => a.Id == athlete.Id && a.WearablesUserId == null && a.SiteDeletedAt == null)
             .ExecuteUpdateAsync(set => set.SetProperty(a => a.WearablesUserId, created), CancellationToken.None);
         if (saved == 1)
         {

@@ -81,6 +81,10 @@ internal sealed class WatchArchive(
             {
                 await Read(options, wearables, athlete, nights: true, cancellation);
             }
+            catch (LogbookGoneException)
+            {
+                logger.LogInformation("Watch archive stopped for athlete {AthleteId}: the site has no logbook of theirs any more", athlete.Id);
+            }
             catch (Exception e) when (!cancellation.IsCancellationRequested)
             {
                 // The type only: a message could quote a value.
