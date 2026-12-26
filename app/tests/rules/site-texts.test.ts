@@ -23,11 +23,14 @@ const files: Record<string, Record<string, string>> = {
   trends,
 };
 
+/** The texts that the site does not have: the maxes of ADR 0071. */
+const added = ["Max.cal", "Max.m", "Max.cal.Line", "Max.m.Line"];
+
 compare("site-texts", ({ file, keys }: Input) => keys.map((key) => files[file]?.[key]));
 
 it("every text of the app that comes from the site is compared", () => {
   const compared = [...(inputs("site-texts") as ReadonlyMap<string, Input>).values()];
   expect(compared.map(({ file, keys }) => [file, keys])).toEqual(
-    Object.entries(files).map(([file, texts]) => [file, Object.keys(texts)]),
+    Object.entries(files).map(([file, texts]) => [file, Object.keys(texts).filter((key) => !added.includes(key))]),
   );
 });
