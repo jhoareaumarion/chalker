@@ -142,11 +142,7 @@ it("1a to 1e: it is connected from the catalogue, once Android has given the cal
   expect(tile?.querySelector("img")?.getAttribute("src")).toContain("peppy");
   await act(async () => tile?.querySelector("a")?.click());
   await go("/profile/apps/peppy/connect");
-  await shows(
-    "Chalker lira dans le calendrier",
-    "Le calendrier Peppy, et lui seul.",
-    "Peppy le laisse dans le calendrier",
-  );
+  await shows("Chalker lira dans le calendrier", "Le calendrier Peppy, et lui seul.", "Dis-le aussi à Chalker");
   expect(await data.all(bookings)).toEqual([]);
   await click("Continuer");
   await shows("Calendrier lu aujourd’hui à 18:42", "1 cours à venir : Open Gym - Mezzanine, jeu. 31 déc. à 8:30.");
@@ -224,6 +220,47 @@ it("2a and 2d: the next class is on Accueil before its day, and all of them are 
   expect(document.querySelector('[aria-label*="jeudi 31 décembre"]')?.getAttribute("aria-label")).toContain(
     "planifiée",
   );
+});
+
+it("3a: « Je n'y vais plus » takes the class away at once, and it can be put back", async () => {
+  await start(true, openGym, wod);
+  await click("Je n’y vais plus, Open Gym - Mezzanine");
+  // The next one takes its place.
+  await shows("Cours retiré", "Pense à l’annuler aussi dans Peppy", "WOD");
+  expect(text()).not.toContain("Open Gym");
+  // Its event is still in the calendar.
+  await act(() => peppy.read());
+  expect(text()).not.toContain("Open Gym");
+  await click("Remettre le cours");
+  await shows("Open Gym - Mezzanine");
+  expect(text()).not.toContain("Cours retiré");
+
+  await go("/sessions");
+  await click("Je n’y vais plus, Open Gym - Mezzanine");
+  await shows("Cours retiré");
+  // Said once: the page is left. Booked again, the class is another event.
+  await go("/");
+  expect(text()).not.toContain("Cours retiré");
+  phone.reading = calendar(openGym, wod, { ...openGym, id: "108" });
+  await act(() => peppy.read());
+  await shows("Open Gym - Mezzanine");
+  // The event leaves the calendar: its class goes with it.
+  phone.reading = calendar(wod);
+  await act(() => peppy.read());
+  await waitFor(() => expect(text()).not.toContain("Open Gym"));
+  expect(await data.all(bookings)).toEqual([{ ...wod, notGoing: false }]);
+});
+
+it("a class with two events goes whole, and one that left the calendar is not put back", async () => {
+  await start(true, openGym, { ...openGym, id: "108" });
+  await click("Je n’y vais plus, Open Gym - Mezzanine");
+  await shows("Cours retiré", "Rien de prévu aujourd’hui.");
+  expect((await data.all(bookings)).map(({ notGoing }) => notGoing)).toEqual([true, true]);
+  phone.reading = calendar();
+  await act(() => peppy.read());
+  await click("Remettre le cours");
+  await waitFor(() => expect(text()).not.toContain("Cours retiré"));
+  expect(await data.all(bookings)).toEqual([]);
 });
 
 it("a class whose time has a session is shown once, by its session", async () => {
