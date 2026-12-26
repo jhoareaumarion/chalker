@@ -38,6 +38,8 @@ public class SecurityTests(PostgresServer postgres) : IAsyncLifetime
         "/api/v1/export/wearable-records",
         "/api/v1/backups",
         "/api/v1/backups/{id:guid}",
+        "/api/v1/switch",
+        "/api/v1/athlete",
         "/api/v1/apps/{brand}/sign-in",
         "/api/v1/apps/{brand}/token",
         "/api/v1/apps/withings/renewal",

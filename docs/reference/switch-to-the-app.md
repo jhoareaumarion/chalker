@@ -1,8 +1,6 @@
 # Switching from the site to the app
 
-What the server and the Android app say to each other when an athlete leaves the site for the app (#1139, ADR [0066](../explanation/adr/0066-local-first-app.md) section 5). The addresses, their token and their errors follow the rules of the [configuration reference](configuration.md#application-port-8080-for-the-android-app). The code is `AppSwitch.cs`.
-
-**Served today:** `site` in `GET /api/v1/me`, `copy` in `GET /api/v1/export`. **Not served yet:** `POST /api/v1/switch` and `POST /api/v1/athlete`, which answer 404 until #1139 is complete.
+What the server and the Android app say to each other when an athlete leaves the site for the app (#1139, ADR [0066](../explanation/adr/0066-local-first-app.md) section 5). The addresses, their token and their errors follow the rules of the [configuration reference](configuration.md#application-port-8080-for-the-android-app). The code is `AppSwitch.cs` and `AppSwitchRequests.cs`.
 
 ## Where the logbook is: `GET /api/v1/me`
 
@@ -46,7 +44,7 @@ The export has `copy`, an opaque text of a few hundred characters. The app keeps
 
 ## The switch: `POST /api/v1/switch`
 
-*Not served yet.* Exists only with `Chalker__Backups__Path`, like the backups.
+Exists only with `Chalker__Backups__Path`, like the backups.
 
 ```json
 { "copy": "<the text of the export>", "backup": "<the id that POST /api/v1/backups gave>" }
@@ -61,18 +59,20 @@ The backup is one that this phone made after the copy. The app names it because 
 | Status | Code | Meaning | What the app does |
 | --- | --- | --- | --- |
 | 409 | `site_changed` | the athlete changed something on the site after the copy, or the copy is of another account, or it cannot be read | copy again |
-| 409 | `backup_needed` | no backup of this athlete has this identifier, or it was received before the copy | make a backup, ask again with it |
+| 409 | `backup_needed` | no backup of this athlete has this identifier, or it was received before the copy. Also when another phone sent one since on the same day: one backup of a day is kept | make a backup, ask again with it |
 | 409 | `already_switched` | the switch was made with another backup, so on another phone; or the state is `deleted` or `none` | ask `/me` again: the logbook is already in the app |
 | 400 | `bad_request` | the body is not the one above | |
 | 503 | `unavailable` | the database or the volume of the backups cannot be reached; nothing changed | try again later |
 
-They are looked at in this order: `already_switched`, `site_changed`, `backup_needed`.
+They are looked at in this order: `already_switched`, `site_changed`, `backup_needed`. As everywhere under `/api/v1`, 401 and 403 come first; 403 `unknown_athlete` also when the account was reset meanwhile. A body over 8 KiB is 413 `too_large`.
+
+The request holds the row of the athlete first, as every change of the site, the reset, the undo and the backups do. So a change on its way is counted before the copy is compared, and one that comes after is refused.
 
 **What counts as a change** is what the athlete does themselves on the site: a session, a record, a skill, a weight, a setting, a movement added, an app connected. The nights, workouts and weigh-ins that the site receives do not count, nor does closing a message. An undone switch counts as a change: a copy made before it is of no use any more.
 
 ## A new member: `POST /api/v1/athlete`
 
-*Not served yet.* It reads nothing of what is sent: a small body, such as the `{}` that the app sends with every request, is ignored. One over 8 KiB is refused, as by the relay (413 `too_large`). Creates the athlete of a member of the organization who has none, with the state `none`. 200, with the body of `GET /api/v1/me`. For someone who is already an athlete it changes nothing and answers the same.
+It reads nothing of what is sent: a small body, such as the `{}` that the app sends with every request, is ignored. One over 8 KiB is refused, as by the relay (413 `too_large`). Creates the athlete of a member of the organization who has none, with the state `none`. 200, with the body of `GET /api/v1/me`. For someone who is already an athlete it changes nothing and answers the same.
 
 The app calls it once, right after a sign-in that the athlete asked for to start a new logbook, when `/me` answers 403 `unknown_athlete`. Never for « Reprendre mon carnet du site », nor from work in the background: an account that was reset on the site would come back by itself, without a logbook there. Every other address keeps answering 403 `unknown_athlete`.
 

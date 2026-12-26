@@ -47,6 +47,8 @@ public partial class ReadOnlySiteTests(PostgresServer postgres) : IAsyncLifetime
         ["POST /api/v1/apps/{brand}/token"] = "nothing: the relay",
         ["POST /api/v1/apps/withings/renewal"] = "nothing: the relay",
         ["POST /api/v1/reports"] = "nothing: an issue at GitHub",
+        ["POST /api/v1/switch"] = "where the logbook is",
+        ["POST /api/v1/athlete"] = "nothing for an athlete: it creates one for a member who has none",
     };
 
     private readonly string _volume = Directory.CreateTempSubdirectory("chalker-read-only-").FullName;
@@ -419,6 +421,14 @@ public partial class ReadOnlySiteTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NoContent, report.StatusCode);
         Assert.Equal(1, _github.Requests);
         called.Add("POST /api/v1/reports");
+
+        // None of these states is changed by them (AppSwitchTests has the switch itself).
+        var before = await (await phone.Get("/api/v1/me")).Content.ReadAsStringAsync(Cancel);
+        var asked = await phone.PostAsJsonAsync(new Uri("/api/v1/switch", UriKind.Relative), new { copy = "made up", backup = Guid.NewGuid() }, Cancel);
+        await AppApiTests.AssertError(asked, HttpStatusCode.Conflict, state == ByDate ? "site_changed" : "already_switched");
+        called.Add("POST /api/v1/switch");
+        Assert.Equal(before, await (await phone.PostAsJsonAsync(new Uri("/api/v1/athlete", UriKind.Relative), new { }, Cancel)).Content.ReadAsStringAsync(Cancel));
+        called.Add("POST /api/v1/athlete");
 
         Assert.Equal(ApiChanges.Keys.Order(), called.Order());
 

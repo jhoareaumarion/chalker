@@ -125,6 +125,8 @@ Everything under `/api`, except [the return of the relay](#the-relay-for-polar-a
 | `GET /api/v1/backups` | `{"backups":[{"id":"<uuid>","receivedAt":"<UTC time>","size":<bytes>,"format":1,"sha256":"<hex>"}]}`, the last received first |
 | `GET /api/v1/backups/{id}` | the bytes sent, with the same two headers, so that the app checks what it received |
 | `DELETE /api/v1/backups/{id}` | 204 |
+| `POST /api/v1/switch` | 200 `{"site":{...}}`: the app becomes the logbook, and the site is read only (#1139). [Its body and its refusals](switch-to-the-app.md#the-switch-post-apiv1switch). Only with `Chalker__Backups__Path` |
+| `POST /api/v1/athlete` | 200 and the body of `/me`: creates the athlete of a member who has none, [with their logbook in the app](switch-to-the-app.md#a-new-member-post-apiv1athlete) |
 | `POST /api/v1/reports` | 204: the report of a bug is an issue of the feedback repository (#1134, ADR [0024](../explanation/adr/0024-bug-reports-as-github-issues.md)). [Its body](#the-report-of-a-bug-from-the-app). Only with `Chalker__BugReport__Token`; a member who has no athlete can send one too |
 
 The four under `/api/v1/backups` exist only with `Chalker__Backups__Path`, and only ever show the athlete's own backups: another's is 404.
@@ -135,13 +137,14 @@ An error is JSON, never a redirect or a page: `{"error":"<code>"}`.
 | --- | --- | --- |
 | 401 | `invalid_token` | no token, or one that is not valid |
 | 403 | `not_a_member` | the account is outside the organization |
-| 403 | `unknown_athlete` | a member who has no athlete: they sign in on the site once. Not for a report |
+| 403 | `unknown_athlete` | a member who has no athlete: they sign in on the site once, or start a new logbook in the app. Not for a report nor for `POST /api/v1/athlete` |
 | 400 | `bad_request` | a backup without its two headers, or an `after` that is not an identifier |
 | 404 | `not_found` | unknown address or method, or no backup of this athlete with this identifier |
 | 410 | `no_site_logbook` | an export asked by an athlete who has no logbook on the site, or no longer ([the switch](switch-to-the-app.md)) |
 | 408 | `timeout` | nothing of the body came for 30 seconds |
+| 409 | `already_switched`, `site_changed`, `backup_needed` | the refusals of [the switch](switch-to-the-app.md#the-switch-post-apiv1switch) |
 | 409 | `backups_full` | with this one, the athlete's backups would pass their share: they delete one first |
-| 413 | `too_large` | the backup is over the limit |
+| 413 | `too_large` | the backup is over the limit, or the body of another request is |
 | 422 | `damaged` | the bytes received are not those of the checksum, or there are none |
 | 429 | `busy` | another backup of this athlete is being received, or another export of theirs is being sent: ask again later |
 | 503 | `unavailable` | Keycloak, the database or the volume of the backups cannot be reached |

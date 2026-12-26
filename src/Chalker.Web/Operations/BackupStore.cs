@@ -97,6 +97,9 @@ internal sealed class BackupStore(ChalkerSettings settings, TimeProvider time, I
             () => Files(athlete),
             cancellation);
 
+    /// <summary>One backup of the athlete, for whoever already holds their row (the switch): it cannot go before the commit.</summary>
+    public Backup? OfHeld(Guid athlete, Guid id) => Files(athlete).Find(b => b.Id == id);
+
     /// <summary>One backup of the athlete, its content ready to be read; null when they have none of this identifier.</summary>
     public (Backup Backup, Stream Content)? Find(Guid athlete, Guid id)
     {

@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Chalker.Domain;
 using Chalker.Web.Auth;
 using Chalker.Web.Data;
 using Chalker.Web.Security;
@@ -52,6 +53,7 @@ internal static class AppApi
                 if (settings.Backups is not null)
                 {
                     routes.MapBackups();
+                    routes.MapSwitch();
                 }
 
                 routes.MapRelay();
@@ -61,6 +63,7 @@ internal static class AppApi
                     e.MapReports(settings);
                 }
 
+                e.MapNewAthlete(settings);
                 e.MapRelayReturn();
 
                 // Any other address or method: the token first, then 404. Without it they would meet the policy of the site.
@@ -72,13 +75,15 @@ internal static class AppApi
     {
         var id = user.AthleteId();
         var athlete = await db.Athletes.AsNoTracking().SingleAsync(a => a.Id == id, cancellation);
-        return Results.Ok(new
-        {
-            athlete = new { id, displayName = athlete.DisplayName },
-            oldestAppVersion = OldestAppVersion,
-            site = SiteAnswer.Of(athlete, rules),
-        });
+        return MeOf(athlete, rules);
     }
+
+    internal static IResult MeOf(Athlete athlete, SiteRules rules) => Results.Ok(new
+    {
+        athlete = new { id = athlete.Id, displayName = athlete.DisplayName },
+        oldestAppVersion = OldestAppVersion,
+        site = SiteAnswer.Of(athlete, rules),
+    });
 
     /// <summary>Keycloak, the database or the volume of the backups out of reach is 503: the app tries again later.</summary>
     private static Task AnswerFailure(HttpContext context)

@@ -88,6 +88,12 @@ internal static class AppTokens
             {
                 claims.Add(new(ChalkerClaims.AthleteId, id.ToString()));
             }
+            else
+            {
+                // For the athlete that the app may ask for (#1139).
+                claims.Add(new(ChalkerClaims.Name, Domain.Athlete.ChooseDisplayName(
+                    token.FindFirst(ChalkerClaims.Name)?.Value, token.FindFirst(ChalkerClaims.PreferredUsername)?.Value, subject)));
+            }
         }
 
         context.Principal = new ClaimsPrincipal(new ClaimsIdentity(claims, Scheme));

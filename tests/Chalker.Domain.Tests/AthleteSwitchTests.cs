@@ -22,6 +22,17 @@ public class AthleteSwitchTests
     }
 
     [Fact]
+    public void An_athlete_created_by_the_app_never_had_a_logbook_on_the_site()
+    {
+        var athlete = Athlete.FirstInTheApp("iss", "sub", "A", DateTimeOffset.UnixEpoch);
+
+        Assert.Equal(LogbookPlace.Never, athlete.Logbook);
+        Assert.False(athlete.MayChange(SiteChange.Logbook, new DateOnly(1970, 1, 1)));
+        Assert.False(athlete.MayChange(SiteChange.OwnData, new DateOnly(1970, 1, 1)));
+        Assert.False(athlete.UndoSwitch(DateTimeOffset.UnixEpoch));
+    }
+
+    [Fact]
     public void Without_a_switch_there_is_nothing_to_undo()
     {
         var athlete = Athlete.FirstSignIn("iss", "sub", "A", DateTimeOffset.UnixEpoch);
