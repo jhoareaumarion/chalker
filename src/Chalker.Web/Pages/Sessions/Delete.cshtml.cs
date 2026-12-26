@@ -1,5 +1,6 @@
 using Chalker.Domain;
 using Chalker.Web.Data;
+using Chalker.Web.Security;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
@@ -7,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Chalker.Web.Pages.Sessions;
 
 /// <summary>Delete one of my sessions after confirmation (#34), with its parts and sets. Another athlete's session is not found (ADR 0005).</summary>
+[Changes(ShowsKeptEntries = true)]
 internal sealed class DeleteModel(ChalkerDbContext db, Microsoft.Extensions.Localization.IStringLocalizer<Resources.Common> common, PartText text) : PageModel
 {
     public Session Session { get; private set; } = null!;

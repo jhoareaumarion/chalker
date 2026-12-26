@@ -1,5 +1,6 @@
 using Chalker.Domain;
 using Chalker.Web.Data;
+using Chalker.Web.Security;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
@@ -10,6 +11,7 @@ namespace Chalker.Web.Pages.Prs;
 /// « PR trouvés » (#545, ADR 0045): the Force sets of sessions saved before the automatic PRs that would have been
 /// recorded, to add all at once, one by one, or to ignore. Only the athlete's own sessions are read (ADR 0005).
 /// </summary>
+[Changes]
 internal sealed class OffersModel(ChalkerDbContext db, TimeProvider time) : PageModel
 {
     public sealed record Line(AutomaticPrs.Offer Offer, string LiftName, string SessionUrl);

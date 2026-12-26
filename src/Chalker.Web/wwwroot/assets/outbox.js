@@ -6,6 +6,22 @@ const REPLAY = { 'Chalker-Replay': '1' };
 const ANSWER_WITHIN = 8000;
 const UNREACHABLE = [429, 500, 502, 503, 504];
 
+// On the answer that refuses a change because the site is read only (#1139).
+const READ_ONLY = 'Chalker-Read-Only';
+
+// Such an answer leaves the form as it was typed, to be copied: only what the server says goes in, and the bar that every
+// page has from then on.
+const showReadOnly = (html) => {
+  const answer = new DOMParser().parseFromString(html, 'text/html');
+  const [bar, refusal] = ['bar', 'refusal'].map((name) => answer.querySelector(`[data-read-only-${name}]`));
+  if (!document.querySelector('[data-read-only-bar]') && bar) document.querySelector('.topbar').before(bar);
+  document.querySelector('[data-read-only-refusal]')?.remove();
+  const title = document.querySelector('main .back-title, main h1');
+  if (title) title.after(refusal);
+  else document.querySelector('main').prepend(refusal);
+  refusal.scrollIntoView({ block: 'center' });
+};
+
 const done = (request) => new Promise((resolve, reject) => {
   request.onsuccess = () => resolve(request.result);
   request.onerror = () => reject(request.error);
@@ -109,6 +125,9 @@ const paintBars = (kept) => {
   bar.querySelector('a').hidden = state === 'sent';
 };
 
+// The form of an entry that the site refused, opened to be read.
+const asKept = (action) => `${action}${action.includes('?') ? '&' : '?'}kept=1`;
+
 const askToDiscard = (card, item) => {
   if (card.querySelector('[data-outbox-confirm]')) return;
   const confirm = copyOf('confirm');
@@ -131,18 +150,20 @@ const cardOf = (item) => {
   write('[data-outbox-when]', when(item.createdAt));
   const state = item.id === sendingId ? 'sending' : item.state;
   for (const line of card.querySelectorAll('[data-outbox-state]')) line.hidden = line.dataset.outboxState !== state;
-  // Sending a change in conflict, or one of something deleted, again would only find the same.
-  card.querySelector('[data-outbox-retry]').hidden = state === 'conflict' || state === 'gone';
+  // Sending a change in conflict, or one of something deleted, again would only find the same; so would any while the site is
+  // read only, where the entry can still be seen.
+  const { readOnly } = document.body.dataset;
+  card.querySelector('[data-outbox-retry]').hidden = Boolean(readOnly) || state === 'conflict' || state === 'gone';
   card.querySelector('[data-outbox-correct]').hidden = state === 'gone';
   const sendAs = async (changes) => {
     await store('readwrite', (outbox) => outbox.put({ ...item, ...changes, state: 'waiting', messages: [] }));
     await sendAlone();
   };
   const keepMine = card.querySelector('[data-outbox-mine]');
-  keepMine.hidden = !(state === 'conflict' && item.mine);
+  keepMine.hidden = Boolean(readOnly) || !(state === 'conflict' && item.mine);
   keepMine.addEventListener('click', () => sendAs({ fields: withField(item.fields, ...item.mine) }));
   const recreate = card.querySelector('[data-outbox-recreate]');
-  recreate.hidden = state !== 'gone';
+  recreate.hidden = Boolean(readOnly) || state !== 'gone';
   recreate.addEventListener('click', () => sendAs({
     action: item.recreate,
     recreate: null,
@@ -154,7 +175,7 @@ const cardOf = (item) => {
     line.textContent = message;
     card.querySelector('[data-outbox-messages]').append(line);
   }
-  card.querySelector('[data-outbox-correct]').href = `${item.action}#outbox-${item.id}`;
+  card.querySelector('[data-outbox-correct]').href = `${readOnly ? asKept(item.action) : item.action}#outbox-${item.id}`;
   card.querySelector('[data-outbox-retry]').addEventListener('click', async () => {
     await store('readwrite', (outbox) => outbox.put({ ...item, state: 'waiting', messages: [] }));
     await sendAlone();
@@ -176,7 +197,7 @@ const paintPending = (kept) => {
       if (item.title) card.querySelector('[data-outbox-title]').textContent = item.title;
       card.querySelector('[data-outbox-what]').textContent = item.detail;
       // A session not sent opens as it was typed.
-      if (item.snapshot || item.entry) card.querySelector('a').href = `${item.action}#outbox-${item.id}`;
+      if ((item.snapshot || item.entry) && !document.body.dataset.readOnly) card.querySelector('a').href = `${item.action}#outbox-${item.id}`;
       return card;
     }));
   }
@@ -407,6 +428,8 @@ const wire = (form, drawn) => {
       if (name === 'Version') form.querySelector('input[name="Version"]').value = value;
     }
     if (corrected.messages?.length) say('refused', corrected.messages);
+    // Only shown (#1139): nothing here sends it.
+    if (document.body.dataset.keptEntry) for (const button of form.querySelectorAll('button[type="submit"], button:not([type])')) button.hidden = true;
   };
   // Not the forms of a card, which post to another address than the page's.
   const samePage = new URL(form.getAttribute('action') || location.href, location.href).pathname === location.pathname;
@@ -479,6 +502,8 @@ const wire = (form, drawn) => {
         const same = to.pathname === location.pathname && to.search === location.search;
         location.assign(to);
         if (same) location.reload();
+      } else if (response?.headers.has(READ_ONLY)) {
+        showReadOnly(await response.text());
       } else if (unanswered && form.dataset.outboxNever === 'yes') {
         // A proposal is never queued (ADR 0025): its draft stays, and the page says there is no network.
         if (response?.status === 401) show('[data-outbox-signin]', true);

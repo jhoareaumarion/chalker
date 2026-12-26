@@ -26,7 +26,10 @@
 <svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-sessions"/></svg>
 <h2>@S["List.Empty.Title"]</h2>
 <p>@S["List.Empty.Text"]</p>
+@if (!Site.ReadOnly)
+{
 <a class="btn btn-primary btn-block" href="/sessions/choose?from=sessions"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @S["New.Button"]</a>
+}
 </div>
 }
 else
@@ -54,8 +57,11 @@ else
 <a class="btn btn-block" data-more href="/sessions?shown=@(Model.Shown + IndexModel.PageSize)#s-@(Model.Shown + 1)">@S["List.More", IndexModel.PageSize]</a>
 }
 <p class="cal-key hint"><span><i class="cal-dot is-done" aria-hidden="true"></i> @S["Cal.Done"]</span><span><i class="cal-dot" aria-hidden="true"></i> @S["Cal.Planned"]</span></p>
+@if (!Site.ReadOnly)
+{
 <div class="actionbar actionbar-above-tabs">
 <a class="btn btn-primary" href="/sessions/choose?from=sessions"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @S["New.Button"]</a>
 </div>
+}
 }
 </div>

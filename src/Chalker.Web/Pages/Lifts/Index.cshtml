@@ -49,6 +49,8 @@ else
         _ => null,
     };
 }
+@if (!Site.ReadOnly)
+{
 <section class="card stack" id="ajouter" aria-labelledby="add-lift-h">
 <h2 id="add-lift-h">@T["Add.Title"]</h2>
 <form method="post" action="/lifts#ajouter" asp-antiforgery="true" novalidate class="stack"><div class="field"><label for="lift-name">@T["Add.Name"]</label><input class="input" type="text" id="lift-name" name="NewName" value="@addValue" aria-describedby="lift-name-hint@(addError is null ? "" : " lift-name-err")" aria-invalid="@(addError is null ? null : "true")" maxlength="60" autocomplete="off"><p class="hint" id="lift-name-hint">@T["Add.Hint"]</p>
@@ -64,4 +66,5 @@ else
 <button type="submit" class="btn btn-block"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Add.Submit"]</button>
 </form>
 </section>
+}
 </div>

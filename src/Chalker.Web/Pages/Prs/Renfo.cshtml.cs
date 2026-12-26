@@ -3,6 +3,7 @@ using Chalker.Domain;
 using Chalker.Web.BodyMap;
 using Chalker.Web.Data;
 using Chalker.Web.Pages.Sessions;
+using Chalker.Web.Security;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
@@ -17,6 +18,7 @@ namespace Chalker.Web.Pages.Prs;
 /// Each tile says which other lifts it interferes with, as on the picker of a PR session (<see cref="SessionModel"/>), whose script this page shares; nothing is refused for it. A GET form: a
 /// complete choice leads to the plan page, with the lifts in the address.
 /// </summary>
+[Changes]
 internal sealed class RenfoModel(ChalkerDbContext db, MovementCatalogue catalogue, Clock clock, CurrentAthlete athlete, IStringLocalizer<Resources.Prs> t, IStringLocalizer<Resources.Common> common) : PageModel
 {
     public const string PlanStep = "plan";

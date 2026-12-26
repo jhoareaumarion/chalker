@@ -1,4 +1,6 @@
+using Chalker.Domain;
 using Chalker.Web.Auth;
+using Chalker.Web.Security;
 
 namespace Chalker.Web.Data;
 
@@ -17,6 +19,9 @@ internal sealed class CurrentAthlete
 
     /// <summary>The athlete acts by themselves: false for what the site does for them.</summary>
     public bool IsOfRequest => _actingFor is null;
+
+    /// <summary>What the request is about to change: the page says so when it is not the logbook (#1139).</summary>
+    public SiteChange Change => _http?.HttpContext?.GetEndpoint()?.Metadata.GetMetadata<ChangesAttribute>()?.Change ?? SiteChange.Logbook;
 
     /// <summary>Null outside a request (<c>migrate</c>) and for a signed-in user outside the Chalker group.</summary>
     public Guid? Id => _actingFor ?? _http?.HttpContext?.User.AthleteId();

@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using Chalker.Web.Operations;
+using Chalker.Web.Security;
 
 namespace Chalker.Web.Pages;
 
@@ -13,7 +14,8 @@ namespace Chalker.Web.Pages;
 /// The pages the service worker copies to the phone, so that they open without a network even when they were never
 /// opened there (#193, #194, ADR 0025).
 /// </summary>
-internal sealed class OfflinePagesModel(ChalkerDbContext db, SkillCatalogue skills, Clock clock) : PageModel
+[AlwaysOpen]
+internal sealed class OfflinePagesModel(ChalkerDbContext db, SkillCatalogue skills, Clock clock, SiteState site) : PageModel
 {
     /// <summary>How far back the sessions list of the copy goes.</summary>
     public const int Months = 3;
@@ -26,6 +28,12 @@ internal sealed class OfflinePagesModel(ChalkerDbContext db, SkillCatalogue skil
 
     public async Task<IActionResult> OnGetAsync()
     {
+        // #1139: nothing of a logbook that is not here, and the browser erases the copies that are not listed.
+        if (site.Gone)
+        {
+            return new JsonResult(new { athlete = User.AthleteId(), pages = Array.Empty<Entry>() });
+        }
+
         var today = await clock.Today();
         var since = today.AddMonths(-Months);
         // The list runs from the latest date down, so it holds every session since that day, the planned ones too.
@@ -45,38 +53,47 @@ internal sealed class OfflinePagesModel(ChalkerDbContext db, SkillCatalogue skil
         var recordsVersion = $"{records.Count}.{(records.Count == 0 ? "" : EntryVersion.Of(records.Max(r => r.UpdatedAt)))}";
         var achievements = await db.SkillAchievements.Select(a => new { a.SkillKey, a.UpdatedAt }).ToListAsync();
 
+        // The copy of a page that can be read, made before the site was read only, has buttons that write.
+        var read = AppVersion.Current + (site.ReadOnly ? ".read" : "");
         List<Entry> pages =
         [
             Same("/"),
             Same("/outbox"),
-            Same("/sessions/new"),
-            Same("/sessions/new/steps"),
-            // An entry of it that waits on the phone is corrected there.
-            Same(Pages.Sessions.FilledModel.Path),
-            Same("/sessions/choose"),
-            Same("/sessions/choose/wod"),
             new($"/sessions?shown={shown}", "/sessions"),
             Same("/prs"),
-            Same("/prs/new"),
-            // Where « Prévoir » leads without the script (ADR 0063).
-            Same("/prs/plan"),
             Same("/lifts"),
-            .. runs.Select(run => Same($"/sessions/{run.Id}/run")),
-            // A plan of today can be adjusted before its run (#909): each adjustment is a page of its own.
-            .. runs.Where(run => run.PerformedOn == today)
-                .SelectMany(run => Adjustments.Select(kind => Same($"/sessions/{run.Id}/run?adjust={RunModel.Code(kind)}"))),
             .. lifts.Select(id => Same($"/lifts/{id}")),
             Same("/skills"),
             Same("/skills/tree/all"),
             .. skills.Skillsets.Select(f => Same($"/skills/tree/{f.Key}")),
             .. skills.All.Select(s => Same($"/skills/{s.Key}")),
             // The page of a session shows its 1RM pills, which a new record changes (#558).
-            .. edited.Select(s => new Entry($"/sessions/{s.Id}", $"/sessions/{s.Id}", $"{AppVersion.Current}.{EntryVersion.Of(s.UpdatedAt)}.{recordsVersion}")),
-            .. edited.SelectMany(s => Changing($"/sessions/{s.Id}", s.UpdatedAt, "edit", "delete")),
-            .. rated.SelectMany(s => Changing($"/sessions/{s.Id}", s.UpdatedAt, "rpe")),
-            .. records.SelectMany(r => Changing($"/prs/{r.Id}", r.UpdatedAt, "edit", "delete")),
-            .. achievements.SelectMany(a => Changing($"/skills/{a.SkillKey}", a.UpdatedAt, "edit", "remove")),
+            .. edited.Select(s => new Entry($"/sessions/{s.Id}", $"/sessions/{s.Id}", $"{read}.{EntryVersion.Of(s.UpdatedAt)}.{recordsVersion}")),
         ];
+        if (!site.ReadOnly)
+        {
+            pages.AddRange(
+            [
+                Same("/sessions/new"),
+                Same("/sessions/new/steps"),
+                // An entry of it that waits on the phone is corrected there.
+                Same(Pages.Sessions.FilledModel.Path),
+                Same("/sessions/choose"),
+                Same("/sessions/choose/wod"),
+                Same("/prs/new"),
+                // Where « Prévoir » leads without the script (ADR 0063).
+                Same("/prs/plan"),
+                .. runs.Select(run => Same($"/sessions/{run.Id}/run")),
+                // A plan of today can be adjusted before its run (#909): each adjustment is a page of its own.
+                .. runs.Where(run => run.PerformedOn == today)
+                    .SelectMany(run => Adjustments.Select(kind => Same($"/sessions/{run.Id}/run?adjust={RunModel.Code(kind)}"))),
+                .. edited.SelectMany(s => Changing($"/sessions/{s.Id}", s.UpdatedAt, "edit", "delete")),
+                .. rated.SelectMany(s => Changing($"/sessions/{s.Id}", s.UpdatedAt, "rpe")),
+                .. records.SelectMany(r => Changing($"/prs/{r.Id}", r.UpdatedAt, "edit", "delete")),
+                .. achievements.SelectMany(a => Changing($"/skills/{a.SkillKey}", a.UpdatedAt, "edit", "remove")),
+            ]);
+        }
+
         return new JsonResult(new { athlete = User.AthleteId(), pages });
     }
 

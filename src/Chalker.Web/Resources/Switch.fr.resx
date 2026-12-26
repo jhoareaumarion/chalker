@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Bar" xml:space="preserve">
+    <value>Lecture seule. Ton carnet est dans l’appli.</value>
+  </data>
+  <data name="Bar.From" xml:space="preserve">
+    <value>Tes données seront supprimées du site à partir du {0}.</value>
+  </data>
+  <data name="Bar.Waits" xml:space="preserve">
+    <value>Tes données seront supprimées du site après une sauvegarde de l’appli.</value>
+  </data>
+  <data name="Bar.ByDate" xml:space="preserve">
+    <value>Lecture seule.</value>
+  </data>
+  <data name="Bar.Since" xml:space="preserve">
+    <value>Depuis le {0}. Rien n’est supprimé.</value>
+  </data>
+  <data name="Home.Title" xml:space="preserve">
+    <value>Ton carnet est dans l’appli</value>
+  </data>
+  <data name="Home.Text" xml:space="preserve">
+    <value>Depuis le {0}, tes séances se notent là-bas. Ici, tu peux tout relire.</value>
+  </data>
+  <data name="Home.ByDate.Title" xml:space="preserve">
+    <value>Tes données sont toujours là</value>
+  </data>
+  <data name="Home.ByDate.Text" xml:space="preserve">
+    <value>Pour noter à nouveau, reprends ton carnet dans l’appli. Un souci avec cette date ? Contacte la personne qui gère Chalker.</value>
+  </data>
+  <data name="Profile.Since" xml:space="preserve">
+    <value>Dans l’appli depuis</value>
+  </data>
+  <data name="Profile.Deletion" xml:space="preserve">
+    <value>Suppression</value>
+  </data>
+  <data name="Profile.Deletion.From" xml:space="preserve">
+    <value>Dès le {0}</value>
+  </data>
+  <data name="Profile.Deletion.Waits" xml:space="preserve">
+    <value>Après une sauvegarde de l’appli</value>
+  </data>
+  <data name="Profile.Contact" xml:space="preserve">
+    <value>Pour faire supprimer tes données plus tôt, ou annuler le passage, contacte la personne qui gère Chalker.</value>
+  </data>
+  <data name="Refused.Page" xml:space="preserve">
+    <value>Pas enregistré</value>
+  </data>
+  <data name="Refused.Session" xml:space="preserve">
+    <value>La séance n’est pas enregistrée</value>
+  </data>
+  <data name="Refused.Session.Text" xml:space="preserve">
+    <value>Ton carnet est dans l’appli depuis le {0}. Note-la là-bas.</value>
+  </data>
+  <data name="Refused.Session.ByDate" xml:space="preserve">
+    <value>Le site est en lecture seule depuis le {0}. Note-la dans l’appli.</value>
+  </data>
+  <data name="Refused.Other" xml:space="preserve">
+    <value>Rien n’est enregistré</value>
+  </data>
+  <data name="Refused.Other.Text" xml:space="preserve">
+    <value>Ton carnet est dans l’appli depuis le {0}. Fais ce changement là-bas.</value>
+  </data>
+  <data name="Refused.Other.ByDate" xml:space="preserve">
+    <value>Le site est en lecture seule depuis le {0}. Fais ce changement dans l’appli.</value>
+  </data>
+  <data name="Waiting.Session" xml:space="preserve">
+    <value>Ton carnet est dans l’appli. Note cette séance là-bas, puis supprime-la d’ici.</value>
+  </data>
+  <data name="Waiting.Session.ByDate" xml:space="preserve">
+    <value>Le site est en lecture seule. Note cette séance dans l’appli, puis supprime-la d’ici.</value>
+  </data>
+  <data name="Waiting.Other" xml:space="preserve">
+    <value>Ton carnet est dans l’appli. Fais ce changement là-bas, puis supprime cette saisie d’ici.</value>
+  </data>
+  <data name="Waiting.Other.ByDate" xml:space="preserve">
+    <value>Le site est en lecture seule. Fais ce changement dans l’appli, puis supprime cette saisie d’ici.</value>
+  </data>
+  <data name="Deleted.Title" xml:space="preserve">
+    <value>Ton carnet n’est plus ici</value>
+  </data>
+  <data name="Deleted.Text" xml:space="preserve">
+    <value>Il est dans l’appli depuis le {0}. Tes données ont été supprimées du site le {1}.</value>
+  </data>
+  <data name="Deleted.Account" xml:space="preserve">
+    <value>Ton compte sert encore à tes sauvegardes chiffrées.</value>
+  </data>
+  <data name="None.Title" xml:space="preserve">
+    <value>Ton carnet est dans l’appli</value>
+  </data>
+  <data name="None.Text" xml:space="preserve">
+    <value>Il n’y a rien sur le site. Ton compte sert à tes sauvegardes chiffrées.</value>
+  </data>
+</root>

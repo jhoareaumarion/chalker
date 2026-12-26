@@ -5,10 +5,11 @@
 <head>
 <partial name="_Head" />
 </head>
-<body data-athlete="@User.AthleteId()">
+<body data-athlete="@User.AthleteId()" data-read-only="@(Site.ReadOnly ? "yes" : null)" data-kept-entry="@(Site.ShowsKeptEntry ? "yes" : null)">
 <a class="skip-link" href="#contenu">@T["SkipLink"]</a>
 <partial name="_NetBar" />
 <partial name="_Outbox" />
+<partial name="_ReadOnlyBar" />
 <header class="topbar">
 <a class="brand" href="/"><partial name="_BrandMark" /> @T["App.Name"]</a>
 <nav class="mainnav" aria-label="@T["Nav.Label"]">

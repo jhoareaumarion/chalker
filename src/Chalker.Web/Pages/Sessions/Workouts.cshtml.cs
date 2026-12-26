@@ -2,6 +2,7 @@ using Chalker.Domain;
 using Chalker.Web.Auth;
 using Chalker.Web.Data;
 using Chalker.Web.Operations;
+using Chalker.Web.Security;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
@@ -16,6 +17,7 @@ namespace Chalker.Web.Pages.Sessions;
 /// Every action is a form: nothing is linked without the athlete. Without a watch app connected, none of it is offered,
 /// but a linked workout can still be dissociated. Another athlete's workout or session is not found (ADR 0005).
 /// </summary>
+[Changes]
 internal sealed class WorkoutsModel(ChalkerDbContext db, Clock clock, TimeProvider time, IStringLocalizer<Resources.Sessions> text, PartText partText) : PageModel
 {
     /// <summary>Where the card's and the page's forms come back to: the list at the card, or the session's page.</summary>

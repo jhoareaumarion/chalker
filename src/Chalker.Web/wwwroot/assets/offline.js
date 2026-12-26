@@ -3,9 +3,11 @@
 // Lets the app open without a network (ADR 0025). The same worker shows the notifications.
 navigator.serviceWorker?.register('/sw.js').catch(() => {});
 
-// Has the service worker copy the pages to the phone while a signed-in athlete uses the app (#193).
+// Has the service worker copy the pages to the phone while a signed-in athlete uses the app (#193). Also where the site
+// has no logbook left (#1139): it lists none, so the copies go.
 const keepPages = async () => {
-  if (document.body.dataset.kept || !document.querySelector('.mainnav') || document.visibilityState !== 'visible') return;
+  const { kept, gone } = document.body.dataset;
+  if (kept || !(gone || document.querySelector('.mainnav')) || document.visibilityState !== 'visible') return;
   const registration = await navigator.serviceWorker?.ready;
   registration?.active?.postMessage('keep');
 };

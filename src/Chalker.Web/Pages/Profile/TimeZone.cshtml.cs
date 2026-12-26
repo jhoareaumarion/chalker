@@ -1,10 +1,12 @@
 using Chalker.Web.Data;
 using Chalker.Web.Operations;
+using Chalker.Web.Security;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Chalker.Web.Pages.Profile;
 
 /// <summary>The time zone that defines "now" and "today" for the athlete (#124).</summary>
+[Changes]
 internal sealed class TimeZoneModel(ChalkerDbContext db, Clock clock, ChalkerSettings settings) : SettingsPageModel(db)
 {
     /// <summary>The zones the athlete can choose, by identifier.</summary>

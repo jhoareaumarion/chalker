@@ -3,6 +3,7 @@ using Chalker.Domain;
 using Chalker.Web.Auth;
 using Chalker.Web.Data;
 using Chalker.Web.Pages.Profile;
+using Chalker.Web.Security;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
@@ -14,6 +15,7 @@ namespace Chalker.Web.Pages.Start;
 /// Step 1 of the first arrival, « Ton profil » (#707, #836, ADR 0044, ADR 0057): the sex, required, then the height and
 /// the weight, both optional. They are the fields of Profil, and what is already saved is shown.
 /// </summary>
+[Changes]
 internal sealed class SexModel(ChalkerDbContext db, Clock clock) : PageModel
 {
     public Sex? Sex { get; private set; }

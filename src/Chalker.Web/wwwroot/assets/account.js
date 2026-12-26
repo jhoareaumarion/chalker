@@ -166,6 +166,11 @@ const deviceSubscription = async () => {
           window.location.assign(response.url);
           return;
         }
+        // Read only since this page was opened (#1139): the page says so, and no longer offers it.
+        if (response.headers.has(READ_ONLY)) {
+          window.location.reload();
+          return;
+        }
       } catch {
         // The error below is the answer.
       }

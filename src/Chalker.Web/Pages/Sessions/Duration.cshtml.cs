@@ -2,6 +2,7 @@ using System.Globalization;
 using Chalker.Domain;
 using Chalker.Web.Data;
 using Chalker.Web.Operations;
+using Chalker.Web.Security;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
@@ -14,6 +15,7 @@ namespace Chalker.Web.Pages.Sessions;
 /// of its own, mockup seance-duree-roue.html. What is saved is a typed duration, which a run or a watch never overwrites.
 /// A plan has no duration, and another athlete's session is not found (ADR 0005).
 /// </summary>
+[Changes(ShowsKeptEntries = true)]
 internal sealed class DurationModel(ChalkerDbContext db, Clock clock, TimeProvider time, IStringLocalizer<Resources.Common> common, PartText text) : PageModel
 {
     public const int Least = 1;

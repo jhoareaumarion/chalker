@@ -3,6 +3,7 @@ using Chalker.Web.Auth;
 using Chalker.Web.BodyMap;
 using Chalker.Web.Data;
 using Chalker.Web.Pages.Prs;
+using Chalker.Web.Security;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
@@ -15,6 +16,7 @@ namespace Chalker.Web.Pages.Start;
 /// one invalid value saves nothing. The athlete can add other lifts of the catalogue (#513): each one becomes a tile
 /// below the six, carried by the form from one page to the next since nothing is stored before "Terminer".
 /// </summary>
+[Changes]
 internal sealed class MaxesModel(ChalkerDbContext db, Clock clock, TimeProvider time) : PageModel
 {
     /// <summary>The lifts offered, in the catalogue's names.</summary>

@@ -71,7 +71,8 @@ internal sealed class WatchArchive(
         var garmin = settings.Wearables.Garmin;
         // Disconnected athletes too: what was archived before is drawn all the same (#898).
         var athletes = await shared.Athletes.AsNoTracking()
-            .Where(a => a.WearablesUserId != null)
+            // Not those who switched: the app reads for them (#1139).
+            .Where(a => a.WearablesUserId != null && a.SwitchedAt == null)
             .Select(a => new Reader(a.Id, a.WearablesUserId!.Value, a.PolarConnectedAt != null, garmin && a.GarminConnectedAt != null, a.TimeZone))
             .ToListAsync(cancellation);
         foreach (var athlete in athletes)
@@ -106,7 +107,7 @@ internal sealed class WatchArchive(
         await using var shared = new ChalkerDbContext(options);
         var garmin = settings.Wearables.Garmin;
         var athlete = await shared.Athletes.AsNoTracking()
-            .Where(a => a.Id == athleteId && a.WearablesUserId != null && (a.PolarConnectedAt != null || (garmin && a.GarminConnectedAt != null)))
+            .Where(a => a.Id == athleteId && a.SwitchedAt == null && a.WearablesUserId != null && (a.PolarConnectedAt != null || (garmin && a.GarminConnectedAt != null)))
             .Select(a => new Reader(a.Id, a.WearablesUserId!.Value, a.PolarConnectedAt != null, garmin && a.GarminConnectedAt != null, a.TimeZone))
             .SingleOrDefaultAsync(cancellation);
         if (athlete is null)

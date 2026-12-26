@@ -32,7 +32,7 @@
 }
 </dl>
 <a class="muted small" href="@Chalker.Web.Pages.Sessions.IndexModel.PageUrl(source.SessionId)">@(origin.EndsWith('.') ? origin : origin + ".")</a></span></div>
-<div class="btn-row pr-try-actions">@if (card.Planned is { } plan) {<a class="btn btn-sm" href="@Chalker.Web.Pages.Sessions.IndexModel.PageUrl(plan.SessionId)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> @Common["Home.Progression.Force.Planned", plan.On.ToString(Common["Home.Progression.Force.PlannedDate"], culture)]</a>} else {<a class="btn btn-sm" href="/prs/session?lift=@line.LiftId&amp;reps-@line.LiftId=@line.Best.Reps" aria-label="@Common["Home.Progression.Force.Plan.Label", line.Name]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-trophy"/></svg> @Common["Home.Progression.Force.Plan"]</a>}<form method="post" asp-page-handler="Ignore" asp-route-id="@line.LiftId"><button type="submit" class="btn btn-sm btn-ghost" aria-label="@T["Try.Page.IgnoreLabel", line.Name]">@T["Try.Ignore"]</button></form></div></li>
+<div class="btn-row pr-try-actions">@if (card.Planned is { } plan) {<a class="btn btn-sm" href="@Chalker.Web.Pages.Sessions.IndexModel.PageUrl(plan.SessionId)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> @Common["Home.Progression.Force.Planned", plan.On.ToString(Common["Home.Progression.Force.PlannedDate"], culture)]</a>} else if (!Site.ReadOnly) {<a class="btn btn-sm" href="/prs/session?lift=@line.LiftId&amp;reps-@line.LiftId=@line.Best.Reps" aria-label="@Common["Home.Progression.Force.Plan.Label", line.Name]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-trophy"/></svg> @Common["Home.Progression.Force.Plan"]</a>}@if (!Site.ReadOnly) {<form method="post" asp-page-handler="Ignore" asp-route-id="@line.LiftId"><button type="submit" class="btn btn-sm btn-ghost" aria-label="@T["Try.Page.IgnoreLabel", line.Name]">@T["Try.Ignore"]</button></form>}</div></li>
 }
 </ul>
 </section>
@@ -47,7 +47,7 @@
 {
     var reps = Common["Home.Progression.Force.Reps", retest.Reps].Value;
 <li class="card stack-sm pr-try-line" data-attempts="retest-card"><div class="row">@if (retest.PictogramSlug is { } slug) { @Chalker.Web.LiftPictograms.LiftPictogram.Render(slug) }<span class="row-main"><a class="row-title" href="/lifts/@retest.LiftId">@retest.Name</a><span class="num">@T["Try.Page.Retest.Pr", reps, Kg(retest.LoadKg)]</span><span class="muted small">@T["Try.Page.Retest.Age", retest.Months]</span></span></div>
-<div class="btn-row pr-try-actions"><a class="btn btn-sm" href="/prs/session?lift=@retest.LiftId&amp;reps-@retest.LiftId=@retest.Reps" aria-label="@Common["Home.Progression.Force.Retest.Label", reps, retest.Name]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-trophy"/></svg> @Common["Home.Progression.Force.Retest"]</a></div></li>
+@if (!Site.ReadOnly) {<div class="btn-row pr-try-actions"><a class="btn btn-sm" href="/prs/session?lift=@retest.LiftId&amp;reps-@retest.LiftId=@retest.Reps" aria-label="@Common["Home.Progression.Force.Retest.Label", reps, retest.Name]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-trophy"/></svg> @Common["Home.Progression.Force.Retest"]</a></div>}</li>
 }
 </ul>
 </section>

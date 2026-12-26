@@ -1,9 +1,11 @@
 using Chalker.Web.Data;
+using Chalker.Web.Security;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Chalker.Web.Pages.Profile;
 
 /// <summary>The settings of a run: countdown (#267), rest between parts (#332) and bar (#333).</summary>
+[Changes]
 internal sealed class RunModel(ChalkerDbContext db) : SettingsPageModel(db)
 {
     /// <summary>The get-ready countdown, as the radio buttons send it.</summary>

@@ -2,6 +2,7 @@ using Chalker.Domain;
 using Chalker.Web.Auth;
 using Chalker.Web.Data;
 using Chalker.Web.Operations;
+using Chalker.Web.Security;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
@@ -29,6 +30,7 @@ internal sealed record ResetQuestion(ResetCounts Counts, bool Refused, bool Wear
 /// posts here; without the script this page asks the same question. The athlete is the one of the session, never one
 /// named by the request, and the server checks the typed word.
 /// </summary>
+[Changes(SiteChange.OwnData)]
 internal sealed class ResetModel(ChalkerDbContext db, SkillCatalogue skills, ChalkerSettings settings, OpenWearables wearables, BackupStore backups, ILogger<ResetModel> logger) : PageModel
 {
     /// <summary>The word to type, any case, surrounding spaces ignored.</summary>
@@ -80,18 +82,30 @@ internal sealed class ResetModel(ChalkerDbContext db, SkillCatalogue skills, Cha
             return StatusCode(StatusCodes.Status500InternalServerError);
         }
 
-        // The user in Open Wearables goes first, with its health data: if it stays, nothing is reset (ADR 0058).
-        if (wearablesUser is { } user && !await wearables.DeleteUser(user, HttpContext.RequestAborted))
-        {
-            backups.UnmarkForReset(athleteId);
-            Question = new(await ResetCounts.Of(db, skills), Refused: false, Wearables: true, WearablesFailed: true);
-            return Page();
-        }
-
         await using (var transaction = await db.Database.BeginTransactionAsync())
         {
             // Their row first, as every save does: rows taken in another order could make the two wait for each other (#1139).
+            // Held while Open Wearables answers, so that no switch comes in between: it would find its accesses gone.
             await db.Athletes.Where(a => a.Id == athleteId).ExecuteUpdateAsync(set => set.SetProperty(a => a.SiteRevision, a => a.SiteRevision + 1));
+            try
+            {
+                await db.RefuseIfReadOnly(athleteId, HttpContext.RequestAborted);
+            }
+            catch (SiteIsReadOnlyException)
+            {
+                backups.UnmarkForReset(athleteId);
+                throw;
+            }
+
+            // The user in Open Wearables goes first, with its health data: if it stays, nothing is reset (ADR 0058).
+            if (wearablesUser is { } user && !await wearables.DeleteUser(user, HttpContext.RequestAborted))
+            {
+                await transaction.RollbackAsync();
+                backups.UnmarkForReset(athleteId);
+                Question = new(await ResetCounts.Of(db, skills), Refused: false, Wearables: true, WearablesFailed: true);
+                return Page();
+            }
+
             // The ownership filter already limits each delete to the athlete; the condition says it again.
             // A session takes its parts, sets, lines, quantities, planned sets and the records it confirmed.
             await db.RepMaxRecords.Where(r => r.AthleteId == athleteId).ExecuteDeleteAsync();

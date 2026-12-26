@@ -1,4 +1,6 @@
+using Chalker.Domain;
 using Chalker.Web.Data;
+using Chalker.Web.Security;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 
@@ -12,6 +14,7 @@ namespace Chalker.Web.Operations;
 internal sealed class MovementCompletionNotices(
     IServiceScopeFactory scopes,
     ChalkerSettings settings,
+    SiteRules rules,
     TimeProvider time,
     IStringLocalizer<Resources.Common> text,
     ILogger<MovementCompletionNotices> logger) : BackgroundService
@@ -34,6 +37,12 @@ internal sealed class MovementCompletionNotices(
         {
             try
             {
+                // Nothing is sent to someone for whom the site is read only (#1139). Not marked: an undone switch finds it.
+                if (await shared.Athletes.AsNoTracking().SingleOrDefaultAsync(a => a.Id == movement.Author, cancellation) is not { } author || !rules.Allows(author, SiteChange.Logbook))
+                {
+                    continue;
+                }
+
                 // Marked before sending, in one statement: of two pods of a rolling update, one sends it.
                 var claimed = await shared.Movements.Where(m => m.Id == movement.Id && m.CompletionNotifiedAt == null)
                     .ExecuteUpdateAsync(set => set.SetProperty(m => m.CompletionNotifiedAt, time.GetUtcNow()), cancellation);

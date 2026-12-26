@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Chalker.Web.Data;
+using Chalker.Web.Security;
 
 namespace Chalker.Web.Pages.Start;
 
@@ -9,6 +10,7 @@ namespace Chalker.Web.Pages.Start;
 /// maxes form or, once added, removes it. The form is carried in hidden fields and nothing is saved here: a press
 /// shows the page again, "Valider" goes back to step 2.
 /// </summary>
+[Changes]
 internal sealed class MaxesLiftsModel(ChalkerDbContext db) : PageModel
 {
     public sealed record Row(string Slug, string Name, bool IsAdded);

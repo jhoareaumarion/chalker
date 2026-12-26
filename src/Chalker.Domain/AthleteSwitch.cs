@@ -16,6 +16,16 @@ public enum LogbookPlace
     Never,
 }
 
+/// <summary>What a request may change on the site, which being read only does not refuse to the same extent (#1139).</summary>
+public enum SiteChange
+{
+    /// <summary>The logbook and the settings. Whatever is not said to be something else is this.</summary>
+    Logbook,
+
+    /// <summary>The reset of the account and the disconnection of an app: the right of whoever has not switched.</summary>
+    OwnData,
+}
+
 /// <summary>What the site knows of an athlete's switch to the app (#1139).</summary>
 public sealed partial class Athlete
 {
@@ -67,4 +77,34 @@ public sealed partial class Athlete
         : SiteDeletedAt is not null ? LogbookPlace.Deleted
         : DeletionFrom is null ? LogbookPlace.Never
         : LogbookPlace.App;
+
+    /// <summary>
+    /// Whether the site takes a change of them on this day of their calendar. A switch closes everything: the logbook is in
+    /// the app, and a reset would erase its backups. An agreed date closes the logbook alone.
+    /// </summary>
+    public bool MayChange(SiteChange change, DateOnly today) =>
+        SwitchedAt is null && (change == SiteChange.OwnData || !(ReadOnlyFrom <= today));
+
+    /// <summary>The operator invites them to the app: the site speaks of it from then on.</summary>
+    public void InviteToTheApp(DateTimeOffset now) => (AppInvitedAt, AppLaterCount, AppLaterAt) = (now, 0, null);
+
+    /// <summary>The day agreed with the operator, or none any more.</summary>
+    public void AgreeOnReadOnlyFrom(DateOnly? day) => (ReadOnlyFrom, ReadOnlySeenOn) = (day, null);
+
+    /// <summary>
+    /// The operator gives the logbook back to the site. It counts as a change: a request to switch made of an older copy,
+    /// arriving late, is then refused. False, and nothing changes, unless the site still has a logbook to give back.
+    /// </summary>
+    public bool UndoSwitch(DateTimeOffset now)
+    {
+        if (Logbook != LogbookPlace.App)
+        {
+            return false;
+        }
+
+        (SwitchUndoneAt, UndoneSwitchedAt, UndoSeenAt) = (now, SwitchedAt, null);
+        (SwitchedAt, SwitchBackupId, DeletionFrom) = (null, null, null);
+        SiteRevision++;
+        return true;
+    }
 }

@@ -1,10 +1,12 @@
 using System.Globalization;
 using Chalker.Web.Data;
+using Chalker.Web.Security;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Chalker.Web.Pages.Profile;
 
 /// <summary>The athlete's height (#828, ADR 0057): one value, in whole centimetres, which can be removed.</summary>
+[Changes]
 internal sealed class HeightModel(ChalkerDbContext db) : SettingsPageModel(db)
 {
     [BindProperty]

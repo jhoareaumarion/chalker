@@ -1,6 +1,7 @@
 using Chalker.Domain;
 using Chalker.Web.Data;
 using Chalker.Web.Operations;
+using Chalker.Web.Security;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
@@ -9,6 +10,7 @@ using Microsoft.Extensions.Localization;
 namespace Chalker.Web.Pages.Profile;
 
 /// <summary>Notifications on this device (ADR 0027). Absent when they are not set up.</summary>
+[Changes]
 internal sealed class NotificationsModel(ChalkerDbContext db, ChalkerSettings settings, TimeProvider time) : PageModel
 {
     /// <summary>The public VAPID key a device subscribes with.</summary>

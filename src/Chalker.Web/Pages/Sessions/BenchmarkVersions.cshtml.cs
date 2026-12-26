@@ -2,6 +2,7 @@ using System.Globalization;
 using Chalker.Domain;
 using Chalker.Web.Auth;
 using Chalker.Web.Data;
+using Chalker.Web.Security;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
@@ -15,6 +16,7 @@ namespace Chalker.Web.Pages.Sessions;
 /// and « Continuer » is refused until they answer; the answer is kept as their choice, the one Profil shows.
 /// Nothing else is saved: the button leads to the short pages of a session, filled from the catalogue.
 /// </summary>
+[Changes]
 internal sealed class BenchmarkVersionsModel(ChalkerDbContext db, BenchmarkCatalogue catalogue, PartText partText, IStringLocalizer<Resources.Sessions> text) : PageModel
 {
     /// <summary>One version: its text without loads and with each column's, and the athlete's best result of it.</summary>

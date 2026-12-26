@@ -1,5 +1,6 @@
 using System.Text;
 using Chalker.Domain;
+using Chalker.Web.Security;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
@@ -11,7 +12,7 @@ namespace Chalker.Web.Data;
 /// athlete on insert and refuses a change to another athlete's row (ADR 0005). Without a current athlete
 /// (<c>migrate</c>, a user outside the group) the filter matches nothing and owned rows cannot be saved.
 /// </summary>
-internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> options, CurrentAthlete? currentAthlete = null)
+internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> options, CurrentAthlete? currentAthlete = null, SiteRules? rules = null)
     : DbContext(options), IDataProtectionKeyContext
 {
     public const string OwnershipFilter = "Ownership";
@@ -466,9 +467,11 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
         }
 
         // Counted first, and with the change or not at all. This holds the athlete's row until the commit: whoever reads the
-        // count to act on it (the switch) takes that row too, so no change can come in between.
+        // count to act on it (the switch) takes that row too, so no change can come in between. The row is read once it is
+        // held: a switch made since the request came in is seen, and this change goes back.
         await using var transaction = Database.CurrentTransaction is null ? await Database.BeginTransactionAsync(cancellationToken) : null;
         await Athletes.Where(a => a.Id == athlete).ExecuteUpdateAsync(set => set.SetProperty(a => a.SiteRevision, a => a.SiteRevision + 1), cancellationToken);
+        await RefuseIfReadOnly(athlete, cancellationToken);
         var saved = await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
         if (transaction is not null)
         {
@@ -484,6 +487,19 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
         return AthleteChanging() is null
             ? base.SaveChanges(acceptAllChangesOnSuccess)
             : throw new InvalidOperationException("A change of an athlete is saved with SaveChangesAsync, which counts it.");
+    }
+
+    /// <summary>
+    /// Refuses a change of the athlete's when the site is read only for them (#1139). For what holds their row already, and
+    /// goes round the save: the reset.
+    /// </summary>
+    public async Task RefuseIfReadOnly(Guid athlete, CancellationToken cancellationToken)
+    {
+        var held = await Athletes.AsNoTracking().SingleOrDefaultAsync(a => a.Id == athlete, cancellationToken);
+        if (held is not null && !(rules ?? throw new InvalidOperationException("A change of an athlete needs the rules of the site.")).Allows(held, currentAthlete!.Change))
+        {
+            throw new SiteIsReadOnlyException();
+        }
     }
 
     /// <summary>The athlete whose request is about to change their logbook. Null for the work of the site itself, which receives nights, workouts and weigh-ins.</summary>

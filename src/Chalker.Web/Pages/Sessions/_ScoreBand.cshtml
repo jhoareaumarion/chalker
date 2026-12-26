@@ -12,8 +12,8 @@
         .Select(p => (Title: Text.Title(p), Lines: p is StrengthPart force ? Text.HeaviestLifts(force).ToList() : [Text.Score(p) ?? ""]))
         .Where(x => x.Lines.Any(l => l.Length > 0))
         .ToList();
-    var asks = row.AsksRating(Model.Today);
-    var due = row.Runs(Model.Today);
+    var asks = !Site.ReadOnly && row.AsksRating(Model.Today);
+    var due = !Site.ReadOnly && row.Runs(Model.Today);
     var name = string.Join(" + ", Text.Names(row.PlannedSkills, row.PlannedLifts, row.Parts, Text.Title));
     var day = SessionDate.Heading(row.PerformedOn, S["List.Date"]);
 }

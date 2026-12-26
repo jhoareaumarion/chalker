@@ -83,6 +83,8 @@ else if (achieved && Model.Unlocked.Count > 1)
 </div></div>
 }
 <ul class="stack-sm" data-outbox-pending="skill" data-outbox-path="/skills/@Model.Skill.Key" hidden></ul>
+@if (!Site.ReadOnly || Site.ShowsKeptEntry)
+{
 <form method="post" novalidate class="stack family-@Model.Skill.Skillset" data-outbox="skill" data-outbox-title="@Model.Skill.Name" data-outbox-replace="yes">
 <input type="hidden" name="Had" value="@Model.SavedPosition">
 @if (Model.State == Chalker.Domain.SkillState.Locked)
@@ -118,6 +120,7 @@ else if (achieved && Model.Unlocked.Count > 1)
 </div>
 </details>
 </form>
+}
 @{
     var stubs = (Model.Requires.Count == 0 ? " no-pre" : Model.Missing.Count > 0 ? " pre-pending" : "")
         + (Model.LeadsTo.Count == 0 ? " no-next" : achieved ? "" : " next-pending");
@@ -171,7 +174,7 @@ else
 {@note}
 else
 {<span class="muted">@T["Note.None"]</span>}</dd></dl>
-<div class="btn-row"><a class="btn" href="/skills/@Model.Skill.Key/edit"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-edit"/></svg> @T["Mine.Edit"]</a><a class="btn btn-danger" href="/skills/@Model.Skill.Key/remove"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-x"/></svg> @T["Mine.Remove"]</a></div>
+@if (!Site.ReadOnly) {<div class="btn-row"><a class="btn" href="/skills/@Model.Skill.Key/edit"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-edit"/></svg> @T["Mine.Edit"]</a><a class="btn btn-danger" href="/skills/@Model.Skill.Key/remove"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-x"/></svg> @T["Mine.Remove"]</a></div>}
 </section>
 }
 </div>

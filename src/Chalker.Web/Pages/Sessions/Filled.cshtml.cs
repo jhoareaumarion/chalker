@@ -1,6 +1,7 @@
 using Chalker.Domain;
 using Chalker.Web.Data;
 using Chalker.Web.Operations;
+using Chalker.Web.Security;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.Localization;
@@ -12,6 +13,7 @@ namespace Chalker.Web.Pages.Sessions;
 /// jour » (#796) and the version chosen of a benchmark (#797). Nothing is saved before the athlete confirms. Without the session to start from, the page is the copy
 /// kept for offline use: an entry that waits on the phone is corrected there.
 /// </summary>
+[Changes(ShowsKeptEntries = true)]
 internal sealed class FilledModel(ChalkerDbContext db, Clock clock, MovementCatalogue catalogue, TimeProvider time, DataRequests dataRequests, MovementAliases aliases, PartText text, IStringLocalizer<Resources.Sessions> words) : FilledFormModel(db, clock, catalogue, time, dataRequests, aliases, text)
 {
     public const string Path = "/sessions/new/filled";

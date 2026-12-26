@@ -1,3 +1,4 @@
+using Chalker.Web.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -10,6 +11,7 @@ namespace Chalker.Web.Pages;
 /// </summary>
 [AllowAnonymous]
 [IgnoreAntiforgeryToken]
+[AlwaysOpen]
 internal sealed class PrivacyModel : PageModel
 {
     /// <summary>The day the text last changed, shown at the top of the page.</summary>

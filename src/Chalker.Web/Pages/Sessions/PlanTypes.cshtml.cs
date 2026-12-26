@@ -1,6 +1,7 @@
 using Chalker.Domain;
 using Chalker.Web.Data;
 using Chalker.Web.Operations;
+using Chalker.Web.Security;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.Localization;
@@ -11,6 +12,7 @@ namespace Chalker.Web.Pages.Sessions;
 /// The type of each skill of a proposed Renfo (#356, ADR 0035). It saves nothing: its form leads back to the proposal
 /// with the types in the address.
 /// </summary>
+[Changes]
 internal sealed class PlanTypesModel(
     ChalkerDbContext db, Clock clock, MovementCatalogue movements, SkillCatalogue skills,
     IStringLocalizer<Resources.Sessions> text) : PageModel

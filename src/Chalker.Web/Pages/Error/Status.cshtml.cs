@@ -1,3 +1,4 @@
+using Chalker.Web.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -10,6 +11,7 @@ namespace Chalker.Web.Pages.Error;
 /// </summary>
 [AllowAnonymous]
 [IgnoreAntiforgeryToken]
+[AlwaysOpen]
 internal sealed class StatusModel : PageModel
 {
     private static readonly int[] WithOwnText = [400, 403, 404, 405, 429, 500];

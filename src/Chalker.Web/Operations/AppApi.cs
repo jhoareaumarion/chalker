@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Chalker.Web.Auth;
 using Chalker.Web.Data;
+using Chalker.Web.Security;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 
@@ -9,7 +10,9 @@ namespace Chalker.Web.Operations;
 /// <summary>
 /// The addresses the Android app calls (#1149, ADR 0066). They have a pipeline of their own, so that nothing of the site
 /// applies to them: no cookie, no redirect to Keycloak, no HTML error page, and no antiforgery token, which protects a
-/// cookie that a browser sends by itself. Without <c>Chalker__Api__Audience</c> they all answer 404.
+/// cookie that a browser sends by itself. Without <c>Chalker__Api__Audience</c> they all answer 404. An athlete who switched
+/// goes on calling them all: the gate of the site (<see cref="ReadOnlySite"/>) is not in this pipeline. None changes the
+/// logbook of the site, and the save refuses one that would (#1139).
 /// </summary>
 internal static class AppApi
 {
@@ -65,7 +68,7 @@ internal static class AppApi
             });
         });
 
-    private static async Task<IResult> Me(ClaimsPrincipal user, ChalkerDbContext db, ChalkerSettings settings, TimeProvider time, CancellationToken cancellation)
+    private static async Task<IResult> Me(ClaimsPrincipal user, ChalkerDbContext db, SiteRules rules, CancellationToken cancellation)
     {
         var id = user.AthleteId();
         var athlete = await db.Athletes.AsNoTracking().SingleAsync(a => a.Id == id, cancellation);
@@ -73,7 +76,7 @@ internal static class AppApi
         {
             athlete = new { id, displayName = athlete.DisplayName },
             oldestAppVersion = OldestAppVersion,
-            site = SiteAnswer.Of(athlete, settings, time.GetUtcNow()),
+            site = SiteAnswer.Of(athlete, rules),
         });
     }
 
@@ -84,6 +87,11 @@ internal static class AppApi
         if (error is UnauthorizedAccessException || Authentication.IsIdentityProviderUnreachable(error))
         {
             context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+        }
+        else if (error is SiteIsReadOnlyException)
+        {
+            context.Response.StatusCode = StatusCodes.Status409Conflict;
+            return context.Response.WriteAsJsonAsync(new { error = "site_read_only" });
         }
 
         return WriteError(context);

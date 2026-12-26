@@ -1,6 +1,7 @@
 using System.Globalization;
 using Chalker.Domain;
 using Chalker.Web.Data;
+using Chalker.Web.Security;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 
@@ -14,6 +15,7 @@ namespace Chalker.Web.Operations;
 internal sealed class SessionReminders(
     IServiceScopeFactory scopes,
     ChalkerSettings settings,
+    SiteRules rules,
     TimeProvider time,
     IStringLocalizer<Resources.Sessions> text,
     ILogger<SessionReminders> logger) : BackgroundService
@@ -34,8 +36,9 @@ internal sealed class SessionReminders(
         var sender = scope.ServiceProvider.GetRequiredService<PushSender>();
 
         await using var shared = new ChalkerDbContext(options);
-        var athletes = await shared.Athletes.AsNoTracking().Select(a => new { a.Id, a.TimeZone }).ToListAsync(cancellation);
-        foreach (var athlete in athletes)
+        var athletes = await shared.Athletes.AsNoTracking().ToListAsync(cancellation);
+        // Nothing is sent about a logbook that cannot be changed here any more (#1139).
+        foreach (var athlete in athletes.Where(a => rules.Allows(a, SiteChange.Logbook)))
         {
             try
             {

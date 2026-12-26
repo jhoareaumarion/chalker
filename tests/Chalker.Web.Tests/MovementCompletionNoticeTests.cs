@@ -68,6 +68,25 @@ public sealed partial class NotificationTests
         Assert.Equal("Tes mouvements « Sandbag carry », « Yoke carry » sont maintenant complets : ils comptent dans tes cartes musculaires.", alert.QuerySelector("p")!.TextContent);
     }
 
+    // #1139: nothing is sent once the site is read only; what was not sent is, should the switch be undone.
+    [Theory]
+    [InlineData("switched_at = now()", "switched_at = null")]
+    [InlineData("read_only_from = '2020-01-01'", "read_only_from = null")]
+    public async Task Nothing_is_told_while_the_site_is_read_only(string closed, string open)
+    {
+        var author = await _app.SignedInBrowser(StubUser.Member("author", "Alice Author"));
+        await Subscribe(author, Phone);
+        await AddedBy("author", "Yoke carry", completed: true);
+        await Athletes(closed);
+
+        await Notices();
+        Assert.Empty(_push.Requests);
+
+        await Athletes(open);
+        await Notices();
+        Assert.Single(_push.Requests);
+    }
+
     /// <summary>A movement the athlete added, completed as <c>migrate</c> does once the seed holds it (#429).</summary>
     private async Task AddedBy(string subject, string name, bool completed)
     {

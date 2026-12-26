@@ -46,7 +46,8 @@ internal sealed class WithingsSync(
         await using var shared = new ChalkerDbContext(options);
         // Disconnected on purpose: not read. Connection lost: read all the same, Open Wearables keeps what it had.
         var athletes = await shared.Athletes.AsNoTracking()
-            .Where(a => a.WearablesUserId != null && a.WithingsConnectedAt != null)
+            // An athlete who switched is not read any more: the app reads for them (#1139). By an agreed date alone, they are.
+            .Where(a => a.WearablesUserId != null && a.WithingsConnectedAt != null && a.SwitchedAt == null)
             .Select(a => new { a.Id, User = a.WearablesUserId!.Value, a.TimeZone, a.WithingsHistoryAskedAt, a.WithingsHistoryReadAt })
             .ToListAsync(cancellation);
         foreach (var athlete in athletes)

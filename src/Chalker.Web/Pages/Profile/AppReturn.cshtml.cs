@@ -1,5 +1,6 @@
 using Chalker.Web.Data;
 using Chalker.Web.Operations;
+using Chalker.Web.Security;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
 
@@ -11,6 +12,7 @@ namespace Chalker.Web.Pages.Profile;
 /// without a word to Open Wearables; otherwise the code is handed over at once. Always ends on Profil, which reads the
 /// state itself. Neither the code nor the state is ever logged: the request log keeps the route, not the query.
 /// </summary>
+[Changes]
 internal sealed class AppReturnModel(ChalkerDbContext db, ChalkerSettings settings, OpenWearables wearables, IDataProtectionProvider protection, TimeProvider time, ILogger<AppReturnModel> logger)
     : SettingsPageModel(db)
 {

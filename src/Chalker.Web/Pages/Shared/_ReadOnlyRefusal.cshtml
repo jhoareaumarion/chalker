@@ -1,0 +1,21 @@
+@* #1139: what a change refused because the site is read only answers with. A script moves the alert above the form that was sent, which stays
+   as it was typed, and the outbox keeps the .error-msg of an entry that waited. *@
+@model Chalker.Web.Security.SiteRefusal
+@inject IStringLocalizer<Switch> T
+@inject IStringLocalizer<Common> Common
+@{
+    var what = Model.OfSession ? "Session" : "Other";
+    var day = (Site.ByDate ? Site.ReadOnlyFrom : Site.SwitchedOn)?.ToString(Common["Date.Short"], System.Globalization.CultureInfo.CurrentCulture);
+    var waited = ViewContext.HttpContext.Request.Headers.ContainsKey(Chalker.Web.Data.AppliedOnce.Queued);
+}
+<div class="alert alert-error" role="alert" data-read-only-refusal><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><div class="alert-body row-main stack-sm">
+<p class="alert-title">@T["Refused." + what]</p>
+@if (waited)
+{
+<p class="error-msg">@T["Waiting." + what + (Site.ByDate ? ".ByDate" : "")]</p>
+}
+else
+{
+<p>@T["Refused." + what + (Site.ByDate ? ".ByDate" : ".Text"), day ?? ""]</p>
+}
+</div></div>

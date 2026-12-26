@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text.Json;
 using Chalker.Domain;
+using Chalker.Web.Security;
 using Microsoft.AspNetCore.DataProtection;
 
 namespace Chalker.Web.Operations;
@@ -11,7 +12,7 @@ namespace Chalker.Web.Operations;
 internal sealed record SiteAnswer(
     string State, DateTimeOffset? SwitchedAt, Guid? SwitchedWith, DateOnly? DeletionFrom, DateTimeOffset? DeletedAt, UndoneSwitch? Undone, IReadOnlyList<string> ConnectedApps)
 {
-    public static SiteAnswer Of(Athlete athlete, ChalkerSettings settings, DateTimeOffset now)
+    public static SiteAnswer Of(Athlete athlete, SiteRules rules)
     {
         var state = athlete.Logbook switch
         {
@@ -26,7 +27,7 @@ internal sealed record SiteAnswer(
             athlete.SwitchBackupId,
             athlete.Logbook switch
             {
-                LogbookPlace.Site => DeletionFromOf(athlete, settings, now),
+                LogbookPlace.Site => DeletionFromOf(athlete, rules),
                 LogbookPlace.App => athlete.DeletionFrom,
                 _ => null,
             },
@@ -36,8 +37,7 @@ internal sealed record SiteAnswer(
     }
 
     /// <summary>What a switch made now gives: a day of the athlete's calendar.</summary>
-    public static DateOnly DeletionFromOf(Athlete athlete, ChalkerSettings settings, DateTimeOffset now) =>
-        DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, Clock.ZoneOf(athlete.TimeZone, settings.TimeZone)).DateTime).AddDays(Athlete.DaysBeforeDeletion);
+    public static DateOnly DeletionFromOf(Athlete athlete, SiteRules rules) => rules.TodayOf(athlete).AddDays(Athlete.DaysBeforeDeletion);
 }
 
 /// <summary>The last switch that the operator undid.</summary>

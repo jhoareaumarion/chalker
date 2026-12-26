@@ -34,6 +34,12 @@ if (args is ["migrate"])
     return await MigrateCommand.Run(builder.Configuration, logger);
 }
 
+if (args is ["switch", .. var switchArgs])
+{
+    // The operator's, in the pod (#1139): it reads the database alone.
+    return await SwitchCommand.Run(switchArgs, builder.Configuration, TimeProvider.System, Console.Out, Console.Error);
+}
+
 if (args is ["read-photo", .. var photoArgs])
 {
     // A workstation command (#492): the keys come from the environment or user secrets, nothing else is needed.
@@ -91,6 +97,8 @@ builder.Services.AddScoped<Clock>();
 builder.Services.AddScoped<Chalker.Web.Pages.Sessions.PartText>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<CurrentAthlete>();
+builder.Services.AddSingleton<SiteRules>();
+builder.Services.AddScoped<SiteState>();
 builder.Services.AddDbContext<ChalkerDbContext>(o => o.UseNpgsql(settings.Database.ConnectionString));
 builder.Services.AddDataProtection().SetApplicationName("Chalker").PersistKeysToDbContext<ChalkerDbContext>();
 
@@ -230,6 +238,7 @@ app.UseRequestLocalization(new RequestLocalizationOptions
 });
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseReadOnlySite();
 // The service worker keeps pages on the phone for one athlete only, and erases them when another one's arrives (#192).
 app.Use((context, next) =>
 {

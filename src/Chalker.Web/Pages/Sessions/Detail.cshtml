@@ -46,7 +46,7 @@
 @Chalker.Web.BodyMap.BodyMapMarkup.Defs
 @Chalker.Web.FigurePictograms.FigurePictogram.Defs(MovementTiles.Names(row.Parts))
 <div class="stack-sm">
-<div class="session-head"><p>@SessionDate.Heading(row.PerformedOn, S["List.Date"])@if (row.Planned) {<text> <span class="tag">@S["List.Planned"]</span></text>}</p><a class="btn btn-icon session-head-chev" href="/sessions/@row.Id/edit@(due ? EditModel.PartsAnchor : null)" aria-label="@S["Detail.Edit"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-edit"/></svg></a>@if (!row.Planned) {<button type="button" class="btn btn-icon" aria-label="@S["Share.Button"]" data-share hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-copy"/></svg></button>}<a class="btn btn-icon btn-danger" href="/sessions/@row.Id/delete" aria-label="@S["Detail.Delete"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-trash"/></svg></a></div>
+<div class="session-head"><p>@SessionDate.Heading(row.PerformedOn, S["List.Date"])@if (row.Planned) {<text> <span class="tag">@S["List.Planned"]</span></text>}</p>@if (!Site.ReadOnly) {<a class="btn btn-icon session-head-chev" href="/sessions/@row.Id/edit@(due ? EditModel.PartsAnchor : null)" aria-label="@S["Detail.Edit"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-edit"/></svg></a>}@if (!row.Planned) {<button type="button" class="btn btn-icon@(Site.ReadOnly ? " session-head-chev" : "")" aria-label="@S["Share.Button"]" data-share hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-copy"/></svg></button>}@if (!Site.ReadOnly) {<a class="btn btn-icon btn-danger" href="/sessions/@row.Id/delete" aria-label="@S["Detail.Delete"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-trash"/></svg></a>}</div>
 @if (!row.Planned)
 {
 @* #1000, mockup partager-seance: the server writes the text, so that a kept page copies it offline; sessions.js shows the button. *@
@@ -89,7 +89,7 @@ PlaceAndNotes();
 {
 <section class="card stack-sm" aria-label="@title"><h2 class="part-label"><span class="part-kind">@title</span></h2>
 <partial name="_CardPart" model="new CardPart(part, row.Maxes, row.PrSets, row.DifferencesOf(part))" />
-@if (!row.Planned && part is Chalker.Domain.AmrapPart { HasBuyIn: false } or Chalker.Domain.ForTimePart { BlockRounds: null } or Chalker.Domain.EmomPart { InTurn: false })
+@if (!Site.ReadOnly && (!row.Planned && part is Chalker.Domain.AmrapPart { HasBuyIn: false } or Chalker.Domain.ForTimePart { BlockRounds: null } or Chalker.Domain.EmomPart { InTurn: false }))
 {
 if (Text.BenchmarkOf(part) is null)
 {
@@ -110,6 +110,8 @@ else
 {
 await Body();
 }
+@if (!Site.ReadOnly)
+{
 <div class="btn-row">
 @if (due)
 {
@@ -117,6 +119,7 @@ await Body();
 }
 <a class="btn" href="@FilledModel.Again(row.Id)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @S["Menu.Copy"]</a>
 </div>
+}
 </div>
 @if (!row.Planned)
 {
@@ -163,7 +166,13 @@ else
 {
 <div class="alert alert-warn"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><p class="alert-body">@S["Watch.Wrist"]</p></div>
 }
-<form method="post" asp-page="/Sessions/Workouts" asp-page-handler="Unlink"><input type="hidden" name="session" value="@row.Id" /><button type="submit" class="btn btn-sm btn-ghost" aria-label="@S["Watch.Unlink.Label", linked.View.Provider, linked.View.SpokenTime(S)]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-x"/></svg> @S["Watch.Unlink"]</button></form></div>
+@if (!Site.ReadOnly)
+{
+<form method="post" asp-page="/Sessions/Workouts" asp-page-handler="Unlink"><input type="hidden" name="session" value="@row.Id" /><button type="submit" class="btn btn-sm btn-ghost" aria-label="@S["Watch.Unlink.Label", linked.View.Provider, linked.View.SpokenTime(S)]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-x"/></svg> @S["Watch.Unlink"]</button></form>
+}</div>
+}
+else if (Site.ReadOnly)
+{
 }
 else if (Model.Proposed is { } proposed)
 {
