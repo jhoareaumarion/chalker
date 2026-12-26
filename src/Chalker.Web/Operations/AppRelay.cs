@@ -179,7 +179,7 @@ internal static class AppRelay
     };
 
     /// <summary>The JSON of the body, or the answer that refuses it. Read by hand: the framework may quote it in its logs.</summary>
-    private static async Task<(T? Body, IResult? Problem)> Read<T>(HttpRequest request)
+    internal static async Task<(T? Body, IResult? Problem)> Read<T>(HttpRequest request)
         where T : class
     {
         try

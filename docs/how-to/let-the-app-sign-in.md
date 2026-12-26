@@ -109,7 +109,7 @@ After the first sign-in on a phone, **Users → the account → Consents** shows
 | --- | --- |
 | 401 `invalid_token` | No token, or one that is expired, or from another realm, or without the audience of step 2. The log says which: `App token refused: SecurityTokenInvalidAudienceException`. |
 | 403 `not_a_member` | The account is not in the organization, or step 3 is missing. |
-| 403 `unknown_athlete` | The account is in the organization but has no athlete: they never signed in on the site, or they reset their account. They open the site once and sign in. |
+| 403 `unknown_athlete` | The account is in the organization but has no athlete: they never signed in on the site, or they reset their account. They open the site once and sign in, or start a new logbook in the app. |
 | 404 `not_found` | The setting is missing, or the address does not exist. |
 | 503 `unavailable` | Chalker cannot reach Keycloak or its database. |
 | The sign-in page says « Invalid parameter: redirect_uri » | The address of step 1 is missing or has a typing error, or the app is « Chalker test ». |

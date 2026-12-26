@@ -57,7 +57,7 @@ One row per member who has signed in (#23).
 | `issuer` | text | not null; the token's `iss` |
 | `subject` | text | not null; the token's `sub` |
 | `display_name` | varchar(200) | not null; `name`, else `preferred_username`; refreshed at each sign-in |
-| `joined_at` | timestamptz | not null; first sign-in |
+| `joined_at` | timestamptz | not null; first sign-in, or the day the app created the account |
 | `last_sign_in_at` | timestamptz | not null |
 | `time_zone` | varchar(64) | null; the IANA zone chosen in the profile (#124). Null: the configured zone applies |
 | `family_order` | text[] | null; the skillset keys in the order of the home page tiles. The column keeps the name it had when skillsets were called families (#350). Null: the order of the tree. A skillset not listed comes last |

@@ -91,6 +91,14 @@ public sealed partial class Athlete
     /// <summary>The day agreed with the operator, or none any more.</summary>
     public void AgreeOnReadOnlyFrom(DateOnly? day) => (ReadOnlyFrom, ReadOnlySeenOn) = (day, null);
 
+    /// <summary>An athlete whom the app creates: their logbook is there from the first day.</summary>
+    public static Athlete FirstInTheApp(string issuer, string subject, string displayName, DateTimeOffset now)
+    {
+        var athlete = FirstSignIn(issuer, subject, displayName, now);
+        athlete.SwitchedAt = now;
+        return athlete;
+    }
+
     /// <summary>« Plus tard » hides the invitation for that many days, and for good the last time.</summary>
     public const int LaterDays = 14;
 
