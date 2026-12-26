@@ -1,6 +1,6 @@
 # 0072. In the app, a class booked in Peppy is read from the calendar of the phone, beside the sessions
 
-- Status: proposed
+- Status: accepted by the owner on 2026-12-26
 - Date: 2026-12-26
 - Issues: #1299, epic #1297; what Peppy writes: #1298
 - Amends: [0031](0031-planned-session-reminders.md), for the app only: no reminder before a session prepared for a class
