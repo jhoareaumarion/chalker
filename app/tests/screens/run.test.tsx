@@ -892,6 +892,52 @@ it("low nights offer a lighter session, which is the one that is run, saved and 
   expect(part?.type === "strength" && part.sets.map(({ loadKg }) => `${loadKg}`)).toEqual(["75", "75"]);
 });
 
+const usualNights = async () =>
+  data.write(...(await data.all(nights)).map((night) => save(nights, { ...night, meanRmssd: 66 })));
+const settled = () => act(() => new Promise((resolve) => setTimeout(resolve, 200)));
+
+it("shows the nights that arrive while « Ta séance » is open, with their watch, and keeps them past midnight", async () => {
+  await openRun(await plan([force()]));
+  expect(page().querySelector(".prep-fold")).toBeNull();
+  await act(lowNights);
+  await says("VFC basse sur 7 nuits");
+  expect(textOf(page().querySelector(".prep-fold .data-source"))).toBe("Polar");
+  expect(named(all(".actionbar .btn-primary")[0] as Element)).toBe("Alléger la séance");
+  // The next day the run goes on with what it began with.
+  await goes(24 * 3600);
+  await act(usualNights);
+  await settled();
+  expect(textOf(page())).toContain("VFC basse sur 7 nuits");
+});
+
+it("a night moves nothing once an adjustment was taken or refused, nor once the run is begun", async () => {
+  await lowNights();
+  await openRun(await plan([force()]));
+  const card = () => textOf(page().querySelector(".prep-fold"));
+  const actions = () => all(".actionbar button").map(named);
+  const moves = async () => {
+    const before = [card(), textOf(page()), actions()];
+    await act(usualNights);
+    await settled();
+    expect([card(), textOf(page()), actions()]).toEqual(before);
+    await act(lowNights);
+    await settled();
+  };
+  await press("Alléger la séance");
+  await moves();
+  await press("Annuler l'ajustement");
+  await moves();
+  await press("Commencer quand même");
+  await act(usualNights);
+  await settled();
+  expect(all(".run-stepper strong").map(textOf)).toEqual(["3", "100"]);
+  await press("Série terminée");
+  await press("Série terminée");
+  await press("Revenir aux parties");
+  await shows("Ta séance");
+  expect(page().querySelector(".prep-fold")).toBeNull();
+});
+
 /** Sessions of an hour rated 5, one in each of the 4 blocks of 7 days before, and these squats yesterday. */
 async function aHeavyWeek() {
   const done = (day: string, rating: number | null, sets = 1) =>
