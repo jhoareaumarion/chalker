@@ -1,0 +1,70 @@
+namespace Chalker.Domain;
+
+/// <summary>Where the logbook of an athlete is (#1139, ADR 0066 section 5).</summary>
+public enum LogbookPlace
+{
+    /// <summary>On the site, as for everyone until they switch.</summary>
+    Site,
+
+    /// <summary>In the app: the site still shows it, until the deletion.</summary>
+    App,
+
+    /// <summary>In the app, and what the site had is deleted (#1141).</summary>
+    Deleted,
+
+    /// <summary>In the app from the first day: the site never had one.</summary>
+    Never,
+}
+
+/// <summary>What the site knows of an athlete's switch to the app (#1139).</summary>
+public sealed partial class Athlete
+{
+    /// <summary>How long after a switch the site still shows the logbook (ADR 0066 section 5).</summary>
+    public const int DaysBeforeDeletion = 30;
+
+    /// <summary>
+    /// Goes up with each change that the athlete makes on the site, never with what the site receives by itself. A copy of the
+    /// logbook is up to date as long as it has not moved. Written by the save alone, in the transaction of the change.
+    /// </summary>
+    public long SiteRevision { get; private set; }
+
+    /// <summary>When the app became the logbook. Also set, alone, for an athlete whom the app created.</summary>
+    public DateTimeOffset? SwitchedAt { get; private set; }
+
+    /// <summary>The backup named by the switch: the same request sent again is known by it.</summary>
+    public Guid? SwitchBackupId { get; private set; }
+
+    /// <summary>The first day on which the site may delete the logbook, in the athlete's zone on the day of the switch.</summary>
+    public DateOnly? DeletionFrom { get; private set; }
+
+    /// <summary>When the site deleted it (#1141).</summary>
+    public DateTimeOffset? SiteDeletedAt { get; private set; }
+
+    /// <summary>When the operator last undid a switch, and when that switch had been made.</summary>
+    public DateTimeOffset? SwitchUndoneAt { get; private set; }
+
+    public DateTimeOffset? UndoneSwitchedAt { get; private set; }
+
+    /// <summary>When the athlete closed the message that says so.</summary>
+    public DateTimeOffset? UndoSeenAt { get; private set; }
+
+    /// <summary>When the operator invited them to the app: the site then speaks of it, on Android.</summary>
+    public DateTimeOffset? AppInvitedAt { get; private set; }
+
+    /// <summary>How many times, and when last, they answered « Plus tard » to that invitation.</summary>
+    public short AppLaterCount { get; private set; }
+
+    public DateTimeOffset? AppLaterAt { get; private set; }
+
+    /// <summary>The day agreed with the operator from which the site is read only without a switch. Null: none.</summary>
+    public DateOnly? ReadOnlyFrom { get; private set; }
+
+    /// <summary>The day they last closed the message that announces it.</summary>
+    public DateOnly? ReadOnlySeenOn { get; private set; }
+
+    public LogbookPlace Logbook =>
+        SwitchedAt is null ? LogbookPlace.Site
+        : SiteDeletedAt is not null ? LogbookPlace.Deleted
+        : DeletionFrom is null ? LogbookPlace.Never
+        : LogbookPlace.App;
+}

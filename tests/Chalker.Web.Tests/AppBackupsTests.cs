@@ -455,6 +455,52 @@ public class AppBackupsTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Empty(Directory.GetFileSystemEntries(_volume));
     }
 
+    // #1139: a save of the site takes the athlete's row, as the backups do.
+    [Fact]
+    public async Task A_long_upload_does_not_hold_up_a_change_on_the_site()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member("a"));
+        var content = Bytes(50_000);
+        var body = new Body(content, Length.True, pauseAt: 20_000);
+        var upload = Send(Phone(_app, "a"), body, "1", Hash(content));
+        await body.Paused.WaitAsync(TimeSpan.FromSeconds(30), Cancel);
+        await WaitForFiles(1);
+
+        var saved = await browser.Post("/profile/height", await browser.AntiforgeryToken("/profile"), ("Height", "180")).WaitAsync(TimeSpan.FromSeconds(30), Cancel);
+
+        Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
+        Assert.False(upload.IsCompleted);
+        body.Resume();
+        Assert.Equal(HttpStatusCode.Created, (await upload).StatusCode);
+    }
+
+    [Fact]
+    public async Task Changes_backups_and_a_reset_at_once_never_wait_for_each_other_in_a_circle()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member("a"));
+        var phone = Phone(_app, "a");
+        var token = await browser.AntiforgeryToken("/profile");
+        var lift = await Text("select id::text from movements where is_lift order by name_key limit 1");
+
+        // As the outbox sends them: the operation is written before the row of the athlete is taken.
+        Task<HttpResponseMessage> Record() => browser.Post("/prs/new", token, ("Operation", Guid.NewGuid().ToString()), ("Lift", lift), ("Reps", "1"), ("Load", "100"), ("Date", "2026-01-05"));
+        for (var round = 0; round < 5; round++)
+        {
+            var changes = Enumerable.Range(0, 6).Select(_ => Record()).ToList();
+            var answers = await Task.WhenAll([.. changes, Send(phone, Bytes(10)), phone.Get(Backups), phone.Get(Backups)]);
+            Assert.All(answers, a => Assert.True(a.StatusCode is HttpStatusCode.Redirect or HttpStatusCode.Created or HttpStatusCode.OK, $"{a.RequestMessage!.RequestUri} answered {(int)a.StatusCode}"));
+        }
+
+        var last = Enumerable.Range(0, 6).Select(_ => Record()).ToList();
+        var reset = await browser.Post("/profile/reset", token, ("Word", "EFFACER"));
+        await Task.WhenAll(last);
+
+        Assert.Equal(HttpStatusCode.Redirect, reset.StatusCode);
+        Assert.Equal(0, await Scalar("select count(*) from athletes"));
+        Assert.Equal(0, await Scalar("select deadlocks from pg_stat_database where datname = current_database()"));
+        AssertNothingStored();
+    }
+
     [Fact]
     public async Task A_reset_that_fails_in_its_commit_keeps_the_backups()
     {
@@ -718,6 +764,14 @@ public class AppBackupsTests(PostgresServer postgres) : IAsyncLifetime
     {
         await using var command = new NpgsqlCommand(sql, connection);
         await command.ExecuteNonQueryAsync(Cancel);
+    }
+
+    private async Task<string> Text(string sql)
+    {
+        await using var connection = new NpgsqlConnection(await ConnectionString());
+        await connection.OpenAsync(Cancel);
+        await using var command = new NpgsqlCommand(sql, connection);
+        return (string)(await command.ExecuteScalarAsync(Cancel))!;
     }
 
     private async Task<long> Scalar(string sql)

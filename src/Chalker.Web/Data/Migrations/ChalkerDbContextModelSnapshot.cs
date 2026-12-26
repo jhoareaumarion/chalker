@@ -16,7 +16,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222134316_GarminArchive";
+    public override string LastMigrationId => "20261226100658_SwitchToTheApp";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -52,6 +52,20 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
+                b.Property<DateTimeOffset?>("AppInvitedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("app_invited_at");
+
+                b.Property<DateTimeOffset?>("AppLaterAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("app_later_at");
+
+                b.Property<short>("AppLaterCount")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("smallint")
+                    .HasDefaultValue((short)0)
+                    .HasColumnName("app_later_count");
+
                 b.Property<short>("BarKg")
                     .ValueGeneratedOnAdd()
                     .HasColumnType("smallint")
@@ -84,6 +98,10 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("numeric(5,2)")
                     .HasDefaultValue(12m)
                     .HasColumnName("default_kettlebell_kg");
+
+                b.Property<DateOnly?>("DeletionFrom")
+                    .HasColumnType("date")
+                    .HasColumnName("deletion_from");
 
                 b.Property<string>("DisplayName")
                     .IsRequired()
@@ -132,6 +150,14 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(5)")
                     .HasColumnName("polar_sensor");
 
+                b.Property<DateOnly?>("ReadOnlyFrom")
+                    .HasColumnType("date")
+                    .HasColumnName("read_only_from");
+
+                b.Property<DateOnly?>("ReadOnlySeenOn")
+                    .HasColumnType("date")
+                    .HasColumnName("read_only_seen_on");
+
                 b.Property<string>("Sex")
                     .HasColumnType("text")
                     .HasColumnName("sex");
@@ -140,6 +166,16 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("boolean")
                     .HasDefaultValue(true)
                     .HasColumnName("shows_weight_with_prs");
+
+                b.Property<DateTimeOffset?>("SiteDeletedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("site_deleted_at");
+
+                b.Property<long>("SiteRevision")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint")
+                    .HasDefaultValue(0L)
+                    .HasColumnName("site_revision");
 
                 b.Property<string[]>("SkillsetOrder")
                     .HasColumnType("text[]")
@@ -150,10 +186,30 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("text")
                     .HasColumnName("subject");
 
+                b.Property<Guid?>("SwitchBackupId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("switch_backup_id");
+
+                b.Property<DateTimeOffset?>("SwitchUndoneAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("switch_undone_at");
+
+                b.Property<DateTimeOffset?>("SwitchedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("switched_at");
+
                 b.Property<string>("TimeZone")
                     .HasMaxLength(64)
                     .HasColumnType("character varying(64)")
                     .HasColumnName("time_zone");
+
+                b.Property<DateTimeOffset?>("UndoSeenAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("undo_seen_at");
+
+                b.Property<DateTimeOffset?>("UndoneSwitchedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("undone_switched_at");
 
                 b.Property<Guid?>("WearablesUserId")
                     .HasColumnType("uuid")
@@ -198,6 +254,8 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                         t.HasCheckConstraint("ck_athletes_polar_sensor", "polar_sensor in ('chest', 'wrist')");
 
                         t.HasCheckConstraint("ck_athletes_sex", "sex in ('women', 'men')");
+
+                        t.HasCheckConstraint("ck_athletes_switch", "switched_at is not null or (switch_backup_id is null and deletion_from is null and site_deleted_at is null)");
 
                         t.HasCheckConstraint("ck_athletes_weekly_target", "weekly_target between 1 and 7");
                     });

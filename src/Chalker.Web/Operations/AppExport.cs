@@ -38,7 +38,7 @@ internal static class AppExport
     {
         // One at a time for an athlete, who would otherwise take the connections of the others.
         var sending = new ConcurrentDictionary<Guid, byte>();
-        routes.MapGet("/v1/export", async (HttpContext context, ChalkerDbContext db, SkillCatalogue skills, TimeProvider time) =>
+        routes.MapGet("/v1/export", async (HttpContext context, ChalkerDbContext db, SkillCatalogue skills, SiteCopies copies, TimeProvider time) =>
         {
             var athlete = context.User.AthleteId()!.Value;
             if (!sending.TryAdd(athlete, 0))
@@ -51,7 +51,7 @@ internal static class AppExport
             {
                 using var late = new CancellationTokenSource(Longest, time);
                 using var stop = CancellationTokenSource.CreateLinkedTokenSource(late.Token, context.RequestAborted);
-                await Send(context.Response, db, skills, athlete, time.GetUtcNow(), stop.Token);
+                await Send(context.Response, db, skills, copies, athlete, time.GetUtcNow(), stop.Token);
             }
             finally
             {
@@ -61,7 +61,7 @@ internal static class AppExport
         routes.MapGet("/v1/export/wearable-records", SendRecords);
     }
 
-    private static async Task Send(HttpResponse response, ChalkerDbContext db, SkillCatalogue skills, Guid athlete, DateTimeOffset now, CancellationToken cancellation)
+    private static async Task Send(HttpResponse response, ChalkerDbContext db, SkillCatalogue skills, SiteCopies copies, Guid athlete, DateTimeOffset now, CancellationToken cancellation)
     {
         // Every query sees the database as the first one did, whatever is written meanwhile.
         await using var snapshot = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellation);
@@ -72,6 +72,12 @@ internal static class AppExport
             return;
         }
 
+        if (settings.Logbook is LogbookPlace.Deleted or LogbookPlace.Never)
+        {
+            response.StatusCode = StatusCodes.Status410Gone;
+            return;
+        }
+
         var check = await Check(db, skills, cancellation);
 
         response.ContentType = "application/json";
@@ -79,6 +85,7 @@ internal static class AppExport
         json.Writer.WriteStartObject();
         json.Write("format", Format);
         json.Write("exportedAt", now);
+        json.Write("copy", copies.Seal(new SiteCopy(settings.Id, settings.SiteRevision, now)));
         json.Write("check", check);
         json.Write("athlete", AppExportRows.Of(settings));
         // From here an error cuts the answer short, which leaves no valid JSON: before, it is an error of its own.

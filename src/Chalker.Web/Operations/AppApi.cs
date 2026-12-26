@@ -59,11 +59,16 @@ internal static class AppApi
             });
         });
 
-    private static async Task<IResult> Me(ClaimsPrincipal user, ChalkerDbContext db, CancellationToken cancellation)
+    private static async Task<IResult> Me(ClaimsPrincipal user, ChalkerDbContext db, ChalkerSettings settings, TimeProvider time, CancellationToken cancellation)
     {
         var id = user.AthleteId();
-        var name = await db.Athletes.Where(a => a.Id == id).Select(a => a.DisplayName).SingleAsync(cancellation);
-        return Results.Ok(new { athlete = new { id, displayName = name }, oldestAppVersion = OldestAppVersion });
+        var athlete = await db.Athletes.AsNoTracking().SingleAsync(a => a.Id == id, cancellation);
+        return Results.Ok(new
+        {
+            athlete = new { id, displayName = athlete.DisplayName },
+            oldestAppVersion = OldestAppVersion,
+            site = SiteAnswer.Of(athlete, settings, time.GetUtcNow()),
+        });
     }
 
     /// <summary>Keycloak, the database or the volume of the backups out of reach is 503: the app tries again later.</summary>
@@ -89,6 +94,7 @@ internal static class AppApi
             StatusCodes.Status404NotFound => "not_found",
             StatusCodes.Status408RequestTimeout => "timeout",
             StatusCodes.Status409Conflict => "backups_full",
+            StatusCodes.Status410Gone => "no_site_logbook",
             StatusCodes.Status413PayloadTooLarge => "too_large",
             StatusCodes.Status422UnprocessableEntity => "damaged",
             StatusCodes.Status429TooManyRequests => "busy",

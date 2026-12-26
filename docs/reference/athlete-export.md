@@ -21,7 +21,8 @@ The names and the shapes are those of the types of the app (`app/src/rules/`, an
 | --- | --- |
 | `format` | 1. Raised when a change of the shape would mislead an app already installed |
 | `exportedAt` | when the server made it |
-| `check` | the figures to compare the import with (below). It comes first: the counts also tell how much is to come |
+| `copy` | an opaque text that names this copy, to give back when the athlete [switches to the app](switch-to-the-app.md). Of no use without the server that made it |
+| `check` | the figures to compare the import with (below). It comes before the rows: the counts also tell how much is to come |
 | `athlete` | the settings, `Athlete` |
 | `movements` | the movements that a row of the athlete names, and those they added, used or not: `Movement`, with `addedByMe` in place of `createdByAthleteId` |
 | `sessions` | `Session`, whole: `plannedSets`, and `parts` with their `sets`, their `movements` and the `quantities` of those. A part has only the properties of its `type` |
@@ -36,6 +37,8 @@ The names and the shapes are those of the types of the app (`app/src/rules/`, an
 **Movements.** Their identifiers are those of the site: the app matches them by `nameKey`, then writes its own identifier in `movementId` and `plannedLifts`. One that another athlete added is there when the athlete uses it, with `addedByMe` false and nothing that says whose it is: `completedAt` and what follows it are `null`. Its `createdAt` stays, since its identifier, a UUID version 7, tells it too. The app knows it as a movement its catalogue does not have.
 
 **One state.** The whole answer is what the database held at one instant, whatever the athlete does on the site meanwhile.
+
+**When there is nothing.** After a switch the export still answers, until the deletion. Then, and for an athlete whom the app created, it answers 410 `no_site_logbook`.
 
 **When it fails.** The answer is written while it is read, so its size is not announced. An error after its start cuts it: the JSON is then incomplete, and nothing of it is to be kept. An answer is cut after 10 minutes. A second one asked by the same athlete meanwhile gets 429 `busy`.
 
@@ -77,6 +80,7 @@ CHALKER_WRITE_EXPORT=1 dotnet test --project tests/Chalker.Web.Tests --filter-cl
 | `athlete_id`, everywhere, and the `id` of the athlete | the app has one athlete, with an identifier of its own |
 | `athletes`: issuer, subject, name, dates of sign-in | the sign-in; `GET /api/v1/me` gives the name |
 | `athletes`: time zone | the app follows the phone's; days and times are local on both sides |
+| `athletes`: the switch to the app, the invitation, the agreed date, the count of changes | `GET /api/v1/me` says [what the app needs of them](switch-to-the-app.md) |
 | `athletes`: user of Open Wearables, dates of connection | connections of the server. Where an answer kept in the archive quotes that user, its identifier is taken out of the text |
 | `auth_sessions`, `data_protection_keys` | sign-ins and keys |
 | `push_subscriptions` | the secret addresses of the athlete's browsers |
