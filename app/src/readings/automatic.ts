@@ -149,6 +149,13 @@ export function automaticReadings({ database, connections, connect, ask, disconn
     return mine;
   }
 
+  /** Connected, not being connected, and not asked a moment ago, unless the network or a pause cut it. */
+  const due = (brand: Brand) => {
+    if ((connections.get()?.[brand] ?? "none") === "none" || brand === connecting) return false;
+    const cut = runs.get()[brand].ended?.cut;
+    return cut === "offline" || cut === "state" || Date.now() - (tried.get(brand) ?? 0) >= PAUSE;
+  };
+
   /** The access is on the phone: the account may be another one, so the next reading begins from the start. */
   const connected = (brand: Brand) =>
     waitFor(brand, async () => {
@@ -171,12 +178,12 @@ export function automaticReadings({ database, connections, connect, ask, disconn
 
     /** Those that are connected, one after the other, but for those that were asked a moment ago. */
     async all(): Promise<void> {
-      const due = BRANDS.filter((brand) => {
-        if ((connections.get()?.[brand] ?? "none") === "none" || brand === connecting) return false;
-        const cut = runs.get()[brand].ended?.cut;
-        return cut === "offline" || cut === "state" || Date.now() - (tried.get(brand) ?? 0) >= PAUSE;
-      });
-      await Promise.all(due.map(plan));
+      await Promise.all(BRANDS.filter(due).map(plan));
+    },
+
+    /** A screen waits for something of this brand: it is read now, unless it was asked a moment ago. */
+    async awaited(brand: Brand): Promise<void> {
+      if (due(brand)) await plan(brand);
     },
 
     connected,

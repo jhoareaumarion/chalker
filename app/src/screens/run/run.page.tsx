@@ -107,7 +107,8 @@ function Opened({ read: { source, history, isToday, ...first }, latest }: { read
   const [saving, setSaving] = useState(false);
   const [refusal, setRefusal] = useState<RunRefusal | null>(null);
   const [linked, setLinked] = useState(true);
-  const workout = useData(readRunWorkout, source.session.id, screen === "end" ? startedAt : null) ?? null;
+  const recorded = useData(readRunWorkout, source.session.id, screen === "end" ? startedAt : null) ?? null;
+  const workout = recorded?.found ?? null;
 
   const press = (pressed: RunPress) => {
     setRefusal(null);
@@ -216,6 +217,7 @@ function Opened({ read: { source, history, isToday, ...first }, latest }: { read
       {screen === "end" && (
         <RunRecap
           {...screens}
+          watch={recorded?.watch ?? null}
           workout={workout}
           linked={linked}
           onLinked={setLinked}

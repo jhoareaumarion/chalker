@@ -5,6 +5,7 @@ import type { CalendarSession } from "../../rules/session-calendar";
 import { SESSION_LIST_PAGE_SIZE, type SessionRow, sessionListOpened, sessionRowsOf } from "../../rules/session-rows";
 import type { Database } from "../../storage/database";
 import { type Kind, sessions, workouts } from "../../storage/tables";
+import { readProposals } from "./watchData";
 
 // What the list of the sessions reads: a few columns of all of them for the calendar, and whole the ones that it shows.
 
@@ -69,11 +70,13 @@ export async function readSessions(data: Database, today: Day, from: number, to:
   if (missing.length > 0) {
     for (const row of await rowsOf(data, `id ${idsIn}`, JSON.stringify(missing))) rows.set(row.session.id, row);
   }
+  const drawn = shown.flatMap(({ id }) => rows.get(id) ?? []);
   return {
     today,
     all,
     from: start,
-    rows: shown.flatMap(({ id }) => rows.get(id) ?? []),
+    rows: drawn,
+    proposals: await readProposals(data, drawn, today),
     movements: await allMovements(data),
   };
 }

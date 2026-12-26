@@ -1,4 +1,4 @@
-import { timeZone } from "../../clock";
+import { timeZone, useToday } from "../../clock";
 import { BackTitle } from "../../components/BackTitle";
 import { useData } from "../../data/useData";
 import { BACK } from "../../navigation";
@@ -9,7 +9,7 @@ import { readSession } from "./readSession";
 import { SessionView } from "./SessionView";
 
 function Session({ id }: { id: string }) {
-  const read = useData(readSession, id);
+  const read = useData(readSession, id, useToday());
   if (read === null) {
     return (
       <div className="stack">
