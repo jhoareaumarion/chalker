@@ -96,6 +96,10 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
 
-    <!-- The app asks for no other permission, and Android asks the athlete for none but the notifications. CI fails when a
-         library brings a new one (app_package.py). -->
+    <!-- The classes booked in Peppy, which writes them in a calendar of the phone (PeppyCalendar.java, ADR 0072): asked when
+         the athlete connects Peppy. Nothing is written, and nothing of the other calendars is read. -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+
+    <!-- The app asks for no other permission, and Android asks the athlete for none but the notifications and the calendar.
+         CI fails when a library brings a new one (app_package.py). -->
 </manifest>

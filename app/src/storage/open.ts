@@ -103,14 +103,20 @@ export async function openImported(sqlite: Sqlite, migrations = published): Prom
 }
 
 /**
+ * What belongs to the phone, not to the logbook: the ids of the bookings are the numbers of its own calendar (ADR 0072).
+ * The next reading of the calendar fills it again.
+ */
+const OF_THE_PHONE: readonly string[] = ["bookings"];
+
+/**
  * Puts a database that was made aside, `RESTORED` or `IMPORTED`, in place of all that `file` holds, in one transaction: a
  * failure, a full phone or the end of the app leaves what was there, whole. It has to be closed, and at the newest
  * version. It is deleted afterwards, and so is the copy from before the last migration: that one is of the former data,
- * and would come back if the database were ever found empty.
+ * and would come back if the database were ever found empty. The tables `OF_THE_PHONE` are left empty.
  */
 export async function putInPlace(sqlite: Sqlite, file: SqliteFile, name: string, migrations = published) {
   if (!(await isSoundCopy(sqlite, name, migrations.length))) throw new DamagedDatabaseError();
-  await fillFrom(sqlite, file, name);
+  await fillFrom(sqlite, file, name, OF_THE_PHONE);
   // Done: what is left behind takes room, and is deleted at the next opening.
   for (const former of [COPY, name]) await sqlite.remove(former).catch(() => {});
 }
@@ -201,7 +207,12 @@ async function fillFromCopy(sqlite: Sqlite, empty: SqliteFile) {
  * All that another database holds, in place of what `file` does, in one transaction: a database half filled would look
  * whole. Nothing is changed when the other one is empty. Gives its version.
  */
-async function fillFrom(sqlite: Sqlite, file: SqliteFile, name: string): Promise<number> {
+async function fillFrom(
+  sqlite: Sqlite,
+  file: SqliteFile,
+  name: string,
+  leftEmpty: readonly string[] = [],
+): Promise<number> {
   const copy = await sqlite.open(name);
   const version = await versionOf(copy);
   const made = await copy.query("select type, name, sql from sqlite_schema where sql is not null");
@@ -217,7 +228,9 @@ async function fillFrom(sqlite: Sqlite, file: SqliteFile, name: string): Promise
       [
         ...former.map((table) => `drop table main.${table.name}`),
         ...tables.map(({ sql }) => String(sql)),
-        ...tables.map(({ name }) => `insert into main.${name} select * from copy.${name} order by rowid`),
+        ...tables
+          .filter(({ name }) => !leftEmpty.includes(String(name)))
+          .map(({ name }) => `insert into main.${name} select * from copy.${name} order by rowid`),
         ...made.filter(({ type }) => type !== "table").map(({ sql }) => String(sql)),
         `pragma user_version = ${version}`,
       ].map((sql) => statement(sql)),

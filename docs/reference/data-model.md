@@ -451,7 +451,7 @@ Primary key: (`athlete_id`, `id`). Rows are kept.
 
 The app keeps the data of its one athlete in SQLite, in the private storage of the phone (#1084, ADR [0066](../explanation/adr/0066-local-first-app.md)). It has the tables above with the same columns and the same checks, except what follows. `app/src/storage/migrations/` makes them, and `app/src/storage/tables.ts` says which type of `app/src/rules/` goes in which table.
 
-Four tables are only there: `session_feelings`, `brand_readings` and `session_drafts`, below, and `site_copies` (#1090): the last copy of the logbook of the site, at most one row, `site`. `copied_at`; `figures`, what the app worked out from its own rows then (`CopyFigures`); `differences`, where that was not what the site gives, `[]` when all matches (`CopyDifference`). It has neither `changed_at` nor a mark in `deletions`: it is no entry of the athlete's.
+Five tables are only there: `session_feelings`, `brand_readings`, `bookings` and `session_drafts`, below, and `site_copies` (#1090): the last copy of the logbook of the site, at most one row, `site`. `copied_at`; `figures`, what the app worked out from its own rows then (`CopyFigures`); `differences`, where that was not what the site gives, `[]` when all matches (`CopyDifference`). It has neither `changed_at` nor a mark in `deletions`: it is no entry of the athlete's.
 
 **`session_feelings`** (#1256, ADR [0070](../explanation/adr/0070-good-to-know-before-the-session.md) section 4): the fatigue and the soreness that the athlete rates before a session. One row at most by session, and none when nothing was answered.
 
@@ -468,6 +468,17 @@ A check refuses a row without any answer. It is written in the transaction that 
 **`part_movements.max_unit`** (#1290, ADR [0071](../explanation/adr/0071-a-max-and-its-unit.md)): null, or `reps`, `cal` or `m` when as many as possible is asked of the movement (`ck_part_movements_max_unit`); never on a rest. The same on every set of a line. In a WOD such a line has no reps, calories nor metres of its own; its load stays. The score of an AMRAP whose rounds are that line alone, in `extra_reps`, is in this unit. A line of an AMRAP alone, without reps, quantity that counts nor text, is in max reps whatever this column says: those logged before it, and those of the site, which does not have it.
 
 **`brand_readings`** (#1128, #1129): where the reading of each brand is, one row a brand, `polar` or `withings` ([what the readings do](brand-readings.md)). `cursor`, what the next reading goes on from, null to begin from the start; `read_at`, when the last complete one began, which the warning before Polar's data is lost counts from; `missed_from` and `missed_to`, the days that Polar no longer gave, null together, until the athlete has seen them. Neither `changed_at` nor a mark in `deletions`; a backup holds it, so that the app goes on from the logbook that is put back. In `wearable_records`, a night that the app read has the day of Polar as `source_id`, and `{ "sleep", "recharge" }`, the two answers of Polar, as `data`; one copied from the site keeps the form of Open Wearables.
+
+**`bookings`** (#1301, ADR [0072](../explanation/adr/0072-classes-booked-in-peppy.md)): the classes booked in Peppy, from today on, as the calendar « Peppy » of this phone has them. One row an event: a class booked again after it was cancelled has two.
+
+| Column | Content |
+| --- | --- |
+| `id` | the number of the event on this phone (primary key) |
+| `name` | the name of the class, « Open Gym - Mezzanine » |
+| `day`, `starts_at`, `ends_at` | when it takes place, in the time zone of the event; never past its day, nor before its start |
+| `not_going` | 1 once the athlete said « Je n'y vais plus » |
+
+It is no session and counts nowhere; no session names one, their times link them (`bookingAt` of `app/src/rules/bookings.ts`). `readCalendar` (`app/src/bookings/reading.ts`) brings the table up to the calendar, and does nothing when it cannot be read. Neither `changed_at` nor a mark in `deletions`. The numbers are those of one phone: a backup holds the table, but putting a backup, a file or a copy of the site in place leaves it empty, until the next reading. Whether Peppy is connected is kept by the phone, outside the database (`PeppyCalendar.java`).
 
 Not there: `athlete_id`, `auth_sessions`, `data_protection_keys`, `push_subscriptions`, `applied_operations`; of `athletes`, the sign-in, the name, the time zone and the connections to Open Wearables. `athletes` has one row at most, with an id that is the same on every phone, and none until the athlete begins a logbook: that row is what tells that there is one. Beginning a new one writes it, and so does a copy from the site. Its `family_order` is called `skillset_order`.
 
@@ -504,7 +515,7 @@ The version of the database is its `user_version`. Before a migration the app ke
 
 Three other databases exist for a while: `chalker-snapshot`, the copy a [backup](backup-file.md) is made from, deleted once it is made; `chalker-restored`, what was read from one, and `chalker-imported`, what comes from the site, each until it is put in place or discarded. When Android stops the app in between, the next opening deletes them. `chalker-before` is that of the database in use alone: it is not in a backup, and reading one leaves it.
 
-**Putting another database in place.** `Database.replaceWith(sqlite, name)` puts one that was made aside in place of all that the app holds (`putInPlace` of `open.ts`). The database in use stays the same file, and the same connection: one transaction drops its tables, makes those of the other one and copies their rows. So a phone that is full, a failure, or Android stopping the app leaves what was there, whole. The database aside has to be whole, closed, and at the newest version, as `openImported` and `openRestored` make it. Afterwards it is deleted, and `chalker-before` too: it holds the former logbook, and would come back in a database found empty. The pages read again by themselves.
+**Putting another database in place.** `Database.replaceWith(sqlite, name)` puts one that was made aside in place of all that the app holds (`putInPlace` of `open.ts`). The database in use stays the same file, and the same connection: one transaction drops its tables, makes those of the other one and copies their rows, but for `bookings`, which stays empty. So a phone that is full, a failure, or Android stopping the app leaves what was there, whole. The database aside has to be whole, closed, and at the newest version, as `openImported` and `openRestored` make it. Afterwards it is deleted, and `chalker-before` too: it holds the former logbook, and would come back in a database found empty. The pages read again by themselves.
 
 **Erasing everything** (Profil, #1112) first deletes `chalker-before`, the two databases above and the backup file, then empties every table in one transaction, keeps the movements of the catalogue, and runs `VACUUM`: without it, what was deleted stays readable in the file. An app stopped between the two runs it when it opens again and finds no logbook.
 

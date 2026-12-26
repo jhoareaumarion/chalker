@@ -1,5 +1,6 @@
 import type { Athlete } from "../rules/athlete";
 import type { BodyWeight } from "../rules/body-weight";
+import type { Booking } from "../rules/bookings";
 import type { Day } from "../rules/days";
 import { Decimal } from "../rules/decimal";
 import type { Movement } from "../rules/movement";
@@ -393,6 +394,12 @@ export const brandReadings = kind<BrandReading>(
   "brand_readings",
   { id: plain(), cursor: plain(), readAt: plain(), missedFrom: plain(), missedTo: plain() },
   "id",
+);
+
+export const bookings = kind<Booking>(
+  "bookings",
+  { id: plain(), name: plain(), day: plain(), startsAt: plain(), endsAt: plain(), notGoing: truth },
+  "day, starts_at, name, id",
 );
 
 // A session and what it is made of.
