@@ -110,6 +110,79 @@ it("4b and 4e: « Préparer » opens the pages of « Nouvelle séance », and no
   });
 });
 
+it("4a: an Open Gym offers what Chalker prepares first, and its session keeps where it is", async () => {
+  await booked(openGym);
+  await says("Chalker peut te proposer un renfo.");
+  await press("Préparer Open Gym - Mezzanine");
+  await shows("Quel type de séance ?");
+  expect(texts("h2")).toEqual(["Séance proposée", "Ta séance"]);
+  await aRenfo();
+  await press("Continuer");
+  await press("Planifier");
+  const { session } = await onlySession();
+  expect(session.areaKey).toBe("mvp-mezzanine");
+  await says("CrossFit MVP · Mezzanine");
+});
+
+it("another class keeps the order, offers nothing and says nothing of the bar", async () => {
+  await booked({ ...openGym, name: "WOD" });
+  await says("WOD");
+  expect(textOf(page())).not.toContain("proposer un renfo");
+  await press("Préparer WOD");
+  await shows("Quel type de séance ?");
+  expect(texts("h2")).toEqual(["Ta séance", "Séance proposée"]);
+  await pick("PR");
+  await shows("Quels lifts ?");
+  expect(textOf(page())).not.toContain("on ne lâche pas la barre");
+  await act(async () => back());
+  await aRenfo();
+  await press("Continuer");
+  await press("Planifier");
+  expect((await onlySession()).session.areaKey).toBeNull();
+});
+
+it("4d and 5d: upstairs, the lifts and the start of the run say not to drop the bar, and refuse no lift", async () => {
+  await booked(openGym);
+  await says("Open Gym - Mezzanine");
+  await press("Préparer Open Gym - Mezzanine");
+  for (const kind of ["Renfo Haltéro", "PR"]) {
+    await shows("Quel type de séance ?");
+    await pick(kind);
+    await says("Mezzanine : on ne lâche pas la barre.", "Clean");
+    expect(eyebrow()).toBe(GYM);
+    await act(async () => back());
+  }
+  await aRenfo();
+  await press("Continuer");
+  await press("Planifier");
+  const { session } = await onlySession();
+  vi.setSystemTime(new Date("2026-12-31T08:20:00"));
+  await kill();
+  await act(async () => open(`/sessions/${session.id}/run`));
+  await shows("Ton ressenti");
+  await press("Passer");
+  await says("Mezzanine : on ne lâche pas la barre.");
+});
+
+it("4c: the area of a Renfo Skill comes from the name of the class", async () => {
+  for (const [name, area] of [
+    ["OPEN GYM MEZZANINE", "CrossFit MVP · Mezzanine"],
+    ["Open Gym", "CrossFit MVP · Floor"],
+  ] as const) {
+    await booked({ ...openGym, name });
+    await says(name);
+    await press(`Préparer ${name}`);
+    await shows("Quel type de séance ?");
+    await pick("Renfo Skill");
+    await act(() => vi.waitFor(() => expect(all("label.pick, .pick input").length).toBeGreaterThan(0), 4_000));
+    await act(async () => page().querySelector<HTMLElement>(".pick input")?.click());
+    await act(async () => all("button[type=submit]").at(-1)?.click());
+    await says(area);
+    expect(field(area).checked, name).toBe(true);
+    await act(async () => open("/"));
+  }
+});
+
 it("5a to 5c: the class and its plan are one, on Accueil, in Séances and on its page", async () => {
   const { id } = await prepared();
   // Its page names the class.

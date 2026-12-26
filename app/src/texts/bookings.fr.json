@@ -2,6 +2,8 @@
   "Name": "Peppy",
   "Booked": "Réservé dans Peppy",
   "Tag": "Réservé",
+  "Offer": "Chalker peut te proposer un renfo.",
+  "NoDrop": "{0} : on ne lâche pas la barre.",
   "Peppy": "Peppy · {0}",
   "Times": "{0} – {1}",
   "When": "{0} · {1}",

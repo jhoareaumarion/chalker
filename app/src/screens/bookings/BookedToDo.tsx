@@ -1,4 +1,4 @@
-import type { Booking } from "../../rules/bookings";
+import { type Booking, isOpenGym } from "../../rules/bookings";
 import type { Day } from "../../rules/days";
 import { NotGoingButton } from "./NotGoing";
 import { PrepareButton } from "./PrepareButton";
@@ -12,6 +12,7 @@ export function BookedToDo({ booking, today }: { booking: Booking; today: Day })
         <h3 className="item-title item-title-split">{booking.name}</h3>
         <p className="muted small num">{whenText(booking, today)}</p>
         <p className="muted small">{texts("Booked")}</p>
+        {isOpenGym(booking) && <p className="small todo-moves">{texts("Offer")}</p>}
         <p className="todo-action">
           <PrepareButton booking={booking} />
           <NotGoingButton booking={booking} />

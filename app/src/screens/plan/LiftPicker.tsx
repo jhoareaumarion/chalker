@@ -9,8 +9,11 @@ import { Pick } from "../../components/Pick";
 import { Picks } from "../../components/Picks";
 import { SearchField } from "../../components/SearchField";
 import { BACK } from "../../navigation";
+import { areaOfClass } from "../../rules/bookings";
 import type { Interference } from "../../rules/lift-interference";
 import { ClassEyebrow } from "../bookings/ClassEyebrow";
+import { usePreparing } from "../bookings/preparing";
+import { NoDrop } from "../NoDrop";
 import { interferenceOf, interferenceReason, pickerTexts as texts } from "./liftWords";
 
 export interface PickerTile {
@@ -111,6 +114,7 @@ export function LiftPicker<Tile extends PickerTile>(props: LiftPickerProps<Tile>
       })
       .join(". ");
 
+  const booked = usePreparing();
   const submit = () => {
     if (chosen.length === 0 || chosen.length > most) {
       setRefused(true);
@@ -138,6 +142,7 @@ export function LiftPicker<Tile extends PickerTile>(props: LiftPickerProps<Tile>
         </Alert>
       )}
       {props.legend}
+      <NoDrop area={booked && areaOfClass(booked)} />
       <SearchField
         label={texts("Session.Search")}
         placeholder={texts("Session.Search.Placeholder")}

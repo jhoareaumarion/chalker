@@ -10,6 +10,7 @@ import { runChange } from "../../rules/run-text";
 import { sessionEquipmentFor } from "../../rules/session-equipment";
 import { toKnowLastNight, toKnowOf } from "../../rules/to-know";
 import { runWords } from "../../run/words";
+import { NoDrop } from "../NoDrop";
 import { Gears } from "./Gears";
 import { KINDS, Prep } from "./Prep";
 import { RunTitle } from "./RunTitle";
@@ -64,6 +65,7 @@ export function RunStart({
         </Alert>
       )}
       <p className="muted">{texts("Run.Kept")}</p>
+      <NoDrop area={adjusted.session.areaKey} />
       {isBegun && onNotify && (
         <Alert>
           <span className="stack-sm">
