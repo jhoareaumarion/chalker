@@ -333,7 +333,11 @@ public class Backup extends Plugin {
         Backups.View view = backups().view();
         JSObject state = new JSObject().put("on", view.on()).put("late", view.late()).put("ended", view.ended());
         if (view.owner() != null) state.put("owner", view.owner());
-        if (view.last() != null) state.put("last", described(view.last()));
+        if (view.last() != null) {
+            JSObject last = described(view.last());
+            if (view.mark() != null) last.put("mark", view.mark());
+            state.put("last", last);
+        }
         if (view.failed() != null) state.put("failed", view.failed().code);
         if (view.running()) state.put("running", new JSObject().put("done", view.done()).put("total", view.total()));
         return state;

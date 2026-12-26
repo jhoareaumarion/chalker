@@ -24,6 +24,7 @@ export const site = (change: (document: Loose) => void = () => {}): Loose => {
 export const sessionThere = (document: Loose, id: string, at: string) => {
   const one = { ...document.sessions[0], id, parts: [], plannedSets: [], createdAt: at, updatedAt: at };
   document.sessions.push(one);
+  document.check.counts.sessions++;
   return one;
 };
 
