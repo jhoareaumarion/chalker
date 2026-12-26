@@ -37,6 +37,15 @@ export function watchSource(provider: string, device: string | null): string {
   return device === null ? `${brand}` : `${brand} ${device.replace(/ (?=[0-9]+\n?$)/, "\u00a0")}`;
 }
 
+/** « 18 h 05 », in a sentence, of « 18:05 »: SpokenTime, whose format is a .NET one on the site. */
+export function watchSpokenTime(
+  text: (key: "Watch.Time", hour: string, minute: string) => string,
+  start: string,
+): string {
+  const [hour = "", minute = ""] = start.split(":");
+  return text("Watch.Time", String(Number(hour)), minute);
+}
+
 /** « Polar · ceinture cardio · 18:05 – 18:57 · 52 min ». */
 export function watchLine(text: WatchText, workout: Workout, { start, end, minutes }: WorkoutView, block: WatchBlock) {
   const from = watchSource(workout.provider, workout.device);

@@ -84,7 +84,7 @@ export const workoutDismiss = (workout: Workout, sessionId: string): Workout =>
 /** The sports a session can be created from: those that have a pace. */
 export const WORKOUT_CARDIO_SPORTS: readonly string[] = Object.keys(WORKOUT_PACE_UNITS);
 
-export const workoutIsCardio = (workout: Workout) => WORKOUT_CARDIO_SPORTS.includes(workout.sport);
+export const workoutIsCardio = ({ sport }: Pick<Workout, "sport">) => WORKOUT_CARDIO_SPORTS.includes(sport);
 
 /** Only for a cardio sport with a distance. */
 export const workoutPace = (workout: Workout): WorkoutPace | null =>

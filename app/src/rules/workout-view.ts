@@ -17,7 +17,10 @@ export interface WorkoutView {
   readonly distance: string | null;
 }
 
-export function workoutViewOf(workout: Workout, zone: string): WorkoutView {
+export function workoutViewOf(
+  workout: Pick<Workout, "startsAt" | "endsAt" | "durationSeconds" | "distanceMeters">,
+  zone: string,
+): WorkoutView {
   const start = localTime(new Date(workout.startsAt), zone);
   const end = localTime(new Date(workout.endsAt), zone);
   const meters = workout.distanceMeters ?? 0;

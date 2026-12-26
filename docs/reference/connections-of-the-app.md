@@ -73,6 +73,8 @@ The phone forgets the access first, then tells the brand: `done`, `offline`, `fa
 | A sign-in to Chalker | as above: a paused brand goes on |
 | A brand has just been connected | that one, from the start (`brandConnected`) |
 | « Synchroniser maintenant » | that one |
+| A card or the page of a done session of the last 30 days, without a workout linked or proposed | Polar, unless it was asked less than 5 minutes ago, and not during a session being done |
+| « Chercher ma séance Polar » at the end of a run | Polar, also during the session |
 
 A result that the athlete has not seen yet stays on the page of the brand, whatever the next reading adds. Nothing is read during a session being done, but on request, nor **with the app closed**: the readers run in the page, and a work of WorkManager has none. A lost Polar is still asked, since a reading that works ends that state.
 

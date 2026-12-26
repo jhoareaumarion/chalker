@@ -18,6 +18,7 @@ import { isFollowed } from "../../run/phone";
 import type { Database } from "../../storage/database";
 import { nights, sessions, workouts } from "../../storage/tables";
 import { idsIn } from "../sessions/readSessions";
+import { connectedWatch } from "../sessions/watchData";
 
 /** What the run of a session begins with; null without such a session. */
 export async function readRun(data: Database, id: string, today: Day) {
@@ -68,9 +69,13 @@ async function readHistory(data: Database, today: Day) {
 
 export type RunRead = NonNullable<Awaited<ReturnType<typeof readRun>>>;
 
-/** The workout to link to a run that ends now, among those the phone has; null when there is none. */
+/**
+ * The watch connected and the workout to link to a run that ends now, among those the phone has; null before the end of
+ * the run, and without a watch.
+ */
 export async function readRunWorkout(data: Database, id: string, startedAt: number | null) {
-  if (startedAt === null) return null;
+  const watch = startedAt === null ? null : await connectedWatch(data);
+  if (startedAt === null || watch === null) return null;
   const zone = timeZone();
   const [started, ended] = [new Date(startedAt), new Date()];
   const { day } = localTime(started, zone);
@@ -83,5 +88,5 @@ export async function readRunWorkout(data: Database, id: string, startedAt: numb
     before,
     JSON.stringify(around.map((session) => session.id)),
   );
-  return workoutQueriesRun(id, started, ended, around, near, zone);
+  return { watch, found: workoutQueriesRun(id, started, ended, around, near, zone) };
 }

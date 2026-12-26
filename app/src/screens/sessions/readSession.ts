@@ -2,16 +2,18 @@ import { catalogues } from "../../catalogues";
 import { theSessionMap } from "../../data/muscles";
 import { allMovements, theAthlete } from "../../data/shared";
 import { comparisonViewsOf } from "../../rules/comparison-view";
+import type { Day } from "../../rules/days";
 import { MOVEMENT_CATALOGUE_MUSCLES } from "../../rules/movement-catalogue-rules";
 import { trainingAreaNamed } from "../../rules/place-catalogue-rules";
 import { sessionMapOf } from "../../rules/session-map";
 import type { Database } from "../../storage/database";
 import { sessions } from "../../storage/tables";
 import { idsIn, rowsOf } from "./readSessions";
+import { readProposals } from "./watchData";
 import { partWords } from "./words";
 
 /** All that the page of a session shows; null when there is none with this id. */
-export async function readSession(data: Database, id: string) {
+export async function readSession(data: Database, id: string, today: Day) {
   const [row] = await rowsOf(data, "id = ?", id);
   if (!row) return null;
   const { session, parts } = row;
@@ -28,6 +30,7 @@ export async function readSession(data: Database, id: string) {
         );
   return {
     row,
+    proposals: await readProposals(data, [row], today),
     movements,
     comparisons: comparisonViewsOf(session, attempts, athlete.sex, movements, partWords),
     muscles: session.isPlanned

@@ -6,7 +6,7 @@ export interface ButtonProps extends ButtonStyle {
   children: ReactNode;
   icon?: IconName;
   /** Replaces the text for a screen reader, when the text alone is not enough: « Supprimer la séance du 3 déc. ». */
-  name?: string;
+  name?: string | undefined;
   type?: "button" | "submit";
   disabled?: boolean | undefined;
   /** What the button started is not finished: a half ring turns after the label, and it cannot be pressed again. */

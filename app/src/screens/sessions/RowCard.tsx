@@ -1,5 +1,5 @@
 import { memo } from "react";
-import { useToday } from "../../clock";
+import { timeZone, useToday } from "../../clock";
 import { ChangedValue } from "../../components/ChangedValue";
 import { MovementTile } from "../../components/MovementTile";
 import { PartTiles } from "../../components/PartTiles";
@@ -28,7 +28,9 @@ import { zoneStackOf } from "../../rules/watch-block";
 import { watchCardLine, watchSource, zoneStackLabel } from "../../rules/watch-texts";
 import { type Workout, workoutCardioDose } from "../../rules/workout";
 import { isRunOffered } from "../../run/offered";
+import { Proposal } from "./Proposal";
 import { Scores } from "./Scores";
+import type { ShownWorkout } from "./watchData";
 import { dateShown, partWords, pillOf, sessionTexts } from "./words";
 
 export interface RowCardProps {
@@ -36,10 +38,12 @@ export interface RowCardProps {
   movements: Movements;
   /** It holds the best attempt of a version of a benchmark, said in its history. */
   best?: boolean;
+  /** A workout of the watch that may be this session. */
+  proposal?: ShownWorkout | undefined;
 }
 
 /** A session in the list: _SessionCard.cshtml. */
-export const RowCard = memo(function RowCard({ row, movements, best }: RowCardProps) {
+export const RowCard = memo(function RowCard({ row, movements, best, proposal }: RowCardProps) {
   const { session, parts, watch } = row;
   const scores = sessionRowScores(row, movements, partWords);
   const today = useToday();
@@ -78,6 +82,14 @@ export const RowCard = memo(function RowCard({ row, movements, best }: RowCardPr
             </Scores>
           )}
           {watch && <Watched workout={watch} load={sessionRowLoad(row)} />}
+          {proposal && (
+            <Proposal
+              workout={proposal}
+              sessionId={session.id}
+              zone={timeZone()}
+              onCardOf={sessionRowName(row, movements, partWords)}
+            />
+          )}
         </>
       }
     >
@@ -107,7 +119,7 @@ function Watched({ workout, load }: { workout: Workout; load: number | null }) {
   );
 }
 
-function PartOfCard({ row, part, movements }: Omit<RowCardProps, "best"> & { part: SessionPart }) {
+function PartOfCard({ row, part, movements }: Pick<RowCardProps, "row" | "movements"> & { part: SessionPart }) {
   const { maxes } = row;
   const tiles = movementTilesOf<SetEffortView>(
     part,

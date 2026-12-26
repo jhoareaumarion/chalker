@@ -55,7 +55,6 @@
   "Run.Search.FoundText": "Il devient ton PR quand la séance est validée.",
   "Run.Watch.Found": "Associer la séance {0} de {1}, {2} min",
   "Watch.Block": "Montre",
-  "Watch.Time": "{0} h {1}",
   "Watch.Average": "moyenne {0} bpm",
   "Prep.Begin.Anyway": "Commencer quand même",
   "Prep.Cancel": "Annuler l’ajustement",
@@ -210,5 +209,11 @@
   "Feel.Title": "Ton ressenti",
   "Feel.Intro": "Note-le avant la séance : tu pourras suivre tes tendances au fil des semaines.",
   "Feel.Skip": "Passer",
-  "Feel.Continue": "Continuer"
+  "Feel.Continue": "Continuer",
+  "Run.Watch.Sync.polar": "Synchronise ta montre avec Polar Flow, puis cherche ta séance.",
+  "Run.Watch.Sync.garmin": "Synchronise ta montre avec Garmin Connect, puis cherche ta séance.",
+  "Run.Watch.Search": "Chercher ma séance {0}",
+  "Run.Watch.Searching": "Recherche auprès de {0}…",
+  "Run.Watch.NotYet": "Pas encore là. {0} peut mettre quelques minutes à l’envoyer. Réessaie, ou associe-la plus tard depuis la carte de la séance.",
+  "Run.Watch.Retry": "Réessayer"
 }
