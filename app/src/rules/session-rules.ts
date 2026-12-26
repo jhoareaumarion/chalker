@@ -11,6 +11,7 @@ import type {
   ForTimePart,
   FreeFormPart,
   LineQuantity,
+  MaxUnit,
   PartMovement,
   PlannedSet,
   RestPart,
@@ -388,6 +389,8 @@ const within = (value: number | null | undefined, least: number, most: number) =
 export interface NewLine {
   readonly movementId: string;
   readonly sets: readonly NewLineSet[];
+  /** As many as possible is asked of the movement, in this unit. */
+  readonly maxUnit?: MaxUnit | undefined;
 }
 
 export interface NewLineSet {
@@ -428,6 +431,7 @@ export const sessionPartListMovements = <Part extends SessionPart>(
         reps: set.reps,
         prDeclined: false,
         restSeconds: set.restSeconds,
+        ...(line.maxUnit && { maxUnit: line.maxUnit }),
         quantities: set.quantities.map(
           ({ unit, value, pair }): LineQuantity => ({ id: newId(), unit, value, pair: pair && unit === "kg" }),
         ),

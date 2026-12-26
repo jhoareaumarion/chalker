@@ -271,7 +271,12 @@ function checkPart(fields: PartFields, plan: boolean, benchmarks: BenchmarkCatal
   let sole: number | null = null;
   if (wod) {
     if (lines.length > PART_MOVEMENT_MAX_PER_PART) errors.push(formError("movementCountInvalid"));
-    const listed = lines.map((line, l) => ({ movementId: line.movementId, sets: checkSets(line, l, errors) }));
+    const listed = lines.map((line, l) => ({
+      movementId: line.movementId,
+      sets: checkSets(line, l, errors),
+      // A rest is never in max.
+      maxUnit: line.isRest ? undefined : line.maxUnit,
+    }));
     const total = part?.type === "emom" ? emomPartTotalSeconds(part) : null;
     const intervals = type === "emom" ? checkIntervals(lines, total, errors) : null;
     // A For Time of words only can be in rounds too: one block, with no line.
@@ -798,6 +803,7 @@ export function sessionInputPlannedFields(planned: AmrapPart | ForTimePart | Emo
         moreSets: others.map((set) => newLineSetFields(text(set.reps), quantities(set))),
         buyIn: first.isBuyIn,
         block: first.block,
+        ...(first.maxUnit && { maxUnit: first.maxUnit }),
       }),
     ),
     times: String(planned.times),

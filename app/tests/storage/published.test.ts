@@ -95,6 +95,9 @@ it.each(migrations.map((_, index) => index + 1))("version %i becomes the newest 
   expect(await database.all(siteCopies)).toHaveLength(version < 3 ? 0 : 1);
   expect(await database.all(sessionFeelings)).toHaveLength(version < 4 ? 0 : 2);
   expect(await database.all(brandReadings)).toHaveLength(version < 5 ? 0 : 1);
+  // Nothing was in max before the column (ADR 0071).
+  const lines = (await database.all(sessions)).flatMap(({ parts }) => parts.flatMap((part) => part.movements));
+  expect(lines.some((line) => line.maxUnit === "cal")).toBe(version >= 6);
   published.close();
   await fresh.close();
   await database.close();

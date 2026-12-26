@@ -322,7 +322,7 @@ function doneLines(
   const lines: NewLine[] = [];
   let endsWithRest = false;
   for (const line of planned) {
-    const [{ movementId }] = line;
+    const [{ movementId, maxUnit }] = line;
     if (sessionRunIsRest(line, movements)) {
       // A rest stands between two lines kept.
       if (lines.length > 0 && !endsWithRest) {
@@ -344,7 +344,9 @@ function doneLines(
       else runs.push({ movementId: id, sets: [set] });
     }
     for (const run of runs) {
-      for (const sets of chunks(run.sets, PART_MOVEMENT_MAX_SETS)) lines.push({ movementId: run.movementId, sets });
+      for (const sets of chunks(run.sets, PART_MOVEMENT_MAX_SETS)) {
+        lines.push({ movementId: run.movementId, sets, maxUnit });
+      }
     }
     if (runs.length > 0) endsWithRest = false;
   }
@@ -379,6 +381,7 @@ function unscored(plan: AmrapPart | ForTimePart | EmomPart, newId: NewId): Sessi
     emptyWod(plan, newId),
     lines.map((line) => ({
       movementId: line[0].movementId,
+      maxUnit: line[0].maxUnit,
       sets: line.map((set) => ({
         reps: set.reps,
         quantities: partMovementOrderedQuantities(set),
