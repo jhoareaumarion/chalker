@@ -8,10 +8,12 @@ import { focusTitle, useBack } from "../../navigation";
 import { page } from "../../page";
 import { database } from "../../storage/storage";
 import { useStore } from "../../store";
+import { readSwitch } from "../../switch/switching";
 import { TurnOn } from "../backup/TurnOn";
 import { useAction } from "../prs/useAction";
 import { Choice } from "./Choice";
 import { type Arrival, forgetArrival, keepArrival, readArrival } from "./draft";
+import { GiveUpCopy } from "./GiveUpCopy";
 import { Level } from "./Level";
 import { Maxes } from "./Maxes";
 import { Ready } from "./Ready";
@@ -31,6 +33,7 @@ function Start() {
   const [missed, setMissed] = useState(0);
   const [refused, setRefused] = useState(0);
   const { busy, run } = useAction();
+  const [givingUp, setGivingUp] = useState(false);
   const backups = useStore(backing).on;
   /** The logbook, once written: a second try of what follows must not begin another one. */
   const written = useRef<Begun | null>(null);
@@ -53,6 +56,8 @@ function Start() {
 
   const invalid = () => START_LIFTS.some((lift) => maxError(maxes[lift] ?? "", today) !== null);
   const toLevel = () => keep({ screen: "level" });
+  /** What was copied for a switch that is not over goes first, once the athlete knows. */
+  const begin = async () => ((await readSwitch(await database()))?.first ? setGivingUp(true) : toLevel());
   const leaveMaxes = () => {
     if (invalid()) return setRefused((times) => times + 1);
     setRefused(0);
@@ -106,7 +111,12 @@ function Start() {
         />
       );
     case "choice":
-      return <Choice onNew={toLevel} />;
+      return (
+        <>
+          <Choice onNew={() => void begin()} />
+          {givingUp && <GiveUpCopy onClose={() => setGivingUp(false)} onDone={toLevel} />}
+        </>
+      );
     case "level": {
       const marked = declaredSkills(skills, [], today, "").length;
       const loads = START_LIFTS.filter((lift) => maxes[lift]?.trim()).length;

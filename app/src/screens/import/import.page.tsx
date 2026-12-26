@@ -1,45 +1,26 @@
-import { type ReactNode, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { account, signIn } from "../../account/account";
 import { backing } from "../../backup/automatically";
 import { texts as backupTexts } from "../../backup/words";
-import { catalogues } from "../../catalogues";
 import { ActionBar } from "../../components/ActionBar";
 import { Alert } from "../../components/Alert";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
-import { Count } from "../../components/Count";
-import { Icon } from "../../components/Icon";
 import { List } from "../../components/List";
-import { ProgressBar } from "../../components/ProgressBar";
 import { Row } from "../../components/Row";
-import { Tag } from "../../components/Tag";
-import { allMovements } from "../../data/shared";
 import { useData } from "../../data/useData";
 import { logbook, logbookBegun, START } from "../../logbook";
 import { close, focusTitle, open, restart, useBack } from "../../navigation";
 import { page } from "../../page";
 import type { Erased } from "../../site-copy/check";
-import { type CopyState, megabytes } from "../../site-copy/copying";
 import { siteCopy } from "../../site-copy/site-copy";
-import {
-  differenceLines,
-  differencePoints,
-  differenceText,
-  differenceTitle,
-  failureText,
-  figureLines,
-  sessionLine,
-  texts,
-} from "../../site-copy/words";
-import type { Database } from "../../storage/database";
-import { type SiteCopy, sessions } from "../../storage/tables";
+import { differencePoints, differenceText, differenceTitle, figureLines, texts } from "../../site-copy/words";
+import type { SiteCopy } from "../../storage/tables";
 import { useStore } from "../../store";
-import { partTexts, skillsetName } from "../../texts/texts";
-import { update } from "../../update/update";
 import { TurnOn } from "../backup/TurnOn";
+import { DifferenceCards, Failed, LastSession, Running, readLastSession, Screen } from "./CopyScreens";
 import { Facts } from "./Facts";
 import { ReplaceDialog } from "./ReplaceDialog";
-import { useScreenOn } from "./useScreenOn";
 
 /** The copy from the site, once signed in (3 to 5b of carnet-du-site-ecrans.html). */
 function Import() {
@@ -106,9 +87,16 @@ function Import() {
       );
     }
     case "running":
-      return <Running step={state.step} />;
+      return <Running step={state.step} onStop={toTheStart} />;
     case "failed":
-      return <Failed failure={state} />;
+      return (
+        <Failed
+          failure={state}
+          onLater={toTheStart}
+          onAgain={() => void siteCopy.start()}
+          onSignIn={(another) => void signInAgain(another)}
+        />
+      );
     case "empty":
       return <Empty />;
     case "difference":
@@ -124,89 +112,6 @@ function toTheStart() {
   if (!logbook.get()) restart(START);
   else if (siteCopy.former.get()) logbookBegun("/profile", "/profile/site-copy");
   else logbookBegun("/profile");
-}
-
-const Screen = ({ title, children }: { title: string; children: ReactNode }) => (
-  <div className="stack">
-    <h1>{title}</h1>
-    {children}
-  </div>
-);
-
-function Running({ step }: Pick<Extract<CopyState, { at: "running" }>, "step">) {
-  useScreenOn();
-  return (
-    <div className="stack">
-      <div className="stack-sm">
-        <h1>{texts("Copying")}</h1>
-        <p>{texts("Copying.Note")}</p>
-      </div>
-      {step.step === "download" ? <Download {...step} /> : <Checking />}
-      <p className="muted">{texts("Copying.Unchanged")}</p>
-      <ActionBar>
-        <Button look="ghost" disabled={step.step === "place"} onClick={toTheStart}>
-          {texts("Stop")}
-        </Button>
-      </ActionBar>
-    </div>
-  );
-}
-
-function Download(step: { done: number; total: number }) {
-  const { done, total } = megabytes(step);
-  const [received, all] = [String(done), String(total)];
-  return (
-    <>
-      <Card gap="sm">
-        <div className="title-row">
-          <p>
-            <strong>{texts("Download")}</strong>
-          </p>
-          <Count>{texts("Download.Count", received, all)}</Count>
-        </div>
-        <ProgressBar value={step.done} max={Math.max(1, step.total)} name={texts("Download.Name", received, all)} />
-      </Card>
-      <p className="muted">{texts("Download.Next")}</p>
-    </>
-  );
-}
-
-function Checking() {
-  return (
-    <List>
-      <Row title={texts("Download")} note={texts("Download.Done")} end={<Icon name="i-check" />} />
-      <Row busy title={texts("Check")} note={texts("Check.Now")} />
-    </List>
-  );
-}
-
-function Failed({ failure }: { failure: Extract<CopyState, { at: "failed" }> }) {
-  const { title, note } = failureText(failure);
-  const { problem } = failure;
-  const [text, does] =
-    problem === "version"
-      ? ([texts("Update"), () => void update.start()] as const)
-      : problem === "signedOut"
-        ? ([texts("SignIn"), () => void signInAgain()] as const)
-        : problem === "refused"
-          ? ([texts("OtherAccount"), () => void signInAgain(true)] as const)
-          : ([texts("Again"), () => void siteCopy.start()] as const);
-  return (
-    <Screen title={texts("Failed")}>
-      <Alert kind="error" role="alert" title={title} {...(problem === "network" && { icon: "i-offline" })}>
-        <p>{[note, texts("Failed.Nothing")].filter(Boolean).join(" ")}</p>
-      </Alert>
-      <p className="muted">{texts("Failed.Again")}</p>
-      <ActionBar>
-        <Button look="ghost" onClick={toTheStart}>
-          {texts("Later")}
-        </Button>
-        <Button look="primary" onClick={does}>
-          {text}
-        </Button>
-      </ActionBar>
-    </Screen>
-  );
 }
 
 /** The sign-in, then the copy. Its own page tells what goes wrong with it. */
@@ -242,15 +147,7 @@ function Differs({ copy: { differences }, placing }: { copy: SiteCopy; placing: 
       <Alert kind="warn" title={differencePoints(differences)}>
         <p>{differenceText(differences)}</p>
       </Alert>
-      {differences.map((difference) => (
-        <Card gap="sm" key={difference.area}>
-          <div className="title-row">
-            <p className="label">{texts(`Area.${difference.area}`)}</p>
-            <Tag look="error">{texts("Difference")}</Tag>
-          </div>
-          <Facts items={differenceLines(difference)} />
-        </Card>
-      ))}
+      <DifferenceCards differences={differences} />
       <p>{texts("Site.Whole")}</p>
       <ActionBar>
         <Button look="ghost" busy={placing} onClick={() => void siteCopy.keep()}>
@@ -287,13 +184,7 @@ function Copied({ copy, onContinue }: { copy: SiteCopy; onContinue: () => void }
           ])}
         />
       </Card>
-      {last && (
-        <Card gap="sm">
-          <p className="label">{texts("Last")}</p>
-          <p>{last}</p>
-          <p className="muted small">{texts("Last.Note")}</p>
-        </Card>
-      )}
+      {last && <LastSession line={last} note={texts("Last.Note")} />}
       <ActionBar>
         <Button look="primary" onClick={onContinue}>
           {texts("Continue")}
@@ -301,15 +192,6 @@ function Copied({ copy, onContinue }: { copy: SiteCopy; onContinue: () => void }
       </ActionBar>
     </Screen>
   );
-}
-
-/** « Sam. 19 déc. 2026 · Back squat, AMRAP 12′ »: the last one that was done, null without one. */
-async function readLastSession(data: Database): Promise<string | null> {
-  const latest =
-    "id = (select id from sessions where is_planned = 0 order by performed_on desc, performed_at desc, created_at desc limit 1)";
-  const [last] = await data.all(sessions, latest);
-  const self = { ...catalogues, text: partTexts, skillsetName, warmupEnabled: true };
-  return last ? sessionLine(last, await allMovements(data), self) : null;
 }
 
 function Ready() {

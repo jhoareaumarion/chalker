@@ -1,4 +1,5 @@
 import { draftKind, isRunning } from "../data/sessionDrafts";
+import type { Movements } from "../rules/movement";
 import type { RepMaxRecord } from "../rules/rep-max-record";
 import type { Session } from "../rules/session";
 import type { Database } from "../storage/database";
@@ -17,6 +18,8 @@ export interface NewThere {
   readonly records: readonly RepMaxRecord[];
   /** Skills, weights, movements, settings, PRs put aside. */
   readonly others: number;
+  /** By id: some may be known there only. */
+  readonly movements: Movements;
   /** All of them, to know them again after the athlete left them out. */
   readonly rows: readonly LeftOut[];
 }
@@ -185,6 +188,7 @@ export async function compare(
   const there: NewThere = {
     sessions: await some(site, sessions, newSessions),
     records: await some(site, records, recordsThere),
+    movements: await site.movements(),
     others:
       othersThere.reduce((sum, rows) => sum + rows.length, 0) + pressesOf(asideThere) + Number(settings === "site"),
     rows: [
