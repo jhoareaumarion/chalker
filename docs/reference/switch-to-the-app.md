@@ -79,3 +79,23 @@ The app calls it once, right after a sign-in that the athlete asked for to start
 ## After the switch
 
 The backups, the relay for Polar and Withings, `/me` and the export (until the deletion) answer as before, whatever the state.
+
+## On the phone
+
+The code is `app/src/switch/`; its page is `/switch` (`app/src/screens/switch/`). No screen leads to it yet.
+
+The passage is the row of `site_switches`, in the logbook itself: a copy, and then a backup, holds how far it had gone. There is one row at most.
+
+| Step | Done when |
+| --- | --- |
+| the copy | the logbook of the site is in place, or the one of the phone is kept, and the row holds `copy`. Both are one transaction |
+| the key | the backups are on |
+| the backup | the last one received holds the logbook as it is now (`mark` in the state of the backups). A new entry makes it old |
+| the request | `asked_at` and the backup are written before it leaves, only if nothing was noted since that backup |
+| the end | `switched_at` is written. The next backup carries it |
+
+- On a first opening (`first`), the copy is no logbook until the end: the app opens on the first choice and `/switch`, and nothing is noted in it. « Commencer un nouveau carnet » erases it, only while `/me` says `open`.
+- With two logbooks that both have new entries, the athlete chooses one. What stays out is listed in `left_out`, to be known at the next copy. The nights, workouts and weigh-ins of the site are added to the logbook of the phone; one that was deleted here stays deleted.
+- An answer that is lost changes nothing here: the app asks `/me`, at once, at each opening and on each return, and sends the same request again if the site is still `open`.
+- A switch is this phone's when `switchedWith` is a backup that it has asked with, also before a newer copy. Those are kept outside the logbook, so that a backup restored elsewhere does not bring them. Any other one was made on another phone: this one keeps what it has.
+- Once `/me` has an `undone` of that same `switchedAt`, Accueil lists what was noted or corrected here since the copy that the site knows.

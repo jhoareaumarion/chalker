@@ -5,6 +5,7 @@ import { isOnScreen } from "../onScreen";
 import { copyCatalogues, copyTurn, siteSource } from "../site-copy/site-copy";
 import { androidSqlite } from "../storage/android";
 import { database } from "../storage/storage";
+import { deletionSeen, undoneSeen } from "./after";
 import { switching } from "./switching";
 import { whereIsIt } from "./where";
 
@@ -30,6 +31,22 @@ export const where = whereIsIt(me, signedIn, {
   forget: () => localStorage.removeItem(KEY),
 });
 
+const ASKED = "site-switch-asked";
+
+const asked = {
+  read: (): readonly string[] => {
+    try {
+      const kept: unknown = JSON.parse(localStorage.getItem(ASKED) ?? "[]");
+      return Array.isArray(kept) ? kept.map(String) : [];
+    } catch {
+      return [];
+    }
+  },
+  add(id: string) {
+    localStorage.setItem(ASKED, JSON.stringify([...new Set([...this.read(), id])]));
+  },
+};
+
 /** The passage from the site to the app: `useStore(appSwitch.copy)`, `useStore(appSwitch.asking)`. */
 export const appSwitch = switching({
   source: siteSource,
@@ -39,11 +56,17 @@ export const appSwitch = switching({
   turn: copyTurn,
   where,
   post,
+  asked,
   backing,
 });
 
-/** Everything is erased (#1112): what the site said goes too. */
-export const forgetSwitch = () => where.forget();
+/** Everything is erased (#1112): what the site said goes too, and what was seen of it. */
+export const forgetSwitch = () => {
+  where.forget();
+  deletionSeen.forget();
+  undoneSeen.forget();
+  localStorage.removeItem(ASKED);
+};
 
 /** Once, when the app opens: a switch whose answer was lost is looked up, and where the logbook is, now and then. */
 export function followSwitch() {

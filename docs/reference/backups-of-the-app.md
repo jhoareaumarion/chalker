@@ -117,7 +117,9 @@ On an emulator with Android 16, December 2026, against a real server on the same
 | `no_backup/chalker.received`, `databases/chalker-restoredSQLite.db` | the file and what it holds, during a restore |
 | `no_backup/androidx.work.workdb` | what WorkManager planned |
 | `localStorage`, `backup-warning-put-off` | the day of the last « Plus tard » |
-| `localStorage`, `site-of-the-logbook` | what the site last said of where the logbook is, and to which account. « Effacer mes données » removes it |
+| `localStorage`, `site-switch-asked` | the backups that this phone has asked the site to switch with. A switch made with one of them is its own, even when the answer came after a new copy |
+| `localStorage`, `site-deletion-seen`, `site-switch-undone-seen` | what Accueil has said once of the site |
+| `localStorage`, `site-of-the-logbook` | what the site last said of where the logbook is, and to which account. « Effacer mes données » removes it, and those of the two rows above |
 
 ## Permissions
 

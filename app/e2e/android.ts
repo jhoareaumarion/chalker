@@ -1,9 +1,10 @@
 import type { Page } from "@playwright/test";
-import type { Problem } from "../src/account/phone";
+import type { PostTo, Problem } from "../src/account/phone";
 import type { BackupFiles } from "../src/backup/backup";
 import type { BackupProblem, BackupState, StoredBackup } from "../src/backup/phone";
 import { Database, save } from "../src/storage/database";
-import { openFile } from "../src/storage/open";
+import { mark } from "../src/storage/mark";
+import { NAME, openFile } from "../src/storage/open";
 import type { Sqlite, SqliteFile } from "../src/storage/sqlite";
 import { athletes } from "../src/storage/tables";
 import { newFiles } from "../tests/backup/node-files";
@@ -54,6 +55,8 @@ export interface Homelab {
     string,
     { problem: Problem } | { status?: number; pieces: string[]; cut?: Problem; waits?: boolean }
   >;
+  /** What each address answers to what the app sends, in turn. */
+  posts?: Partial<Record<PostTo, ({ problem: Problem } | { status: number; body: object })[]>>;
 }
 
 /**
@@ -65,6 +68,12 @@ export async function android(page: Page, version?: Play, given?: Sqlite, homela
   const sqlite = given ?? (await begun(nodeSqlite()));
   await page.exposeFunction("sqlitePlugin", sqlitePlugin(sqlite));
   await page.exposeFunction("openBackup", openBackup);
+  await page.exposeFunction("markOfLogbook", async () => {
+    const file = await sqlite.open(NAME);
+    const [row] = await file.query(mark);
+    await file.close();
+    return String(Object.values(row ?? {})[0]);
+  });
   await page.addInitScript(
     ({ given, homelab }) => {
       const listeners: Record<string, (data: unknown) => void> = {};
@@ -75,6 +84,8 @@ export async function android(page: Page, version?: Play, given?: Sqlite, homela
         calls: [] as string[],
         notifications: { allowed: true, toAsk: false },
         homelab,
+        /** What the app sent. */
+        posted: [] as { to: string; body: string }[],
         /** The file that was last saved. */
         saved: { name: "", text: "" },
         say: (name: string, data: unknown = {}) => listeners[name]?.(data),
@@ -87,7 +98,7 @@ export async function android(page: Page, version?: Play, given?: Sqlite, homela
         phone.say("changed", name === undefined ? {} : { name });
       };
       const bodies = new Map<number, { pieces: string[]; cut?: string; waits?: boolean }>();
-      const account: Record<string, (options: { id: number; path: string }) => unknown> = {
+      const account: Record<string, (options: { id: number; path: string; to: string; body: string }) => unknown> = {
         open: () => (phone.homelab.name === undefined ? {} : { name: phone.homelab.name }),
         signIn: () => {
           const end = phone.homelab.signIn ?? { result: "signed-in" as const, name: "athlete@exemple.fr" };
@@ -97,6 +108,12 @@ export async function android(page: Page, version?: Play, given?: Sqlite, homela
         },
         signOut: () => (phone.homelab.signOut ? refuse(phone.homelab.signOut.problem) : changed()),
         openSite: () => {},
+        post: ({ to, body }) => {
+          phone.posted.push({ to, body });
+          const answer = phone.homelab.posts?.[to as PostTo]?.shift() ?? { problem: "unavailable" };
+          if ("problem" in answer) return refuse(answer.problem);
+          return { status: answer.status, body: JSON.stringify(answer.body) };
+        },
         request: ({ id, path }) => {
           const answer = phone.homelab.answers?.[path] ?? { problem: "unavailable" };
           if ("problem" in answer) return refuse(answer.problem);
@@ -117,9 +134,10 @@ export async function android(page: Page, version?: Play, given?: Sqlite, homela
         ...homelab.backups,
         state: homelab.backups?.state ?? { on: false, ended: 0, late: false },
       };
-      const nextBackup = () => {
+      const nextBackup = async () => {
+        const mark = await (window as unknown as { markOfLogbook: () => Promise<string> }).markOfLogbook();
         const { failed, last, running, ...state } = backups.state;
-        const one = { id: "made", receivedAt: new Date().toISOString(), size: 4_000_000 };
+        const one = { id: "made", receivedAt: new Date().toISOString(), size: 4_000_000, mark };
         if (!backups.fails) backups.stored.unshift(one);
         backups.state = {
           ...state,
@@ -282,7 +300,7 @@ export async function android(page: Page, version?: Play, given?: Sqlite, homela
             if (plugin === "Account") {
               const another = (options as { another?: boolean } | undefined)?.another === true;
               phone.calls.push(`${plugin}.${method}${another ? " another" : ""}`);
-              return account[method]?.(options as { id: number; path: string });
+              return account[method]?.(options as { id: number; path: string; to: string; body: string });
             }
             // Nothing is connected.
             if (plugin === "Connections") return method === "open" ? { polar: "none", withings: "none" } : undefined;
@@ -322,6 +340,7 @@ export async function android(page: Page, version?: Play, given?: Sqlite, homela
     notifications: { allowed: boolean; toAsk: boolean };
     homelab: Homelab;
     saved: { name: string; text: string };
+    posted: { to: string; body: string }[];
     say: (name: string, data?: unknown) => void;
   };
   const inPage = <Argument, Result>(does: (phone: Phone, argument: Argument) => Result, argument: Argument) =>
@@ -339,6 +358,7 @@ export async function android(page: Page, version?: Play, given?: Sqlite, homela
       }, answer),
     calls: () => inPage((phone) => phone.calls, null),
     saved: () => inPage((phone) => phone.saved, null),
+    posted: () => inPage((phone) => phone.posted, null),
     /** Whether Android shows the notifications, and whether it is still to ask. */
     notificationsAre: (state: { allowed: boolean; toAsk: boolean }) =>
       inPage((phone, given) => {

@@ -2,13 +2,14 @@ import { Capacitor } from "@capacitor/core";
 import { closeOthers, places, restart } from "./navigation";
 import { leaveCards } from "./run/phone";
 import { runToReopen } from "./run/reopen";
-import { forgetArrival } from "./screens/start/draft";
+import { forgetArrival, keepArrival, readArrival } from "./screens/start/draft";
 import { sessionInProgress } from "./sessionInProgress";
 import type { Logbook } from "./storage/database";
 import { IMPORTED, RESTORED } from "./storage/open";
 import { storageProblem } from "./storage/problem";
 import { database, hasLogbook } from "./storage/storage";
 import { store } from "./store";
+import { readSwitch } from "./switch/switching";
 
 /**
  * Whether there is a logbook on this phone; null until the data is open. Without one, the app has only the screen that
@@ -28,6 +29,12 @@ export function logbookBegun(...others: readonly string[]) {
   logbook.set(true);
   erased.set(false);
   restart("/", ...others);
+}
+
+/** « Commencer un nouveau carnet », from a page that is over the first arrival: its level is next. */
+export function beginNew() {
+  keepArrival({ ...readArrival(), screen: "level" });
+  restart(START);
 }
 
 /**
@@ -50,7 +57,9 @@ const ways: Readonly<Record<string, string>> = { [IMPORTED]: "/import", [RESTORE
  * that did it says how it ended.
  */
 export function closeFormer({ from }: Logbook) {
-  const way = from === null ? undefined : ways[from];
+  const by = from === null ? undefined : ways[from];
+  // The switch takes the site by the same way as the import.
+  const way = by === "/import" && places.get().some(({ address }) => address === "/switch") ? "/switch" : by;
   if (!way || logbook.get() !== true) return; // the first arrival has nothing open
   if (places.get().at(-1)?.address === way) closeOthers();
   else restart("/", way);
@@ -76,6 +85,14 @@ export async function followLogbook() {
     const data = await database();
     data.logbook.subscribe(() => closeFormer(data.logbook.get()));
     // The arrival may have been left in the middle for a copy of the site, and the app stopped at the end of it.
+    const passage = has ? await readSwitch(data) : null;
+    if (passage?.first && passage.switchedAt === null) {
+      // The site is still the logbook: what was copied waits for the switch, and nothing is noted in it.
+      if (readArrival().screen === "tiles") keepArrival({ ...readArrival(), screen: "choice" });
+      leaveCards();
+      restart(START, "/switch");
+      return logbook.set(false);
+    }
     if (has) {
       forgetArrival();
       await reopenRun();

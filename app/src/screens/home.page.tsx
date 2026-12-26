@@ -16,6 +16,7 @@ import { HomeProgression } from "./home/HomeProgression";
 import { HomeToDo } from "./home/HomeToDo";
 import { readHome } from "./home/readHome";
 import { partWords } from "./sessions/words";
+import { SwitchNotices } from "./switch/SwitchNotices";
 
 /** « J'ai vu »: these movements are not announced again. */
 async function seen(completed: readonly Movement[]) {
@@ -32,6 +33,7 @@ function Home() {
       <HomeHead today={today} />
       <UpdateNotice />
       <BackupNotice />
+      <SwitchNotices />
       <AppsNotices />
       <CalendarLost />
       <NotGoingNotice page="/" />

@@ -98,6 +98,8 @@ async function aPhone(server: ReturnType<typeof homelab>, { copied = false } = {
       backups.last = { ...server.receive(await held()), size: 1 };
     },
   };
+  /** Of the phone: it outlives the app, and no logbook holds it. */
+  const asked: string[] = [];
   const opened = () => {
     const where = whereIsIt(server.me, () => "athlete@exemple.fr", {
       read: () => null,
@@ -112,6 +114,7 @@ async function aPhone(server: ReturnType<typeof homelab>, { copied = false } = {
       turn: newTurn(),
       where,
       post: server.post,
+      asked: { read: () => asked, add: (id) => void asked.push(id) },
       backing: { get: () => backups, now: async () => void backups.pressed++ },
     });
   };
@@ -285,7 +288,7 @@ it("a switch made on another phone ends the passage of this one, and keeps its l
   server.site = { ...server.site, state: "switched", switchedAt: server.now(), switchedWith: "of-another" };
   await app.confirm();
   expect(app.asking.get()).toBe("elsewhere");
-  expect(await row()).toBeNull();
+  expect(await row()).toMatchObject({ first: true, switchedAt: null });
   expect(await phone.count("sessions")).toBe(4);
   await app.start();
   expect(app.copy.get()).toEqual({ at: "elsewhere" });
@@ -418,4 +421,89 @@ it("a lost answer is looked up again when the app comes back", async () => {
   await app.resume();
   expect(app.asking.get()).toBe("done");
   expect(server.asked).toHaveLength(1);
+});
+
+/** The request is given up, a new copy is made here, and only then does the site handle it. */
+async function lateSwitch() {
+  const all = await ready();
+  const { app, server, note, noted, phone } = all;
+  server.fails.push("lost");
+  await app.confirm();
+  expect(app.asking.get()).toBe("unconfirmed");
+  await note("2027-01-05");
+  await app.start({ first: true });
+  expect(app.copy.get().at).toBe("copied");
+  expect((await all.row())?.askedAt).toBeNull();
+  server.answer("version 1", "backup-1");
+  expect(server.site.switchedWith).toBe("backup-1");
+  const isWhole = async () => {
+    expect(await noted("2027-01-05")).toBe(1);
+    expect(await phone.count("sessions")).toBe(4);
+    expect(await all.row()).toMatchObject({ switchedAt: server.site.switchedAt, backupId: "backup-1" });
+    expect(all.backups.pressed).toBe(1);
+  };
+  return { ...all, isWhole };
+}
+
+it("a request given up and done late is ours, after a new copy: the opening finds it", async () => {
+  const { opened, isWhole } = await lateSwitch();
+  const again = opened();
+  await again.resume();
+  expect(again.asking.get()).toBe("done");
+  await isWhole();
+});
+
+it("a request given up and done late is ours, after a new copy: so do the next press and the next copy", async () => {
+  const pressed = await lateSwitch();
+  await pressed.backups.make();
+  await pressed.app.confirm();
+  expect(pressed.app.asking.get()).toBe("done");
+  await pressed.isWhole();
+
+  const copied = await lateSwitch();
+  await copied.app.start({ first: true });
+  expect(copied.app.asking.get()).toBe("done");
+  await copied.isWhole();
+});
+
+it("a phone that restored the backup of another one does not take its request for its own", async () => {
+  const { server, sqlite: _, ...one } = await ready();
+  server.fails.push("lost");
+  await one.app.confirm();
+  server.answer("version 1", "backup-1");
+  const other = await aPhone(server, { copied: true });
+  const app = other.opened();
+  await app.start();
+  expect(app.copy.get()).toEqual({ at: "elsewhere" });
+  expect(await other.phone.count("sessions")).toBeGreaterThan(0);
+});
+
+it("on a first opening, the copy that waits is no logbook until the athlete says so", async () => {
+  const { app, server, phone, row } = await ready();
+  server.site = { ...server.site, state: "switched", switchedAt: server.now(), switchedWith: "of-another" };
+  await app.confirm();
+  expect(app.asking.get()).toBe("elsewhere");
+  expect(await row()).toMatchObject({ first: true, switchedAt: null });
+  expect(await app.giveUp()).toBe("kept"); // the site may have nothing left
+  expect(await phone.count("sessions")).toBe(4);
+  expect(await app.keepCopy()).toBe(true);
+  expect(await row()).toBeNull();
+  expect(await phone.count("sessions")).toBe(4);
+  expect(await app.keepCopy()).toBe(false);
+});
+
+it("gives the copy up for a new logbook, only while the site is the logbook", async () => {
+  const { app, server, phone, note, row } = await ready();
+  server.offline = true;
+  expect(await app.giveUp()).toBe("offline");
+  server.offline = false;
+  await note("2027-01-05");
+  expect(await app.giveUp()).toBe("kept");
+  expect(await phone.count("sessions")).toBe(4);
+  const other = await ready();
+  expect(await other.app.giveUp()).toBe("done");
+  expect(await other.row()).toBeNull();
+  expect(await other.phone.count("sessions")).toBe(0);
+  expect(await other.phone.count("athletes")).toBe(0);
+  expect(await row()).not.toBeNull();
 });
