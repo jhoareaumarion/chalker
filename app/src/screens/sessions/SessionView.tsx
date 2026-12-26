@@ -26,6 +26,7 @@ import { texts as entryTexts } from "../entry/source";
 import { ComparisonCard } from "./ComparisonCard";
 import { EffortCard } from "./EffortCard";
 import { PartContent } from "./PartContent";
+import { useAwaitedWorkout } from "./Proposal";
 import type { SessionRead } from "./readSession";
 import { Scores } from "./Scores";
 import { SessionHead } from "./SessionHead";
@@ -39,7 +40,9 @@ export interface SessionViewProps extends SessionRead {
 }
 
 /** The page of a session: Detail.cshtml. */
-export function SessionView({ row, movements, comparisons, muscles, sensors, area, zone }: SessionViewProps) {
+export function SessionView(props: SessionViewProps) {
+  const { row, movements, comparisons, muscles, sensors, proposals, area, zone } = props;
+  useAwaitedWorkout(proposals.awaited);
   const [tab, setTab] = useState<Tab>("seance-contenu");
   const { session, parts, watch } = row;
   const { isPlanned, notes } = session;
@@ -114,7 +117,7 @@ export function SessionView({ row, movements, comparisons, muscles, sensors, are
           </div>
         </Content>
       )}
-      {shown === "effort" && <EffortCard id={shown} row={row} sensors={sensors} zone={zone} />}
+      {shown === "effort" && <EffortCard id={shown} row={row} sensors={sensors} proposals={proposals} zone={zone} />}
       {shown === "corps" && muscles && (
         <div id={shown}>
           <MuscleCard bare title={muscleTexts("Muscles.Title")} {...muscleCardOf(muscles, "Muscles", muscleTexts)}>

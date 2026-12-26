@@ -25,6 +25,9 @@ import { RunStep } from "./RunStep";
 import { type RunRead, readRun, readRunWorkout } from "./readRun";
 import { texts } from "./words";
 
+/** What the card before the session says of the nights. */
+type NightCard = Pick<RunRead, "nights" | "wait" | "shortNights">;
+
 /** Run.cshtml: a planned session done step by step, at the front of the phone (#1119). */
 function Run({ id }: { id: string }) {
   const today = useToday();
@@ -32,7 +35,8 @@ function Run({ id }: { id: string }) {
   // It goes on with the plan it began with: the session is done as soon as it is saved, and midnight may pass.
   const [opened, setOpened] = useState<RunRead | null>(null);
   if (!opened && read && isRunOffered(read.source.session, today)) setOpened(read);
-  if (opened) return <Opened read={opened} />;
+  // The nights of the day it was opened on are still read: see `Opened`.
+  if (opened) return <Opened read={opened} latest={read ?? null} />;
   if (read === undefined) return null;
   return (
     <div className="stack">
@@ -42,12 +46,20 @@ function Run({ id }: { id: string }) {
   );
 }
 
-function Opened({ read: { source, nights, wait, history, shortNights, isToday } }: { read: RunRead }) {
+function Opened({ read: { source, history, isToday, ...first }, latest }: { read: RunRead; latest: RunRead | null }) {
   const [run] = useState(() => new OpenRun(source));
   const state = useSyncExternalStore(run.state.subscribe, run.state.get);
   const { progress } = state;
   const { screen, startedAt } = progress;
   const isBegun = startedAt !== null;
+  // A night that arrives changes the card until the athlete takes or refuses an adjustment, or begins.
+  const [card, setCard] = useState<NightCard>(first);
+  const [chosen, setChosen] = useState(false);
+  if (!chosen && state.adjustment !== null) setChosen(true);
+  const moves = !chosen && state.adjustment === null && !isBegun;
+  // Past midnight the session is no more of today, and the card stays as it was.
+  if (moves && latest?.isToday && (card.nights !== latest.nights || card.wait !== latest.wait)) setCard(latest);
+  const { nights, wait, shortNights } = card;
   useEffect(() => {
     run.start();
     return () => run.stop();
@@ -95,7 +107,8 @@ function Opened({ read: { source, nights, wait, history, shortNights, isToday } 
   const [saving, setSaving] = useState(false);
   const [refusal, setRefusal] = useState<RunRefusal | null>(null);
   const [linked, setLinked] = useState(true);
-  const workout = useData(readRunWorkout, source.session.id, screen === "end" ? startedAt : null) ?? null;
+  const recorded = useData(readRunWorkout, source.session.id, screen === "end" ? startedAt : null) ?? null;
+  const workout = recorded?.found ?? null;
 
   const press = (pressed: RunPress) => {
     setRefusal(null);
@@ -204,6 +217,7 @@ function Opened({ read: { source, nights, wait, history, shortNights, isToday } 
       {screen === "end" && (
         <RunRecap
           {...screens}
+          watch={recorded?.watch ?? null}
           workout={workout}
           linked={linked}
           onLinked={setLinked}

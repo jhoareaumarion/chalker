@@ -1,7 +1,9 @@
-import { useId } from "react";
+import { useId, useState } from "react";
 import { Alert } from "../../components/Alert";
+import { Button } from "../../components/Button";
 import { type Figure, Figures } from "../../components/Figures";
 import { HeartRateChart } from "../../components/HeartRateChart";
+import { LinkButton } from "../../components/LinkButton";
 import { PartHeading } from "../../components/PartHeading";
 import type { Rpe } from "../../components/RpeChip";
 import { SessionRpe } from "../../components/SessionRpe";
@@ -10,9 +12,21 @@ import { heartRateChartRender } from "../../rules/heart-rate-chart";
 import { sessionLoadMinutes } from "../../rules/session-load";
 import { type SessionRow, sessionRowDuration, sessionRowLoad } from "../../rules/session-rows";
 import { watchBlockOf } from "../../rules/watch-block";
-import { watchChartClock, watchChartName, watchChartPeak, watchHeartRate, watchLine } from "../../rules/watch-texts";
+import {
+  watchChartClock,
+  watchChartName,
+  watchChartPeak,
+  watchHeartRate,
+  watchLine,
+  watchSource,
+  watchSpokenTime,
+} from "../../rules/watch-texts";
 import type { Workout } from "../../rules/workout";
 import { workoutViewOf } from "../../rules/workout-view";
+import { database } from "../../storage/storage";
+import { common, trainingTexts } from "../../texts/texts";
+import { Proposal } from "./Proposal";
+import { type Proposals, unlinkWorkout } from "./watchData";
 import { sessionTexts } from "./words";
 
 const SOURCES = { typed: "Effort.Source.Typed", watch: "Effort.Source.Watch", run: "Effort.Source.Run" } as const;
@@ -29,11 +43,13 @@ export interface EffortCardProps {
   row: SessionRow;
   /** What the athlete says each watch measures with, by its brand. */
   sensors: Readonly<Record<string, string | null>>;
+  /** The watch connected, and what it proposes to this session. */
+  proposals: Proposals;
   zone: string;
 }
 
 /** How hard the session was: its rating, its load, and what the watch measured. */
-export function EffortCard({ id, row, sensors, zone }: EffortCardProps) {
+export function EffortCard({ id, row, sensors, proposals, zone }: EffortCardProps) {
   const title = useId();
   const { rpe } = row.session;
   const load = sessionRowLoad(row);
@@ -59,15 +75,72 @@ export function EffortCard({ id, row, sensors, zone }: EffortCardProps) {
           ]}
         />
       )}
-      {row.watch && <Watch workout={row.watch} sensor={sensors[row.watch.provider] ?? null} zone={zone} />}
+      <Linking sessionId={row.session.id} row={row} sensors={sensors} proposals={proposals} zone={zone} />
     </section>
   );
 }
 
-function Watch({ workout, sensor, zone }: { workout: Workout; sensor: string | null; zone: string }) {
+/** The workout linked to the session, else the one proposed, else the way to the list; without a watch, the first only. */
+function Linking({ sessionId, row, sensors, proposals, zone }: Omit<EffortCardProps, "id"> & { sessionId: string }) {
+  /** The brand of the workout just taken off, told once: until the athlete leaves this tab. */
+  const [unlinked, setUnlinked] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  const { watch } = proposals;
+  const linked = row.watch;
+  const proposed = proposals.proposed[sessionId];
+  const list = `#/sessions/${sessionId}/workouts`;
+  const unlink = async (brand: string) => {
+    setFailed(false);
+    try {
+      await unlinkWorkout(await database(), sessionId);
+      setUnlinked(brand);
+    } catch {
+      setFailed(true);
+    }
+  };
+  return (
+    <>
+      {unlinked !== null && !linked && (
+        <Alert kind="success" role="status" title={sessionTexts("Watch.Unlinked", unlinked)} />
+      )}
+      {failed && (
+        <Alert kind="error" role="alert" title={common("Page.Failed")}>
+          <p>{common("Page.Failed.Note")}</p>
+        </Alert>
+      )}
+      {linked ? (
+        <Watch workout={linked} sensor={sensors[linked.provider] ?? null} zone={zone} onUnlink={unlink} />
+      ) : proposed ? (
+        <Proposal workout={proposed} sessionId={sessionId} zone={zone}>
+          <p className="small">
+            <a href={list}>{sessionTexts("Watch.Other", watch ?? "")}</a>
+          </p>
+        </Proposal>
+      ) : (
+        watch !== null && (
+          <div className="effort-watch">
+            <LinkButton small icon="i-plus" href={list}>
+              {sessionTexts("Watch.Link.Open", watch)}
+            </LinkButton>
+          </div>
+        )
+      )}
+    </>
+  );
+}
+
+interface WatchProps {
+  workout: Workout;
+  sensor: string | null;
+  zone: string;
+  onUnlink: (brand: string) => void;
+}
+
+function Watch({ workout, sensor, zone, onUnlink }: WatchProps) {
   const zonesTitle = useId();
   const block = watchBlockOf(workout, sensor);
   const view = workoutViewOf(workout, zone);
+  const brand = watchSource(workout.provider, null);
   const chart = heartRateChartRender(workout, zone);
   const heartRate = watchHeartRate(sessionTexts, block);
   const peak = chart && watchChartPeak(sessionTexts, block, chart);
@@ -115,6 +188,17 @@ function Watch({ workout, sensor, zone }: { workout: Workout; sensor: string | n
         </>
       )}
       {block.wrist && <Alert kind="warn">{sessionTexts("Watch.Wrist")}</Alert>}
+      <div>
+        <Button
+          small
+          look="ghost"
+          icon="i-x"
+          name={sessionTexts("Watch.Unlink.Label", brand, watchSpokenTime(trainingTexts, view.start))}
+          onClick={() => onUnlink(brand)}
+        >
+          {sessionTexts("Watch.Unlink")}
+        </Button>
+      </div>
     </div>
   );
 }

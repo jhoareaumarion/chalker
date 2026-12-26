@@ -1,7 +1,8 @@
-import { Fragment, useId } from "react";
+import { Fragment, useId, useState } from "react";
 import { timeZone } from "../../clock";
 import { Alert } from "../../components/Alert";
 import { Button } from "../../components/Button";
+import { ButtonRow } from "../../components/ButtonRow";
 import { Check } from "../../components/Check";
 import { FigurePictogram } from "../../components/FigurePictogram";
 import { PartHeading } from "../../components/PartHeading";
@@ -9,17 +10,19 @@ import type { Rpe } from "../../components/RpeChip";
 import { RpeField } from "../../components/RpeField";
 import { RunPartRow } from "../../components/RunPartRow";
 import { TileRow } from "../../components/TileRow";
+import { readings } from "../../readings/automatically";
 import { runMinutes, runScoredParts } from "../../rules/run-progress";
 import { type RecapTag, type RecapTile, runFailedSets, runFound, runRecap } from "../../rules/run-recap";
 import { runPartStatus } from "../../rules/run-screen";
-import { watchSource } from "../../rules/watch-texts";
+import { watchSource, watchSpokenTime } from "../../rules/watch-texts";
 import type { Workout } from "../../rules/workout";
 import { workoutViewOf } from "../../rules/workout-view";
 import type { RunSaved } from "../../run/openRun";
 import { runWords } from "../../run/words";
 import { newId } from "../../storage/ids";
-import { common } from "../../texts/texts";
+import { common, trainingTexts } from "../../texts/texts";
 import { DurationCardView } from "../correct/DurationCardView";
+import type { ConnectedWatch } from "../sessions/watchData";
 import { RunTitle } from "./RunTitle";
 import { type RunScreenProps, useTime } from "./screen";
 import { sportName, texts } from "./words";
@@ -27,6 +30,8 @@ import { sportName, texts } from "./words";
 export type RunRefusal = Exclude<RunSaved["problem"], null> | "failed";
 
 export interface RunRecapProps extends RunScreenProps {
+  /** The watch connected; null without one, and then nothing is said of it. */
+  watch: ConnectedWatch | null;
   /** The workout of the watch that goes with the run, when the phone has it. */
   workout: Workout | null;
   linked: boolean;
@@ -38,7 +43,8 @@ export interface RunRecapProps extends RunScreenProps {
 }
 
 /** « Récapitulatif »: what was done, how hard it was and how long it took, before it is saved. */
-export function RunRecap({ run, state, press, onQuit, workout, linked, onLinked, ...saving }: RunRecapProps) {
+export function RunRecap(props: RunRecapProps) {
+  const { run, state, press, onQuit, watch, workout, linked, onLinked, ...saving } = props;
   const { plan, progress, rpe } = state;
   const failed = runFailedSets(runWords, plan, progress);
   const found = runFound(runWords, plan, progress);
@@ -68,7 +74,7 @@ export function RunRecap({ run, state, press, onQuit, workout, linked, onLinked,
           </ul>
         </Alert>
       )}
-      {found.length > 0 && <Found found={found} />}
+      {found.length > 0 && <Records found={found} />}
       <ol className="run-list stack">
         {runRecap(runWords, plan, progress, run.source.movements, newId).map(({ title, score, tiles }, i) => (
           <li key={plan.parts[i]?.part.id} className="card stack-sm">
@@ -101,7 +107,7 @@ export function RunRecap({ run, state, press, onQuit, workout, linked, onLinked,
         }}
         onChange={() => press("duration")}
       />
-      {workout && <Watch workout={workout} linked={linked} onLinked={onLinked} />}
+      {watch && <Watch watch={watch} workout={workout} linked={linked} onLinked={onLinked} />}
       <div className="actionbar actionbar-run">
         <Button look="primary" block busy={saving.saving} onClick={saving.onSave}>
           {texts("Run.Save")}
@@ -120,7 +126,7 @@ export function RunRecap({ run, state, press, onQuit, workout, linked, onLinked,
   );
 }
 
-function Found({ found }: { found: ReturnType<typeof runFound> }) {
+function Records({ found }: { found: ReturnType<typeof runFound> }) {
   return (
     <Alert kind="pr" icon="i-star" role="status" title={found.map(({ text }) => text).join(" · ")}>
       {found.some(({ loadKg }) => loadKg) && <p>{texts("Run.Search.FoundText")}</p>}
@@ -153,20 +159,32 @@ function Tile({ name, scheme, instead, tags }: RecapTile) {
   );
 }
 
-/** « Montre »: the workout goes with the session unless the athlete unticks it. */
-function Watch({ workout, linked, onLinked }: Pick<RunRecapProps, "linked" | "onLinked"> & { workout: Workout }) {
+/** « Montre »: the workout goes with the session unless the athlete unticks it; until it is there, it is searched. */
+function Watch({
+  watch,
+  workout,
+  linked,
+  onLinked,
+}: Pick<RunRecapProps, "workout" | "linked" | "onLinked"> & { watch: ConnectedWatch }) {
   const id = useId();
-  const { start, minutes } = workoutViewOf(workout, timeZone());
-  const [hour = "", minute = ""] = start.split(":");
-  const { sport, averageHeartRate } = workout;
   return (
     <section className="card stack-sm" aria-labelledby={id}>
       <PartHeading id={id}>{texts("Watch.Block")}</PartHeading>
+      {workout ? <Found workout={workout} linked={linked} onLinked={onLinked} /> : <Search watch={watch} />}
+    </section>
+  );
+}
+
+function Found({ workout, linked, onLinked }: Pick<RunRecapProps, "linked" | "onLinked"> & { workout: Workout }) {
+  const { start, minutes } = workoutViewOf(workout, timeZone());
+  const { sport, averageHeartRate } = workout;
+  return (
+    <>
       <Check checked={linked} onChange={onLinked}>
         {texts(
           "Run.Watch.Found",
           watchSource(workout.provider, null),
-          texts("Watch.Time", String(Number(hour)), minute),
+          watchSpokenTime(trainingTexts, start),
           String(minutes),
         )}
       </Check>
@@ -174,6 +192,32 @@ function Watch({ workout, linked, onLinked }: Pick<RunRecapProps, "linked" | "on
         {sportName(sport)}
         {averageHeartRate !== null && ` · ${texts("Watch.Average", String(averageHeartRate))}`}
       </p>
-    </section>
+    </>
+  );
+}
+
+/** Nothing is read by itself during a run: the athlete syncs the watch, then asks. */
+function Search({ watch: { brand, name } }: { watch: ConnectedWatch }) {
+  const [asked, setAsked] = useState<"no" | "searching" | "done">("no");
+  const search = async () => {
+    setAsked("searching");
+    // What it brings shows by itself; what stops it is said on the page of the brand.
+    await readings.now(brand).catch(() => {});
+    setAsked("done");
+  };
+  const searching = asked === "searching";
+  return (
+    <>
+      <p role="status">{asked === "done" ? texts("Run.Watch.NotYet", name) : texts(`Run.Watch.Sync.${brand}`)}</p>
+      <ButtonRow>
+        <Button icon="i-search" busy={searching} onClick={() => void search()}>
+          {searching
+            ? texts("Run.Watch.Searching", name)
+            : asked === "done"
+              ? texts("Run.Watch.Retry")
+              : texts("Run.Watch.Search", name)}
+        </Button>
+      </ButtonRow>
+    </>
   );
 }

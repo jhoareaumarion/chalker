@@ -8,6 +8,12 @@ import { type MatchedSession, workoutMatchingProposals, workoutMatchingStart } f
 // WorkoutQueries.cs: which sessions and workouts are read to propose one, and what is done with them. Nothing here says
 // whether a watch app is connected: without one, the screens ask for no proposal.
 
+/** What of a workout says to which session it goes, and whether it can still go to one. */
+export type ProposableWorkout = Pick<
+  Workout,
+  "id" | "provider" | "startsAt" | "endsAt" | "sessionId" | "dismissedSessionId"
+> & { readonly zoneSeconds: unknown };
+
 /** Around a session, the days read: it lasts a day at most, and a workout overlaps it on either side. */
 const DAYS = 2;
 
@@ -35,14 +41,14 @@ export function workoutQueriesWindow(first: Day, last: Day, zone: string): Worko
  * The workout proposed to each done session from a day to another, by the id of the session. The sessions around them are
  * read too, since one that is closer to a workout takes it. `run` takes the place of the session of its id.
  */
-export function workoutQueriesProposed(
+export function workoutQueriesProposed<W extends ProposableWorkout = Workout>(
   sessions: readonly MatchedSession[],
-  workouts: readonly Workout[],
+  workouts: readonly W[],
   first: Day,
   last: Day,
   zone: string,
   run: MatchedSession | null = null,
-): Readonly<Record<string, Workout>> {
+): Readonly<Record<string, W>> {
   const { from, to, after, before } = workoutQueriesWindow(first, last, zone);
   const read = sessions.filter((s) => s.performedOn >= from && s.performedOn <= to && s.id !== run?.id);
   if (run) read.push(run);
@@ -89,7 +95,10 @@ export function workoutQueriesRun(
 }
 
 /** The workouts linked to no session, of the last 30 days, newest first. */
-export function workoutQueriesUnlinked(workouts: readonly Workout[], now: Date): readonly Workout[] {
+export function workoutQueriesUnlinked<W extends Pick<Workout, "id" | "startsAt" | "sessionId">>(
+  workouts: readonly W[],
+  now: Date,
+): readonly W[] {
   const since = now.getTime() - WORKOUT_QUERIES_LIST_DAYS * 86_400_000;
   return workouts
     .filter((w) => w.sessionId === null && Date.parse(w.startsAt) >= since)

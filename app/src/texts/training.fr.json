@@ -104,5 +104,6 @@
   "Feel.Line.Soreness": "Courbatures",
   "Feel.Line.None": "Ressenti non noté",
   "Feel.Line.Edit": "Modifier",
-  "Feel.Line.Note": "Noter"
+  "Feel.Line.Note": "Noter",
+  "Watch.Time": "{0} h {1}"
 }

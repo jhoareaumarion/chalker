@@ -97,6 +97,21 @@ it("reads what is connected one thing at a time, and nothing twice", async () =>
   expect(asked).toEqual([]);
 });
 
+it("reads the brand that a screen waits for, and only if it was not asked a moment ago", async () => {
+  const readings = automatic();
+  await readings.awaited("polar");
+  expect(asked.filter((one) => one.startsWith("withings"))).toEqual([]);
+  expect(asked).toContain("polar /v3/users/sleep");
+
+  asked = [];
+  await readings.awaited("polar");
+  expect(asked).toEqual([]);
+
+  connections.set({ polar: "none", withings: "connected" });
+  await readings.awaited("polar");
+  expect(asked).toEqual([]);
+});
+
 it("does not ask again at each return to the front, but for what the network cut", async () => {
   const readings = automatic();
   await readings.all();

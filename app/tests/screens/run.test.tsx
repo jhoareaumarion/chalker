@@ -24,6 +24,7 @@ import { freePath, IMPORTED, openFile, RESTORED } from "../../src/storage/open";
 import type { Sqlite } from "../../src/storage/sqlite";
 import {
   athletes,
+  brandReadings,
   nights,
   records,
   sessionDrafts,
@@ -272,6 +273,31 @@ const workout = (startsAt: number, minutes: number): Workout => ({
   dismissedSessionId: null,
 });
 
+/** A watch app is known by where its reading is. */
+const connectWatch = () =>
+  data.write(save(brandReadings, { id: "polar", cursor: null, readAt: null, missedFrom: null, missedTo: null }));
+
+it("the end of a run searches the workout that is not there yet, then offers it, only with a watch", async () => {
+  await connectWatch();
+  const planned = await plan([force()]);
+  await toRecap(planned);
+  await says("Synchronise ta montre avec Polar Flow, puis cherche ta séance.");
+  await press("Chercher ma séance Polar");
+  await says("Pas encore là. Polar peut mettre quelques minutes à l'envoyer.");
+  await press("Réessayer");
+  // It arrives while the page is open.
+  await act(() => data.write(save(workouts, workout(START, 20))));
+  await says("Associer la séance Polar de 18 h 30, 20 min");
+  await press("Valider la séance");
+  await wait(async () => expect((await data.find(workouts, "watch"))?.sessionId).toBe(planned.id));
+});
+
+it("says nothing of a watch at the end of a run without one, even with a workout on the phone", async () => {
+  await data.write(save(workouts, workout(START, 20)));
+  await toRecap(await plan([force()]));
+  expect(textOf(page())).not.toContain("Montre");
+});
+
 /** Passes what comes before the set at this load. */
 async function skipTo(load: string) {
   while (!all(".run-stepper strong").some((value) => textOf(value) === load)) {
@@ -291,6 +317,7 @@ async function toRecap(planned: Session) {
 
 it("a run saves the session as it was done, with its PR, its duration, its effort and its workout", async () => {
   const planned = await plan([force(), superset()]);
+  await connectWatch();
   await data.write(save(workouts, workout(START, 20)));
   await openRun(planned);
   expect(textOf(page())).toContain("Disques pour la barre de 20 kg");
@@ -863,6 +890,52 @@ it("low nights offer a lighter session, which is the one that is run, saved and 
   await wait(async () => expect((await saved(planned)).isPlanned).toBe(false));
   const [part] = (await saved(planned)).parts;
   expect(part?.type === "strength" && part.sets.map(({ loadKg }) => `${loadKg}`)).toEqual(["75", "75"]);
+});
+
+const usualNights = async () =>
+  data.write(...(await data.all(nights)).map((night) => save(nights, { ...night, meanRmssd: 66 })));
+const settled = () => act(() => new Promise((resolve) => setTimeout(resolve, 200)));
+
+it("shows the nights that arrive while « Ta séance » is open, with their watch, and keeps them past midnight", async () => {
+  await openRun(await plan([force()]));
+  expect(page().querySelector(".prep-fold")).toBeNull();
+  await act(lowNights);
+  await says("VFC basse sur 7 nuits");
+  expect(textOf(page().querySelector(".prep-fold .data-source"))).toBe("Polar");
+  expect(named(all(".actionbar .btn-primary")[0] as Element)).toBe("Alléger la séance");
+  // The next day the run goes on with what it began with.
+  await goes(24 * 3600);
+  await act(usualNights);
+  await settled();
+  expect(textOf(page())).toContain("VFC basse sur 7 nuits");
+});
+
+it("a night moves nothing once an adjustment was taken or refused, nor once the run is begun", async () => {
+  await lowNights();
+  await openRun(await plan([force()]));
+  const card = () => textOf(page().querySelector(".prep-fold"));
+  const actions = () => all(".actionbar button").map(named);
+  const moves = async () => {
+    const before = [card(), textOf(page()), actions()];
+    await act(usualNights);
+    await settled();
+    expect([card(), textOf(page()), actions()]).toEqual(before);
+    await act(lowNights);
+    await settled();
+  };
+  await press("Alléger la séance");
+  await moves();
+  await press("Annuler l'ajustement");
+  await moves();
+  await press("Commencer quand même");
+  await act(usualNights);
+  await settled();
+  expect(all(".run-stepper strong").map(textOf)).toEqual(["3", "100"]);
+  await press("Série terminée");
+  await press("Série terminée");
+  await press("Revenir aux parties");
+  await shows("Ta séance");
+  expect(page().querySelector(".prep-fold")).toBeNull();
 });
 
 /** Sessions of an hour rated 5, one in each of the 4 blocks of 7 days before, and these squats yesterday. */
