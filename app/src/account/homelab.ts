@@ -1,5 +1,5 @@
 import { store } from "../store";
-import type { Phone, Problem, SignedIn } from "./phone";
+import type { Phone, Posted, PostTo, Problem, SignedIn } from "./phone";
 
 /** "opening" until the phone has said who is signed in. `name` is the address of the account. */
 export type Account = { state: "opening" } | { state: "signed-out" } | { state: "signed-in"; name: string };
@@ -76,6 +76,18 @@ export function homelab(phone: Phone) {
     },
 
     signOut: () => phone.signOut(),
+
+    /**
+     * Sends a value to Chalker as the athlete who is signed in. Fails with a HomelabError; any other answer than those is
+     * given, with its status. An answer that is lost is "offline", though Chalker may have done what it was asked.
+     */
+    async post(to: PostTo, value: unknown): Promise<Posted> {
+      try {
+        return await phone.post({ to, body: JSON.stringify(value) });
+      } catch (error) {
+        throw explained(error);
+      }
+    },
 
     async apiFetch(path: string, { signal }: { signal?: AbortSignal | undefined } = {}): Promise<Response> {
       signal?.throwIfAborted();

@@ -13,6 +13,8 @@ function phone(over: Partial<Phone> = {}) {
     signIn: vi.fn(async () => ({ result: "signed-in" as const, name: "a@exemple.fr" })),
     signOut: vi.fn(async () => {}),
     openSite: vi.fn(async () => {}),
+    post: vi.fn(async () => ({ status: 200, body: "" })),
+    about: vi.fn(async () => ({ app: "0.1.0", android: "15", model: "Pixel" })),
     request: vi.fn(async ({ id }: { id: number }) => ({ id, status: 200, type: "application/json" })),
     read: vi.fn(async () => {
       const piece = pieces.shift();
@@ -131,4 +133,14 @@ it("closes the connection when it is stopped, whatever it was doing", async () =
   const cancelled = phone();
   await (await homelab(cancelled.fake).apiFetch("/api/v1/me")).body?.cancel();
   expect(cancelled.fake.close).toHaveBeenCalledTimes(1);
+});
+
+it("posts a value as JSON, gives any answer, and says why there is none", async () => {
+  const { fake } = phone({ post: vi.fn(async () => ({ status: 429, body: "{}" })) });
+  await expect(homelab(fake).post("report", { title: "Essai" })).resolves.toEqual({ status: 429, body: "{}" });
+  expect(fake.post).toHaveBeenCalledWith({ to: "report", body: '{"title":"Essai"}' });
+  for (const code of ["offline", "signed-out", "not-member", "unavailable"]) {
+    const failing = phone({ post: () => Promise.reject(refused(code)) });
+    expect(await problemOf(homelab(failing.fake).post("report", {}))).toBe(code);
+  }
 });

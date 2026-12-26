@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -219,6 +220,24 @@ public class Account extends Plugin {
         } catch (ActivityNotFoundException noBrowser) {
             call.reject("No browser", Homelab.Problem.UNAVAILABLE.code);
         }
+    }
+
+    /** Sends a JSON text to one of the addresses of {@link Posts.To}, named by `to`. */
+    @PluginMethod
+    public void post(PluginCall call) {
+        String to = call.getString("to", "");
+        String body = call.getString("body", "");
+        run(call, () -> {
+            Posts.Answer answer = Posts.send(homelab, Posts.To.of(to), body);
+            return new JSObject().put("status", answer.status()).put("body", answer.body());
+        });
+    }
+
+    /** The versions of the app and of Android, and the model of the phone, for a bug report (#1134). */
+    @PluginMethod
+    public void about(PluginCall call) {
+        String model = Build.MODEL.startsWith(Build.MANUFACTURER) ? Build.MODEL : Build.MANUFACTURER + " " + Build.MODEL;
+        call.resolve(new JSObject().put("app", BuildConfig.VERSION_NAME).put("android", Build.VERSION.RELEASE).put("model", model));
     }
 
     @PluginMethod
