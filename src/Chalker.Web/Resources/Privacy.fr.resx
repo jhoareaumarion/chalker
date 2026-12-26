@@ -91,7 +91,7 @@
     <value>Ta clé et tes accès sont chiffrés. Ton carnet, lui, n'est pas chiffré par Chalker : ce sont les protections d'Android qui le gardent. Verrouille ton téléphone.</value>
   </data>
   <data name="App.Phone.Site" xml:space="preserve">
-    <value>Reprendre ton carnet du site en fait une copie : tes données restent aussi sur le site.</value>
+    <value>Reprendre ton carnet du site en fait d'abord une copie. Quand tu passes à l'appli, tu peux encore lire ton carnet sur le site, sans le modifier. La personne qui gère Chalker peut l'y supprimer au plus tôt 30 jours après, et seulement si le serveur a reçu une sauvegarde de ton appli depuis ton passage.</value>
   </data>
   <data name="App.Backups.Title" xml:space="preserve">
     <value>Tes sauvegardes, si tu les actives</value>
@@ -500,5 +500,35 @@
   </data>
   <data name="App.Erase.Reports" xml:space="preserve">
     <value>tes signalements de bug déjà envoyés</value>
+  </data>
+  <data name="App.Backups.NewAccount" xml:space="preserve">
+    <value>Si tu commences directement dans l'appli, activer les sauvegardes crée ton compte Chalker, avec ton nom, ton identifiant de connexion et la date. Aucun carnet n'est créé sur le site.</value>
+  </data>
+  <data name="Switched.Title" xml:space="preserve">
+    <value>Après ton passage du site à l'appli</value>
+  </data>
+  <data name="Switched.Deleted" xml:space="preserve">
+    <value>Sont supprimés du site, pour de bon : tes séances, tes records, tes skills, ton sexe, ta taille, tes poids, tes réglages, tout ce que tes applis ont envoyé (dans Chalker et dans Open Wearables), l'adresse technique de tes appareils et tes connexions ouvertes sur le site.</value>
+  </data>
+  <data name="Switched.Row" xml:space="preserve">
+    <value>une ligne à ton nom : ton nom affiché, ton identifiant de connexion, les dates de ta première et de ta dernière connexion, ton fuseau horaire, le nombre de changements faits sur le site, et les dates de ton passage à l'appli et de la suppression. Elle sert à tes sauvegardes et à la connexion à Polar et Withings</value>
+  </data>
+  <data name="Switched.Backups" xml:space="preserve">
+    <value>les sauvegardes chiffrées de ton appli, tant que tu les gardes</value>
+  </data>
+  <data name="Switched.Movements" xml:space="preserve">
+    <value>les mouvements que tu as ajoutés : leur nom reste dans le catalogue commun, sans le tien</value>
+  </data>
+  <data name="Switched.Account" xml:space="preserve">
+    <value>ton compte de connexion (identifiant, nom, e-mail) et tes signalements de bug</value>
+  </data>
+  <data name="Switched.Services" xml:space="preserve">
+    <value>ce que Withings, Polar, Garmin et les autres services ont de leur côté</value>
+  </data>
+  <data name="Switched.Copies" xml:space="preserve">
+    <value>d'éventuelles copies de tes pages dans un navigateur, jusqu'à ta prochaine connexion au site sur celui-ci</value>
+  </data>
+  <data name="Switched.Expire" xml:space="preserve">
+    <value>Les sauvegardes des bases de Chalker et d'Open Wearables gardent encore tes données 14 jours après la suppression, puis elles expirent. Les journaux techniques sont effacés au bout de 14 jours.</value>
   </data>
 </root>
