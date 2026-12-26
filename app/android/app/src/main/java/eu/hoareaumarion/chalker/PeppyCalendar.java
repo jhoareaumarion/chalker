@@ -3,10 +3,13 @@ package eu.hoareaumarion.chalker;
 import android.Manifest;
 import android.content.ContentResolver;
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.database.Cursor;
+import android.net.Uri;
 import android.provider.CalendarContract.Calendars;
 import android.provider.CalendarContract.Events;
+import android.provider.Settings;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.PermissionState;
@@ -67,6 +70,14 @@ public class PeppyCalendar extends Plugin {
     public void disconnect(PluginCall call) {
         if (kept().edit().clear().commit()) call.resolve();
         else call.reject("The connection could not be forgotten");
+    }
+
+    /** The page of Chalker in the settings of Android, where a permission refused for good is given. */
+    @PluginMethod
+    public void openSettings(PluginCall call) {
+        Uri chalker = Uri.fromParts("package", getContext().getPackageName(), null);
+        getActivity().startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, chalker));
+        call.resolve();
     }
 
     @PluginMethod

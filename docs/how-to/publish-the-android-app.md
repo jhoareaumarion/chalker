@@ -114,6 +114,7 @@ On App content > Privacy policy: `https://chalker.hoareau-marion.eu/privacy`. Go
 | Type | Why not |
 | --- | --- |
 | Health info, Fitness info | On the phone, they are « only processed locally ». In a backup, they leave it « unreadable by you or anyone other than the sender and recipient as a result of end-to-end encryption », which is out of scope: only the athlete has the key ([the file](../reference/backup-file.md)). What comes from Polar and Withings arrives on the phone without passing through the server, and « collect » means « transmitting data from your app off a user's device » |
+| Calendar events | The booked classes of Peppy (ADR [0072](../explanation/adr/0072-classes-booked-in-peppy.md)) are read and kept on the phone, « only processed locally ». In a backup they are encrypted end to end, as the rest of the logbook |
 | Name | The app sends none: the server already has the one of the account |
 | Files and docs | A file that the athlete saves goes where they choose, not to Chalker |
 | Crash logs, Diagnostics | The app has no library for them. Google collects those of Android vitals itself, from users who [agreed to it](https://support.google.com/googleplay/android-developer/answer/9859174) |

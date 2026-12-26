@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from "react";
 import { account, signOut } from "../../account/account";
 import { backing } from "../../backup/automatically";
 import { backups } from "../../backup/backup";
+import { forgetPeppy } from "../../bookings/automatically";
 import { Alert } from "../../components/Alert";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
@@ -90,7 +91,11 @@ function Question({ onClose }: { onClose: () => void }) {
           backing,
           eraseBackups: erasable && eraseBackups,
           forgetReminders,
-          forgetConnections,
+          forgetConnections: async () => {
+            // One that fails does not keep the other.
+            const ends = await Promise.allSettled([forgetConnections(), forgetPeppy()]);
+            for (const end of ends) if (end.status === "rejected") throw end.reason;
+          },
           signOut,
         });
       } catch (error) {

@@ -1,6 +1,7 @@
 import { timeZone } from "../../clock";
 import type { Brand, Withdrawal } from "../../connections/connections";
 import garminLogo from "../../connections/logos/garmin.png";
+import peppyLogo from "../../connections/logos/peppy.png";
 import polarLogo from "../../connections/logos/polar.png";
 import withingsLogo from "../../connections/logos/withings.png";
 import type { Counts, Ended } from "../../readings/automatic";
@@ -38,6 +39,7 @@ type OwnText = Key extends infer K ? (K extends `polar.${infer Name}` ? Name : n
 export const catalogue: readonly { readonly key: string; readonly brand?: Brand; readonly logo?: string }[] = [
   { key: "Garmin", logo: garminLogo },
   { key: "GoogleFit" },
+  { key: "Peppy", logo: peppyLogo },
   { key: "Polar", brand: "polar", logo: polarLogo },
   { key: "SamsungHealth" },
   { key: "Strava" },

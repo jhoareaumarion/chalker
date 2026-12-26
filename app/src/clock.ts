@@ -11,6 +11,9 @@ export const timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 /** The day and the time, "18:30:00", in the time zone of the phone. */
 export const localNow = () => localTime(new Date(), timeZone());
 
+/** The day and the time of an instant, in the time zone of the phone. */
+export const localOf = (instant: string) => localTime(new Date(instant), timeZone());
+
 /** The day it is on the phone. In a component, `useToday`. */
 export const today = (): Day => localNow().day;
 

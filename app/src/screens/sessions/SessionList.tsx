@@ -5,11 +5,13 @@ import { DayHeading } from "../../components/DayHeading";
 import type { Day } from "../../rules/days";
 import type { Movements } from "../../rules/movement";
 import type { CalendarSession } from "../../rules/session-calendar";
-import { SESSION_LIST_PAGE_SIZE, type SessionRow, sessionListDay } from "../../rules/session-rows";
+import { SESSION_LIST_PAGE_SIZE, sessionListDay } from "../../rules/session-rows";
+import { BookedCard } from "../bookings/BookedCard";
 import { CardsAbove } from "./CardsAbove";
 import { ListCalendar } from "./ListCalendar";
 import { useAwaitedWorkout } from "./Proposal";
 import { RowCard } from "./RowCard";
+import type { ListCard } from "./readSessions";
 import type { Proposals } from "./watchData";
 import { sessionTexts } from "./words";
 
@@ -20,7 +22,7 @@ export interface SessionListProps {
   /** The place of the first one that is drawn. */
   from: number;
   /** Those that are drawn, whole. */
-  rows: readonly SessionRow[];
+  cards: readonly ListCard[];
   movements: Movements;
   /** The workouts of the watch proposed to some of them. */
   proposals: Proposals;
@@ -29,11 +31,11 @@ export interface SessionListProps {
 }
 
 /** The sessions under their calendar, the latest first. */
-export function SessionList({ today, all, from, rows, movements, proposals, onShow }: SessionListProps) {
+export function SessionList({ today, all, from, cards, movements, proposals, onShow }: SessionListProps) {
   useAwaitedWorkout(proposals.awaited);
   const list = useRef<HTMLUListElement>(null);
   const above = useRef<HTMLDivElement>(null);
-  const to = from + rows.length;
+  const to = from + cards.length;
   const around = (at: number) => onShow(Math.max(at - SESSION_LIST_PAGE_SIZE, 0), at + SESSION_LIST_PAGE_SIZE);
   return (
     <>
@@ -48,27 +50,23 @@ export function SessionList({ today, all, from, rows, movements, proposals, onSh
           onNear={(at) => (at < from - SESSION_LIST_PAGE_SIZE ? around(at) : onShow(from - SESSION_LIST_PAGE_SIZE, to))}
         />
       )}
-      <Cards ref={list} today={today} rows={rows} movements={movements} proposals={proposals} />
+      <Cards ref={list} today={today} cards={cards} movements={movements} proposals={proposals} />
       {to < all.length && <More key={to} onShow={() => onShow(from, to + SESSION_LIST_PAGE_SIZE)} />}
       <CalendarKey />
     </>
   );
 }
 
-interface CardsProps extends Pick<SessionListProps, "today" | "rows" | "movements" | "proposals"> {
+interface CardsProps extends Pick<SessionListProps, "today" | "cards" | "movements" | "proposals"> {
   ref: React.Ref<HTMLUListElement>;
 }
 
 /** Not drawn again when the calendar moves. */
-const Cards = memo(function Cards({ today, rows, movements, proposals, ref }: CardsProps) {
-  const days = useMemo(
-    () => new Map(rows.map(({ session }) => [session.performedOn, session.id] as const).reverse()),
-    [rows],
-  );
+const Cards = memo(function Cards({ today, cards, movements, proposals, ref }: CardsProps) {
+  const days = useMemo(() => new Map(cards.map(({ day, id }) => [day, id] as const).reverse()), [cards]);
   return (
     <ul className="stack-sm" ref={ref}>
-      {rows.map((row) => {
-        const { id, performedOn: day } = row.session;
+      {cards.map(({ id, day, row, booking }) => {
         const heading = sessionListDay(day, today);
         return (
           <Fragment key={id}>
@@ -77,7 +75,11 @@ const Cards = memo(function Cards({ today, rows, movements, proposals, ref }: Ca
                 {day === today ? sessionTexts("List.Today", heading) : heading}
               </DayHeading>
             )}
-            <RowCard row={row} movements={movements} proposal={proposals.proposed[id]} />
+            {booking ? (
+              <BookedCard booking={booking} />
+            ) : (
+              <RowCard row={row} movements={movements} proposal={proposals.proposed[id]} />
+            )}
           </Fragment>
         );
       })}

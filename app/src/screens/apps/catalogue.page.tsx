@@ -1,10 +1,13 @@
 import { useState } from "react";
+import { peppy } from "../../bookings/automatically";
+import type { PeppyState } from "../../bookings/peppy";
 import { AppTile, type AppTileProps } from "../../components/AppTile";
 import { BackTitle } from "../../components/BackTitle";
 import { SearchField } from "../../components/SearchField";
 import { searchKey } from "../../components/searchKey";
 import { BACK } from "../../navigation";
 import { page } from "../../page";
+import { useStore } from "../../store";
 import { type ConnectedApp, useConnectedApps } from "./apps";
 import { brandWords, catalogue, texts } from "./words";
 
@@ -13,7 +16,20 @@ const ORDER = { connect: 0, soon: 1, connected: 2 } as const;
 
 const STATE = { lost: "Row.Lost", again: "Row.Again" } as const;
 
-function statusOf(app: (typeof catalogue)[number], connected: readonly ConnectedApp[]): AppTileProps["status"] {
+/** Without the phone, in a browser, nothing can be connected. */
+function peppyStatus({ connected }: PeppyState): AppTileProps["status"] {
+  if (connected === null) return { is: "soon" };
+  const href = "#/profile/apps/peppy";
+  if (!connected) return { is: "connect", href: `${href}/connect`, text: texts("Connect") };
+  return { is: "connected", href, text: texts("State"), link: texts("See"), name: texts("See.Name", "Peppy") };
+}
+
+function statusOf(
+  app: (typeof catalogue)[number],
+  connected: readonly ConnectedApp[],
+  ofPeppy: PeppyState,
+): AppTileProps["status"] {
+  if (app.key === "Peppy") return peppyStatus(ofPeppy);
   if (!app.brand) return { is: "soon" };
   const { name } = brandWords[app.brand];
   const mine = connected.find(({ brand }) => brand === app.brand);
@@ -28,10 +44,15 @@ function statusOf(app: (typeof catalogue)[number], connected: readonly Connected
 /** Every app that Chalker can connect or will connect (applis-catalogue.html, 1a of connecter-appli-ecrans.html). */
 function Catalogue() {
   const connected = useConnectedApps() ?? [];
+  const ofPeppy = useStore(peppy);
   const [typed, setTyped] = useState("");
   const search = typed.trim();
   const tiles = catalogue
-    .map((app) => ({ ...app, name: texts(`${app.key}.Name` as "Polar.Name"), status: statusOf(app, connected) }))
+    .map((app) => ({
+      ...app,
+      name: texts(`${app.key}.Name` as "Polar.Name"),
+      status: statusOf(app, connected, ofPeppy),
+    }))
     .filter(({ name }) => searchKey(name).includes(searchKey(search)))
     .toSorted((a, b) => ORDER[a.status.is] - ORDER[b.status.is]);
   const all = String(catalogue.length);

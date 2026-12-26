@@ -6,6 +6,7 @@ import { RunChip } from "../../components/RunChip";
 import { TitleRow } from "../../components/TitleRow";
 import { ToDoCard } from "../../components/ToDoCard";
 import { ToDoRow } from "../../components/ToDoRow";
+import type { Booking } from "../../rules/bookings";
 import type { Day } from "../../rules/days";
 import { frenchDay } from "../../rules/french";
 import { type HomeToDo as ToDo, toDoCardMovements, toDoCardResult } from "../../rules/home-to-do";
@@ -14,11 +15,14 @@ import { type PartText, partTextLiftName, partTextNames, partTextTitle } from ".
 import type { Session } from "../../rules/session";
 import { sessionDateTime } from "../../rules/session-date";
 import { isRunOffered } from "../../run/offered";
+import { BookedToDo } from "../bookings/BookedToDo";
 import { dateShown } from "../sessions/words";
 import { stepsTexts, texts } from "./texts";
 
 export interface HomeToDoProps {
   toDo: ToDo;
+  /** The next booked class with nothing prepared. */
+  booked?: Booking | null;
   /** The PR offers waiting. */
   offers: number;
   today: Day;
@@ -27,17 +31,28 @@ export interface HomeToDoProps {
 }
 
 /** « À faire ». « Lancer » on a session of today, « Valider » on one that has passed (#813). */
-export function HomeToDo({ toDo, offers, today, words, movements }: HomeToDoProps) {
-  const sessions = [...(toDo.shown ? [toDo.shown] : []), ...toDo.toRate, ...toDo.pastPlans];
-  // « Nouvelle séance » in every case (ADR 0052): the action of the page unless a session of today waits.
+export function HomeToDo({ toDo, booked = null, offers, today, words, movements }: HomeToDoProps) {
+  const card = (session: Session) => (
+    <SessionToDo key={session.id} session={session} today={today} words={words} movements={movements} />
+  );
+  const waiting = [...toDo.toRate, ...toDo.pastPlans];
+  const bookedCard = booked && <BookedToDo key={booked.id} booking={booked} today={today} />;
+  // What is of today comes first.
+  const cards = [
+    ...(toDo.shown ? [card(toDo.shown)] : []),
+    ...(bookedCard && booked.day === today ? [bookedCard] : []),
+    ...waiting.map(card),
+    ...(bookedCard && booked.day !== today ? [bookedCard] : []),
+  ];
+  // « Nouvelle séance » in every case (ADR 0052): the action of the page unless a session of today or a class waits.
   const add = (
     <div className="btn-row">
-      <LinkButton look={toDo.shown ? undefined : "primary"} icon="i-plus" href="#/sessions/choose">
+      <LinkButton look={toDo.shown || booked ? undefined : "primary"} icon="i-plus" href="#/sessions/choose">
         {stepsTexts("New.Button")}
       </LinkButton>
     </div>
   );
-  if (sessions.length === 0 && offers === 0) {
+  if (cards.length === 0 && offers === 0) {
     return (
       <section className="stack-sm">
         <TitleRow>
@@ -50,9 +65,7 @@ export function HomeToDo({ toDo, offers, today, words, movements }: HomeToDoProp
   }
   return (
     <ToDoRow title={texts("ToDo.Title")} after={add}>
-      {sessions.map((session) => (
-        <SessionToDo key={session.id} session={session} today={today} words={words} movements={movements} />
-      ))}
+      {cards}
       {offers > 0 && (
         <ToDoCard
           title={texts(offers === 1 ? "ToDo.Offers.One" : "ToDo.Offers.Many", String(offers))}
