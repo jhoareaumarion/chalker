@@ -45,6 +45,10 @@ internal sealed class SessionReminders(
                 await using var db = new ChalkerDbContext(options, CurrentAthlete.For(athlete.Id));
                 await Remind(db, sender, Clock.ZoneOf(athlete.TimeZone, settings.TimeZone), cancellation);
             }
+            catch (LogbookGoneException)
+            {
+                logger.LogInformation("Session reminders stopped for athlete {AthleteId}: the site has no logbook of theirs any more", athlete.Id);
+            }
             catch (Exception e) when (!cancellation.IsCancellationRequested)
             {
                 logger.LogError(e, "Session reminders failed for one athlete");

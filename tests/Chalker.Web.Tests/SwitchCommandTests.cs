@@ -118,7 +118,7 @@ public class SwitchCommandTests(PostgresServer postgres) : IAsyncLifetime
 
         Assert.Equal(1, (await Run("agree", _id, "2027-01-02")).Code);
         Assert.Equal(1, (await Run("undo", Guid.NewGuid().ToString())).Code);
-        foreach (var args in new string[][] { [], ["undo"], ["undo", "Athlete A"], ["agree", _id], ["agree", _id, "15/02/2027"], ["delete", _id], ["list", _id] })
+        foreach (var args in new string[][] { [], ["undo"], ["undo", "Athlete A"], ["agree", _id], ["agree", _id, "15/02/2027"], ["delete"], ["delete", _id, "yes"], ["delete", _id, "for-good", "now"], ["list", _id] })
         {
             var (code, _, error) = await Run(args);
             Assert.Equal(2, code);

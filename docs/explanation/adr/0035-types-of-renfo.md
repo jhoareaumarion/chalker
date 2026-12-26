@@ -1,6 +1,6 @@
 # 0035. Each skill of a proposed Renfo has a type, which sets the prescription of its movements
 
-- Status: accepted by the owner on 2026-12-15; the decisions were confirmed on 2026-12-14, with no change
+- Status: accepted by the owner on 2026-12-15; the decisions were confirmed on 2026-12-14, with no change; the reps of a movement without a load are amended by [0073](0073-reps-of-a-movement-without-a-load.md), for the app only
 - Date: 2026-12-14
 - Issues: #348 (epic), #349 to #361
 - Extends: [0029](0029-planned-sessions-and-proposed-renfo.md) and [0034](0034-training-places.md). Supersedes the limit of four movements a skill of [0026](0026-movements-that-support-a-skill.md), and the single prescription of [0029](0029-planned-sessions-and-proposed-renfo.md) (4 times, 12 reps, 65 %, 1:30 for every movement).

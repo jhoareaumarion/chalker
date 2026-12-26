@@ -5,6 +5,7 @@ The `db-backup` CronJob in the `chalker` namespace dumps the database every nigh
 What a restore does:
 
 - Everything entered after the dump is lost.
+- A logbook [deleted after a switch to the app](switch-an-athlete-to-the-app.md#delete-what-the-site-has) since the dump comes back: delete it again.
 - Every athlete is signed out: the dumps leave out the sign-in data (`auth_sessions`).
 - Chalker is down from step 3 to step 6, usually a few minutes.
 

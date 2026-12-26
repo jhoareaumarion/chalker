@@ -1,3 +1,5 @@
+using Chalker.Web.Data;
+
 namespace Chalker.Web.Operations;
 
 /// <summary>
@@ -64,6 +66,10 @@ internal sealed class WatchCheck(WatchArchive archive, TimeProvider time, IHostA
         try
         {
             await archive.CheckWorkouts(athleteId, stopping);
+        }
+        catch (LogbookGoneException)
+        {
+            logger.LogInformation("Watch check stopped for athlete {AthleteId}: the site has no logbook of theirs any more", athleteId);
         }
         catch (Exception e) when (!stopping.IsCancellationRequested)
         {

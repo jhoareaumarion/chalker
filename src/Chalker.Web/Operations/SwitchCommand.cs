@@ -2,12 +2,14 @@ using System.Globalization;
 using Chalker.Domain;
 using Chalker.Web.Data;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Chalker.Web.Operations;
 
 /// <summary>
-/// <c>switch list | invite | agree | undo</c> (#1139): what the operator decides about the passage of an athlete from the site
-/// to the app. It reads and writes the row of the athlete, and nothing of their training. See
+/// <c>switch list | invite | agree | undo | delete</c> (#1139, #1141): what the operator decides about the passage of an athlete from the site
+/// to the app. It reads and writes the row of the athlete, and nothing of their training, but for <c>delete</c>
+/// (<see cref="LogbookDeletion"/>), which is never run otherwise. See
 /// docs/how-to/switch-an-athlete-to-the-app.md.
 /// </summary>
 internal static class SwitchCommand
@@ -18,9 +20,10 @@ internal static class SwitchCommand
           switch invite <athlete id>
           switch agree <athlete id> <yyyy-mm-dd | none>
           switch undo <athlete id>
+          switch delete <athlete id> [for-good]
         """;
 
-    public static async Task<int> Run(string[] args, IConfiguration config, TimeProvider time, TextWriter output, TextWriter error)
+    public static async Task<int> Run(string[] args, IConfiguration config, TimeProvider time, TextWriter output, TextWriter error, ILoggerFactory? loggers = null, HttpMessageHandler? wearables = null)
     {
         Func<Athlete, string?> change;
         string done;
@@ -54,6 +57,10 @@ internal static class SwitchCommand
                 };
                 done = "Undone: the site takes their changes again. What they noted in the app since the switch is not on it.";
                 break;
+            case ["delete", _] or ["delete", _, LogbookDeletion.Word]:
+                change = _ => null;
+                done = "";
+                break;
             default:
                 error.WriteLine(Usage);
                 return 2;
@@ -69,6 +76,11 @@ internal static class SwitchCommand
         try
         {
             var options = new DbContextOptionsBuilder<ChalkerDbContext>().UseNpgsql(DatabaseSettings.Load(config).ConnectionString).Options;
+            if (args[0] == "delete")
+            {
+                return await Delete(config, time, options, id, args.Length == 3, output, error, loggers ?? NullLoggerFactory.Instance, wearables);
+            }
+
             await using var db = new ChalkerDbContext(options);
             if (args.Length == 1)
             {
@@ -101,6 +113,25 @@ internal static class SwitchCommand
             error.WriteLine($"Nothing changed: {e.Message}");
             return 1;
         }
+    }
+
+    /// <summary>The only verb that needs more than the database: the volume of the backups, and Open Wearables.</summary>
+    private static async Task<int> Delete(
+        IConfiguration config, TimeProvider time, DbContextOptions<ChalkerDbContext> options, Guid id, bool forGood, TextWriter output, TextWriter error, ILoggerFactory loggers, HttpMessageHandler? handler)
+    {
+        var settings = ChalkerSettings.Load(config);
+        // As the application calls it: no redirect followed, and its own limits of time.
+        using var http = handler is null
+            ? new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false }) { Timeout = Timeout.InfiniteTimeSpan }
+            : new HttpClient(handler, disposeHandler: false) { Timeout = Timeout.InfiniteTimeSpan };
+        var deletion = new LogbookDeletion(
+            settings,
+            time,
+            new OpenWearables(http, settings, loggers.CreateLogger<OpenWearables>()),
+            new BackupStore(settings, time, loggers.CreateLogger<BackupStore>()),
+            output,
+            error);
+        return await deletion.Run(options, id, forGood);
     }
 
     private static string? Do(Action act)

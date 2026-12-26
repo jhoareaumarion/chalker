@@ -145,4 +145,38 @@ public sealed partial class Athlete
         SiteRevision++;
         return true;
     }
+
+    /// <summary>Whether the site may delete the logbook on this day of their calendar (#1141). A backup received since the switch is asked besides.</summary>
+    public bool MayDelete(DateOnly today) => Logbook == LogbookPlace.App && DeletionFrom <= today;
+
+    /// <summary>
+    /// The site has deleted the logbook (#1141). The row stays, for the backups and the relay, with who they are, when they
+    /// signed in, the dates of the switch, and their time zone, by which the rotation of the backups counts the days. All the
+    /// rest goes back to what a new athlete has. False, and nothing changes, when the logbook may not be deleted.
+    /// </summary>
+    public bool DeleteFromSite(DateOnly today, DateTimeOffset now)
+    {
+        if (!MayDelete(today))
+        {
+            return false;
+        }
+
+        SiteDeletedAt = now;
+
+        var blank = new Athlete(Id, Issuer, Subject, DisplayName, JoinedAt);
+        SkillsetOrder = blank.SkillsetOrder;
+        (DefaultBoxCm, DefaultDumbbellKg, DefaultKettlebellKg) = (blank.DefaultBoxCm, blank.DefaultDumbbellKg, blank.DefaultKettlebellKg);
+        (CountdownSeconds, PartRestSeconds, BarKg) = (blank.CountdownSeconds, blank.PartRestSeconds, blank.BarKg);
+        (WeeklyTarget, Sex, HeightCm, ShowsWeightWithPrs) = (blank.WeeklyTarget, blank.Sex, blank.HeightCm, blank.ShowsWeightWithPrs);
+        (PolarSensor, GarminSensor) = (blank.PolarSensor, blank.GarminSensor);
+
+        WearablesUserId = null;
+        WithingsDisconnected();
+        PolarDisconnected();
+        GarminDisconnected();
+
+        (AppInvitedAt, AppLaterCount, AppLaterAt, UndoSeenAt) = (null, 0, null, null);
+        AgreeOnReadOnlyFrom(null);
+        return true;
+    }
 }

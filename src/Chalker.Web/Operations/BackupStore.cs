@@ -100,6 +100,29 @@ internal sealed class BackupStore(ChalkerSettings settings, TimeProvider time, I
     /// <summary>One backup of the athlete, for whoever already holds their row (the switch): it cannot go before the commit.</summary>
     public Backup? OfHeld(Guid athlete, Guid id) => Files(athlete).Find(b => b.Id == id);
 
+    /// <summary>
+    /// The last backup of the athlete that was received since their switch and is still whole: its content is read to the end
+    /// and compared with its SHA-256 (#1141). For whoever already holds their row: it cannot go before the commit. A backup
+    /// that came before the one the switch named does not count, whatever the clock said. Null when there is none.
+    /// </summary>
+    public async Task<Backup?> WholeSinceOfHeld(Guid athlete, DateTimeOffset switchedAt, Guid? switchedWith, CancellationToken cancellation)
+    {
+        foreach (var backup in Files(athlete).Where(b => b.Size > 0 && b.ReceivedAt > switchedAt && b.Id.CompareTo(switchedWith ?? Guid.Empty) > 0))
+        {
+            var (_, content) = Open(athlete, backup.Id);
+            await using (content)
+            {
+                // Its header is read: what is left is the bytes received.
+                if (Convert.ToHexStringLower(await SHA256.HashDataAsync(content, cancellation)) == backup.Sha256)
+                {
+                    return backup;
+                }
+            }
+        }
+
+        return null;
+    }
+
     /// <summary>One backup of the athlete, its content ready to be read; null when they have none of this identifier.</summary>
     public (Backup Backup, Stream Content)? Find(Guid athlete, Guid id)
     {
