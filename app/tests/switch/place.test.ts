@@ -160,6 +160,35 @@ it("the raw data of a night comes with it, and a workout keeps its session only 
   });
 });
 
+it("years of workouts all come, and are not read one by one", async () => {
+  const both = await phoneWithCopy();
+  const { phone, sqlite } = both;
+  await compared(both);
+  const [first] = rows.workouts;
+  const ids = Array.from({ length: 250 }, (_, at) => `many-${String(at).padStart(3, "0")}`);
+  await withSite(sqlite, async (there) => {
+    const start = Date.parse("2020-01-01T08:00:00.000Z");
+    const day = (at: number, hour = 0) => new Date(start + at * 86_400_000 + hour * 3_600_000).toISOString();
+    await there.write(
+      ...ids.map((id, at) =>
+        save(workouts, {
+          ...first,
+          id,
+          sourceId: id,
+          startsAt: day(at),
+          endsAt: day(at, 1),
+          sessionId: null,
+          dismissedSessionId: null,
+        }),
+      ),
+    );
+    there.find = () => Promise.reject(new Error("One by one"));
+    await phone.write(...(await receivedChanges(there, phone)));
+  });
+  const come = (await phone.all(workouts, "id like 'many-%'")).map(({ id }) => id);
+  expect(come.sort()).toEqual(ids);
+});
+
 it("the second check finds what this logbook has not, and the passage is not begun", async () => {
   const both = await phoneWithCopy();
   const { phone, sqlite } = both;

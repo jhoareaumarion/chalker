@@ -1,4 +1,5 @@
 import type { Night } from "../rules/night";
+import type { Workout } from "../rules/workout";
 import { type Change, type Database, save } from "../storage/database";
 import { bodyWeights, brandReadings, nights, type WearableRecord, wearableRecords, workouts } from "../storage/tables";
 import { deletionsOf, idsIn, isUntouched } from "./compare";
@@ -39,13 +40,13 @@ export async function receivedChanges(
   const known = new Set<string>();
   const changes: Change[] = [];
 
+  const alone: string[] = [];
   for (const { id, provider, sourceId, startsAt } of await from.all(workoutNames)) {
-    if (workoutKeys.has(provider + sourceId) || workoutKeys.has(provider + startsAt) || isGone("workouts", id)) {
+    if (workoutKeys.has(provider + sourceId) || workoutKeys.has(provider + startsAt) || isGone("workouts", id))
       known.add(`${provider}workout${sourceId}`);
-      continue;
-    }
-    const workout = await from.find(workouts, id);
-    if (!workout) continue;
+    else alone.push(id);
+  }
+  for await (const workout of inGroups(from, alone)) {
     // A session that is not in `to`, or that has its workout.
     const { sessionId, dismissedSessionId } = workout;
     const session = sessionId !== null && sessionIds.has(sessionId) && !linked.has(sessionId) ? sessionId : null;
@@ -77,6 +78,18 @@ export async function receivedChanges(
   for (const reading of await from.all(brandReadings))
     if (!readings.has(reading.id)) changes.push(save(brandReadings, reading));
   return changes;
+}
+
+/** In the order of `ids`. One query for each would take a minute for 1,500 of them; one for all could hold years of heart rates. */
+async function* inGroups(from: Database, ids: readonly string[]): AsyncGenerator<Workout> {
+  for (let start = 0; start < ids.length; start += 100) {
+    const group = ids.slice(start, start + 100);
+    const found = new Map((await from.all(workouts, ...idsIn(group))).map((workout) => [workout.id, workout]));
+    for (const id of group) {
+      const workout = found.get(id);
+      if (workout) yield workout;
+    }
+  }
 }
 
 /** Of one day, or that overlap: the brand may have corrected its day since. */
