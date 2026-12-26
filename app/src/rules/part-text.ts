@@ -10,6 +10,7 @@ import {
 import type { PrescriptionDifference } from "./benchmark-prescription";
 import { Decimal } from "./decimal";
 import { frenchNumber } from "./french";
+import { metresChoiceOf } from "./metres";
 import { type Movements, movementKeyOf } from "./movement";
 import { type MovementCatalogue, movementCatalogueFind } from "./movement-catalogue";
 import { type QuantityUnit, quantityCode } from "./quantity";
@@ -414,11 +415,20 @@ export function partTextLine(self: PartText, part: SessionPart, movements: Movem
   const lasts = partTextInterval(part, first);
   if (lasts !== null) name = `${name} – ${lasts}`;
   const max = first.isBuyIn ? null : maxOf(part);
-  if (max) return `${name} – ${self.text(max === "reps" ? "MaxReps.Line" : `Max.${max}.Line`)}${quantitiesOf(first)}`;
+  // In a WOD, the metres of a carry are said before its load.
+  const carried = part.type !== "accessory" && metresChoiceOf(partTextLiftName(movements, first.movementId)) !== null;
+  if (max) {
+    const asked = self.text(max === "reps" ? "MaxReps.Line" : `Max.${max}.Line`);
+    return `${name} – ${asked}${quantitiesOf(first, carried)}`;
+  }
   const side = partTextSide(self, part, movements, sets);
   if (side !== null) name = `${name} ${side}`;
 
-  const said = sets.map((set) => ({ reps: set.reps, quantities: quantitiesOf(set), warmup: isWarm(self, part, set) }));
+  const said = sets.map((set) => ({
+    reps: set.reps,
+    quantities: quantitiesOf(set, carried),
+    warmup: isWarm(self, part, set),
+  }));
   const groups = grouped(
     said,
     (a, b) => a.reps === b.reps && a.quantities === b.quantities && a.warmup === b.warmup,
@@ -475,7 +485,7 @@ function group(count: number, reps: number | null, quantities: string): string {
   return times + (quantities === "" ? "—" : quantities.slice(" – ".length));
 }
 
-function quantitiesOf(set: PartMovement): string {
+function quantitiesOf(set: PartMovement, carried: boolean): string {
   const all = partMovementOrderedQuantities(set);
   const said = (quantities: typeof all) =>
     quantities.map((q) => `${q.pair ? "2×" : ""}${partTextQuantityText(q.value, q.unit)}`);
@@ -483,7 +493,9 @@ function quantitiesOf(set: PartMovement): string {
   const load = all.filter((q) => q.unit === "kg");
   const time = all.filter((q) => q.unit === "second" || q.unit === "minute");
   if (all.length === 2 && load.length === 1 && time.length === 1) return ` – ${said([...time, ...load]).join(" · ")}`;
-  return said(all)
+  const metres = all.filter((q) => q.unit === "m");
+  const ordered = carried && all.length === 2 && load.length === 1 && metres.length === 1 ? [...metres, ...load] : all;
+  return said(ordered)
     .map((quantity) => ` – ${quantity}`)
     .join("");
 }

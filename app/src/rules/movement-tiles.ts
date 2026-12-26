@@ -1,5 +1,6 @@
 import type { PrescriptionDifference } from "./benchmark-prescription";
 import type { Decimal } from "./decimal";
+import { metresChoiceOf } from "./metres";
 import type { Movements } from "./movement";
 import {
   type PartText,
@@ -78,7 +79,7 @@ export function movementTilesOf<Effort>(
       const tile = {
         ...unchanged,
         name: partTextLiftName(movements, movementId),
-        scheme: schemeOf(self, part, sets),
+        scheme: schemeOf(self, part, sets, partTextLiftName(movements, movementId)),
         effort: heaviest ? effortOf({ movementId, reps: heaviest.reps, loadKg: heaviest.loadKg }) : null,
       };
       // The site gives a side to an ordinary part only; only a Renfo has one, and no benchmark is a Renfo.
@@ -117,9 +118,9 @@ export function movementTilesOf<Effort>(
 const unchanged = { extra: null, nameChanged: false, schemeChanged: false, extraChanged: false, side: null };
 
 /** What the tile says of its sets: with its buy-in, the rounds of its block, or how long it lasts in an EMOM. */
-function schemeOf(self: PartText, part: SessionPart, sets: PartLine): string {
+function schemeOf(self: PartText, part: SessionPart, sets: PartLine, name: string): string {
   const [first] = sets;
-  const own = setsOf(sets);
+  const own = setsOf(sets, part.type !== "accessory" && metresChoiceOf(name) !== null);
   let scheme = own;
   if (first.isBuyIn) scheme = partTextBuyIn(self, unbroken(own));
   else if (part.type === "amrap") {
@@ -136,8 +137,11 @@ function schemeOf(self: PartText, part: SessionPart, sets: PartLine): string {
 
 const unbroken = (text: string) => text.replaceAll(" ", "\u00a0");
 
-/** "5 × 5" or "12", from the reps of the sets; with no reps, the first quantity, "400 m"; for a rest, its durations. */
-function setsOf(sets: PartLine): string {
+/**
+ * "5 × 5" or "12", from the reps of the sets; with no reps, the first quantity, "400 m", with its load when `carried`;
+ * for a rest, its durations.
+ */
+function setsOf(sets: PartLine, carried: boolean): string {
   const rests = partTextRests(sets);
   if (rests !== null) return rests;
 
@@ -148,8 +152,9 @@ function setsOf(sets: PartLine): string {
 
   const [one, two, ...more] = partMovementOrderedQuantities(sets[0]);
   let shown = one ? partTextQuantityText(one.value, one.unit) : "";
-  // A time with its load: the time, then the load.
-  if (one?.unit === "kg" && (two?.unit === "second" || two?.unit === "minute") && more.length === 0) {
+  // A time with its load, or the metres of a carry: then the load.
+  const beside = two?.unit === "second" || two?.unit === "minute" || (carried && two?.unit === "m");
+  if (one?.unit === "kg" && beside && more.length === 0) {
     shown = `${partTextQuantityText(two.value, two.unit)} · ${one.pair ? "2×" : ""}${shown}`;
   }
   return sets.length > 1 ? `${sets.length} × ${shown}`.trimEnd() : shown;
