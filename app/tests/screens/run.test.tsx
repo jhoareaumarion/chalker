@@ -964,7 +964,7 @@ describe("« À savoir » before the session", () => {
     expect(textOf(page().querySelector(".prep-title"))).toBe("À savoir");
     expect(summary()).toContain("2 points sortent de l'ordinaire");
     expect(found()).toEqual([
-      "Quadriceps, fessiers, ischio-jambiers et lombaires encore chargésFatigue estimée élevée, et Back squat au programme",
+      "Quadriceps, fessiers et 2 autres encore chargésQuadriceps, fessiers, ischio-jambiers et lombaires : fatigue estimée élevée, et Back squat au programme",
       "Ta plus grosse charge depuis 5 semaines540 UA sur 7 jours, +80 % vs 4 sem.",
     ]);
     expect(textOf(page())).toContain("Estimé d'après tes séances notées. C'est toi qui choisis.");

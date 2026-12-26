@@ -6,13 +6,16 @@ import { NIGHT_BANDS_RECENT_NIGHTS, type NightReading, nightBandsIsShort, nightB
 import { nightPrepFindings } from "./night-prep";
 import { type SessionPart, sessionPartCanBeWarmup } from "./session";
 import { type SessionMap, sessionMapLevelsOf } from "./session-map";
-import { type MuscleScores, sessionMusclesLevels } from "./session-muscles";
+import { type MuscleScores, muscleScoreOf, sessionMusclesLevels } from "./session-muscles";
 import { type LoadTrend, loadTrendCurrent, loadTrendGap, TRENDS_MEAN_BLOCKS } from "./trends";
 
 // « À savoir » before a session (ADR 0070 section 2), in the app only. The values are conventions, not measurements:
 // docs/reference/session-preparation.md. No finding changes the session.
 
 export const TO_KNOW_MOST = 2;
+
+/** The most muscles the title of their finding names. */
+export const TO_KNOW_TITLE_MUSCLES = 2;
 
 /** How far above the mean of the blocks before the last 7 days are to be said, in percent. */
 export const TO_KNOW_LOAD_ABOVE_PERCENT = 20;
@@ -31,6 +34,8 @@ export interface TiredMuscles {
   readonly kind: "muscles";
   /** In the order of the muscles of the map. */
   readonly muscles: readonly string[];
+  /** Those the title names: all of them when few enough, else those of the highest fatigue, the highest first. */
+  readonly title: readonly string[];
   /** Ids, as few as name every muscle. */
   readonly movements: readonly string[];
 }
@@ -163,7 +168,15 @@ export function toKnowMuscles(
     movements.push(id);
     for (const muscle of all) covered.add(muscle);
   }
-  return { kind: "muscles", muscles: named, movements };
+  return { kind: "muscles", muscles: named, title: titled(named, fatigue), movements };
+}
+
+/** Equal fatigues keep the order of the map, so that the title is the same from one opening to the next. */
+function titled(named: readonly string[], fatigue: MuscleScores): readonly string[] {
+  if (named.length <= TO_KNOW_TITLE_MUSCLES) return named;
+  // Rounded as for the levels: shares such as thirds are not exact in decimal.
+  const of = (muscle: string) => muscleScoreOf(fatigue, muscle).round(6, "toEven");
+  return named.toSorted((a, b) => of(b).compare(of(a))).slice(0, TO_KNOW_TITLE_MUSCLES);
 }
 
 /** The movements of a plan, once each and in its order, without its warm-ups. */
