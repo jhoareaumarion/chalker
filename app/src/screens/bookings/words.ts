@@ -1,10 +1,10 @@
-import { localOf } from "../../clock";
 import type { BookedEvent } from "../../rules/bookings";
 import type { Day } from "../../rules/days";
 import { frenchDay } from "../../rules/french";
 import { sessionDateHeading } from "../../rules/session-date";
 import bookingsFr from "../../texts/bookings.fr.json";
 import { reader } from "../../texts/texts";
+import { localOf } from "../apps/words";
 
 export const texts = reader(bookingsFr);
 
