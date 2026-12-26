@@ -20,7 +20,7 @@ The site is frozen: what follows is for the app only.
 
 ### 1. Which movements
 
-A movement in the base prescription that has no load in the catalogue (neither a lift, nor done with a barbell, a dumbbell or a kettlebell), is not held, and is the movement of a skill whose goal is in reps. Pike push-up, Push-up, Ring row and Wall walk are; Dead bug and Glute bridge are not, and keep 12 to 15 reps, as nothing is known of them.
+A movement in the base prescription that has no load in the catalogue (neither a lift, nor done with a barbell, a dumbbell or a kettlebell), is not held, and is the movement of a skill whose goal is in reps, or in reps of each leg. Pike push-up, Push-up, Ring row and Wall walk are; Dead bug and Glute bridge are not, and keep 12 to 15 reps, as nothing is known of them.
 
 ### 2. The reps
 
