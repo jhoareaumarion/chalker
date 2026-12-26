@@ -2,11 +2,14 @@ import { Capacitor } from "@capacitor/core";
 import { account, apiFetch, HomelabError, post } from "../account/account";
 import { backing } from "../backup/automatically";
 import { isOnScreen } from "../onScreen";
+import { readLastCopy } from "../site-copy/copying";
 import { copyCatalogues, copyTurn, siteSource } from "../site-copy/site-copy";
 import { androidSqlite } from "../storage/android";
 import { database } from "../storage/storage";
 import { deletionSeen, undoneSeen } from "./after";
-import { switching } from "./switching";
+import { welcomeNewMember } from "./new-member";
+import { offerPutOff } from "./offer";
+import { readSwitch, switching } from "./switching";
 import { whereIsIt } from "./where";
 
 const KEY = "site-of-the-logbook";
@@ -60,11 +63,19 @@ export const appSwitch = switching({
   backing,
 });
 
+/** « Activer les sauvegardes », once signed in: false when they would be refused. */
+export const canBackUp = () =>
+  welcomeNewMember(where, post, async () => {
+    const data = await database();
+    return (await readLastCopy(data)) !== null || (await readSwitch(data)) !== null;
+  });
+
 /** Everything is erased (#1112): what the site said goes too, and what was seen of it. */
 export const forgetSwitch = () => {
   where.forget();
   deletionSeen.forget();
   undoneSeen.forget();
+  offerPutOff.forget();
   localStorage.removeItem(ASKED);
 };
 

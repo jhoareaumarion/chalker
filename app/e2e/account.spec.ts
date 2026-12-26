@@ -5,7 +5,7 @@ const main = (page: Page) => page.getByRole("main");
 const title = (page: Page, name: string) => page.getByRole("heading", { level: 1, name, exact: true });
 const button = (page: Page, name: string) => main(page).getByRole("button", { name, exact: true });
 
-/** Follows a link, as « Reprendre mon carnet du site » of the first opening. */
+/** Follows a link, as those of the app do. */
 const follow = async (page: Page, href: string) => {
   // The app first reads its data: until then no page is there to hold the link.
   await expect(title(page, "Accueil")).toBeVisible();

@@ -118,8 +118,9 @@ On an emulator with Android 16, December 2026, against a real server on the same
 | `no_backup/androidx.work.workdb` | what WorkManager planned |
 | `localStorage`, `backup-warning-put-off` | the day of the last « Plus tard » |
 | `localStorage`, `site-switch-asked` | the backups that this phone has asked the site to switch with. A switch made with one of them is its own, even when the answer came after a new copy |
+| `localStorage`, `switch-offer-put-off` | the day of « Plus tard » on the offer to leave the site |
 | `localStorage`, `site-deletion-seen`, `site-switch-undone-seen` | what Accueil has said once of the site |
-| `localStorage`, `site-of-the-logbook` | what the site last said of where the logbook is, and to which account. « Effacer mes données » removes it, and those of the two rows above |
+| `localStorage`, `site-of-the-logbook` | what the site last said of where the logbook is, and to which account. « Effacer mes données » removes it, and those of the three rows above |
 
 ## Permissions
 

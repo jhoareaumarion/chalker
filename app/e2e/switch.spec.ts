@@ -40,22 +40,16 @@ const homelab = (more: Partial<Homelab> = {}): Homelab => ({
 const title = (page: Page, name: string) => page.getByRole("heading", { level: 1, name, exact: true });
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
-/** No screen leads there yet. */
-const toTheSwitch = (page: Page) =>
-  page.evaluate(() => {
-    const link = document.body.appendChild(document.createElement("a"));
-    link.href = "#/switch";
-    link.click();
-    link.remove();
-  });
-
 test("the logbook goes from the site to the app, with the app closed on the way", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2027-01-12T17:04:00.000Z"));
   const sqlite = nodeSqlite();
   const phone = await android(page, undefined, sqlite, homelab());
   await page.goto("/");
   await expect(button(page, "Passer")).toBeVisible();
-  await toTheSwitch(page);
+  await button(page, "Passer").click();
+  await button(page, "Commencer").click();
+  await page.getByRole("link", { name: /Reprendre mon carnet du site/ }).click();
+  await expect(title(page, "Passer du site à l’appli")).toBeVisible();
   await button(page, "Commencer").click();
   await expect(title(page, "Tes saisies en attente")).toBeFocused();
   await button(page, "Copier mon carnet").click();
