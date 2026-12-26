@@ -75,6 +75,14 @@ Needs the Play developer account, validated (#1034).
 
 The GitHub releases `app-v0.1.0` to `app-v0.1.7` also hold an APK, signed with `chalker.p12`. A phone that installed one cannot update from Play: make a backup in the app, uninstall it, install it from Play, restore.
 
+### The warning about debug symbols
+
+Google Play warns on a bundle: « This App Bundle contains native code, and you've not uploaded debug symbols ». **It is expected, and it blocks nothing**: there is no file to upload (#1237).
+
+- The only native code is `libsqlcipher.so`, the encrypted database. Its author publishes it without symbol table or debug sections, and [the releases](https://github.com/sqlcipher/sqlcipher-android/releases) and Maven Central offer no symbols. So `ndk.debugSymbolLevel` would have no debug information to take from it, and we do not build the library ourselves.
+- A crash inside it shows in Google Play without source lines. Chalker's own code is not concerned: the bundle holds its R8 mapping.
+- To check again with another version of SQLCipher, unpack its `.aar` and run `readelf -SW jni/*/libsqlcipher.so`: a `.symtab` or a `.debug_info` section would mean there are symbols to send.
+
 ### Declare the notification of a run
 
 A run goes on in a notification with the phone locked (#1122). The app needs a [foreground service of the type `specialUse`](https://developer.android.com/develop/background-work/services/fgs/service-types#special-use) for it, as no other type is a timer, and Google reads why before it accepts the app. In the Play Console, open Monitor and improve > App content > Foreground service permissions once a bundle with the service is uploaded. Paste these answers under « Special use »:
