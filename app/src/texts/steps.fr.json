@@ -181,6 +181,8 @@
   "Steps.Emom.Max.cal": "max cal",
   "Steps.Emom.Max.Hint.reps": "Autant de reps que possible à chaque fois. Tu notes un seul total à la fin de l’EMOM.",
   "Steps.Emom.Max.Hint.cal": "Autant de calories que possible à chaque fois. Tu notes un seul total à la fin de l’EMOM.",
+  "Steps.Renfo.Max.Done": "max",
+  "Steps.Renfo.Max.Hint": "Séance à venir : laisse les reps vides, tu les notes après chaque série.",
   "Steps.Score.NoBuyIn": "Sans compter le buy-in.",
   "Steps.Parts.Title": "Une autre partie ?",
   "Steps.Parts.One": "1 partie",

@@ -43,7 +43,7 @@ import {
   sessionReplace,
 } from "./session-rules";
 import { type RunStep, sessionRunIsWod } from "./session-run";
-import { SESSION_RUN_MAX_EXTRAS, sessionRunRounds } from "./session-run-rules";
+import { SESSION_RUN_MAX_EXTRAS, sessionRunIsMaxSet, sessionRunRounds } from "./session-run-rules";
 import { sessionRunIsRest, sessionRunSteps } from "./session-run-steps";
 
 // SessionRun.cs: the end of a run (ADR 0032), a plan turned into a done session.
@@ -138,7 +138,7 @@ export function sessionRunFinish(
     const own = results.get(i);
     // An added set comes right after the step it follows, in the order it was done.
     return [...(own ? [own] : []), ...added.filter((extra) => extra.after === i).map((extra) => extra.result)]
-      .filter(({ reps }) => step.reps === null || reps === null || reps > 0) // A set of no rep was not done.
+      .filter(({ reps }) => (step.reps === null && !sessionRunIsMaxSet(step)) || reps === null || reps > 0) // A set of no rep was not done.
       .map((result) => ({ step, result }));
   });
   const kept = session.parts
@@ -291,6 +291,7 @@ const alike = (one: readonly NewLine[], other: readonly NewLine[]) =>
     other,
     (a, b) =>
       a.movementId === b.movementId &&
+      a.maxUnit === b.maxUnit &&
       sameItems(
         a.sets,
         b.sets,
@@ -353,10 +354,16 @@ function doneLines(
   return { lines, endsWithRest };
 }
 
+/** The reps of a set as done; those of a set in max were not planned. */
+function repsOf({ reps: planned, maxUnit }: PartMovement, done: number | null): number | null {
+  const reps = planned === null && maxUnit !== "reps" ? null : (done ?? planned);
+  return reps === null ? null : clamp(reps, 1, PART_MOVEMENT_MAX_REPS);
+}
+
 /** A set as done: the planned one with the reps and the load of the result. */
 function setOf(planned: PartMovement, { reps, loadKg, variant }: RunResult, movements: Movements): NewLineSet {
   const done = {
-    reps: planned.reps === null ? null : clamp(reps ?? planned.reps, 1, PART_MOVEMENT_MAX_REPS),
+    reps: repsOf(planned, reps),
     warmup: planned.isWarmup,
     restSeconds: null,
   };

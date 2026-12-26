@@ -37,6 +37,7 @@ export function RunButtons({ main, fail, pause, controls }: RunBarProps) {
           <button
             type="button"
             className={`btn ${main.timer ? "btn-timer-solid" : "btn-primary"} btn-block run-main`}
+            disabled={main.disabled}
             onClick={main.onPress}
           >
             {main.text}

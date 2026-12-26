@@ -3,7 +3,7 @@ import { IMPORTED } from "../storage/open";
 import type { Sqlite } from "../storage/sqlite";
 import { type SiteCopy, siteCopies } from "../storage/tables";
 import { store } from "../store";
-import { type Entries, entriesSince } from "./check";
+import { type Erased, entriesSince, erasesNothing } from "./check";
 import { type CopyCatalogues, type CopyProblem, type CopySource, type CopyStep, copyError, makeCopy } from "./copy";
 
 export type CopyState =
@@ -18,6 +18,8 @@ export type CopyState =
     }
   /** The copy is whole, but not in place: the athlete keeps it or not. */
   | { readonly at: "difference"; readonly copy: SiteCopy; readonly placing: boolean }
+  /** Something was noted here since the athlete was asked: the copy is dropped, and they are asked again. */
+  | { readonly at: "asks"; readonly erased: Erased }
   | { readonly at: "copied"; readonly copy: SiteCopy };
 
 const none: CopyState = { at: "none" };
@@ -36,7 +38,7 @@ export function siteCopying(
   const state = store<CopyState>(none);
   const former = store<SiteCopy | null>(null);
   let stopping: AbortController | null = null;
-  let accepted: Entries | null = null;
+  let accepted: Erased | null = null;
   // One that was stopped is still tidying up when the next one starts: both have the same database aside.
   let last: Promise<unknown> = Promise.resolve();
   const inTurn = (work: () => Promise<unknown>) => {
@@ -51,7 +53,18 @@ export function siteCopying(
 
   async function place(copy: SiteCopy, received: { done: number; total: number }) {
     try {
-      await (await data()).replaceWith(sqlite, IMPORTED);
+      const database = await data();
+      for (let placed = false; !placed; ) {
+        const seen = database.changes.get();
+        const erased = await toErase();
+        // What a reading brings meanwhile is no entry, and the next reading brings it again.
+        if (erased && !isAccepted({ ...erased, received: accepted?.received ?? false })) {
+          await sqlite.remove(IMPORTED).catch(() => {});
+          return state.set({ at: "asks", erased });
+        }
+        placed = await database.replaceWith(sqlite, IMPORTED, seen);
+      }
+      accepted = null;
       state.set({ at: "copied", copy });
     } catch (error) {
       await sqlite.remove(IMPORTED).catch(() => {});
@@ -65,10 +78,14 @@ export function siteCopying(
   const lastCopy = async () => readLastCopy(await data());
 
   /** What a new copy would erase, for the question before it; null when nothing was noted here. */
-  async function toErase(): Promise<Entries | null> {
-    const entries = await entriesSince(await data(), (await lastCopy())?.copiedAt ?? null);
-    return entries.sessions + entries.others + entries.drafts > 0 || entries.run ? entries : null;
+  async function toErase(): Promise<Erased | null> {
+    const erased = await entriesSince(await data(), (await lastCopy())?.copiedAt ?? null);
+    return erasesNothing(erased) ? null : erased;
   }
+
+  /** The progress of a run is never erased: the athlete ends it, or leaves it, first. */
+  const isAccepted = (erased: Erased) =>
+    erasesNothing(erased) || (!erased.run && JSON.stringify(erased) === JSON.stringify(accepted));
 
   return {
     get: state.get,
@@ -78,26 +95,20 @@ export function siteCopying(
     toErase,
 
     /** The same, but null also when the athlete has accepted it: what was noted after the answer is asked about. */
-    async toAsk(): Promise<Entries | null> {
-      const entries = await toErase();
-      const same =
-        entries?.sessions === accepted?.sessions &&
-        entries?.others === accepted?.others &&
-        entries?.drafts === accepted?.drafts &&
-        entries?.run === accepted?.run;
-      return same ? null : entries;
+    async toAsk(): Promise<Erased | null> {
+      const erased = await toErase();
+      return erased && !isAccepted(erased) ? erased : null;
     },
 
     /** The athlete accepts that the next copy erases this. */
-    accept(entries: Entries | null) {
-      accepted = entries;
+    accept(erased: Erased | null) {
+      accepted = erased;
     },
 
     /** Copies the logbook of the site, and puts it in place when everything matches. Nothing when one is under way. */
     async start() {
       const now = state.get();
       if (now.at === "running" || (now.at === "difference" && now.placing)) return;
-      accepted = null;
       if (now.at === "difference") void drop();
       const mine = new AbortController();
       stopping = mine;
@@ -145,6 +156,7 @@ export function siteCopying(
         void drop();
       }
       stopping?.abort(new Error("The copy was stopped"));
+      accepted = null;
       state.set(none);
     },
   };

@@ -272,7 +272,8 @@ export const runIsChanged = (plan: RunPlan, progress: RunProgress, i: number) =>
       own.reserve !== null ||
       step.added !== null ||
       (step.kind !== "rest" &&
-        (reps !== step.reps || (step.loadKg !== null && loadKg !== null && !loadKg.equals(step.loadKg)))),
+        ((!step.isMax && reps !== step.reps) ||
+          (step.loadKg !== null && loadKg !== null && !loadKg.equals(step.loadKg)))),
   ) || partAt(progress, i).cut !== null;
 
 /** The next part left to do; the ones before it are not looked for. */
@@ -589,10 +590,21 @@ export const runMore = (progress: RunProgress, now: number): RunProgress =>
     return part.paused ? { ...part, leftSeconds: seconds } : started(part, seconds, now);
   });
 
+/** The reps a set in max starts from: those of the set before of its movement, 0 for the first one. */
+export function runMaxStart(plan: RunPlan, progress: RunProgress): number {
+  const sets = runSets(plan, progress);
+  const { step: at } = partAt(progress);
+  const name = sets[at]?.step.name;
+  const before = sets.findLast(
+    ({ step, progress: own, reps }, i) => i < at && step.isMax && step.name === name && !own.skipped && reps !== null,
+  );
+  return before?.reps ?? 0;
+}
+
 /** The main button: it ends a set or a rest, starts an effort after its countdown, or asks the reps left. */
 export function runMain(plan: RunPlan, progress: RunProgress, now: number): RunMove {
   const part = partAt(progress);
-  const { step } = runCurrent(plan, progress);
+  const { step, reps } = runCurrent(plan, progress);
   const { countdownSeconds } = plan.settings;
   const quiet = (next: RunProgress) => ({ progress: next, starts: false });
   if (step.kind === "rest") {
@@ -607,7 +619,11 @@ export function runMain(plan: RunPlan, progress: RunProgress, now: number): RunM
     const next = step.clock ? patched(patchedStep(progress, { clockSeconds: null }), { reopened: false }) : progress;
     return quiet(withPart(next, (p) => ({ ...started(p, countdownSeconds, now), preparing: true })));
   }
-  const back = patched(progress, { paused: false });
+  const said = step.isMax ? (reps ?? runMaxStart(plan, progress)) : null;
+  // A set in max waits for its reps.
+  if (said === 0) return quiet(progress);
+  const noted = said === null ? progress : patchedStep(progress, { reps: said });
+  const back = patched(noted, { paused: false });
   return quiet(step.searchAdds ? patched(back, { asks: "reserve" }) : advanced(plan, back, now));
 }
 
@@ -722,7 +738,8 @@ export const runUnscale = (progress: RunProgress): RunProgress => patchedStep(pr
 
 /** One rep less (-1) or more (1) at the set. */
 export function runChangeReps(plan: RunPlan, progress: RunProgress, by: -1 | 1): RunProgress {
-  const { reps } = runCurrent(plan, progress);
+  const { step, reps: said } = runCurrent(plan, progress);
+  const reps = said ?? (step.isMax ? runMaxStart(plan, progress) : null);
   return reps === null ? progress : patchedStep(progress, { reps: Math.max(0, reps + by) });
 }
 

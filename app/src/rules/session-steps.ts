@@ -10,6 +10,7 @@ import {
   type PartLine,
   type PartMovement,
   type PartType,
+  partMovementIsMaxSet,
   partMovementOrderedQuantities,
   type Session,
   type SessionPart,
@@ -263,7 +264,10 @@ function ownOf(part: SessionPart, planned: boolean, source: StepsSource): Partia
 
   const written = sessionPartLines(part);
   const bySets =
-    part.type === "accessory" && part.blockRounds === null && part.times === 1 && written.some((s) => s.length > 1);
+    part.type === "accessory" &&
+    part.blockRounds === null &&
+    part.times === 1 &&
+    written.some((s) => s.length > 1 || s[0].maxUnit !== undefined);
   const alone = part.type === "amrap" && written.filter(([first]) => !first.isBuyIn).length === 1;
   const lines = allOf(
     written.map((sets, i) => {
@@ -378,6 +382,7 @@ const isHold = (part: SessionPart, sets: PartLine, movement: StepsMovement) =>
   part.type === "accessory" &&
   !part.isWarmup &&
   renfoPlannerIsLoadedHold(movement.name) &&
+  sets[0].maxUnit === undefined &&
   sets.every((s) => s.reps === null && s.quantities.every((q) => q.unit === "kg"));
 
 const holdOf = (blank: StepsLine, sets: PartLine): StepsLine => ({
@@ -436,6 +441,7 @@ function typedOf(part: SessionPart, blank: StepsLine, sets: PartLine): StepsLine
   return {
     ...blank,
     count: cols[0] ?? "reps",
+    max: partMovementIsMaxSet(part, sets[0]),
     cols,
     warmSets: sets.some((s) => s.isWarmup),
     slot: isInTurn(part) ? String(sets[0].intervalSeconds ?? 60) : null,

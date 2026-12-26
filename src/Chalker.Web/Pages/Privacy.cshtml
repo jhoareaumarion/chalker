@@ -19,7 +19,7 @@
         new HtmlString(Encoder.Encode(T[key].Value).Replace("{0}", markup, StringComparison.Ordinal));
 
     var address = Encoder.Encode(T["Contact.Address"].Value);
-    var contact = $"<a class=\"nowrap\" href=\"mailto:{address}\">{address}</a>";
+    var contact = $"<a href=\"mailto:{address}\">{address}</a>";
 }
 <div class="stack-lg">
 <div class="stack-sm">
@@ -33,30 +33,116 @@ else
 }
 <p class="muted small">@T["Updated"] <time datetime="@PrivacyModel.LastChanged.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)">@PrivacyModel.LastChanged.ToString(Common["Date.Long"], culture)</time></p>
 </div>
-<section class="card stack-sm" aria-labelledby="h-brief">
+<section class="card stack-sm" aria-labelledby="h-which">
+<h2 id="h-which">@T["Which.Title"]</h2>
+<ul class="bullets">
+<li>@Fill("Which.App", $"<a href=\"#android\"><strong>{Encoder.Encode(T["Which.App.Link"].Value)}</strong></a>")</li>
+<li>@Fill("Which.Site", $"<a href=\"#site\"><strong>{Encoder.Encode(T["Which.Site.Link"].Value)}</strong></a>")</li>
+</ul>
+<p>@T["Which.Both"]</p>
+</section>
+<section class="stack-sm" aria-labelledby="h-brief">
 <h2 id="h-brief">@T["Brief.Title"]</h2>
 <ul class="bullets">
 <li>@T["Brief.Private"]</li>
 <li>@T["Brief.Others"]</li>
 <li>@T["Brief.NoAds"]</li>
-<li>@T["Brief.Apps"]</li>
-<li>@T["Brief.Outside"]</li>
-<li>@T["Brief.Reset"]</li>
 </ul>
 </section>
 <section class="stack-sm" aria-labelledby="h-who">
 <h2 id="h-who">@T["Who.Title"]</h2>
 <p>@Fill("Who.Body", contact)</p>
 </section>
-<section class="stack-sm" aria-labelledby="h-kept">
-<h2 id="h-kept">@T["Kept.Title"]</h2>
-<h3>@T["Kept.Account.Title"]</h3>
+<section id="android" class="stack-lg" aria-labelledby="h-android">
+<div class="stack-sm">
+<h2 id="h-android">@T["App.Title"]</h2>
+<p>@T["App.Intro"]</p>
+</div>
+<section class="stack-sm" aria-labelledby="h-phone">
+<h3 id="h-phone">@T["App.Phone.Title"]</h3>
 <ul class="bullets">
-<li>@T["Kept.Account.Name"]</li>
-<li>@T["Kept.Account.Email"]</li>
+<li>@T["App.Phone.Logbook"]</li>
+<li>@T["App.Phone.Received"]</li>
+<li>@T["App.Phone.Access"]</li>
 </ul>
-<p>@T["Kept.Account.Password"]</p>
-<h3>@T["Kept.Training.Title"]</h3>
+<p>@T["App.Phone.Stays"]</p>
+<p>@T["App.Phone.Protection"]</p>
+<p>@T["App.Phone.Site"]</p>
+</section>
+<section class="stack-sm" aria-labelledby="h-backups">
+<h3 id="h-backups">@T["App.Backups.Title"]</h3>
+<p>@T["App.Backups.Sent"]</p>
+<p>@T["App.Backups.Seen"]</p>
+<p>@T["App.Backups.Kept"]</p>
+<p>@T["App.Backups.Copy"]</p>
+<p>@T["App.Backups.Key"]</p>
+</section>
+<section class="stack-sm" aria-labelledby="h-brands">
+<h3 id="h-brands">@T["App.Brands.Title"]</h3>
+<p>@T["App.Brands.Consent"]</p>
+<p>@T["App.Brands.Direct"]</p>
+<p>@T["App.Brands.Relay"]</p>
+<div class="card stack-sm">
+<h4>@T["Apps.Polar.Title"]</h4>
+<ul class="bullets">
+<li>@T["App.Polar.Workouts"]</li>
+<li>@T["App.Polar.Nights"]</li>
+</ul>
+</div>
+<div class="card stack-sm">
+<h4>@T["Apps.Withings.Title"]</h4>
+<ul class="bullets">
+<li>@T["App.Withings.Data"]</li>
+</ul>
+</div>
+</section>
+<section class="stack-sm" aria-labelledby="h-leave">
+<h3 id="h-leave">@T["App.Leave.Title"]</h3>
+<ul class="bullets">
+<li>@T["App.Leave.Phone"]</li>
+<li>@T["App.Leave.Polar"]</li>
+<li>@T["App.Leave.Withings"]</li>
+</ul>
+</section>
+<section class="stack-sm" aria-labelledby="h-files">
+<h3 id="h-files">@T["App.Files.Title"]</h3>
+<ul class="bullets">
+<li>@T["App.Files.Protected"]</li>
+<li>@T["App.Files.Readable"]</li>
+</ul>
+<p>@T["App.Files.Where"]</p>
+</section>
+<section class="stack-sm" aria-labelledby="h-google">
+<h3 id="h-google">@T["App.Google.Title"]</h3>
+<p>@T["App.Google.Install"]</p>
+<p>@T["App.Google.Update"]</p>
+<p>@T["App.Google.Nothing"]</p>
+</section>
+<section class="stack-sm" aria-labelledby="h-erase">
+<h3 id="h-erase">@T["App.Erase.Title"]</h3>
+<p>@T["App.Erase.Erased"]</p>
+<p>@T["Delete.Reset.Remain"]</p>
+<ul class="bullets">
+<li>@T["App.Erase.Backups"]</li>
+<li>@T["App.Erase.Brands"]</li>
+<li>@T["App.Erase.Files"]</li>
+<li>@T["App.Erase.Site"]</li>
+</ul>
+<p>@T["App.Erase.Uninstall"]</p>
+</section>
+</section>
+<section id="site" class="stack-lg" aria-labelledby="h-site">
+<div class="stack-sm">
+<h2 id="h-site">@T["Site.Title"]</h2>
+<p>@T["Site.Intro"]</p>
+<ul class="bullets">
+<li>@T["Brief.Apps"]</li>
+<li>@T["Brief.Outside"]</li>
+<li>@T["Brief.Reset"]</li>
+</ul>
+</div>
+<section class="stack-sm" aria-labelledby="h-kept">
+<h3 id="h-kept">@T["Kept.Title"]</h3>
 <ul class="bullets">
 <li>@T["Kept.Training.Sessions"]</li>
 <li>@T["Kept.Training.Records"]</li>
@@ -66,18 +152,18 @@ else
 </ul>
 </section>
 <section class="stack-sm" aria-labelledby="h-apps">
-<h2 id="h-apps">@T["Apps.Title"]</h2>
+<h3 id="h-apps">@T["Apps.Title"]</h3>
 <p>@T["Apps.Consent"]</p>
 <p>@T["Apps.OpenWearables"]</p>
 <div class="card stack-sm">
-<h3>@T["Apps.Withings.Title"]</h3>
+<h4>@T["Apps.Withings.Title"]</h4>
 <ul class="bullets">
 <li>@T["Apps.Withings.Data"]</li>
 <li>@T["Apps.Withings.When"]</li>
 </ul>
 </div>
 <div class="card stack-sm">
-<h3>@T["Apps.Polar.Title"]</h3>
+<h4>@T["Apps.Polar.Title"]</h4>
 <ul class="bullets">
 <li>@T["Apps.Polar.Workouts"]</li>
 <li>@T["Apps.Polar.Nights"]</li>
@@ -86,7 +172,7 @@ else
 <p>@T["Apps.Polar.NoRoute"]</p>
 </div>
 <div class="card stack-sm">
-<h3>@T["Apps.Garmin.Title"]</h3>
+<h4>@T["Apps.Garmin.Title"]</h4>
 <ul class="bullets">
 <li>@T["Apps.Garmin.Workouts"]</li>
 <li>@T["Apps.Garmin.Nights"]</li>
@@ -96,20 +182,9 @@ else
 <p>@T["Apps.Garmin.Refusal"]</p>
 <p>@T["Apps.Garmin.Route"]</p>
 </div>
-<p>@Fill("Apps.HealthData", $"<strong>{Encoder.Encode(T["Apps.HealthData.Strong"].Value)}</strong>")</p>
-</section>
-<section class="stack-sm" aria-labelledby="h-use">
-<h2 id="h-use">@T["Use.Title"]</h2>
-<ul class="bullets">
-<li>@T["Use.Show"]</li>
-<li>@T["Use.Compute"]</li>
-<li>@T["Use.Propose"]</li>
-<li>@T["Use.Notify"]</li>
-</ul>
-<p>@T["Use.NotSold"]</p>
 </section>
 <section class="stack-sm" aria-labelledby="h-see">
-<h2 id="h-see">@T["See.Title"]</h2>
+<h3 id="h-see">@T["See.Title"]</h3>
 <ul class="bullets">
 <li>@T["See.You"]</li>
 <li>@T["See.Others"]</li>
@@ -117,48 +192,40 @@ else
 </ul>
 </section>
 <section class="stack-sm" aria-labelledby="h-where">
-<h2 id="h-where">@T["Where.Title"]</h2>
+<h3 id="h-where">@T["Where.Title"]</h3>
 <p>@T["Where.Server"]</p>
 <p>@T["Where.Others"]</p>
 <div class="card stack-sm">
-<h3>@T["Photo.Title"]</h3>
+<h4>@T["Photo.Title"]</h4>
 <p>@T["Photo.Sent"]</p>
 <p><strong>@T["Photo.Free.Strong"]</strong> @T["Photo.Free.Rest"]</p>
 </div>
 <div class="card stack-sm">
-<h3>@T["GitHub.Title"]</h3>
+<h4>@T["GitHub.Title"]</h4>
 <p>@T["GitHub.Report"]</p>
 <p>@T["GitHub.Movement"]</p>
 </div>
 <div class="card stack-sm">
-<h3>@T["Push.Title"]</h3>
+<h4>@T["Push.Title"]</h4>
 <p>@T["Push.Body"]</p>
-</div>
-<div class="card stack-sm">
-<h3>@T["Email.Title"]</h3>
-<p>@T["Email.Body"]</p>
 </div>
 <p>@T["Where.Abroad"]</p>
 </section>
 <section class="stack-sm" aria-labelledby="h-device">
-<h2 id="h-device">@T["Device.Title"]</h2>
+<h3 id="h-device">@T["Device.Title"]</h3>
 <p>@T["Device.Cookies"]</p>
 <p>@T["Device.Copies"]</p>
 </section>
-<section class="stack-sm" aria-labelledby="h-logs">
-<h2 id="h-logs">@T["Logs.Title"]</h2>
-<p>@T["Logs.Body"]</p>
-</section>
 <section class="stack-sm" aria-labelledby="h-time">
-<h2 id="h-time">@T["Time.Title"]</h2>
+<h3 id="h-time">@T["Time.Title"]</h3>
 <p>@T["Time.Kept"]</p>
 <p>@T["Time.Backups"]</p>
 </section>
 <section class="stack-sm" aria-labelledby="h-delete">
-<h2 id="h-delete">@T["Delete.Title"]</h2>
-<h3>@T["Delete.One.Title"]</h3>
+<h3 id="h-delete">@T["Delete.Title"]</h3>
+<h4>@T["Delete.One.Title"]</h4>
 <p>@T["Delete.One.Body"]</p>
-<h3>@T["Delete.Disconnect.Title"]</h3>
+<h4>@T["Delete.Disconnect.Title"]</h4>
 <ul class="bullets">
 <li>@T["Delete.Disconnect.Received"]</li>
 <li>@T["Delete.Disconnect.Erased"]</li>
@@ -166,27 +233,58 @@ else
 <li>@T["Delete.Disconnect.Garmin"]</li>
 <li>@T["Delete.Disconnect.Withings"]</li>
 </ul>
-<h3>@T["Delete.Reset.Title"]</h3>
+<h4>@T["Delete.Reset.Title"]</h4>
 <p>@T["Delete.Reset.Erased"]</p>
+<p>@T["Delete.Reset.AppBackups"]</p>
 <p>@T["Delete.Reset.Remain"]</p>
 <ul class="bullets">
 <li>@T["Delete.Reset.Account"]</li>
 <li>@T["Delete.Reset.Movements"]</li>
 <li>@T["Delete.Reset.Reports"]</li>
 <li>@T["Delete.Reset.Backups"]</li>
+<li>@T["Delete.Reset.AppCopies"]</li>
 <li>@T["Delete.Reset.Services"]</li>
 <li>@T["Delete.Reset.Copies"]</li>
 </ul>
+</section>
+</section>
+<section class="stack-lg" aria-labelledby="h-both">
+<h2 id="h-both">@T["Both.Title"]</h2>
+<section class="stack-sm" aria-labelledby="h-use">
+<h3 id="h-use">@T["Use.Title"]</h3>
+<ul class="bullets">
+<li>@T["Use.Show"]</li>
+<li>@T["Use.Compute"]</li>
+<li>@T["Use.Propose"]</li>
+<li>@T["Use.Notify"]</li>
+</ul>
+<p>@T["Use.NotSold"]</p>
+<p>@Fill("Apps.HealthData", $"<strong>{Encoder.Encode(T["Apps.HealthData.Strong"].Value)}</strong>")</p>
+</section>
+<section class="stack-sm" aria-labelledby="h-account">
+<h3 id="h-account">@T["Kept.Account.Title"]</h3>
+<ul class="bullets">
+<li>@T["Kept.Account.Name"]</li>
+<li>@T["Kept.Account.Email"]</li>
+</ul>
+<p>@T["Kept.Account.Password"]</p>
+<p>@T["Account.Mails"]</p>
 <p>@Fill("Delete.Reset.Contact", contact)</p>
 </section>
+<section class="stack-sm" aria-labelledby="h-logs">
+<h3 id="h-logs">@T["Logs.Title"]</h3>
+<p>@T["Logs.Body"]</p>
+<p>@T["Logs.App"]</p>
+</section>
 <section class="stack-sm" aria-labelledby="h-rights">
-<h2 id="h-rights">@T["Rights.Title"]</h2>
+<h3 id="h-rights">@T["Rights.Title"]</h3>
 <p>@T["Rights.Gdpr"]</p>
 <p>@Fill("Rights.Export", contact)</p>
 <p>@Fill("Rights.Complaint", $"<a href=\"https://www.cnil.fr/\">{Encoder.Encode(T["Rights.Cnil"].Value)}</a>")</p>
 </section>
 <section class="stack-sm" aria-labelledby="h-changes">
-<h2 id="h-changes">@T["Changes.Title"]</h2>
+<h3 id="h-changes">@T["Changes.Title"]</h3>
 <p>@T["Changes.Body"]</p>
+</section>
 </section>
 </div>

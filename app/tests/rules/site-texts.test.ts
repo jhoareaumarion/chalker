@@ -24,7 +24,7 @@ const files: Record<string, Record<string, string>> = {
 };
 
 /** The texts that the site does not have: the maxes of ADR 0071. */
-const added = ["Max.cal", "Max.m", "Max.cal.Line", "Max.m.Line"];
+const added = ["Max.cal", "Max.m", "Max.cal.Line", "Max.m.Line", "MaxReps.Done"];
 
 compare("site-texts", ({ file, keys }: Input) => keys.map((key) => files[file]?.[key]));
 

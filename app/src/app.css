@@ -451,3 +451,8 @@ h4.eyebrow {
 .trends .tr-weeks dd {
   white-space: normal;
 }
+
+/* A disabled main button has no yellow behind it: its words take the grey of the page, not the ink of the yellow. */
+.btn-primary:disabled {
+  --ink-2: inherit;
+}

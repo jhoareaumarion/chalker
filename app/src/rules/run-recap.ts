@@ -147,7 +147,7 @@ function grouped(sets: readonly PlayedSet[], isAlone: boolean): readonly Group[]
 }
 
 const isAdjusted = ({ step, reps, loadKg, isVariant }: PlayedSet) =>
-  reps !== step.reps || (!isVariant && step.loadKg !== null && !loadKg?.equals(step.loadKg));
+  (!step.isMax && reps !== step.reps) || (!isVariant && step.loadKg !== null && !loadKg?.equals(step.loadKg));
 
 /** « 4 × 12 · 45 kg », « 3-3-3-2 · 85 kg », « 5 × 50 kg » for one set of 5, « 3 × 45 s · 40 kg » for a hold. */
 function schemeOf(words: RunWords, sets: Group): readonly string[] {
@@ -182,12 +182,13 @@ function schemeOf(words: RunWords, sets: Group): readonly string[] {
         : `${count} × ${ofNumbers(reps, String)}`;
     const done = count === 1 ? String(first.reps) : several;
     const seconds = hasLength ? length(lengths[0] ?? 0) : null;
+    const max = step.isMax ? run("Run.Max.Done") : null;
     if (side) {
       const sided = words.text(side === "arm" ? "Side.arm" : "Side.leg");
-      return [joined([done, seconds]), sided, ...(load ? [load] : [])];
+      return [joined([done, seconds, max]), sided, ...(load ? [load] : [])];
     }
-    if (count === 1 && load && !seconds) return [`${first.reps} × ${load}`];
-    return [joined([done, seconds, boxCm && `${runNumber(boxCm)} cm`, load])];
+    if (count === 1 && load && !seconds) return [joined([`${first.reps} × ${load}`, max])];
+    return [joined([done, seconds, boxCm && `${runNumber(boxCm)} cm`, load, max])];
   }
 
   // A hold or a distance has no reps: its length or its quantity, once a set.

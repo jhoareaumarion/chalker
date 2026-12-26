@@ -21,6 +21,7 @@ import {
   type MaxUnit,
   type PartLine,
   type PartMovement,
+  partMovementIsMaxSet,
   partMovementOrderedQuantities,
   type Session,
   type SessionPart,
@@ -66,6 +67,7 @@ export type PartTextKey =
   | "Run.Wod.Lines.AmrapPart"
   | "MaxReps"
   | "MaxReps.Line"
+  | "MaxReps.Done"
   | `Max.${"cal" | "m"}`
   | `Max.${"cal" | "m"}.Line`
   | "Score.Strength"
@@ -108,7 +110,7 @@ export const partTextPerSide = ({ movements }: PartText, part: SessionPart, move
 
 /** "par bras" or "par jambe" for such a movement with reps; null otherwise. */
 export function partTextSide(self: PartText, part: SessionPart, movements: Movements, sets: PartLine): string | null {
-  if (sets.every((s) => s.reps === null)) return null;
+  if (sets.every((s) => s.reps === null && !partMovementIsMaxSet(part, s))) return null;
   const side = partTextPerSide(self, part, partTextLiftName(movements, sets[0].movementId));
   return side === null ? null : self.text(side === "arm" ? "Side.arm" : "Side.leg");
 }
@@ -439,10 +441,12 @@ export function partTextLine(self: PartText, part: SessionPart, movements: Movem
   ).map(({ count, item }) => ({ count, ...item }));
   const [one] = groups;
   if (!one) return name;
+  const isAlike = groups.every((g) => g.quantities === one.quantities && g.warmup === one.warmup);
+  if (partMovementIsMaxSet(part, first)) return `${name}${isAlike ? " –" : " :"} ${maxSets(self, groups, isAlike)}`;
   const common = `${name}${one.quantities}${mark(self, one.warmup)}`;
   if (sets.length === 1) return one.reps === null ? common : `${one.reps} ${common}`;
 
-  if (!groups.every((g) => g.quantities === one.quantities && g.warmup === one.warmup)) {
+  if (!isAlike) {
     return `${name} : ${groups.map((g) => group(g.count, g.reps, g.quantities) + mark(self, g.warmup)).join(" · ")}`;
   }
   // Without reps, the sets have nothing to say but their number: "3 × Run – 400 m".
@@ -479,6 +483,34 @@ export function partTextLoaded(
     text: group(count, item.reps, ` – ${partTextQuantityText(item.loadKg, "kg")}`),
     ...item,
   }));
+}
+
+interface LineGroup {
+  readonly count: number;
+  readonly reps: number | null;
+  readonly quantities: string;
+  readonly warmup: boolean;
+}
+
+/** The sets of max reps: "3 × max reps – 20 kg" until they are done, then "12 · 9 · 8 reps – 20 kg · max". */
+function maxSets(self: PartText, groups: readonly LineGroup[], isAlike: boolean): string {
+  const asked = self.text("MaxReps.Line");
+  const said = (reps: number | null) => (reps === null ? asked : String(reps));
+  const times = (count: number) => (count > 1 ? `${count} × ` : "");
+  const last = groups.at(-1);
+  const loaded = isAlike && last ? last.quantities + mark(self, last.warmup) : "";
+  const isDone = groups.some((g) => g.reps !== null);
+  if (!isAlike) {
+    const each = groups.map((g) => `${times(g.count)}${said(g.reps)}${g.quantities}${mark(self, g.warmup)}`);
+    return [...each, ...(isDone ? [self.text("MaxReps.Done")] : [])].join(" · ");
+  }
+  if (!isDone) return `${groups.map((g) => times(g.count) + asked).join(" · ")}${loaded}`;
+  const [only, ...others] = groups;
+  if (others.length === 0 && only?.count === 1 && only.reps !== null) {
+    return `${reps(self, only.reps)}${loaded} · ${self.text("MaxReps.Done")}`;
+  }
+  const counts = groups.map((g) => times(g.count) + (g.reps ?? "—")).join(" · ");
+  return `${self.text("Score.Reps.Other", counts)}${loaded} · ${self.text("MaxReps.Done")}`;
 }
 
 /** "3 × 5 – 25 kg": the count when over 1, the reps ("—" when not given), then the quantities. */

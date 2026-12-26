@@ -306,8 +306,10 @@ const counted = ({ scheme, name }: RunWodTile) => `${scheme.split(" · ")[0]} ${
 
 const restsOf = (part: SessionPart) => sessionPartLines(part).map(([line]) => line.restSeconds !== null);
 
+/** A set in max whose reps are not noted has no button: they are noted in the app. */
 function buttonsOf(plan: RunPlan, progress: RunProgress, step: PlayedStep): RunCard["buttons"] {
   const part = partOf(progress);
+  if (step.isMax && currentOf(plan, progress)?.reps === null) return [];
   const { main } = runStepView(runWords, plan, progress);
   const isRest = step.kind === "rest";
   const button = { press: "main", text: isRest ? texts("Skip") : (main?.text ?? "") } as const;
