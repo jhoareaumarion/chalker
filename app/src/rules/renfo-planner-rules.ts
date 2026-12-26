@@ -619,7 +619,8 @@ function draw(
 /**
  * `RenfoPlanner.For`: the Renfo for chosen skills. Each takes its most useful movement that keeps the limits, then the
  * next ones in turn; those that can be spared are dropped, the last first, until the session fits in an hour.
- * `setupSeconds` is the athlete's rest between two parts.
+ * `setupSeconds` is the athlete's rest between two parts. The movement of a practice is not proposed a second time
+ * (ADR 0073); `practiceAgain` lets it be, as the frozen site does, for the comparison only.
  */
 export function renfoPlannerFor(
   skills: readonly Skill[],
@@ -631,6 +632,7 @@ export function renfoPlannerFor(
   progress: SkillProgress | null,
   at: AreaFilter | null,
   ofSkill: MovementOfSkill,
+  practiceAgain = false,
 ): RenfoProposal {
   const can = (m: SeedMovement) => !at || trainingAreaAllows(at.area, m);
   const inTransfer = (skill: Skill) => progress !== null && typeIn(types, skill) === "transfer";
@@ -643,7 +645,7 @@ export function renfoPlannerFor(
   }
   const supports = oneVariant(
     skills.map((s) => ({
-      supports: supportsOfSkill(s, movements, types, maxes, at),
+      supports: supportsOfSkill(s, movements, types, maxes, at).filter((m) => practiceAgain || !practices.has(m.name)),
       strong: typeIn(types, s) !== "base",
     })),
     maxes,

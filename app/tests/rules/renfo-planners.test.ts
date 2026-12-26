@@ -231,6 +231,7 @@ compare("renfo-planners", (input: Input) => {
           newSkillProgress(tree, input.levels),
           null,
           ofSkill,
+          true, // as the site (ADR 0073)
         ),
       );
     case "proposedType": {
@@ -256,7 +257,7 @@ function athlete({ maxes, warmup, setup, bar, keys, asked, liftMaxes, again, ...
   const here = at(input.area, maxes);
   const chosen = planner.renfoPlannerChoose(keys, tree, progress) ?? [];
   const types = planner.renfoPlannerTypes(chosen, progress, movements, maxes, asked);
-  const skills = planner.renfoPlannerFor(chosen, movements, warmup, setup, types, maxes, progress, here, ofSkill);
+  const skills = planner.renfoPlannerFor(chosen, movements, warmup, setup, types, maxes, progress, here, ofSkill, true);
   const lifted = planner.renfoPlannerChooseLifts(input.lifts, movements) ?? [];
   const lifts = planner.renfoPlannerForLifts(lifted, movements, maxes, liftMaxes, bar, warmup, setup, here);
   const inSkills = planner.renfoProposalMovements(skills);
@@ -721,5 +722,34 @@ describe("RenfoPlannerLiftTests", () => {
     expect(then.restarted).toBe(false);
     expect(then.names.length).toBeGreaterThan(0);
     expect(then.names.some((n) => ["squat", "name:deadlift", "row"].includes(gesture(n)))).toBe(false);
+  });
+});
+
+// ADR 0073, in the app only: the site proposes it again.
+describe("the practice of a skill in transfer", () => {
+  const maxes = same(50);
+  const levels = { "knee-push-up": 10, "push-up": 10, "pike-push-up": 3 };
+  const twice = (keys: readonly string[], known: Record<string, number>) => {
+    const types = Object.fromEntries(keys.map((key) => [key, "transfer" as const]));
+    const all = names(propose(keys, { types, maxes, levels: known }));
+    return { all, repeated: all.filter((name, i) => all.indexOf(name) !== i) };
+  };
+
+  it("is not proposed again when it supports its own skill", () => {
+    const { all, repeated } = twice(["pike-push-up"], levels);
+    expect(repeated).toEqual([]);
+    expect(all).toEqual(["Pike push-up", "Strict press"]);
+  });
+
+  it("is not proposed again when it is a regression that supports the skill", () => {
+    const { all, repeated } = twice(["box-pike-push-up"], { ...levels, "pike-push-up": 10 });
+    expect(repeated).toEqual([]);
+    expect(all[0]).toBe("Pike push-up");
+  });
+
+  it("is never proposed again, whatever the skill", () => {
+    for (const { key } of tree.all.filter(planner.renfoPlannerCanTransfer)) {
+      for (const level of [0, 1]) expect(twice([key], level ? { [key]: 1 } : {}).repeated, key).toEqual([]);
+    }
   });
 });

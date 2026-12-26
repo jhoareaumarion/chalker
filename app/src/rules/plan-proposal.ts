@@ -234,7 +234,18 @@ export function planPropose(plan: Plan): PlanProposal {
           rest,
           at,
         )
-      : renfoPlannerFor(skills, data.catalogue, warmupSeconds, rest, plan.types, maxes, progress, at, ofSkill(plan));
+      : renfoPlannerFor(
+          skills,
+          data.catalogue,
+          warmupSeconds,
+          rest,
+          plan.types,
+          maxes,
+          progress,
+          at,
+          ofSkill(plan),
+          plan.asSite,
+        );
   if (lifts.length === 0 && at && proposal.blocks.length === 0) return { parts: [], summary: null };
 
   let supersets = 0;
