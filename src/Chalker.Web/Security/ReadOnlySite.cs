@@ -32,6 +32,8 @@ internal sealed class SiteRules(ChalkerSettings settings, TimeProvider time)
 {
     public bool Allows(Athlete athlete, SiteChange change) => athlete.MayChange(change, TodayOf(athlete));
 
+    public DateTimeOffset Now => time.GetUtcNow();
+
     public DateOnly TodayOf(Athlete athlete) => DayOf(athlete, time.GetUtcNow());
 
     public DateOnly DayOf(Athlete athlete, DateTimeOffset at) =>
@@ -40,6 +42,15 @@ internal sealed class SiteRules(ChalkerSettings settings, TimeProvider time)
 
 /// <summary>A change that the save refused: the athlete switched, or the agreed date came, since the gate let the request in.</summary>
 internal sealed class SiteIsReadOnlyException() : Exception("The site is read only for this athlete.");
+
+/// <summary>What the home page says of the switch before or without it (#1139).</summary>
+internal enum SwitchNotice
+{
+    None,
+    Invitation,
+    ReadOnlySoon,
+    Undone,
+}
 
 /// <summary>What the pages of a request need to know of it. Before the gate has read the athlete, and for nobody, the site is open.</summary>
 internal sealed class SiteState(SiteRules rules)
@@ -61,6 +72,22 @@ internal sealed class SiteState(SiteRules rules)
     public bool ShowsKeptEntry { get; set; }
 
     public DateOnly? ReadOnlyFrom => _athlete?.ReadOnlyFrom;
+
+    /// <summary>The operator spoke of the app with them: invited, or a date agreed. Nobody else hears of it.</summary>
+    public bool Proposed => _athlete is { SwitchedAt: null } and ({ AppInvitedAt: not null } or { ReadOnlyFrom: not null });
+
+    public DateOnly? UndoneOn => Day(_athlete?.SwitchUndoneAt);
+
+    public DateOnly? UndoneSwitchOn => Day(_athlete?.UndoneSwitchedAt);
+
+    /// <summary>What the home page has to say of the switch, one thing at a time.</summary>
+    public SwitchNotice Notice(bool onAndroid) =>
+        _athlete is null || ReadOnly ? SwitchNotice.None
+        : _athlete.TellsUndo ? SwitchNotice.Undone
+        : !onAndroid ? SwitchNotice.None
+        : _athlete.AnnouncesReadOnly(rules.TodayOf(_athlete)) ? SwitchNotice.ReadOnlySoon
+        : _athlete.ShowsInvitation(rules.Now) ? SwitchNotice.Invitation
+        : SwitchNotice.None;
 
     public DateOnly? SwitchedOn => Day(_athlete?.SwitchedAt);
 

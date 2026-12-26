@@ -1,0 +1,19 @@
+@page "/start/app"
+@model Chalker.Web.Pages.Start.AppModel
+@inject IStringLocalizer<Switch> T
+@{
+    Layout = "_PlainLayout";
+    ViewData["Title"] = T["Newcomer.Title"].Value;
+}
+<div class="stack">
+<h1>@T["Newcomer.Title"]</h1>
+<p>@T["Newcomer.Text"]</p>
+<ul class="card facts">
+<li><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-down"/></svg><span><strong>@T["Newcomer.Install"]</strong> @T["Newcomer.Install.Text"]</span></li>
+<li><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-sessions"/></svg><span><strong>@T["Newcomer.Open"]</strong> @T["Newcomer.Open.Text"]</span></li>
+</ul>
+<div class="actionbar">
+<form method="post" asp-antiforgery="true"><button type="submit" class="btn btn-ghost btn-block">@T["Newcomer.Site"]</button></form>
+<a class="btn btn-primary" href="@Model.Play">@T["Get.Play"]</a>
+</div>
+</div>

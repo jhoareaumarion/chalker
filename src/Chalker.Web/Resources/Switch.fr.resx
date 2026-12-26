@@ -102,4 +102,88 @@
   <data name="None.Text" xml:space="preserve">
     <value>Il n’y a rien sur le site. Ton compte sert à tes sauvegardes chiffrées.</value>
   </data>
+  <data name="Notice.Invitation" xml:space="preserve">
+    <value>Chalker existe en appli Android</value>
+  </data>
+  <data name="Notice.Invitation.Text" xml:space="preserve">
+    <value>Ton carnet y reste sur ton téléphone, avec une sauvegarde chiffrée. Rien ne presse : le site continue comme avant.</value>
+  </data>
+  <data name="Notice.Later" xml:space="preserve">
+    <value>Plus tard</value>
+  </data>
+  <data name="Notice.How" xml:space="preserve">
+    <value>Voir comment</value>
+  </data>
+  <data name="Notice.ReadOnlySoon" xml:space="preserve">
+    <value>Le site passe en lecture seule le {0}</value>
+  </data>
+  <data name="Notice.ReadOnlySoon.Text" xml:space="preserve">
+    <value>C’est la date convenue avec la personne qui gère Chalker. Rien ne sera supprimé ce jour-là. Dans l’appli, tu pourras continuer à noter.</value>
+  </data>
+  <data name="Notice.Seen" xml:space="preserve">
+    <value>Compris</value>
+  </data>
+  <data name="Notice.App" xml:space="preserve">
+    <value>Voir l’appli</value>
+  </data>
+  <data name="Notice.Undone" xml:space="preserve">
+    <value>Tu peux de nouveau noter ici</value>
+  </data>
+  <data name="Notice.Undone.Text" xml:space="preserve">
+    <value>Le passage à l’appli a été annulé le {0}, et rien ne sera supprimé. Ce que tu as noté dans l’appli depuis le {1} n’est pas sur le site.</value>
+  </data>
+  <data name="Get.Row" xml:space="preserve">
+    <value>Installer l’appli Android</value>
+  </data>
+  <data name="Get.Row.Text" xml:space="preserve">
+    <value>Quand tu veux</value>
+  </data>
+  <data name="Get.Title" xml:space="preserve">
+    <value>Installer l’appli</value>
+  </data>
+  <data name="Get.Join" xml:space="preserve">
+    <value>1. Rejoins le test</value>
+  </data>
+  <data name="Get.Join.Text" xml:space="preserve">
+    <value>Avec le compte Google que tu as donné à la personne qui gère Chalker.</value>
+  </data>
+  <data name="Get.Play" xml:space="preserve">
+    <value>Ouvrir Google Play</value>
+  </data>
+  <data name="Get.Install" xml:space="preserve">
+    <value>2. Installe Chalker</value>
+  </data>
+  <data name="Get.Install.Text" xml:space="preserve">
+    <value>Google sait que tu l’as installée. Ton carnet ne lui est pas transmis.</value>
+  </data>
+  <data name="Get.Open" xml:space="preserve">
+    <value>3. Ouvre l’appli</value>
+  </data>
+  <data name="Get.Open.Text" xml:space="preserve">
+    <value>Choisis « Reprendre mon carnet du site ». Tu décides à la fin de passer à l’appli ou non.</value>
+  </data>
+  <data name="Get.NotFound" xml:space="preserve">
+    <value>Google Play ne la trouve pas ? Tu utilises peut-être un autre compte Google. Sinon, contacte la personne qui gère Chalker.</value>
+  </data>
+  <data name="Newcomer.Title" xml:space="preserve">
+    <value>Bienvenue sur Chalker</value>
+  </data>
+  <data name="Newcomer.Text" xml:space="preserve">
+    <value>Sur Android, Chalker est une appli : ton carnet reste sur ton téléphone.</value>
+  </data>
+  <data name="Newcomer.Install" xml:space="preserve">
+    <value>Installe-la</value>
+  </data>
+  <data name="Newcomer.Install.Text" xml:space="preserve">
+    <value>depuis Google Play, avec le compte Google que tu as donné à la personne qui gère Chalker.</value>
+  </data>
+  <data name="Newcomer.Open" xml:space="preserve">
+    <value>Ouvre-la</value>
+  </data>
+  <data name="Newcomer.Open.Text" xml:space="preserve">
+    <value>et commence un nouveau carnet.</value>
+  </data>
+  <data name="Newcomer.Site" xml:space="preserve">
+    <value>Continuer sur le site</value>
+  </data>
 </root>

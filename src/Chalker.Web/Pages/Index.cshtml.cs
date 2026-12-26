@@ -2,6 +2,7 @@ using Chalker.Domain;
 using Chalker.Web.Auth;
 using Chalker.Web.Data;
 using Chalker.Web.Operations;
+using Chalker.Web.Security;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
@@ -167,6 +168,30 @@ internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogu
         var athlete = await db.Athletes.AsNoTracking().SingleOrDefaultAsync(a => a.Id == me);
         var next = progress.Next(athlete?.InMyOrder(catalogue.Skillsets) ?? catalogue.Skillsets);
         return new Progression.SkillLine(progress.Achieved.Count, catalogue.All.Count, next, next is null ? null : progress.LevelOf(next));
+    }
+
+    /// <summary>« Plus tard » or « Compris » (#1139). No change of the logbook: a copy of it stays up to date.</summary>
+    public async Task<IActionResult> OnPostNoticeAsync(SwitchNotice notice)
+    {
+        var me = db.Athletes.Where(a => a.Id == User.AthleteId());
+        var now = time.GetUtcNow();
+        switch (notice)
+        {
+            case SwitchNotice.Invitation:
+                // Pressed twice, or on a page left open, it counts once.
+                await me.Where(a => a.AppInvitedAt != null && (a.AppLaterAt == null || a.AppLaterAt <= now.AddDays(-Athlete.LaterDays)))
+                    .ExecuteUpdateAsync(set => set.SetProperty(a => a.AppLaterAt, now).SetProperty(a => a.AppLaterCount, a => (short)(a.AppLaterCount + 1)));
+                break;
+            case SwitchNotice.ReadOnlySoon:
+                var today = await clock.Today();
+                await me.Where(a => a.ReadOnlyFrom > today).ExecuteUpdateAsync(set => set.SetProperty(a => a.ReadOnlySeenOn, today));
+                break;
+            case SwitchNotice.Undone:
+                await me.Where(a => a.SwitchUndoneAt != null).ExecuteUpdateAsync(set => set.SetProperty(a => a.UndoSeenAt, now));
+                break;
+        }
+
+        return Redirect("/");
     }
 
     /// <summary>Dismisses the message for the movements shown: only mine, only completed ones.</summary>

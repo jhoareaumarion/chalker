@@ -14,6 +14,13 @@ public static class SignInFlow
         this ChalkerFactory app, HttpClient browser, StubUser user, string path = "/", TokenFaults? faults = null)
     {
         var challenge = await browser.GetAsync(new Uri(path, UriKind.Relative), TestContext.Current.CancellationToken);
+        return await app.Callback(browser, user, challenge, faults);
+    }
+
+    /// <summary>The same, from the answer that sends the browser to Keycloak.</summary>
+    public static async Task<HttpResponseMessage> Callback(
+        this ChalkerFactory app, HttpClient browser, StubUser user, HttpResponseMessage challenge, TokenFaults? faults = null)
+    {
         Assert.Equal(HttpStatusCode.Redirect, challenge.StatusCode);
         var authorize = challenge.Headers.Location!;
         Assert.StartsWith(StubIdentityProvider.AuthorizationEndpoint.ToString(), authorize.ToString(), StringComparison.Ordinal);

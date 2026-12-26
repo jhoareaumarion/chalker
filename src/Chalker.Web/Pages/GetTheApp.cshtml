@@ -1,0 +1,16 @@
+@page "/get-the-app"
+@model GetTheAppModel
+@inject IStringLocalizer<Switch> T
+@{
+    ViewData["Title"] = T["Get.Title"].Value;
+    ViewData["Nav"] = "profile";
+}
+<div class="stack">
+<div class="back-title"><partial name="_Back" model='"/"' /><h1>@T["Get.Title"]</h1></div>
+<ol class="stack-sm">
+<li class="card stack-sm"><h2 class="item-title">@T["Get.Join"]</h2><p>@T["Get.Join.Text"]</p><a class="btn btn-block" href="@Model.Play">@T["Get.Play"]</a></li>
+<li class="card stack-sm"><h2 class="item-title">@T["Get.Install"]</h2><p>@T["Get.Install.Text"]</p></li>
+<li class="card stack-sm"><h2 class="item-title">@T["Get.Open"]</h2><p>@T["Get.Open.Text"]</p></li>
+</ol>
+<p class="muted small">@T["Get.NotFound"]</p>
+</div>

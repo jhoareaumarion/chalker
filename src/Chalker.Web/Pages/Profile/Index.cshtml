@@ -6,6 +6,7 @@
 @inject IStringLocalizer<Feedback> Feedback
 @inject IStringLocalizer<Privacy> Privacy
 @inject IStringLocalizer<Switch> SwitchText
+@inject Chalker.Web.Security.AndroidApp App
 @{
     ViewData["Title"] = T["Title"].Value;
     ViewData["Nav"] = "profile";
@@ -213,6 +214,11 @@ else
 <h2 id="h-app">@T["App.Title"]</h2>
 <ul class="list">
 <li><a class="row" href="/changelog"><span class="row-main"><span class="row-title">@T["Changelog.Title"]</span><br><span id="app-version" class="muted small">@T["Changelog.Installed", Model.Version]</span></span><span class="row-end"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></span></a></li>
+@if (Site.Proposed && App.Url is not null)
+{
+<li><a class="row" href="/get-the-app"><span class="row-main"><span class="row-title">@SwitchText["Get.Row"]</span>@if (Site.ReadOnlyFrom is null)
+{<br><span class="muted small">@SwitchText["Get.Row.Text"]</span>}</span><span class="row-end"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></span></a></li>
+}
 @if (Model.CanReportBugs && !Site.ReadOnly)
 {
 <li><a id="report-bug" class="row" href="/bug-report"><span class="row-main"><span class="row-title">@Feedback["Link"]</span></span><span class="row-end"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></span></a></li>

@@ -2116,6 +2116,9 @@ html:has(.cal) { overflow-anchor: none; }
 .prep-mark { width: 1.1em; height: 1.1em; flex: none; }
 .prep-mark-ok { color: var(--ok); }
 .prep-mark-down { color: var(--c); }
+/* A few facts, each with its icon, as in the app (#1139). */
+.facts { display: grid; gap: var(--s3); list-style: none; }
+.facts > li { display: grid; grid-template-columns: auto 1fr; gap: var(--s3); }
 .prep-facts { margin: 0 0 0 1.5em; color: var(--ink-2); font-size: var(--text-sm, 0.9rem); }
 .prep-facts-line, .prep-legend-item { display: block; }
 .prep-mini { display: block; width: 100%; height: auto; margin-top: 4px; }

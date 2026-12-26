@@ -91,6 +91,36 @@ public sealed partial class Athlete
     /// <summary>The day agreed with the operator, or none any more.</summary>
     public void AgreeOnReadOnlyFrom(DateOnly? day) => (ReadOnlyFrom, ReadOnlySeenOn) = (day, null);
 
+    /// <summary>« Plus tard » hides the invitation for that many days, and for good the last time.</summary>
+    public const int LaterDays = 14;
+
+    public const int LaterTimes = 3;
+
+    /// <summary>How many days before it the agreed date is announced, and announced again.</summary>
+    public const int FirstNoticeDays = 30;
+
+    public const int LastNoticeDays = 7;
+
+    /// <summary>The home page speaks of the app. Not with an agreed date, which it would contradict: « rien ne presse ».</summary>
+    public bool ShowsInvitation(DateTimeOffset now) =>
+        AppInvitedAt is not null && SwitchedAt is null && ReadOnlyFrom is null
+        && AppLaterCount < LaterTimes && !(AppLaterAt?.AddDays(LaterDays) > now);
+
+    /// <summary>The home page announces the agreed date: from 30 days before it until it is closed, and again from 7 days before.</summary>
+    public bool AnnouncesReadOnly(DateOnly today)
+    {
+        if (SwitchedAt is not null || ReadOnlyFrom is not { } day || today >= day)
+        {
+            return false;
+        }
+
+        var from = day.AddDays(today >= day.AddDays(-LastNoticeDays) ? -LastNoticeDays : -FirstNoticeDays);
+        return today >= from && !(ReadOnlySeenOn >= from);
+    }
+
+    /// <summary>The home page says once that the switch was undone.</summary>
+    public bool TellsUndo => SwitchedAt is null && SwitchUndoneAt is not null && UndoSeenAt is null;
+
     /// <summary>
     /// The operator gives the logbook back to the site. It counts as a change: a request to switch made of an older copy,
     /// arriving late, is then refused. False, and nothing changes, unless the site still has a logbook to give back.
