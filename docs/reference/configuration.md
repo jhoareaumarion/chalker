@@ -116,7 +116,7 @@ Everything under `/api`, except [the return of the relay](#the-relay-for-polar-a
 
 | Path | Answer |
 | --- | --- |
-| `GET /api/v1/me` | `{"athlete":{"id":"<uuid>","displayName":"<name>"},"oldestAppVersion":"0.0.0"}`: who is signed in, and the oldest version of the app this server answers |
+| `GET /api/v1/me` | `{"athlete":{"id":"<uuid>","displayName":"<name>"},"oldestAppVersion":"0.0.0","site":{...}}`: who is signed in, the oldest version of the app this server answers, and [where their logbook is](switch-to-the-app.md) |
 | `GET /api/v1/export` | all the athlete's data, for the app that takes over from the site: [its shape](athlete-export.md) |
 | `GET /api/v1/export/wearable-records?after=<uuid>` | a part of the raw archive of their watches; without `after`, the first |
 | `POST /api/v1/backups` | 201 and the backup stored, as in the list. The body is the encrypted file as it is, with two headers: `Chalker-Backup-Format`, its format version, a whole number from 1, and `Chalker-Backup-Sha256`, the SHA-256 of the body in hexadecimal |
@@ -136,6 +136,7 @@ An error is JSON, never a redirect or a page: `{"error":"<code>"}`.
 | 403 | `unknown_athlete` | a member who has no athlete: they sign in on the site once. Not for a report |
 | 400 | `bad_request` | a backup without its two headers, or an `after` that is not an identifier |
 | 404 | `not_found` | unknown address or method, or no backup of this athlete with this identifier |
+| 410 | `no_site_logbook` | an export asked by an athlete who has no logbook on the site, or no longer ([the switch](switch-to-the-app.md)) |
 | 408 | `timeout` | nothing of the body came for 30 seconds |
 | 409 | `backups_full` | with this one, the athlete's backups would pass their share: they delete one first |
 | 413 | `too_large` | the backup is over the limit |

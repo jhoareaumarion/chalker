@@ -15,6 +15,9 @@ internal sealed class CurrentAthlete
     /// <summary>For work outside a request, which acts for one athlete at a time (ADR 0031).</summary>
     public static CurrentAthlete For(Guid athleteId) => new(athleteId);
 
+    /// <summary>The athlete acts by themselves: false for what the site does for them.</summary>
+    public bool IsOfRequest => _actingFor is null;
+
     /// <summary>Null outside a request (<c>migrate</c>) and for a signed-in user outside the Chalker group.</summary>
     public Guid? Id => _actingFor ?? _http?.HttpContext?.User.AthleteId();
 }

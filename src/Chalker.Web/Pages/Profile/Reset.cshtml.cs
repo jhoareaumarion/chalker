@@ -90,6 +90,8 @@ internal sealed class ResetModel(ChalkerDbContext db, SkillCatalogue skills, Cha
 
         await using (var transaction = await db.Database.BeginTransactionAsync())
         {
+            // Their row first, as every save does: rows taken in another order could make the two wait for each other (#1139).
+            await db.Athletes.Where(a => a.Id == athleteId).ExecuteUpdateAsync(set => set.SetProperty(a => a.SiteRevision, a => a.SiteRevision + 1));
             // The ownership filter already limits each delete to the athlete; the condition says it again.
             // A session takes its parts, sets, lines, quantities, planned sets and the records it confirmed.
             await db.RepMaxRecords.Where(r => r.AthleteId == athleteId).ExecuteDeleteAsync();

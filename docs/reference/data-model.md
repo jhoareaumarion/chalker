@@ -79,8 +79,19 @@ One row per member who has signed in (#23).
 | `garmin_sensor` | varchar(5) | null; check `chest` or `wrist`; as `polar_sensor`, for Garmin workouts. Null: the source is unknown, since nothing tells it. Used since #983. |
 | `shows_weight_with_prs` | boolean | not null, default true; the athlete's weight shows beside their records: ratios, weight curve, the ratio after a PR (#890), the line of a PR session (#891, ADR 0059). Set on « Poids » |
 | `polar_sensor` | varchar(5) | null; check `chest` or `wrist`; the heart rate sensor the athlete says their Polar workouts are measured with, set in Polar's settings in Profil (#904, ADR [0061](../explanation/adr/0061-polar-data-in-chalker.md) section 3). Null: left to the inference. It applies to every Polar workout of the athlete, past ones included, and wins over `workouts.heart_rate_source`, which it never rewrites. Kept when Polar is disconnected; cleared with the row by a reset. |
+| `site_revision` | bigint | not null, default 0; goes up in the transaction of each change that the athlete makes on the site, never with what the site receives by itself (nights, workouts, weigh-ins) (#1139). An earlier copy of the logbook is up to date as long as it has not moved. Any table counts, except `applied_operations`, `push_subscriptions`, `auth_sessions` and `data_protection_keys`: see `ChalkerDbContext.SaveChangesAsync` |
+| `switched_at` | timestamptz | null; when the app became the logbook ([the switch](switch-to-the-app.md)). Set alone, without `deletion_from`, for an athlete whom the app created: the site never had their logbook |
+| `switch_backup_id` | uuid | null; the backup named by the switch, by which the same request sent again is known |
+| `deletion_from` | date | null; the first day on which the logbook may be deleted from the site, 30 days after the switch in the athlete's zone. Fixed by the switch |
+| `site_deleted_at` | timestamptz | null; when the site deleted it (#1141). The row itself stays, for the backups |
+| `switch_undone_at`, `undone_switched_at` | timestamptz | null; when the operator last undid a switch, and when that switch had been made |
+| `undo_seen_at` | timestamptz | null; when the athlete closed the message that says so |
+| `app_invited_at` | timestamptz | null; when the operator invited them to the app |
+| `app_later_count`, `app_later_at` | smallint, timestamptz | not null, default 0; null; how many times, and when last, they answered « Plus tard » |
+| `read_only_from` | date | null; the day agreed with the operator from which the site is read only without a switch, in the athlete's zone |
+| `read_only_seen_on` | date | null; the day they last closed the message that announces it |
 
-Unique: (`issuer`, `subject`); `wearables_user_id`. Email and username are not stored.
+Unique: (`issuer`, `subject`); `wearables_user_id`. Email and username are not stored. Check `ck_athletes_switch`: `switch_backup_id`, `deletion_from` and `site_deleted_at` are null as long as `switched_at` is.
 
 ### `movements`
 

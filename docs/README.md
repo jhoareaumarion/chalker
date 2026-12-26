@@ -30,6 +30,7 @@ A section's directory is created with its first real page. There are no placehol
 - [The connections of the app to Polar and Withings](reference/connections-of-the-app.md): what the phone keeps, the states, what may be read, the renewals.
 - [Configuration and runtime interface](reference/configuration.md): environment variables, ports, endpoints, what the container expects from the cluster, and what the backup job needs.
 - [Export of an athlete's data](reference/athlete-export.md): what the server gives the Android app when an athlete brings their history from the site.
+- [Switching from the site to the app](reference/switch-to-the-app.md): where the logbook is, what the app asks the server and what it answers.
 - [Features](reference/features.md): what Chalker does, screen by screen, with the rules of each feature and the decision behind it.
 - [Bodyweight movements as a fallback support of a skill](reference/bodyweight-fallbacks.md): the movements for training without equipment, and on what research.
 - [Kettlebell movements as support of a skill](reference/kettlebell-support.md): what was added and on what research.

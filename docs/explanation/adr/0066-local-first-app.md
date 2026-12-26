@@ -64,6 +64,8 @@ The rules of `Chalker.Domain`, and those that live in the pages (`SessionForm`, 
 4. The athlete confirms; their account on the site becomes read-only.
 5. After 30 days and a successful backup, their rows are deleted from the homelab. They leave the daily dumps 14 days later.
 
+*Amended on 2026-12-26 (#1139):* the switch needs a check of the copy without a difference, then a backup made after the copy, which the app names. The server refuses it when the athlete changed something on the site after the copy: it counts their changes in the transaction of each one, and leaves out what the site receives by itself. The operator can undo a switch until the deletion. The rows of an athlete go, not the athlete's own row, which the backups need. A member who starts with the app gets an athlete from it, without a logbook on the site. [What the app and the server say to each other](../../reference/switch-to-the-app.md).
+
 The raw archive of the watches moves too (owner, 2026-12-23), since Polar only keeps about 30 days.
 
 ### 6. Watches and scale
