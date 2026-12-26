@@ -22,6 +22,10 @@ import { nodeSqlite } from "../storage/node";
 
 const storage = vi.hoisted((): { data: Promise<unknown> } => ({ data: Promise.resolve() }));
 vi.mock("../../src/storage/storage", () => ({ database: () => storage.data }));
+vi.mock("../../src/clock", async (original) => ({
+  ...(await original<typeof import("../../src/clock")>()),
+  timeZone: () => "Europe/Paris",
+}));
 vi.mock("@capacitor/core", async (original) => ({
   ...(await original<typeof import("@capacitor/core")>()),
   Capacitor: { isNativePlatform: () => true },
