@@ -104,7 +104,7 @@ On Accueil: a lost connection, a pause, a brand to connect again, and nights abo
 
 ## Peppy
 
-Peppy has no account in Chalker and no access: the app reads the calendar that Peppy fills on the phone (#1302, ADR [0072](../explanation/adr/0072-classes-booked-in-peppy.md)). `PeppyCalendar.java` holds the connection and reads, `src/bookings/peppy.ts` says how it stands, `src/bookings/automatically.ts` when it is read: when the app opens or comes back to the front, and after another logbook is put in place; never during a session being done, nor with the app closed.
+Peppy has no account in Chalker and no access: the app reads the calendar that Peppy fills on the phone (#1302, ADR [0072](../explanation/adr/0072-classes-booked-in-peppy.md)), or all of them when the phone has several (#1347): those that are local, with « Peppy » as their account or their displayed name. `PeppyCalendar.java` holds the connection and reads, `src/bookings/peppy.ts` says how it stands, `src/bookings/automatically.ts` when it is read: when the app opens or comes back to the front, and after another logbook is put in place; never during a session being done, nor with the app closed.
 
 | The last reading | On screen |
 | --- | --- |

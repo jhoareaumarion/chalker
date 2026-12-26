@@ -7,6 +7,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.database.Cursor;
 import android.net.Uri;
+import android.provider.CalendarContract;
 import android.provider.CalendarContract.Calendars;
 import android.provider.CalendarContract.Events;
 import android.provider.Settings;
@@ -21,9 +22,12 @@ import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 /**
- * The classes that Peppy writes in a calendar of its own on this phone (ADR 0072, app/src/bookings). Nothing of the
+ * The classes that Peppy writes in calendars of its own on this phone (ADR 0072, app/src/bookings). Nothing of the
  * other calendars is read, and nothing is ever written. The permission is asked when the athlete connects Peppy, never
  * before.
  */
@@ -96,33 +100,37 @@ public class PeppyCalendar extends Plugin {
     }
 
     private static JSObject events(ContentResolver phone) {
-        String calendar = null;
+        // A phone may have several of them (#1347).
+        List<String> calendars = new ArrayList<>();
         try (
             Cursor found = query(
                 phone.query(
                     Calendars.CONTENT_URI,
                     new String[] { Calendars._ID },
-                    Calendars.ACCOUNT_NAME + " = ? and " + Calendars.ACCOUNT_TYPE + " = ?",
-                    new String[] { "Peppy", "LOCAL" },
+                    Calendars.ACCOUNT_TYPE + " = ? and (" + Calendars.ACCOUNT_NAME + " = ? or " + Calendars.CALENDAR_DISPLAY_NAME + " = ?)",
+                    new String[] { CalendarContract.ACCOUNT_TYPE_LOCAL, "Peppy", "Peppy" },
                     Calendars._ID
                 )
             )
         ) {
-            if (found.moveToFirst()) calendar = found.getString(0);
+            while (found.moveToNext()) calendars.add(found.getString(0));
         }
-        if (calendar == null) return new JSObject().put("state", "missing");
+        if (calendars.isEmpty()) return new JSObject().put("state", "missing");
 
         ZoneId here = ZoneId.systemDefault();
         // A day more, for a class in another time zone: the page takes those from today on.
         long from = LocalDate.now(here).minusDays(1).atStartOfDay(here).toInstant().toEpochMilli();
+        String anyOfThem = String.join(", ", Collections.nCopies(calendars.size(), "?"));
+        List<String> values = new ArrayList<>(calendars);
+        values.add(String.valueOf(from));
         JSArray events = new JSArray();
         try (
             Cursor found = query(
                 phone.query(
                     Events.CONTENT_URI,
                     new String[] { Events._ID, Events.TITLE, Events.DTSTART, Events.DTEND, Events.EVENT_TIMEZONE },
-                    Events.CALENDAR_ID + " = ? and " + Events.DELETED + " = 0 and " + Events.DTSTART + " >= ?",
-                    new String[] { calendar, String.valueOf(from) },
+                    Events.CALENDAR_ID + " in (" + anyOfThem + ") and " + Events.DELETED + " = 0 and " + Events.DTSTART + " >= ?",
+                    values.toArray(new String[0]),
                     Events.DTSTART
                 )
             )

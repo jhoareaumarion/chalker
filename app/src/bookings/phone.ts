@@ -5,7 +5,7 @@ import type { BookedEvent } from "../rules/bookings";
  * - "off": Peppy is not connected, and nothing was read;
  * - "refused": Android does not let the app read the calendars;
  * - "missing": the phone has no calendar « Peppy »;
- * - "read": `events` holds every event of it from today on.
+ * - "read": `events` holds every event of it from today on, or of all of them when there are several.
  */
 export type CalendarReading =
   | { readonly state: "off" | "refused" | "missing" }
