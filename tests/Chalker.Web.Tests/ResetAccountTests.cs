@@ -38,7 +38,7 @@ public class ResetAccountTests(PostgresServer postgres) : IAsyncLifetime
 
         var dialog = page.QuerySelector("dialog[data-reset-dialog]")!;
         Assert.Equal("Réinitialiser ton compte ?", dialog.QuerySelector("h2")!.TextContent);
-        Assert.Equal(["1 séance", "1 record", "1 skill acquis", "Ta taille et tes poids", "Tes réglages : séance, standards, fuseau horaire"], Lines(dialog));
+        Assert.Equal(["1 séance", "1 record", "1 skill acquis", "Ta taille et tes poids", "Tes réglages : séance, standards, fuseau horaire", "Les sauvegardes chiffrées de ton appli Android, si tu en as"], Lines(dialog));
         var form = dialog.QuerySelector("form[method=post][action='/profile/reset']")!;
         Assert.NotNull(form.QuerySelector("input[name=__RequestVerificationToken]"));
         Assert.Equal("Pour confirmer, tape EFFACER", form.QuerySelector("label[for=reset-word]")!.TextContent);
@@ -57,7 +57,7 @@ public class ResetAccountTests(PostgresServer postgres) : IAsyncLifetime
         var page = await (await browser.Get("/profile/reset")).ReadHtml();
 
         Assert.Equal("Réinitialiser ton compte ?", page.QuerySelector("main h1")!.TextContent);
-        Assert.Equal(["0 séance", "2 records", "0 skill acquis", "Ta taille et tes poids", "Tes réglages : séance, standards, fuseau horaire"], Lines(page.QuerySelector("main")!));
+        Assert.Equal(["0 séance", "2 records", "0 skill acquis", "Ta taille et tes poids", "Tes réglages : séance, standards, fuseau horaire", "Les sauvegardes chiffrées de ton appli Android, si tu en as"], Lines(page.QuerySelector("main")!));
         Assert.False(page.QuerySelector("main button[type=submit]")!.HasAttribute("disabled"));
         Assert.Equal("/profile", page.QuerySelector("main .actionbar a")!.GetAttribute("href"));
     }
@@ -175,7 +175,7 @@ public class ResetAccountTests(PostgresServer postgres) : IAsyncLifetime
         Assert.NotEqual(old, fresh);
         Assert.Equal(new OwnedCounts(1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0), await Owned(fresh));
         var profile = await (await browser.Get("/profile")).ReadHtml();
-        Assert.Equal(["0 séance", "0 record", "0 skill acquis", "Ta taille et tes poids", "Tes réglages : séance, standards, fuseau horaire"], Lines(profile.QuerySelector("dialog")!));
+        Assert.Equal(["0 séance", "0 record", "0 skill acquis", "Ta taille et tes poids", "Tes réglages : séance, standards, fuseau horaire", "Les sauvegardes chiffrées de ton appli Android, si tu en as"], Lines(profile.QuerySelector("dialog")!));
     }
 
     /// <summary>A done session with a movement the athlete adds, a record sent by the outbox, an achieved skill and a device.</summary>

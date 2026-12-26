@@ -13,5 +13,5 @@ namespace Chalker.Web.Pages;
 internal sealed class PrivacyModel : PageModel
 {
     /// <summary>The day the text last changed, shown at the top of the page.</summary>
-    public static readonly DateOnly LastChanged = new(2026, 12, 22);
+    public static readonly DateOnly LastChanged = new(2026, 12, 26);
 }

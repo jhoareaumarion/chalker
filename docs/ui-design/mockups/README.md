@@ -105,7 +105,7 @@ Class names changed when the mockups moved onto the design system; the old-to-ne
 | `profil-withings-deconnecte.html` | Withings: disconnected. Profil, with what is left to do at Withings. | #830, #832 |
 | `profile-reset.html`, `profile-reset-confirm.html`, `profile-reset-done.html` | Reset my account: the entry set apart at the bottom of Profil, the confirmation dialog with the typed word, the signed-out page that leads to the onboarding | #553, #554 |
 | `profile-reset-echec.html` | Profile: reset failed. Open Wearables does not answer: nothing is erased. | #830, #832 |
-| `confidentialite.html` | « Confidentialité », the public page at `/privacy`: what Chalker keeps and receives, who else gets it, disconnecting, the reset, the rights. Linked from `access-denied.html`, `signin-unavailable.html`, `profile-reset-done.html`, `profile.html` and each connection page. | #943, #944 |
+| `confidentialite.html` | « Confidentialité », the public page at `/privacy`, in two parts, the Android app and the site: what is kept and where, who else gets it, disconnecting, erasing; then the account, the logs and the rights. Linked from `access-denied.html`, `signin-unavailable.html`, `profile-reset-done.html`, `profile.html` and each connection page; opened in the browser by the Android app. | #943, #944, #1138 |
 | `access-denied.html` | 403 "no access" with sign-out button | #19 |
 | `signin-unavailable.html` | Sign-in unavailable | #17 |
 

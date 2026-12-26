@@ -21,8 +21,8 @@ public class PrivacyPageTests(PostgresServer postgres) : IAsyncLifetime
         Assert.False(response.Headers.Contains("Set-Cookie"));
         var page = await response.ReadHtml();
         Assert.Equal("Confidentialité", page.QuerySelector("h1")!.TextContent);
-        Assert.Equal("2026-12-22", page.QuerySelector("main time")!.GetAttribute("datetime"));
-        Assert.Equal("22 décembre 2026", page.QuerySelector("main time")!.TextContent);
+        Assert.Equal("2026-12-26", page.QuerySelector("main time")!.GetAttribute("datetime"));
+        Assert.Equal("26 décembre 2026", page.QuerySelector("main time")!.TextContent);
         Assert.Contains("toutes tes pesées passées", page.QuerySelector("main")!.TextContent, StringComparison.Ordinal);
         Assert.Null(page.QuerySelector("nav, .back-title, form"));
         var mails = page.QuerySelectorAll("main a[href^='mailto:']");
@@ -34,13 +34,31 @@ public class PrivacyPageTests(PostgresServer postgres) : IAsyncLifetime
             e => Assert.StartsWith("/", e.GetAttribute("src") ?? e.GetAttribute("href"), StringComparison.Ordinal));
     }
 
+    // #1138: an athlete finds the part that concerns them, and what each part says is not said of the other.
+    [Fact]
+    public async Task The_page_tells_the_app_and_the_site_apart()
+    {
+        var page = await (await _app.CreateBrowser().Get("/privacy")).ReadHtml();
+
+        var links = page.QuerySelectorAll("section[aria-labelledby='h-which'] a");
+        Assert.Equal(["L'appli Android", "Le site"], links.Select(a => a.TextContent));
+        var parts = links.Select(a => page.QuerySelector(a.GetAttribute("href")!)!).ToList();
+        Assert.Equal(["L'appli Android", "Le site"], parts.Select(s => s.QuerySelector("h2")!.TextContent));
+        Assert.Contains("Seule ta clé de récupération l'ouvre", parts[0].TextContent, StringComparison.Ordinal);
+        Assert.Contains("Il ne les garde pas et ne les écrit dans aucun journal.", parts[0].TextContent, StringComparison.Ordinal);
+        // Not in the app: nothing announces them there.
+        Assert.DoesNotMatch("(?i)garmin|photo|mistral|bug|open wearables", parts[0].TextContent);
+        Assert.Contains("tes données sont enregistrées sur le serveur de Chalker", parts[1].TextContent, StringComparison.Ordinal);
+        Assert.Contains("Les sauvegardes chiffrées de ton appli Android sont effacées aussi.", parts[1].TextContent, StringComparison.Ordinal);
+    }
+
     // #990: what Garmin sends, readable before the watch is connected.
     [Fact]
     public async Task The_page_describes_Garmin()
     {
         var page = await (await _app.CreateBrowser().Get("/privacy")).ReadHtml();
 
-        var card = page.QuerySelectorAll("main .card").Single(c => c.QuerySelector("h3")?.TextContent == "Garmin");
+        var card = page.QuerySelectorAll("main .card").Single(c => c.QuerySelector("h4")?.TextContent == "Garmin");
         Assert.Collection(card.QuerySelectorAll("li"),
             li => Assert.StartsWith("tes entraînements", li.TextContent, StringComparison.Ordinal),
             li => Assert.StartsWith("tes nuits", li.TextContent, StringComparison.Ordinal),

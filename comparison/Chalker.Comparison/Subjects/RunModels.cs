@@ -155,7 +155,7 @@ internal sealed class RunModels : Subject
     }
 }
 
-/// <summary>The texts of a run that the app copies, by their key.</summary>
+/// <summary>The texts of a run that the app copies, by their key. Those that only the app has are listed in its tests.</summary>
 internal sealed class RunTexts : Subject
 {
     protected override IEnumerable<Case> Cases()
@@ -164,8 +164,8 @@ internal sealed class RunTexts : Subject
         foreach (var file in new[] { "run", "sessionErrors" })
         {
             using var copied = JsonDocument.Parse(File.ReadAllText(Path.Combine(Repository.Root, "app", "src", "texts", file + ".fr.json")));
-            string[] keys = [.. copied.RootElement.EnumerateObject().Select(t => t.Name)];
-            yield return new(file, new { file, keys }, () => keys.Select(key => texts[key] is { ResourceNotFound: false } text ? text.Value : null));
+            string[] keys = [.. copied.RootElement.EnumerateObject().Select(t => t.Name).Where(key => !texts[key].ResourceNotFound)];
+            yield return new(file, new { file, keys }, () => keys.Select(key => texts[key].Value));
         }
     }
 }

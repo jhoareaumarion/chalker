@@ -236,6 +236,9 @@ it("9 to 9c: signs in to Chalker first", async () => {
   });
   await go("/profile/apps/polar/connect");
   await shows("Connecte-toi d’abord à Chalker");
+  // What Chalker does with the data can be read before the sign-in.
+  const read = [...document.querySelectorAll("a")].find((a) => a.textContent === "Ce que Chalker fait de tes données");
+  expect(read?.getAttribute("href")).toBe("https://chalker.hoareau-marion.eu/privacy");
   homelab.signIn = { result: "left" };
   await click("Me connecter");
   await shows("Tu as quitté la page de connexion.");
