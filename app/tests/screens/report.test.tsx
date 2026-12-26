@@ -247,6 +247,7 @@ it("adds the diagnosis that it shows, word for word, with nothing of the logbook
     "Sauvegardes",
     "Polar",
     "Withings",
+    "Peppy",
     "Rappels",
   ]);
   // Every text, and every number with a comma, that a table of the logbook holds, and the account.

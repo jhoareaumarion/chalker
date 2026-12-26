@@ -1,6 +1,7 @@
 import type { Account } from "../account/homelab";
 import type { AboutPhone } from "../account/phone";
 import type { BackupState } from "../backup/phone";
+import type { PeppyState } from "../bookings/peppy";
 import type { Connections } from "../connections/connections";
 import type { BrandRuns } from "../readings/automatic";
 import type { ReminderState } from "../reminders/phone";
@@ -22,6 +23,8 @@ export interface Facts {
   readonly backups: Pick<BackupState, "on" | "late" | "failed">;
   readonly connections: Connections | null;
   readonly readings: BrandRuns;
+  /** Nothing of its calendar: neither the classes nor when it was read. */
+  readonly peppy: Pick<PeppyState, "connected" | "reading">;
   readonly reminders: ReminderState | null;
 }
 
@@ -33,12 +36,15 @@ const brands = { none: "non connecté", connected: "connecté", paused: "en paus
 const reminders = { on: "activés", off: "désactivés", denied: "refusés par Android" } as const;
 
 export function diagnosisOf(facts: Facts): string {
-  const { about, screen, backups, connections, readings } = facts;
+  const { about, screen, backups, connections, readings, peppy } = facts;
   const webView = /Chrome\/([\d.]+)/.exec(facts.userAgent)?.[1] ?? "inconnue";
   const brand = (name: "polar" | "withings") => {
     const cut = readings[name].ended?.cut;
     return `${connections ? brands[connections[name]] : "inconnu"}${cut ? `, dernière lecture : ${cut}` : ""}`;
   };
+  const peppyState = peppy.connected === null ? "inconnu" : brands[peppy.connected ? "connected" : "none"];
+  // Only these two are failures: the codes are those of this list.
+  const peppyFailed = peppy.reading === "refused" || peppy.reading === "missing" ? peppy.reading : null;
   return [
     `Appli : ${about.app}`,
     `Android : ${about.android}`,
@@ -53,6 +59,7 @@ export function diagnosisOf(facts: Facts): string {
     `Sauvegardes : ${backups.on ? "activées" : "désactivées"}, en retard : ${yes(backups.late)}, dernier échec : ${backups.failed ?? "aucun"}`,
     `Polar : ${brand("polar")}`,
     `Withings : ${brand("withings")}`,
+    `Peppy : ${peppyState}${peppyFailed ? `, dernière lecture : ${peppyFailed}` : ""}`,
     `Rappels : ${facts.reminders ? reminders[facts.reminders] : "inconnu"}`,
   ].join("\n");
 }

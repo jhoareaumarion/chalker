@@ -490,7 +490,7 @@
     <value>Un signalement part avec ton texte, ton nom, la date et l'heure, la version de l'appli et d'Android, le modèle de ton téléphone et ton identifiant interne. Ton adresse e-mail n'y est pas. Si tu n'as pas de carnet sur le site, ton identifiant de connexion remplace ton nom et ton identifiant interne.</value>
   </data>
   <data name="App.Report.Diagnosis" xml:space="preserve">
-    <value>Un diagnostic n'est ajouté que si tu coches la case, et tu peux le lire avant : versions, écran, langue, fuseau horaire, réseau, et l'état de ton compte, des sauvegardes, des rappels, de Polar et de Withings. Aucune séance, charge, note, mesure, ni aucun mouvement.</value>
+    <value>Un diagnostic n'est ajouté que si tu coches la case, et tu peux le lire avant : versions, écran, langue, fuseau horaire, réseau, et l'état de ton compte, des sauvegardes, des rappels, de Polar, de Withings et de Peppy. Aucune séance, charge, note, mesure, ni aucun mouvement.</value>
   </data>
   <data name="App.Report.Waiting" xml:space="preserve">
     <value>Sans réseau, il attend sur ton téléphone et part quand l'appli est ouverte avec du réseau. Tu peux le supprimer avant.</value>
