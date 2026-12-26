@@ -40,6 +40,7 @@ describe("the muscles still fatigued", () => {
     expect(muscles([squat()], tired({ glutes: 12, quads: 10, pecs: 20 }))).toEqual({
       kind: "muscles",
       muscles: ["quads", "glutes"],
+      title: ["quads", "glutes"],
       movements: ids("Back squat"),
     });
   });
@@ -64,8 +65,29 @@ describe("the muscles still fatigued", () => {
     expect(muscles(plan, tired({ quads: 30, pecs: 30 }))).toEqual({
       kind: "muscles",
       muscles: ["quads", "pecs"],
+      title: ["quads", "pecs"],
       movements: ids("Back squat", "Push-up"),
     });
+  });
+
+  it("have in the title the two of the highest fatigue from three on, the highest first", () => {
+    const title = (levels: Readonly<Record<string, number | string>>) => muscles([squat()], tired(levels))?.title;
+    // Two stay in the order of the map, whatever their fatigues.
+    expect(title({ quads: 10, glutes: 30 })).toEqual(["quads", "glutes"]);
+    expect(title({ quads: 11, glutes: 20, hamstrings: 30 })).toEqual(["hamstrings", "glutes"]);
+    expect(title({ quads: 11, glutes: 20, hamstrings: 30, erectors: 40 })).toEqual(["erectors", "hamstrings"]);
+    expect(muscles([squat()], tired({ quads: 11, glutes: 20, hamstrings: 30 }))?.muscles).toEqual([
+      "quads",
+      "glutes",
+      "hamstrings",
+    ]);
+  });
+
+  it("keep the order of the map between equal fatigues, those of a share that is not exact included", () => {
+    const equal = { quads: 12, glutes: 12, hamstrings: 12, erectors: 12 };
+    expect(muscles([squat()], tired(equal))?.title).toEqual(["quads", "glutes"]);
+    const near = tired({ quads: "11.9999999", glutes: 11, hamstrings: "12.0000001", erectors: 11 });
+    expect(muscles([squat()], near)?.title).toEqual(["quads", "hamstrings"]);
   });
 });
 
