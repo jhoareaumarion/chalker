@@ -11,7 +11,7 @@ interface Input {
 const files: Record<string, Record<string, string>> = { run, sessionErrors };
 
 /** The texts that the site does not have: the maxes of ADR 0071. */
-const added = ["Run.Wod.Max.cal", "Run.Wod.Max.m"];
+const added = ["Run.Wod.Max.cal", "Run.Wod.Max.m", "Run.Max", "Run.Max.Line", "Run.Max.Done", "Run.Max.Hint"];
 
 compare("run-texts", ({ file, keys }: Input) => keys.map((key) => files[file]?.[key]));
 

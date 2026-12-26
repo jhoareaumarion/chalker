@@ -243,6 +243,7 @@ function setStep(part: SessionPart, round: number, set: PartMovement, movements:
   const loadedHold =
     !time &&
     set.reps === null &&
+    set.maxUnit === undefined &&
     renfoPlannerIsLoadedHold(name) &&
     part.type === "accessory" &&
     quantities.every((q) => q.unit === "kg");

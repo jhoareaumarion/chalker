@@ -27,7 +27,7 @@ import type { RunWords } from "./run-words";
 import type { Session, SessionPart } from "./session";
 import { sessionEquipmentUsesBar } from "./session-equipment";
 import { type RunStepKind, sessionRunIsWod } from "./session-run";
-import { sessionRunRounds } from "./session-run-rules";
+import { sessionRunIsMaxSet, sessionRunRounds } from "./session-run-rules";
 import { type WodClock, wodClockOf } from "./wod-clock";
 
 // Pages/Sessions/Run.cshtml: the `data-` attributes the page gives run.js, all that a run needs of its plan. Nothing here
@@ -44,6 +44,8 @@ export interface PlayedStep {
   /** Its text, what a WOD asks for, or the quantities that are neither a load nor a time. */
   readonly detail: string;
   readonly reps: number | null;
+  /** A set of max reps: its reps are said once it is done. */
+  readonly isMax?: true;
   /** "arm" or "leg" when the reps are those of each side. */
   readonly side: string | null;
   readonly loadKg: Decimal | null;
@@ -166,6 +168,7 @@ function stepsOf(
       name,
       detail: kind === "free" ? (part.description ?? "") : wod ? runWodTarget(words, wod) : runStepOthers(step),
       reps: step.reps,
+      ...(sessionRunIsMaxSet(step) && { isMax: true as const }),
       side: runStepSide(words, step),
       loadKg: step.loadKg,
       loadable: step.loadable,

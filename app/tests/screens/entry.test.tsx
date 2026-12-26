@@ -285,6 +285,39 @@ it("an EMOM has movements in max, and one total", async () => {
   ]);
 });
 
+it("a Renfo has sets of max reps, with the reps done", async () => {
+  await start();
+  await pick("Renfo");
+  await shows("Que fais-tu ?");
+  await tick("En séries");
+  await press("Ajouter un mouvement");
+  await link("Pull-up");
+  await tick("Max reps");
+  expect(textOf(page())).toContain("Séance à venir : laisse les reps vides");
+  await press("OK");
+  await press("Continuer");
+  expect(texts(".mv-sum")).toEqual(["3 × max reps"]);
+  await link("Pull-up");
+  await type("Série 1 : reps", "12");
+  await type("Série 2 : reps", "9");
+  expect(textOf(page())).not.toContain("Séance à venir");
+  await press("OK");
+  expect(texts(".mv-sum")).toEqual(["12 · 9 · – reps · max"]);
+  await next();
+  await next();
+  await shows("Quelle date ?");
+  await next();
+  await press("Passer");
+  await shows("Ta séance");
+  await press("Enregistrer la séance");
+  const { part } = await onlySession();
+  expect(part.movements.map((set) => [set.reps, set.maxUnit])).toEqual([
+    [12, "reps"],
+    [9, "reps"],
+    [null, "reps"],
+  ]);
+});
+
 it("a WOD to come asks neither a score nor the RPE, and is planned", async () => {
   await start();
   await pick("AMRAP");
