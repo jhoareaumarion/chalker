@@ -50,7 +50,7 @@ Ask first what they noted in the app since the switch: it is not on the site, an
 
 Nothing is deleted by itself: each deletion is this command, for one athlete. **It cannot be undone.** Only a [restored dump](restore-the-database.md) of the last 14 days still has the logbook.
 
-Not before the privacy page says what stays (#1141).
+The privacy page says what goes and what stays (« Après ton passage du site à l'appli »): a change here changes it too.
 
 Not while a release is being deployed either: the former one may still be reading a watch, without the check that stops it.
 

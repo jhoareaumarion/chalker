@@ -56,6 +56,27 @@ public class PrivacyPageTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Contains("Les sauvegardes chiffrées de ton appli Android sont effacées aussi.", parts[1].TextContent, StringComparison.Ordinal);
     }
 
+    // #1141: what the site deletes after a switch to the app, and what stays, is said before the first deletion.
+    [Fact]
+    public async Task The_page_says_what_stays_after_the_switch_to_the_app()
+    {
+        var page = await (await _app.CreateBrowser().Get("/privacy")).ReadHtml();
+
+        Assert.Contains("au plus tôt 30 jours après", page.QuerySelector("#android")!.TextContent, StringComparison.Ordinal);
+        Assert.Contains("activer les sauvegardes crée ton compte Chalker", page.QuerySelector("#android")!.TextContent, StringComparison.Ordinal);
+        var section = page.QuerySelector("#site section[aria-labelledby='h-switched']")!;
+        Assert.Equal("Après ton passage du site à l'appli", section.QuerySelector("h3")!.TextContent);
+        Assert.StartsWith("Sont supprimés du site, pour de bon", section.QuerySelector("p")!.TextContent, StringComparison.Ordinal);
+        Assert.Collection(section.QuerySelectorAll("li"),
+            li => Assert.StartsWith("une ligne à ton nom", li.TextContent, StringComparison.Ordinal),
+            li => Assert.StartsWith("les sauvegardes chiffrées", li.TextContent, StringComparison.Ordinal),
+            li => Assert.StartsWith("les mouvements que tu as ajoutés", li.TextContent, StringComparison.Ordinal),
+            li => Assert.StartsWith("ton compte de connexion", li.TextContent, StringComparison.Ordinal),
+            li => Assert.StartsWith("ce que Withings, Polar, Garmin", li.TextContent, StringComparison.Ordinal),
+            li => Assert.StartsWith("d'éventuelles copies", li.TextContent, StringComparison.Ordinal));
+        Assert.Contains("14 jours après la suppression", section.TextContent, StringComparison.Ordinal);
+    }
+
     // #990: what Garmin sends, readable before the watch is connected.
     [Fact]
     public async Task The_page_describes_Garmin()
