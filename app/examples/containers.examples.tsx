@@ -16,6 +16,7 @@ import { Row } from "../src/components/Row";
 import { SkillBadge } from "../src/components/SkillBadge";
 import { SkillStateText } from "../src/components/SkillStateText";
 import { StretchedLink } from "../src/components/StretchedLink";
+import { Fact } from "../src/screens/bookings/Fact";
 import type { Examples } from "./example";
 
 export default {
@@ -128,6 +129,19 @@ export default {
             { term: "Membre depuis", value: "5 septembre 2025" },
           ]}
         />
+      ),
+    },
+    {
+      section: "s-facts",
+      render: () => (
+        <ul className="card facts">
+          <Fact icon="i-down" title="Installe-la">
+            depuis Google Play, avec le compte Google que tu as donné à la personne qui gère Chalker.
+          </Fact>
+          <Fact icon="i-sessions" title="Ouvre-la">
+            et commence un nouveau carnet.
+          </Fact>
+        </ul>
       ),
     },
     {
