@@ -136,13 +136,13 @@ export function LiftPicker<Tile extends PickerTile>(props: LiftPickerProps<Tile>
       <ClassEyebrow>{props.eyebrow}</ClassEyebrow>
       <BackTitle href={BACK} title={props.title} />
       <p className="muted">{props.hint}</p>
-      <NoDrop area={booked && areaOfClass(booked)} />
       {refused && (
         <Alert kind="error" role="alert">
           {props.refused}
         </Alert>
       )}
       {props.legend}
+      <NoDrop area={booked && areaOfClass(booked)} />
       <SearchField
         label={texts("Session.Search")}
         placeholder={texts("Session.Search.Placeholder")}
