@@ -94,6 +94,11 @@
   "Composition.Chart.Description": "{0} du {1} au {2} : de {3} à {4} kg.",
   "Composition.All": "Toutes les valeurs",
   "Composition.Table": "Masse grasse et masse musculaire des 90 derniers jours",
+  "Privacy.Title": "Confidentialité",
+  "Privacy.Note": "S’ouvre dans ton navigateur",
+  "Privacy.Link": "Ce que Chalker fait de tes données",
+  "Privacy.Offline": "Pas de réseau",
+  "Privacy.Offline.Note": "Il en faut pour lire cette page.",
   "Save": "Enregistrer",
   "Back": "Retour au profil"
 }

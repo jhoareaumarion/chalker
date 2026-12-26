@@ -83,6 +83,44 @@ Google Play warns on a bundle: « This App Bundle contains native code, and you'
 - A crash inside it shows in Google Play without source lines. Chalker's own code is not concerned: the bundle holds its R8 mapping.
 - To check again with another version of SQLCipher, unpack its `.aar` and run `readelf -SW jni/*/libsqlcipher.so`: a `.symtab` or a `.debug_info` section would mean there are symbols to send.
 
+### Fill in the Data safety form
+
+Google Play shows it on the page of the app. The form is in the Play Console, Monitor and improve > App content > Data safety. It must say the same as « Confidentialité » (`/privacy`, #1138): change both together. An app that is only in internal testing is exempt from the section; a closed test is not ([Google](https://support.google.com/googleplay/android-developer/answer/10787469)). The definitions below are from that page, read on 2026-12-26. The words of the form may differ a little.
+
+On App content > Privacy policy: `https://chalker.hoareau-marion.eu/privacy`. Google wants the link there and in the app ([source](https://support.google.com/googleplay/android-developer/answer/9859455)): it is in Profil.
+
+| Question | Answer | Why |
+| --- | --- | --- |
+| Does your app collect or share any of the required user data types? | Yes | The account: see below |
+| Is all of the user data collected by your app encrypted in transit? | Yes | The app allows no request without encryption (`network_security_config.xml`) |
+| How can users create an account? | The app does not allow it | The operator [invites](invite-an-athlete.md) them; the sign-in page creates none. If the form asks where the accounts come from: outside the app, by invitation |
+| Do you provide a way for users to request that their data is deleted? | Yes | The address to write to is on the privacy page; the app deletes its backups itself. For a link: the address of the privacy page |
+| Independent security review | No | There was none |
+
+**Data types.** Tick these three, and no other:
+
+| Type | Collected or shared | Ephemeral | Required | Purposes |
+| --- | --- | --- | --- | --- |
+| Personal info > Email address | Collected | No | Optional | Account management |
+| Personal info > User IDs | Collected | No | Optional | App functionality, Account management |
+| App activity > App interactions | Collected | No | Optional | Analytics |
+
+- **Email address, User IDs**: the sign-in page that the app opens and the internal identifier of the athlete, in each request. Optional, since the app works without an account (« a user has control over its collection and can use the app without providing it »). The identifier that Polar and Withings give for the athlete also passes through the relay, in memory only.
+- **App interactions**: the server logs each request, with the identifier, for 14 days. Google has no purpose for finding faults but « Analytics », whose definition includes « to diagnose and fix bugs or crashes ». Nothing measures how athletes use the app.
+- **Nothing is shared**: no data goes from the app to a third party. The athlete signs in to Polar and Withings on their own pages.
+
+**What not to tick, and why**
+
+| Type | Why not |
+| --- | --- |
+| Health info, Fitness info | On the phone, they are « only processed locally ». In a backup, they leave it « unreadable by you or anyone other than the sender and recipient as a result of end-to-end encryption », which is out of scope: only the athlete has the key ([the file](../reference/backup-file.md)). What comes from Polar and Withings arrives on the phone without passing through the server, and « collect » means « transmitting data from your app off a user's device » |
+| Name | The app sends none: the server already has the one of the account |
+| Files and docs | A file that the athlete saves goes where they choose, not to Chalker |
+| Crash logs, Diagnostics | The app has no library for them. Google collects those of Android vitals itself, from users who [agreed to it](https://support.google.com/googleplay/android-developer/answer/9859174) |
+| Device or other IDs | None is read. The in-app updates library of Google sends « device metadata » and the version of the app to Google Play ([its data safety](https://developer.android.com/guide/playcore/in-app-updates#data-safety)); Google names no identifier there |
+
+Look at the form again when the app sends something new: the whiteboard photo and the bug report would each add a type.
+
 ### Declare the notification of a run
 
 A run goes on in a notification with the phone locked (#1122). The app needs a [foreground service of the type `specialUse`](https://developer.android.com/develop/background-work/services/fgs/service-types#special-use) for it, as no other type is a timer, and Google reads why before it accepts the app. In the Play Console, open Monitor and improve > App content > Foreground service permissions once a bundle with the service is uploaded. Paste these answers under « Special use »:

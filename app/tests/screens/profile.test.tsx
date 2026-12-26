@@ -194,3 +194,29 @@ it("a write that fails leaves the form as it was chosen, and says so", async () 
   await click("Enregistrer");
   await shows("Objectif enregistré.");
 });
+
+it("the privacy page opens in the browser, signed in or not, and without a network the app says so", async () => {
+  // Signed out: nobody is in these tests.
+  const row = () =>
+    [...(onScreen()?.querySelectorAll("a") ?? [])].find((a) => a.textContent?.includes("Confidentialité"));
+  await shows("Confidentialité");
+  expect(row()?.getAttribute("href")).toBe("https://chalker.hoareau-marion.eu/privacy");
+
+  let followed = false;
+  const follows = (event: Event) => {
+    followed = !event.defaultPrevented;
+    event.preventDefault();
+  };
+  document.addEventListener("click", follows);
+  const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+  await act(async () => row()?.click());
+  expect(followed).toBe(false);
+  expect(onScreen()?.querySelector("[role=alert]")?.textContent).toContain("Pas de réseau");
+
+  online.mockReturnValue(true);
+  await act(async () => row()?.click());
+  expect(followed).toBe(true);
+  expect(onScreen()?.querySelector("[role=alert]")).toBeNull();
+  document.removeEventListener("click", follows);
+  online.mockRestore();
+});

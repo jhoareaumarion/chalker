@@ -30,6 +30,8 @@ Each is encrypted by its own key of the Android Keystore, and is in no backup. N
 
 ## Connecting
 
+Before leaving, « Ce que Chalker fait de tes données » opens the page `/privacy` of the site in the browser, signed in or not (#1241).
+
 `connect` ends with `connected`, `left` (the page was closed), `denied` (at the brand), `offline`, `signed-out`, `not-member`, `unknown-athlete`, or `unavailable` for all the rest, a return too late included. A return with another `state` is ignored. If Android stopped the app behind the page, the end comes in `interrupted`.
 
 In a browser without Auth Tab, Chrome may first ask « Continue to Chalker? » when the page of the brand took long and nothing was pressed on it. The button of the relay's page works too.
