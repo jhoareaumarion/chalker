@@ -14,13 +14,19 @@ import { siteCopy } from "../../site-copy/site-copy";
 import { checkText, failureText, figureLines, freshText, moment, texts } from "../../site-copy/words";
 import type { SiteCopy } from "../../storage/tables";
 import { useStore } from "../../store";
+import { isSwitched, readSwitched } from "../../switch/after";
+import { where } from "../../switch/switch";
 import { Facts } from "../import/Facts";
 import { ReplaceDialog } from "../import/ReplaceDialog";
+import { SwitchedSite } from "./SwitchedSite";
 
 /** The copy of the site, and how to make it again (6a to 6e of carnet-du-site-ecrans.html). */
 function SiteCopyPage() {
   const copy = useData(readLastCopy);
+  const row = useData(readSwitched);
+  const site = useStore(where)?.site ?? null;
   const [asking, setAsking] = useState(false);
+  const [checking, setChecking] = useState(false);
   const [erased, setErased] = useState<Erased | null>(null);
   useEffect(
     () => () => {
@@ -32,6 +38,13 @@ function SiteCopyPage() {
   );
 
   const ask = async () => {
+    // Nothing is copied from a site that is no logbook any more: this page then says so.
+    if (account.get().state === "signed-in") {
+      setChecking(true);
+      const now = await where.ask().catch(() => null); // the copy says what is wrong
+      setChecking(false);
+      if (now?.state === "switched" || now?.state === "deleted") return;
+    }
     setErased(await siteCopy.toErase());
     setAsking(true);
   };
@@ -41,6 +54,25 @@ function SiteCopyPage() {
     siteCopy.accept(erased);
     open(account.get().state === "signed-in" ? "/import" : "/import/sign-in");
   };
+
+  if (copy === undefined || row === undefined) {
+    return (
+      <div className="stack">
+        <BackTitle href={BACK} title={texts("Copy")} />
+      </div>
+    );
+  }
+  const switchedAt = isSwitched(row, site) ? row.switchedAt : (site?.switchedAt ?? null);
+  if (switchedAt !== null) {
+    const from = row ?? copy;
+    return (
+      <SwitchedSite
+        switchedAt={switchedAt}
+        deletionFrom={site?.deletionFrom ?? row?.deletionFrom ?? null}
+        copy={from && { copiedAt: from.copiedAt, sessions: from.figures.sessions }}
+      />
+    );
+  }
 
   return (
     <div className="stack">
@@ -61,7 +93,7 @@ function SiteCopyPage() {
           <p className="muted">{texts("Copy.Before")}</p>
           <ActionBar>
             <Button onClick={() => void openSite()}>{texts("OpenSite")}</Button>
-            <Button look="primary" onClick={() => void ask()}>
+            <Button look="primary" busy={checking} onClick={() => void ask()}>
               {texts("Import")}
             </Button>
           </ActionBar>

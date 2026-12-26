@@ -68,6 +68,7 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
                 t.HasCheckConstraint("ck_athletes_default_box", "default_box_cm in (50, 60, 75)");
                 t.HasCheckConstraint("ck_athletes_default_dumbbell", "default_dumbbell_kg in (10, 12.5, 15, 17.5, 20, 22.5)");
                 t.HasCheckConstraint("ck_athletes_default_kettlebell", "default_kettlebell_kg in (4, 8, 12, 16, 20, 24, 32)");
+                t.HasCheckConstraint("ck_athletes_switch", "switched_at is not null or (switch_backup_id is null and deletion_from is null and site_deleted_at is null)");
             });
             athlete.Property(a => a.TimeZone).HasMaxLength(Athlete.TimeZoneMaxLength);
             athlete.Property(a => a.DefaultBoxCm).HasPrecision(5, 2).HasDefaultValue(Standards.DefaultBoxCm);
@@ -88,6 +89,9 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
             athlete.Property(a => a.DisplayName).HasMaxLength(Athlete.DisplayNameMaxLength);
             athlete.HasIndex(a => new { a.Issuer, a.Subject }).IsUnique();
             athlete.HasIndex(a => a.WearablesUserId).IsUnique();
+            // Written by the previous release too, during a rollout or after a rollback: it does not know them (#1139).
+            athlete.Property(a => a.SiteRevision).HasDefaultValue(0L);
+            athlete.Property(a => a.AppLaterCount).HasDefaultValue((short)0);
         });
 
         modelBuilder.Entity<Movement>(movement =>
@@ -447,17 +451,47 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
         modelBuilder.Entity<Athlete>().Property(a => a.SkillsetOrder).HasColumnName("family_order");
     }
 
-    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    /// <summary>
+    /// What a request saves without changing the athlete's logbook. Any other table counts, a new one included: its change
+    /// makes an earlier copy of the logbook out of date (#1139).
+    /// </summary>
+    private static readonly HashSet<Type> OutsideTheLogbook = [typeof(AppliedOperation), typeof(DeviceSubscription), typeof(AuthSession), typeof(DataProtectionKey)];
+
+    public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
         CheckOwnership();
-        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        if (AthleteChanging() is not { } athlete)
+        {
+            return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        }
+
+        // Counted first, and with the change or not at all. This holds the athlete's row until the commit: whoever reads the
+        // count to act on it (the switch) takes that row too, so no change can come in between.
+        await using var transaction = Database.CurrentTransaction is null ? await Database.BeginTransactionAsync(cancellationToken) : null;
+        await Athletes.Where(a => a.Id == athlete).ExecuteUpdateAsync(set => set.SetProperty(a => a.SiteRevision, a => a.SiteRevision + 1), cancellationToken);
+        var saved = await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        if (transaction is not null)
+        {
+            await transaction.CommitAsync(cancellationToken);
+        }
+
+        return saved;
     }
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
         CheckOwnership();
-        return base.SaveChanges(acceptAllChangesOnSuccess);
+        return AthleteChanging() is null
+            ? base.SaveChanges(acceptAllChangesOnSuccess)
+            : throw new InvalidOperationException("A change of an athlete is saved with SaveChangesAsync, which counts it.");
     }
+
+    /// <summary>The athlete whose request is about to change their logbook. Null for the work of the site itself, which receives nights, workouts and weigh-ins.</summary>
+    private Guid? AthleteChanging() =>
+        currentAthlete is { IsOfRequest: true, Id: { } athlete }
+            && ChangeTracker.Entries().Any(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted && !OutsideTheLogbook.Contains(e.Metadata.GetRootType().ClrType))
+            ? athlete
+            : null;
 
     private Guid? CurrentAthleteId => currentAthlete?.Id;
 

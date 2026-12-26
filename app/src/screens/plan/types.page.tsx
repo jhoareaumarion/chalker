@@ -19,6 +19,7 @@ import { PRESCRIPTION_BASE, PRESCRIPTION_STRENGTH } from "../../rules/renfo-plan
 import type { RenfoType } from "../../rules/renfo-planner-rules";
 import { skillTextStanding } from "../../rules/skill-text";
 import type { Database } from "../../storage/database";
+import { ClassEyebrow } from "../bookings/ClassEyebrow";
 import { proposalTexts as texts } from "../entry/proposal";
 import { typeName } from "../entry/steps/ProposalBasis";
 import { useAction } from "../prs/useAction";
@@ -65,7 +66,7 @@ function Choice({ plan, data }: { plan: Plan; data: Database }) {
         run(again);
       }}
     >
-      <p className="eyebrow">{texts("Plan.Types.Eyebrow")}</p>
+      <ClassEyebrow>{texts("Plan.Types.Eyebrow")}</ClassEyebrow>
       <BackTitle href={BACK} title={texts("Plan.Types.Title")} />
       <p className="muted">{texts("Plan.Types.Intro")}</p>
       {planTypesRows(plan).map((row) => (

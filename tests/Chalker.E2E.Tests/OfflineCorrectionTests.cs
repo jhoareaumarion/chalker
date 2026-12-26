@@ -76,8 +76,14 @@ public sealed class OfflineCorrectionTests(PostgresServer postgres)
         await page.WaitForURLAsync("**/sessions");
         await Assertions.Expect(page.Locator("[data-outbox-pending=session] li")).ToContainTextAsync("Séance à supprimer");
         await phone.RestoreNetwork();
-        await Assertions.Expect(page.Locator("li.session-fold")).ToHaveCountAsync(0, new() { Timeout = 30_000 });
+        // An empty outbox proves the delete was applied: an item leaves it on the server's answer alone. No session on the
+        // list does not: the copy reloads before it sends, and a page that is loading shows none either.
+        await Assertions.Expect(page.Locator("[data-net=off]")).ToBeHiddenAsync(new() { Timeout = 30_000 });
+        await page.Visit("/outbox");
+        await Assertions.Expect(page.Locator("[data-outbox-empty]")).ToBeVisibleAsync(new() { Timeout = 30_000 });
         Assert.Null(await Description(phone));
+        await page.Visit("/sessions");
+        await Assertions.Expect(page.Locator("li.session-fold")).ToHaveCountAsync(0);
     }
 
     [Fact]

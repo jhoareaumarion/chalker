@@ -11,6 +11,7 @@ import { BackTitle } from "../../components/BackTitle";
 import { Button } from "../../components/Button";
 import { Icon, type IconName } from "../../components/Icon";
 import { BACK, focusTitle, useBack } from "../../navigation";
+import { texts as switchTexts } from "../../switch/words";
 import { CheckKey } from "./CheckKey";
 import { KeyToKeep } from "./KeyToKeep";
 import { SignInProblem } from "./SignInProblem";
@@ -22,10 +23,12 @@ export interface TurnOnProps {
   /** Before the first backup starts: what it is to hold must be there. */
   prepare?: () => Promise<void>;
   onTurnedOn: () => void;
+  /** The offer as a step of the switch, which needs a backup (5 of passer-a-l-appli-ecrans.html). */
+  forSwitch?: boolean;
 }
 
 /** From the offer to the key that was checked (1 and 2 of sauvegarde-ecrans.html). Nothing is sent before its end. */
-export function TurnOn({ without, onWithout, prepare, onTurnedOn }: TurnOnProps) {
+export function TurnOn({ without, onWithout, prepare, onTurnedOn, forSwitch = false }: TurnOnProps) {
   const [step, setStep] = useState<"offer" | "key" | "check">("offer");
   const [key, setKey] = useState<RecoveryKey | null>(null);
   const [kept, setKept] = useState(false);
@@ -89,11 +92,14 @@ export function TurnOn({ without, onWithout, prepare, onTurnedOn }: TurnOnProps)
   const { unfinished } = signIn;
   const activate = () => (account.get().state === "signed-in" ? void showKey() : void signIn.start());
   const another = unfinished?.end === "refused";
+  const said = forSwitch
+    ? { title: switchTexts("Key"), note: switchTexts("Key.Note"), go: switchTexts("Key.See") }
+    : { title: texts("Offer"), note: texts("Offer.Note"), go: texts("TurnOn") };
   return (
     <div className="stack">
       <div className="stack-sm">
-        <BackTitle href={BACK} title={texts("Offer")} />
-        <p>{texts("Offer.Note")}</p>
+        <BackTitle href={BACK} title={said.title} />
+        <p>{said.note}</p>
       </div>
       {unfinished && <SignInProblem end={unfinished} refused="Refused.Note" />}
       {failed && (
@@ -101,25 +107,27 @@ export function TurnOn({ without, onWithout, prepare, onTurnedOn }: TurnOnProps)
           <p>{texts("NoSetUp.Note")}</p>
         </Alert>
       )}
-      <ul className="facts">
-        <Fact icon="i-copy" name={texts("Fact.Regular")}>
-          {texts("Fact.Regular.Note")}
-        </Fact>
-        <Fact icon="i-lock" name={texts("Fact.Encrypted")}>
-          {texts("Fact.Encrypted.Note")}
-        </Fact>
-        <Fact icon="i-profile" name={texts("Fact.Yours")}>
-          {texts("Fact.Yours.Note")}
-        </Fact>
-      </ul>
+      {!forSwitch && (
+        <ul className="facts">
+          <Fact icon="i-copy" name={texts("Fact.Regular")}>
+            {texts("Fact.Regular.Note")}
+          </Fact>
+          <Fact icon="i-lock" name={texts("Fact.Encrypted")}>
+            {texts("Fact.Encrypted.Note")}
+          </Fact>
+          <Fact icon="i-profile" name={texts("Fact.Yours")}>
+            {texts("Fact.Yours.Note")}
+          </Fact>
+        </ul>
+      )}
       <Alert kind="warn" icon="i-lock" title={texts("Offer.Key")}>
         <p>{texts("Offer.Key.Note")}</p>
       </Alert>
-      <p className="muted small">{texts("Offer.Later")}</p>
+      {!forSwitch && <p className="muted small">{texts("Offer.Later")}</p>}
       <ActionBar>
         {wayOut}
         <Button look="primary" busy={busy || signIn.busy} onClick={another ? () => void signIn.start(true) : activate}>
-          {texts(another ? "Another" : unfinished && unfinished.end !== "left" ? "Again" : "TurnOn")}
+          {another ? texts("Another") : unfinished && unfinished.end !== "left" ? texts("Again") : said.go}
         </Button>
       </ActionBar>
     </div>

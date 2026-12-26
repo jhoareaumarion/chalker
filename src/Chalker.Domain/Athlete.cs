@@ -4,7 +4,7 @@ namespace Chalker.Domain;
 /// A member of the Chalker group who has signed in at least once. Identified by the token's
 /// issuer and subject only; email and username are never used to match an account.
 /// </summary>
-public sealed class Athlete
+public sealed partial class Athlete
 {
     public const int DisplayNameMaxLength = 200;
 

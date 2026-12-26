@@ -2,6 +2,7 @@ import { HomelabError } from "../account/homelab";
 import type { Posted, PostTo } from "../account/phone";
 import type { StoredBackup } from "../backup/phone";
 import { isRunning } from "../data/sessionDrafts";
+import { entriesSince, erasesNothing } from "../site-copy/check";
 import {
   type CopyCatalogues,
   type CopyProblem,
@@ -14,6 +15,7 @@ import {
 import { readLastCopy } from "../site-copy/copying";
 import type { Turn } from "../site-copy/turn";
 import { type Change, type Database, save } from "../storage/database";
+import { erasure } from "../storage/erase";
 import { mark } from "../storage/mark";
 import { IMPORTED } from "../storage/open";
 import { type Sqlite, statement } from "../storage/sqlite";
@@ -79,6 +81,11 @@ export interface Switching {
   readonly turn: Turn;
   readonly where: Pick<Where, "ask" | "told">;
   readonly post: (to: PostTo, value: unknown) => Promise<Posted>;
+  /**
+   * The backups that this phone has asked to switch with. Kept by the phone, outside the logbook: a new copy leaves them,
+   * and a backup restored on another phone does not bring them.
+   */
+  readonly asked: { read(): readonly string[]; add(id: string): void };
   readonly backing: {
     get(): { readonly on: boolean; readonly last?: (StoredBackup & { readonly mark?: string }) | undefined };
     now(): Promise<void>;
@@ -88,6 +95,9 @@ export interface Switching {
 /** The passage that is in the logbook; null when none was begun, or when the site undid it. */
 export const readSwitch = async (data: Database): Promise<SiteSwitch | null> =>
   (await data.all(siteSwitches))[0] ?? null;
+
+/** Whether something was noted since the copy. */
+const entriesOf = async (data: Database, since: string) => !erasesNothing(await entriesSince(data, since));
 
 const problems: Readonly<Record<HomelabError["problem"], CopyProblem>> = {
   offline: "network",
@@ -106,7 +116,7 @@ async function markOf(data: Database): Promise<string | null> {
 const sameComparison = (a: Comparison, b: Comparison) => JSON.stringify(told(a)) === JSON.stringify(told(b));
 const told = ({ here, there, keeps }: Comparison) => [here, there.rows, keeps];
 
-export function switching({ source, sqlite, data, catalogues, turn, where, post, backing }: Switching) {
+export function switching({ source, sqlite, data, catalogues, turn, where, post, asked, backing }: Switching) {
   const copyState = store<SwitchCopy>({ at: "none" });
   const asking = store<Asking>("none");
   let stopping = new AbortController();
@@ -185,21 +195,32 @@ export function switching({ source, sqlite, data, catalogues, turn, where, post,
 
   /** The site has switched with our backup: written down, whatever was noted since. The next backup leaves by itself. */
   async function finish(site: Site): Promise<Asking> {
-    await change((row) => ({ ...row, switchedAt: site.switchedAt, deletionFrom: site.deletionFrom }));
+    await change((row) => ({
+      ...row,
+      // Asked before a new copy, which left these two empty: the row is then of that first question.
+      ...(row.backupId !== site.switchedWith && { backupId: site.switchedWith, backupReceivedAt: null }),
+      askedAt: row.askedAt ?? new Date().toISOString(),
+      switchedAt: site.switchedAt,
+      deletionFrom: site.deletionFrom,
+    }));
     // At once, when the app stays open; else the worker sees that the mark has moved.
     if (backing.get().on) void backing.now().catch(() => {});
     return "done";
   }
 
+  /** Also a request that this phone gave up on, and that the site did after a newer copy was made here. */
   const isOurs = (site: Site, row: SiteSwitch): boolean =>
     (site.state === "switched" || site.state === "deleted") &&
     site.switchedAt !== null &&
-    row.backupId !== null &&
-    site.switchedWith === row.backupId;
+    site.switchedWith !== null &&
+    (site.switchedWith === row.backupId || asked.read().includes(site.switchedWith));
 
-  /** The switch is on another phone: this one has begun nothing. */
+  /**
+   * The switch is on another phone: this one has begun nothing. A copy that was only for the switch still waits, or the
+   * next opening would take it for the logbook.
+   */
   async function elsewhere(): Promise<Asking> {
-    await change((row) => (row.switchedAt === null ? null : row));
+    await change((row) => (row.switchedAt === null && !row.first ? null : row));
     return "elsewhere";
   }
 
@@ -225,14 +246,16 @@ export function switching({ source, sqlite, data, catalogues, turn, where, post,
       if (!row) return null;
       const last = await goodBackup(database, row);
       if (!last) return null;
-      const asked: SiteSwitch = {
+      const named: SiteSwitch = {
         ...row,
         backupId: last.id,
         backupReceivedAt: new Date(last.receivedAt).toISOString(),
         askedAt: new Date().toISOString(),
       };
       // Nothing was noted between the two readings and this writing.
-      if (await database.writeIf(seen, save(siteSwitches, asked))) return asked;
+      if (!(await database.writeIf(seen, save(siteSwitches, named)))) continue;
+      asked.add(last.id);
+      return named;
     }
   }
 
@@ -382,11 +405,42 @@ export function switching({ source, sqlite, data, catalogues, turn, where, post,
       asking.set(await request().catch((error: unknown) => refused(error) ?? "unconfirmed"));
     },
 
+    /** « Je n’ai plus ma clé », on a first opening: the copy that waits here becomes the logbook. False without one. */
+    async keepCopy(): Promise<boolean> {
+      let kept = false;
+      await change((row) => {
+        kept = row.first && row.switchedAt === null;
+        return kept ? null : row;
+      });
+      return kept;
+    },
+
+    /**
+     * « Commencer un nouveau carnet » in place of the copy that waits here: it goes, whole. Only while the site says that
+     * it is the logbook, and as long as nothing was noted in the copy.
+     */
+    async giveUp(): Promise<"done" | "offline" | "unavailable" | "kept"> {
+      const database = await data();
+      const logbook = database.logbook.get();
+      try {
+        if ((await where.ask())?.state !== "open") return "kept";
+      } catch (error) {
+        return error instanceof HomelabError && error.problem === "offline" ? "offline" : "unavailable";
+      }
+      const seen = database.changes.get();
+      const row = await readSwitch(database);
+      if (!row?.first || row.switchedAt !== null || database.logbook.get() !== logbook) return "kept";
+      if (await entriesOf(database, row.copiedAt)) return "kept";
+      return (await database.writeIf(seen, erasure)) ? "done" : "kept";
+    },
+
     /** At the opening and on a return, once somebody is signed in: a switch that was asked for may be done. Asks nothing new. */
     async resume(): Promise<void> {
       const row = await readSwitch(await data());
       const now = asking.get();
-      if (!row || row.askedAt === null || row.switchedAt !== null || (now !== "none" && now !== "unconfirmed")) return;
+      // After a new copy too: what was asked before it may have been done since.
+      if (!row || (row.askedAt === null && asked.read().length === 0) || row.switchedAt !== null) return;
+      if (now !== "none" && now !== "unconfirmed") return;
       asking.set("asking");
       asking.set((await settled(row).catch(() => null)) ?? now);
     },

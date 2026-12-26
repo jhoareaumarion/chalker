@@ -33,7 +33,7 @@ internal sealed class AppliedOnce(ChalkerDbContext db, TimeProvider time) : IAsy
         // An error page shown in place of the answer (403, 500) keeps its own status.
         var errorPage = context.HttpContext.Features.Get<IStatusCodeReExecuteFeature>() is not null
             || context.HttpContext.Features.Get<IExceptionHandlerFeature>() is not null;
-        if (errorPage || !HttpMethods.IsPost(request.Method) || !request.HasFormContentType || context.HttpContext.User.AthleteId() is null
+        if (errorPage || !HttpMethods.IsPost(request.Method) || !request.HasFormContentType || context.HttpContext.User.AthleteId() is not { } athlete
             || !Guid.TryParse(request.Form[Field], out var operation))
         {
             await next();
@@ -42,7 +42,10 @@ internal sealed class AppliedOnce(ChalkerDbContext db, TimeProvider time) : IAsy
 
         var replay = request.Headers.ContainsKey(Header);
         await using var transaction = await db.Database.BeginTransactionAsync();
-        // Written first: the same operation sent twice at once waits here for the other to finish.
+        // The athlete's row before any other, as the save and the reset take it (#1139). The operation refers to the athlete, so
+        // writing it holds their row in a weaker way: a reset could then come in between, and each wait for the other.
+        await db.Athletes.Where(a => a.Id == athlete).ExecuteUpdateAsync(set => set.SetProperty(a => a.TimeZone, a => a.TimeZone));
+        // Then the operation, before the change: sent twice at once, the second is known here, once the first has finished.
         db.Add(new AppliedOperation(operation, time.GetUtcNow()));
         try
         {

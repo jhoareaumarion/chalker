@@ -14,6 +14,7 @@ import {
   stepsBefore,
   stepsEntryIsSame,
   stepsEntryIsStarted,
+  stepsForClass,
   stepsNext,
   stepsRefusedAt,
   stepsWithBlockAdded,
@@ -70,6 +71,31 @@ describe("the order of the pages", () => {
     const start = newStepsFilledEntry([amrap()], "Benchmark · Fran · Rx");
     expect(walk(start, false)).toEqual(["end", "rpe", "summary"]);
     expect(stepsBefore(start, false)).toBeNull();
+  });
+
+  it("for a class booked in Peppy, whose date is not asked", () => {
+    const booked = { name: "WOD", day: "2026-12-31", startsAt: "18:30:00", endsAt: "19:30:00" };
+    const own = (parts = [amrap()], ahead = true) =>
+      stepsForClass(entryAt(parts, { step: "time", part: 0 }), booked, ahead);
+    expect(own().date).toBe("2026-12-31T18:30");
+    expect(walk(own(), true)).toEqual(["time", "round", "parts", "summary"]);
+    // Done, its score is still to give.
+    expect(walk(own(), false)).toEqual(["time", "round", "parts", "end", "rpe", "summary"]);
+    expect(stepsBefore({ ...own(), at: { step: "summary", part: 0 } }, true)?.step).toBe("parts");
+
+    // A benchmark begins on what is left to ask, and back leaves it.
+    const benchmark = (ahead: boolean) =>
+      stepsForClass(newStepsFilledEntry([amrap()], "Benchmark · Fran · Rx"), booked, ahead);
+    expect(benchmark(true).at.step).toBe("summary");
+    expect(stepsBefore(benchmark(true), true)).toBeNull();
+    expect(benchmark(false).at.step).toBe("end");
+
+    // Its draft is for this class alone.
+    const draft = read(own()) as StepsEntry;
+    expect(draft.booked).toEqual(booked);
+    expect(stepsEntryIsSame(draft, own())).toBe(true);
+    expect(stepsEntryIsSame(draft, stepsForClass(own(), { ...booked, day: "2027-01-01" }, true))).toBe(false);
+    expect(stepsEntryIsSame(draft, newStepsEntry(false))).toBe(false);
   });
 
   // `finish` and `before` of steps-edit.js.

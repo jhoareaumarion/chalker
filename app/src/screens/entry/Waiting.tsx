@@ -7,6 +7,7 @@ import { LinkButton } from "../../components/LinkButton";
 import { BACK } from "../../navigation";
 import type { StepsEntry } from "../../rules/steps-flow";
 import { stepsTitleOf } from "../../rules/steps-text";
+import { classText } from "../bookings/words";
 import { texts, words } from "./source";
 
 export interface WaitingProps {
@@ -21,7 +22,9 @@ export function Waiting({ asked, draft, onTakeUp, onErase }: WaitingProps) {
   return (
     <div className="stack">
       <div className="stack-sm">
-        <p className="eyebrow">{texts(asked.renfo ? "New.Eyebrow.Renfo" : "New.Button")}</p>
+        <p className="eyebrow">
+          {asked.booked ? classText(asked.booked) : texts(asked.renfo ? "New.Eyebrow.Renfo" : "New.Button")}
+        </p>
         <BackTitle href={BACK} title={asked.title ?? texts(asked.renfo ? "Choose.Free" : "Steps.Title")} />
       </div>
       <Alert role="status" title={texts("Steps.Waiting.Title")}>

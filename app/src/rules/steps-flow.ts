@@ -1,3 +1,4 @@
+import { type BookedClass, sameClass } from "./bookings";
 import type { Day } from "./days";
 import type { PlanSummary } from "./plan-proposal";
 import type { PartType } from "./session";
@@ -9,6 +10,7 @@ import {
   stepsInBlocks,
   stepsInTurn,
   stepsIsCapped,
+  stepsIsScored,
   stepsIsStarted,
   stepsOnlyRests,
   stepsProblemOf,
@@ -104,6 +106,8 @@ export interface StepsEntry {
   readonly typed: { readonly at: StepsPlace; readonly line: StepsLine | StepsSetLine } | null;
   /** For a session that was proposed: it is a plan, whatever its time. */
   readonly proposal: StepsProposal | null;
+  /** The class booked in Peppy that it is for: its date is that of the class, and is not asked (ADR 0072). */
+  readonly booked: BookedClass | null;
 }
 
 /** An entry just opened: the type of its first part, or the movements of « Renfo libre ». */
@@ -121,6 +125,31 @@ export const newStepsEntry = (renfo: boolean): StepsEntry => ({
   at: { step: renfo ? "round" : "type", part: 0 },
   typed: null,
   proposal: null,
+  booked: null,
+});
+
+/**
+ * An entry for a class booked in Peppy, at its day and time. One that begins on its date and its score begins on what is
+ * left to ask; `ahead`: the class is to come.
+ */
+export function stepsForClass(entry: StepsEntry, { name, day, startsAt, endsAt }: BookedClass, ahead: boolean) {
+  const booked = { name, day, startsAt, endsAt };
+  const given: StepsEntry = { ...entry, booked, date: `${day}T${startsAt.slice(0, 5)}` };
+  return entry.at.step === "end" ? { ...given, at: afterParts(given, ahead) } : given;
+}
+
+/** Whether the date is still that of its class. */
+export const stepsIsAtClass = ({ booked, date }: StepsEntry) =>
+  booked !== null && date === `${booked.day}T${booked.startsAt.slice(0, 5)}`;
+
+/** The page of the date and the score has nothing to ask: the date is that of a class, and there is no score to give. */
+const skipsEnd = ({ booked, parts }: StepsEntry, ahead: boolean) =>
+  booked !== null && (ahead || !parts.some(stepsIsScored));
+
+/** The page after the last part. */
+const afterParts = (entry: StepsEntry, ahead: boolean): StepsPlace => ({
+  step: skipsEnd(entry, ahead) ? (ahead ? "summary" : "rpe") : "end",
+  part: 0,
 });
 
 /** An entry opened with its parts, on its date and its score: a benchmark. */
@@ -161,9 +190,12 @@ const enteredOf = ({ parts, date, notes, typed }: StepsEntry) => JSON.stringify(
 /** Whether the athlete changed something of the proposal: one that was only looked at leaves no draft. */
 export const stepsEntryIsChanged = (entry: StepsEntry, asked: StepsEntry) => enteredOf(entry) !== enteredOf(asked);
 
-/** Whether a draft goes on with what is asked for: the same kind of entry, made of the same thing. */
+/** Whether a draft goes on with what is asked for: the same kind of entry, made of the same thing, for the same class. */
 export const stepsEntryIsSame = (draft: StepsEntry, asked: StepsEntry) =>
-  draft.renfo === asked.renfo && draft.title === asked.title && draft.origin === asked.origin;
+  draft.renfo === asked.renfo &&
+  draft.title === asked.title &&
+  draft.origin === asked.origin &&
+  (draft.booked && asked.booked ? sameClass(draft.booked, asked.booked) : draft.booked === asked.booked);
 
 /** The summary leads to the score and the RPE before it saves; a session to come has neither. */
 export const stepsAsksFirst = ({ onSummary, asked }: StepsEntry, ahead: boolean) => onSummary && !asked && !ahead;
@@ -314,7 +346,8 @@ export function stepsNext(entry: StepsEntry, ahead: boolean): StepsPlace | null 
     case "lift":
       return { step: at.from ?? "parts", part: 0 };
     case "round":
-      return { step: at.from ?? (stepsIsFreeAlone(entry) ? "end" : "parts"), part: 0 };
+      if (at.from) return { step: at.from, part: 0 };
+      return stepsIsFreeAlone(entry) ? afterParts(entry, ahead) : { step: "parts", part: 0 };
     case "moves":
       return at.back ? null : here(at, { step: listOf(at), from: at.from });
     case "series":
@@ -322,7 +355,7 @@ export function stepsNext(entry: StepsEntry, ahead: boolean): StepsPlace | null 
     case "part":
       return { step: "summary", part: 0 };
     case "parts":
-      return { step: "end", part: 0 };
+      return afterParts(entry, ahead);
     case "end":
       if (stepsAsksFirst(entry, ahead)) return { step: "rpe", part: 0 };
       return { step: at.from ?? (ahead ? "summary" : "rpe"), part: 0 };
@@ -340,6 +373,11 @@ function beforeRound(entry: StepsEntry, part: StepsPart): StepsPlace | null {
   return part.withBuyIn ? { step: "buyIn", part: at.part, buyIn: true } : { step: "time", part: at.part };
 }
 
+function beforeEnd(entry: StepsEntry): StepsPlace | null {
+  if (entry.title !== null) return entry.onSummary ? { step: "summary", part: 0 } : null;
+  return stepsIsFreeAlone(entry) ? { step: "round", part: 0 } : { step: "parts", part: 0 };
+}
+
 /** Where back leads when no page was left for this one, as in an entry taken up again; null to leave the entry. */
 export function stepsBefore(entry: StepsEntry, ahead: boolean): StepsPlace | null {
   const { at, parts } = entry;
@@ -349,14 +387,15 @@ export function stepsBefore(entry: StepsEntry, ahead: boolean): StepsPlace | nul
       if (at.part === 0) return null;
       return { step: entry.title === null ? "parts" : "summary", part: 0 };
     case "end":
-      if (entry.title !== null) return entry.onSummary ? { step: "summary", part: 0 } : null;
-      return stepsIsFreeAlone(entry) ? { step: "round", part: 0 } : { step: "parts", part: 0 };
+      return beforeEnd(entry);
     case "rpe":
-      return { step: "end", part: 0 };
+      return skipsEnd(entry, ahead) ? beforeEnd(entry) : { step: "end", part: 0 };
     case "part":
       return { step: "summary", part: 0 };
     case "summary":
-      return entry.onSummary ? null : { step: ahead ? "end" : "rpe", part: 0 };
+      if (entry.onSummary) return null;
+      if (!ahead) return { step: "rpe", part: 0 };
+      return skipsEnd(entry, ahead) ? beforeEnd(entry) : { step: "end", part: 0 };
     case "parts": {
       const last = parts.length - 1;
       const sole = stepsSoleStep(parts[last]);

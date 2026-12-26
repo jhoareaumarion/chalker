@@ -184,8 +184,9 @@ it("1 to 2d: from Profil to the first reading, and back from there to Profil", a
   await shows("Aucune appli connectée.");
   await click("Connecter une appli ou un appareil");
   await shows("Connecte une appli ou un appareil pour que tes mesures arrivent sur ce téléphone.");
+  // The phone has not said yet whether Peppy is connected (peppy.test.tsx).
   const tiles = () => [...(onScreen()?.querySelectorAll(".app-tile h3") ?? [])].map((tile) => tile.textContent);
-  expect(tiles()).toEqual(["Polar", "Withings", "Garmin Connect", "Google Fit", "Samsung Health", "Strava"]);
+  expect(tiles()).toEqual(["Polar", "Withings", "Garmin Connect", "Google Fit", "Peppy", "Samsung Health", "Strava"]);
   await click("Polar");
   await shows("Connecter Polar", "tes nuits : sommeil", "Polar ne donne pas ceux d’avant.");
 

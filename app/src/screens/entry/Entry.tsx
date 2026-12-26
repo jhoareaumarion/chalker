@@ -7,6 +7,7 @@ import { draftKeeper, forgotten, NEW_SESSION } from "../../data/sessionDrafts";
 import { allMovements, allRecords, theAthlete } from "../../data/shared";
 import { useData } from "../../data/useData";
 import { focusTitle, openInPlace, useBack } from "../../navigation";
+import { areaOfClass, isOpenGym } from "../../rules/bookings";
 import { frenchDay } from "../../rules/french";
 import { newSessionRecord } from "../../rules/new-session";
 import { partFormViewFieldOf } from "../../rules/session-form";
@@ -22,6 +23,8 @@ import {
   stepsEntryIsSame,
   stepsEntryIsStarted,
   stepsFirstRefused,
+  stepsForClass,
+  stepsIsAtClass,
   stepsNext,
   stepsRefusedAt,
 } from "../../rules/steps-flow";
@@ -31,6 +34,7 @@ import { newId } from "../../storage/ids";
 import { ATHLETE_ID, movements, records, sessions } from "../../storage/tables";
 import { isTab } from "../../tabs";
 import { common } from "../../texts/texts";
+import { preparing } from "../bookings/preparing";
 import { tellSaved } from "./AfterSave";
 import { type EntrySource, readEntry, texts } from "./source";
 import { errorText, type Step, StepContext, type StepError } from "./step";
@@ -44,8 +48,15 @@ const minuteNow = () => {
 };
 
 /** A new session, one question at a time. `asked` is what it begins with when no draft waits. */
-export function Entry({ asked }: { asked: StepsEntry }) {
+export function Entry({ asked: given }: { asked: StepsEntry }) {
   const source = useData(readEntry);
+  // The class that « Préparer » was pressed on, as it was then.
+  const [asked] = useState(() => {
+    const booked = preparing();
+    if (!booked) return given;
+    const ahead = given.proposal !== null || stepsIsAhead(`${booked.day}T${booked.startsAt.slice(0, 5)}`, minuteNow());
+    return stepsForClass(given, booked, ahead);
+  });
   return source && <Drafted asked={asked} source={source} />;
 }
 
@@ -207,17 +218,21 @@ function Pages({ start, asked, source, exists, onErase }: PagesProps) {
         newId,
       );
       if (!recorded) return refuse(errors);
+      // A session of an Open Gym keeps where it is, unless its Renfo was made for another area.
+      const { booked } = entry;
+      const area = booked && isOpenGym(booked) && stepsIsAtClass(entry) ? areaOfClass(booked) : null;
+      const session = { ...recorded.session, areaKey: recorded.session.areaKey ?? area };
       keeper.flush();
       await keeper.stop();
       await data.write(
         ...recorded.movements.map((movement) => saved(movements, movement)),
-        saved(sessions, recorded.session),
+        saved(sessions, session),
         ...recorded.removed.map(({ id }) => remove(records, id)),
         ...recorded.added.map((record) => saved(records, record)),
         forgotten(NEW_SESSION),
       );
-      tellSaved(recorded.session, recorded.added);
-      openInPlace((address) => !isTab(address), `/sessions/${recorded.session.id}`);
+      tellSaved(session, recorded.added);
+      openInPlace((address) => !isTab(address), `/sessions/${session.id}`);
     } catch {
       // Nothing was written: the entry is still there, and its draft too.
       setFailed(true);

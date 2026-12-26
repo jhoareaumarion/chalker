@@ -57,6 +57,9 @@ public class AppExportTests(PostgresServer postgres) : IAsyncLifetime
         [
             "id", "issuer", "subject", "display_name", "joined_at", "last_sign_in_at", "time_zone", "wearables_user_id",
             "withings_connected_at", "withings_history_asked_at", "withings_history_read_at", "polar_connected_at", "garmin_connected_at",
+            // The switch to the app: GET /api/v1/me says what the app needs of it (#1139).
+            "site_revision", "switched_at", "switch_backup_id", "deletion_from", "site_deleted_at", "switch_undone_at", "undone_switched_at",
+            "undo_seen_at", "app_invited_at", "app_later_count", "app_later_at", "read_only_from", "read_only_seen_on",
         ],
         // Said by addedByMe.
         ["movements"] = ["created_by_athlete_id"],
@@ -325,6 +328,7 @@ public class AppExportTests(PostgresServer postgres) : IAsyncLifetime
 
         var export = await Text(await a.Phone.Get(Export));
         export = Regex.Replace(export, "(?<=\"exportedAt\":\")[^\"]+", "2026-01-10T08:00:00.000Z");
+        export = Regex.Replace(export, "(?<=\"copy\":\")[^\"]+", "sealed-by-the-server");
         var archive = await Text(await a.Phone.Get(Records));
 
         var folder = new DirectoryInfo(AppContext.BaseDirectory);

@@ -20,6 +20,8 @@ import { watchSource } from "../../rules/watch-texts";
 import { isRunOffered } from "../../run/offered";
 import { trainingTexts } from "../../texts/texts";
 import { MarkButton, MarkedNotice } from "../benchmarks/MarkButtons";
+import { NotGoingNotice } from "../bookings/NotGoing";
+import { PreparedClass } from "../bookings/PreparedClass";
 import { correctTexts } from "../correct/words";
 import { AfterSave } from "../entry/AfterSave";
 import { texts as entryTexts } from "../entry/source";
@@ -41,7 +43,7 @@ export interface SessionViewProps extends SessionRead {
 
 /** The page of a session: Detail.cshtml. */
 export function SessionView(props: SessionViewProps) {
-  const { row, movements, comparisons, muscles, sensors, proposals, area, zone } = props;
+  const { row, movements, comparisons, muscles, sensors, proposals, area, booking, zone } = props;
   useAwaitedWorkout(proposals.awaited);
   const [tab, setTab] = useState<Tab>("seance-contenu");
   const { session, parts, watch } = row;
@@ -85,6 +87,8 @@ export function SessionView(props: SessionViewProps) {
       >
         {isPlanned && about}
       </SessionHead>
+      <NotGoingNotice page={`/sessions/${session.id}`} />
+      {booking && <PreparedClass booking={booking} session={session} />}
       <AfterSave sessionId={session.id} hidden={shown !== "seance-contenu"} />
       {shown === "seance-contenu" && (
         <Content id={isPlanned ? undefined : shown}>

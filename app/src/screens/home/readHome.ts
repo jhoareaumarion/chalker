@@ -6,6 +6,7 @@ import { allMovements, allRecords, theAthlete } from "../../data/shared";
 import { theSkillProgress } from "../../data/skills";
 import { watchGave } from "../../data/watch";
 import { athleteInMyOrder } from "../../rules/athlete";
+import { classOf, nextClass } from "../../rules/bookings";
 import { addDays, type Day } from "../../rules/days";
 import { formeOf } from "../../rules/forme";
 import { homeMusclesOf, homeSkillOf } from "../../rules/home-progression";
@@ -18,7 +19,7 @@ import { retestCandidatesLoad } from "../../rules/retest-candidates";
 import { compareText } from "../../rules/strings";
 import { trendsFirstDay } from "../../rules/trends";
 import type { Database } from "../../storage/database";
-import { dismissals, nights, sessions, workouts } from "../../storage/tables";
+import { bookings, dismissals, nights, sessions, workouts } from "../../storage/tables";
 import type { HomeForce } from "./HomeProgression";
 
 /** The done sessions read whole: those of the PRs to attempt, the longest period; « Forme » takes eight weeks. */
@@ -84,12 +85,18 @@ export async function readHome(data: Database, today: Day) {
   // « Forme » counts from the first session ever, which the recent ones may not hold.
   const counted = [...past, ...first.filter((s) => s.performedOn < recentSince(today))];
 
+  const toDo = homeToDoOf([...plans, ...past], today);
+  const booked = await data.all(bookings);
+
   return {
     movements,
     completed: listed
       .filter((m) => m.createdByAthleteId !== null && m.completedAt !== null && m.completionSeenAt === null)
       .sort((a, b) => compareText(a.nameKey, b.nameKey)),
-    toDo: homeToDoOf([...plans, ...past], today),
+    toDo,
+    /** The class of the session of today, and the next one, prepared or not; the others are in « Séances ». */
+    shownClass: toDo.shown && classOf(booked, toDo.shown, today),
+    next: nextClass(booked, [...plans, ...recent], toDo.shown, today),
     offers,
     forme: formeOf(counted, linked, recentNights, today, athlete.weeklyTarget, watch),
     force,

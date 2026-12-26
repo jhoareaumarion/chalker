@@ -8,12 +8,15 @@ import { movements } from "../storage/tables";
 import { UpdateNotice } from "../update/UpdateNotice";
 import { AppsNotices } from "./apps/AppsNotices";
 import { BackupNotice } from "./backup/BackupNotice";
+import { CalendarLost } from "./bookings/CalendarLost";
+import { NotGoingNotice } from "./bookings/NotGoing";
 import { HomeForme } from "./home/HomeForme";
 import { HomeCompleted, HomeHead } from "./home/HomeHead";
 import { HomeProgression } from "./home/HomeProgression";
 import { HomeToDo } from "./home/HomeToDo";
 import { readHome } from "./home/readHome";
 import { partWords } from "./sessions/words";
+import { SwitchNotices } from "./switch/SwitchNotices";
 
 /** « J'ai vu »: these movements are not announced again. */
 async function seen(completed: readonly Movement[]) {
@@ -30,11 +33,22 @@ function Home() {
       <HomeHead today={today} />
       <UpdateNotice />
       <BackupNotice />
+      <SwitchNotices />
       <AppsNotices />
+      <CalendarLost />
+      <NotGoingNotice page="/" />
       {home && (
         <>
           <HomeCompleted names={home.completed.map((m) => m.name)} onSeen={() => void seen(home.completed)} />
-          <HomeToDo toDo={home.toDo} offers={home.offers} today={today} words={partWords} movements={home.movements} />
+          <HomeToDo
+            toDo={home.toDo}
+            shownClass={home.shownClass}
+            next={home.next}
+            offers={home.offers}
+            today={today}
+            words={partWords}
+            movements={home.movements}
+          />
           {home.forme && <HomeForme forme={home.forme} />}
           <HomeProgression force={home.force} skills={home.skills} muscles={home.muscles} />
         </>

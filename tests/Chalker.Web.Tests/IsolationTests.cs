@@ -60,6 +60,56 @@ public class IsolationTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Empty(offenders);
     }
 
+    /// <summary>
+    /// The statements that go round <c>SaveChangesAsync</c>, which counts and guards the changes of an athlete (#1139): how
+    /// many each file has, and why none of them needs it.
+    /// </summary>
+    private static readonly Dictionary<string, (int Count, string Why)> BulkStatements = new()
+    {
+        ["Data/ChalkerDbContext.cs"] = (1, "the count itself"),
+        ["Data/AppliedOnce.cs"] = (1, "a lock, before the change that counts"),
+        ["Pages/Profile/Reset.cshtml.cs"] = (13, "the first one counts, before the rows of the athlete go"),
+        ["Pages/Index.cshtml.cs"] = (1, "a message closed by its reader"),
+        ["Pages/SignOut.cshtml.cs"] = (1, "the notifications of this browser"),
+        ["Pages/Profile/Notifications.cshtml.cs"] = (2, "the notifications of this browser"),
+        ["Auth/DbTicketStore.cs"] = (2, "sign-ins"),
+        ["Operations/BackupStore.cs"] = (1, "a lock, rolled back"),
+        ["Operations/WearablesAccount.cs"] = (2, "what Open Wearables says of a connection"),
+        ["Operations/WithingsSync.cs"] = (3, "where the site is in what it receives"),
+        ["Operations/SessionReminders.cs"] = (3, "what the site has sent"),
+        ["Operations/MovementCompletionNotices.cs"] = (1, "what the site has sent"),
+    };
+
+    [Fact]
+    public void Every_statement_that_goes_round_the_save_was_decided()
+    {
+        var web = Path.Combine(RepositoryRoot(), "src", "Chalker.Web");
+        var found = Directory.GetFiles(web, "*.cs", SearchOption.AllDirectories)
+            .Select(f => (Path: Path.GetRelativePath(web, f).Replace('\\', '/'), Text: File.ReadAllText(f)))
+            .Where(f => !f.Path.StartsWith("obj/", StringComparison.Ordinal) && !f.Path.StartsWith("Data/Migrations/", StringComparison.Ordinal))
+            .Select(f => (f.Path, Count: Regex.Count(f.Text, @"\bExecute(Update|Delete)(Async)?\s*\(")))
+            .Where(f => f.Count > 0)
+            .ToDictionary(f => f.Path, f => f.Count);
+
+        Assert.All(found, f => Assert.True(
+            BulkStatements.TryGetValue(f.Key, out var decided) && decided.Count == f.Value,
+            $"{f.Key} has {f.Value} ExecuteUpdate or ExecuteDelete. They go round SaveChangesAsync, which counts a change of the logbook and refuses it when the site is read only (#1139): save instead, or do both by hand, then say why here."));
+        Assert.Equal(BulkStatements.Keys.Order(), found.Keys.Order());
+    }
+
+    [Fact]
+    public void No_SQL_is_written_by_hand_outside_the_migrations()
+    {
+        var web = Path.Combine(RepositoryRoot(), "src", "Chalker.Web");
+        var offenders = Directory.GetFiles(web, "*.cs", SearchOption.AllDirectories)
+            .Select(f => (Path: Path.GetRelativePath(web, f).Replace('\\', '/'), Text: File.ReadAllText(f)))
+            .Where(f => !f.Path.StartsWith("obj/", StringComparison.Ordinal) && !f.Path.StartsWith("Data/Migrations/", StringComparison.Ordinal))
+            .Where(f => Regex.IsMatch(f.Text, @"FromSql|SqlQuery|ExecuteSql|NpgsqlCommand|NpgsqlConnection\b|NpgsqlBatch|DbCommand|CreateCommand"))
+            .Select(f => f.Path);
+
+        Assert.Empty(offenders);
+    }
+
     [Fact]
     public void Every_route_with_an_identifier_has_an_isolation_case()
     {
