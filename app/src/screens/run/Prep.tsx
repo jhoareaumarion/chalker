@@ -166,6 +166,7 @@ function Findings({ reading, shortNights }: { reading: NightReading; shortNights
               key={measure}
               measure="nights"
               drives={isDown}
+              unusual={place !== "within"}
               title={texts(`Prep.Finding.Rmssd.${where}`)}
               facts={[
                 texts("Prep.Rmssd.Figures", value, nightPrepGap(rmssd.gap)),
@@ -219,6 +220,7 @@ function Sleep({
     <AdviceFinding
       measure="sleep"
       drives={drives}
+      unusual={isShort}
       title={texts(`Prep.Finding.Sleep.${place}`)}
       facts={[
         texts("Prep.Sleep.Figures", hoursText(seconds), hoursText(usualSeconds)),
