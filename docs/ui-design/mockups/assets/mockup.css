@@ -306,6 +306,13 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .and-screen .prep-fold .prep-section, .and-screen .prep-fold .stack-sm > .prep-few { margin-top: var(--s3); }
 .and-screen .prep-fold .stack-sm > .prep-findings:first-child { margin-top: var(--s2); }
 
+/* cours-peppy.html (#1300): « À faire » as on a phone, inside a phone drawn on a wide page. The two buttons of a booked
+   class wrap when the text is large: for the product too. */
+.app-phone .todo-row { display: flex; gap: var(--s3); margin-inline: calc(-1 * var(--s3)); padding: 0 var(--s3) var(--s1); scroll-padding-inline: var(--s3); overflow-x: auto; }
+.app-phone .todo-row > li { display: flex; flex: 0 0 auto; width: min(17rem, 100% - 3.5rem); }
+.app-phone .todo-action { flex-wrap: wrap; gap: var(--s2); }
+.app-phone .todo-action > .btn-ghost { padding-inline: var(--s1); }
+
 /* Switching from the site to the app (passer-a-l-appli-ecrans.html, #1137). */
 .pas-board .and-item { width: 390px; }
 .pas-board .pas-large { width: 320px; }

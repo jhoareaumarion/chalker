@@ -1,4 +1,5 @@
 import { Decimal } from "./decimal";
+import { metresChoiceOf } from "./metres";
 import { quantityFromCode } from "./quantity";
 import {
   type MaxUnit,
@@ -42,6 +43,9 @@ export const STEPS_USUAL_MINUTES: readonly number[] = [6, 8, 10, 12, 15, 16, 18,
 export const STEPS_USUAL_COUNTS: readonly number[] = [5, 10, 15, 20, 30];
 
 export const STEPS_USUAL_METRES: readonly number[] = [200, 400, 500, 800, 1000];
+
+/** For a carry, a handstand walk or lunges: the distances are short. */
+export const STEPS_USUAL_SHORT_METRES: readonly number[] = [10, 15, 25, 50, 100];
 
 /** The seconds of a movement: in a Renfo, and in the other types. */
 export const STEPS_USUAL_SECONDS: { readonly renfo: readonly number[]; readonly other: readonly number[] } = {
@@ -138,19 +142,22 @@ const newLine = (movement: StepsMovement, figure: string): StepsLine => {
 export function newStepsLine(part: StepsPart, movement: StepsMovement, figure: string, start: string): StepsLine {
   const line = newLine(movement, figure);
   const [renfo, turn, { countedIn }] = [isRenfo(part), stepsInTurn(part), line];
+  // A carry is counted in metres at first.
+  const first = (!renfo && metresChoiceOf(line.name)?.[0]) || countedIn;
   return {
     ...line,
     // In an EMOM a movement is given its duration alone; in a Renfo one that takes no reps is done in time.
-    count: turn || (renfo && countedIn !== "reps") ? "s" : countedIn,
+    count: turn || (renfo && countedIn !== "reps") ? "s" : first,
     machine: countedIn === "cal" && !turn && !renfo,
-    n: stepsStartCount(countedIn),
+    n: stepsStartCount(first, line.name),
     seconds: renfo ? "45" : "60",
     value: start,
   };
 }
 
 /** What the number of a movement starts with, once it is counted in another unit too. */
-export const stepsStartCount = (count: string) => (count === "m" ? "400" : "10");
+export const stepsStartCount = (count: string, name: string) =>
+  count !== "m" ? "10" : metresChoiceOf(name) ? "50" : "400";
 
 /** A movement just chosen in a Renfo made of sets: as many sets as the movements beside it, 3 for the first. */
 export function newStepsSets(part: StepsPart, movement: StepsMovement, figure: string, start: string): StepsLine {
@@ -431,11 +438,19 @@ export const stepsMadeRounds = (part: StepsPart): number | null => roundCountsOf
 /** What each line of an AMRAP counts in one round: the most of it in the last one. */
 export const stepsCountsOf = (part: StepsPart): readonly number[] => roundCountsOf(part).counts;
 
-/** What a line in max is asked for as many as possible of. */
-export const stepsLineMax = ({ count }: StepsLine): MaxUnit => (count === "cal" || count === "m" ? count : "reps");
+/** What a line in max is asked for as many as possible of. In an EMOM its count is its time: an erg is then in calories. */
+export function stepsLineMax({ count, countedIn }: StepsLine): MaxUnit {
+  if (count === "cal" || count === "m") return count;
+  return count === "s" && countedIn === "cal" ? "cal" : "reps";
+}
 
-/** What the score counts when the rounds are a single movement in max; null otherwise. */
-export function stepsMaxUnit({ lines }: StepsPart): MaxUnit | null {
+/** In an EMOM done in turn, a movement counted in reps or in calories can be in max; one in metres or held cannot. */
+export const stepsEmomMax = (part: StepsPart, { countedIn }: StepsLine): "reps" | "cal" | null =>
+  stepsInTurn(part) && (countedIn === "reps" || countedIn === "cal") ? countedIn : null;
+
+/** What the score of an AMRAP counts when its rounds are a single movement in max; null otherwise. */
+export function stepsMaxUnit({ type, lines }: StepsPart): MaxUnit | null {
+  if (type !== "amrap") return null;
   const [only, ...others] = lines;
   return only?.max && others.length === 0 ? stepsLineMax(only) : null;
 }
@@ -687,13 +702,14 @@ function setsOf(part: StepsPart, line: StepsLine): readonly StepsSet[] {
   }
   const quantity = (unit: string, value: string, pair = false): StepsQuantity => ({ unit, value, pair, was: null });
   const quantities = (): readonly StepsQuantity[] => {
-    if (line.max && stepsLineMax(line) !== "reps") return [];
+    const load = line.value === "" ? [] : [quantity(loadUnit(line.load), line.value, line.pair)];
+    if (line.max && stepsLineMax(line) !== "reps") return load;
     // The duration of a movement of an EMOM done in turn is its interval.
-    if (line.count === "reps" || stepsInTurn(part)) {
-      return line.value === "" ? [] : [quantity(loadUnit(line.load), line.value, line.pair)];
-    }
+    if (line.count === "reps" || stepsInTurn(part)) return load;
     const amount = quantity(line.count, line.count === "s" ? line.seconds : line.n);
-    return isHeld(part, line) && line.kg !== "" ? [quantity("kg", line.kg, line.kgPair), amount] : [amount];
+    if (isHeld(part, line) && line.kg !== "") return [quantity("kg", line.kg, line.kgPair), amount];
+    // The load carried over the metres, first as it is in a Renfo.
+    return line.count === "m" ? [...load, amount] : [amount];
   };
   const set = { reps: line.count === "reps" && !line.max ? line.n : "", warm: false, quantities: quantities() };
   return Array.from({ length: Number(line.series) }, () => set);
@@ -714,10 +730,10 @@ export function stepsPartForm(part: StepsPart, ahead: boolean): PartForm {
   const buyIn = buyInOf(part);
   const lines = [...buyIn, ...movementLines(part)];
   const sets = lines.map((line) => setsOf(part, line));
-  // Max reps is told by a line without reps (ADR 0071).
+  // In an AMRAP, max reps is told by a line without reps (ADR 0071).
   const maxes = lines.flatMap((line, i) => {
     const unit = stepsLineMax(line);
-    return line.max && unit !== "reps" ? [{ line: i, unit }] : [];
+    return line.max && (unit !== "reps" || type === "emom") ? [{ line: i, unit }] : [];
   });
   // A For Time that is an attempt has no block of rounds, which no benchmark has: it would no longer be one.
   const blocks = stepsInBlocks(part) && !part.attempt ? part.blocks : [];
