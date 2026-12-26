@@ -19,6 +19,10 @@ internal static class AppTokens
     public static AuthorizationPolicy Policy { get; } =
         new AuthorizationPolicyBuilder(Scheme).RequireAuthenticatedUser().RequireClaim(ChalkerClaims.AthleteId).Build();
 
+    /// <summary>A valid token of a member of the organization, an athlete of the site or not.</summary>
+    public static AuthorizationPolicy MemberPolicy(AuthSettings auth) =>
+        new AuthorizationPolicyBuilder(Scheme).RequireAuthenticatedUser().RequireClaim(auth.GroupClaim, auth.RequiredGroup).Build();
+
     public static void AddAppTokens(this IServiceCollection services, ChalkerSettings settings)
     {
         if (settings.Api is not { } api)
