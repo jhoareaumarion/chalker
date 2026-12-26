@@ -6,6 +6,7 @@ import { BACK } from "../../navigation";
 import { page } from "../../page";
 import stepsFr from "../../texts/steps.fr.json";
 import { reader } from "../../texts/texts";
+import { ClassEyebrow } from "../bookings/ClassEyebrow";
 import { RENFO_ENTRY } from "../entry/openEntry";
 import { proposed } from "./proposed";
 
@@ -16,7 +17,7 @@ function Choose() {
   return (
     <div className="stack">
       <div className="stack-sm">
-        <p className="eyebrow">{texts("New.Button")}</p>
+        <ClassEyebrow>{texts("New.Button")}</ClassEyebrow>
         <BackTitle href={BACK} title={texts("Choose.Title")} />
       </div>
       <section className="stack-sm" aria-labelledby="own-h">

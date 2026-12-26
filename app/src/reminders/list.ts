@@ -9,6 +9,8 @@ export interface Plan {
   readonly id: string;
   readonly performedOn: Day;
   readonly performedAt: string;
+  /** For a class booked in Peppy, which reminds of it already (ADR 0072): there is none before it. */
+  readonly booked?: boolean;
 }
 
 export interface Reminder {
@@ -59,7 +61,7 @@ export function reminderList(
   held: string | null,
   warnings: readonly BrandWarning[] = [],
 ): ReminderList {
-  const reminders = plans.flatMap(({ id, performedOn: date, performedAt: time }): Reminder[] => {
+  const reminders = plans.flatMap(({ id, performedOn: date, performedAt: time, booked }): Reminder[] => {
     const of = (kind: SessionReminder, from: number, until: number, title: string, address: string) => ({
       key: `${id}|${date}|${time}|${kind}`,
       session: id,
@@ -73,7 +75,17 @@ export function reminderList(
     });
     const after = SESSION_REMINDER_DELAY_MS;
     return [
-      of("before", -SESSION_REMINDER_DELAY_MS, 0, texts("Reminder.Before.Title", time.slice(0, 5)), `/sessions/${id}`),
+      ...(booked
+        ? []
+        : [
+            of(
+              "before",
+              -SESSION_REMINDER_DELAY_MS,
+              0,
+              texts("Reminder.Before.Title", time.slice(0, 5)),
+              `/sessions/${id}`,
+            ),
+          ]),
       // The page where saving validates the plan (#204).
       of("after", after, after + SESSION_REMINDER_EXPIRY_MS, texts("Reminder.After.Title"), `/sessions/${id}/edit`),
     ];

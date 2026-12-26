@@ -27,6 +27,7 @@ import {
 } from "../../rules/skill-renfo";
 import { skillTextStanding } from "../../rules/skill-text";
 import { skillsetName } from "../../texts/texts";
+import { ClassEyebrow } from "../bookings/ClassEyebrow";
 import { proposalTexts as texts } from "../entry/proposal";
 import { skillPageTexts } from "../skills/texts";
 import { proposalAddress, RENFO_CHOICE } from "./addresses";
@@ -244,7 +245,7 @@ function Step({ step, title, hint, refused, onSubmit, children }: StepProps) {
         onSubmit();
       }}
     >
-      <p className="eyebrow">{texts("Renfo.Step", String(step))}</p>
+      <ClassEyebrow>{texts("Renfo.Step", String(step))}</ClassEyebrow>
       <BackTitle href={BACK} title={title} />
       <p className="muted">{hint}</p>
       {refused && (

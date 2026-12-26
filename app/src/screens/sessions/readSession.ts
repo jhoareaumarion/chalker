@@ -1,13 +1,14 @@
 import { catalogues } from "../../catalogues";
 import { theSessionMap } from "../../data/muscles";
 import { allMovements, theAthlete } from "../../data/shared";
+import { classOf } from "../../rules/bookings";
 import { comparisonViewsOf } from "../../rules/comparison-view";
 import type { Day } from "../../rules/days";
 import { MOVEMENT_CATALOGUE_MUSCLES } from "../../rules/movement-catalogue-rules";
 import { trainingAreaNamed } from "../../rules/place-catalogue-rules";
 import { sessionMapOf } from "../../rules/session-map";
 import type { Database } from "../../storage/database";
-import { sessions } from "../../storage/tables";
+import { bookings, sessions } from "../../storage/tables";
 import { idsIn, rowsOf } from "./readSessions";
 import { readProposals } from "./watchData";
 import { partWords } from "./words";
@@ -38,6 +39,8 @@ export async function readSession(data: Database, id: string, today: Day) {
       : sessionMapOf(await theSessionMap(data), parts, session.performedOn, MOVEMENT_CATALOGUE_MUSCLES),
     /** What the athlete says their watch measures with. */
     sensors: { polar: athlete.polarSensor, garmin: athlete.garminSensor } as Readonly<Record<string, string | null>>,
+    /** The class booked in Peppy that a plan is for. */
+    booking: classOf(await data.all(bookings), session, today),
     area: trainingAreaNamed(catalogues.places, session.areaKey),
   };
 }

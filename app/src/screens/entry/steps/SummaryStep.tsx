@@ -11,10 +11,17 @@ import { planStepsIsChanged } from "../../../rules/plan-steps";
 import { SESSION_INPUT_MAX_PARTS } from "../../../rules/session-input";
 import { SESSION_NOTES_MAX_LENGTH } from "../../../rules/session-rules";
 import { stepsBenchmarkChanges } from "../../../rules/steps-benchmark";
-import { type StepsStep, stepsAsksFirst, stepsFirstOf, stepsWithPartMoved } from "../../../rules/steps-flow";
+import {
+  type StepsStep,
+  stepsAsksFirst,
+  stepsFirstOf,
+  stepsIsAtClass,
+  stepsWithPartMoved,
+} from "../../../rules/steps-flow";
 import { stepsIsScored } from "../../../rules/steps-rules";
 import { stepsDaySaid, stepsScoreSaid, stepsTitleOf } from "../../../rules/steps-text";
 import { trainingTexts } from "../../../texts/texts";
+import { texts as bookingTexts } from "../../bookings/words";
 import { BenchmarkChanges } from "../BenchmarkChanges";
 import { StepLink } from "../StepLink";
 import { StepPage } from "../StepPage";
@@ -55,7 +62,7 @@ export function SummaryStep() {
   const date = (
     <Answer
       title={texts(dateOnly ? "Steps.Summary.Date" : "Steps.End.Title")}
-      note={stepsDaySaid(performed)}
+      note={stepsIsAtClass(entry) ? bookingTexts("DateFrom", stepsDaySaid(performed)) : stepsDaySaid(performed)}
       step="end"
     />
   );

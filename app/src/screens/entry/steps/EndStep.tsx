@@ -2,7 +2,7 @@ import { useToday } from "../../../clock";
 import { Button } from "../../../components/Button";
 import { DateTimeField } from "../../../components/DateTimeField";
 import { frenchDay } from "../../../rules/french";
-import { stepsFirstOf, stepsScoreField } from "../../../rules/steps-flow";
+import { stepsFirstOf, stepsIsAtClass, stepsScoreField } from "../../../rules/steps-flow";
 import { stepsCheckScore, stepsCountsOf, stepsIsScored } from "../../../rules/steps-rules";
 import { stepsScoreSaid } from "../../../rules/steps-text";
 import { proposalTexts } from "../proposal";
@@ -15,9 +15,10 @@ import { ScoreFields } from "./ScoreFields";
 /** The date, which plans the session when it is to come, and the score of each part done. */
 export function EndStep() {
   const step = useStep();
-  const { entry, ahead, performed, change, fail, go, next, end } = step;
+  const { entry, at, ahead, performed, change, fail, go, next, end } = step;
   const { parts, title, proposal } = entry;
   const today = useToday();
+  const wrongDate = errorOf(step, "date");
   // With no part that has a score to give, the page asks the date only.
   const dateOnly = ahead || !parts.some(stepsIsScored);
   const check = () => {
@@ -58,14 +59,19 @@ export function EndStep() {
           ))}
         </ol>
       )}
-      <DateTimeField
-        label={texts("Field.Date")}
-        hint={end && !end.hint ? undefined : proposal ? proposalTexts("Plan.Date.Hint") : texts("Steps.End.Date.Hint")}
-        min={proposal ? `${today}T00:00` : undefined}
-        value={performed}
-        onChange={(date) => change((now) => ({ ...now, date }))}
-        error={errorOf(step, "date")}
-      />
+      {/* The date of a class is given: it is changed from the summary. */}
+      {(!stepsIsAtClass(entry) || at.from === "summary" || wrongDate !== undefined) && (
+        <DateTimeField
+          label={texts("Field.Date")}
+          hint={
+            end && !end.hint ? undefined : proposal ? proposalTexts("Plan.Date.Hint") : texts("Steps.End.Date.Hint")
+          }
+          min={proposal ? `${today}T00:00` : undefined}
+          value={performed}
+          onChange={(date) => change((now) => ({ ...now, date }))}
+          error={wrongDate}
+        />
+      )}
       {ahead ? (
         !proposal && <p className="muted">{texts("Field.ScoreLater")}</p>
       ) : (

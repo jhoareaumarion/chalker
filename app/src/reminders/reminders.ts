@@ -3,9 +3,11 @@ import { logbook } from "../logbook";
 import { open, restart } from "../navigation";
 import { isOnScreen } from "../onScreen";
 import { readingWarnings } from "../readings/warnings";
+import { bookingAt } from "../rules/bookings";
 import { sessionInProgress } from "../sessionInProgress";
 import type { Database } from "../storage/database";
 import { database } from "../storage/storage";
+import { bookings } from "../storage/tables";
 import { store } from "../store";
 import { type Plan, reminderList } from "./list";
 import { phone, type ReminderState } from "./phone";
@@ -30,7 +32,12 @@ const plans = {
 
 /** Gives the phone the reminders of what the database holds now. The session being done is not reminded of itself. */
 export async function giveReminders(data: Database) {
-  await phone.set(reminderList(await data.all(plans), sessionInProgress.get(), await readingWarnings(data)));
+  const classes = await data.all(bookings, "not_going = 0");
+  const planned = (await data.all(plans)).map((plan) => ({
+    ...plan,
+    booked: bookingAt(classes, plan.performedOn, plan.performedAt) !== null,
+  }));
+  await phone.set(reminderList(planned, sessionInProgress.get(), await readingWarnings(data)));
 }
 
 /** Again once Android was asked somewhere else: the notification of a run asks for the same permission. */

@@ -9,6 +9,8 @@ export interface ToDoCardProps {
   href?: string;
   /** « Prévue aujourd’hui ». */
   context: string;
+  /** A second line under it: the class it was prepared for. */
+  detail?: string;
   /** The movements of a plan: « Back squat, Walking lunge, Arch hold », and how many more: « +2 ». */
   movements?: { names: string; more?: string };
   /** RunChip, RateChip, RpeChip or a small LinkButton; none while there is nothing to do with it. */
@@ -16,7 +18,7 @@ export interface ToDoCardProps {
 }
 
 /** Something to do now: an item of ToDoRow. */
-export function ToDoCard({ title, href, context, movements, action }: ToDoCardProps) {
+export function ToDoCard({ title, href, context, detail, movements, action }: ToDoCardProps) {
   return (
     <li>
       <article className="card card-link todo-card">
@@ -25,6 +27,7 @@ export function ToDoCard({ title, href, context, movements, action }: ToDoCardPr
           <Icon name="i-chevron" className="session-head-chev" />
         </h3>
         <p className="muted small num">{context}</p>
+        {detail && <p className="muted small num">{detail}</p>}
         {movements && (
           <p className="small todo-moves">
             {movements.names}

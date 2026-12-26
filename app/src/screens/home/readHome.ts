@@ -6,7 +6,7 @@ import { allMovements, allRecords, theAthlete } from "../../data/shared";
 import { theSkillProgress } from "../../data/skills";
 import { watchGave } from "../../data/watch";
 import { athleteInMyOrder } from "../../rules/athlete";
-import { openBookings } from "../../rules/bookings";
+import { classOf, nextClass } from "../../rules/bookings";
 import { addDays, type Day } from "../../rules/days";
 import { formeOf } from "../../rules/forme";
 import { homeMusclesOf, homeSkillOf } from "../../rules/home-progression";
@@ -85,14 +85,18 @@ export async function readHome(data: Database, today: Day) {
   // « Forme » counts from the first session ever, which the recent ones may not hold.
   const counted = [...past, ...first.filter((s) => s.performedOn < recentSince(today))];
 
+  const toDo = homeToDoOf([...plans, ...past], today);
+  const booked = await data.all(bookings);
+
   return {
     movements,
     completed: listed
       .filter((m) => m.createdByAthleteId !== null && m.completedAt !== null && m.completionSeenAt === null)
       .sort((a, b) => compareText(a.nameKey, b.nameKey)),
-    toDo: homeToDoOf([...plans, ...past], today),
-    /** The next booked class with nothing prepared; the others are in « Séances ». */
-    booked: openBookings(await data.all(bookings), [...plans, ...recent], today)[0] ?? null,
+    toDo,
+    /** The class of the session of today, and the next one, prepared or not; the others are in « Séances ». */
+    shownClass: toDo.shown && classOf(booked, toDo.shown, today),
+    next: nextClass(booked, [...plans, ...recent], toDo.shown, today),
     offers,
     forme: formeOf(counted, linked, recentNights, today, athlete.weeklyTarget, watch),
     force,

@@ -12,6 +12,7 @@ import { page } from "../../page";
 import { BENCHMARK_FILTER_MAX_LENGTH, benchmarkRowMatches } from "../../rules/benchmark-pages";
 import { trim } from "../../rules/strings";
 import { partTexts } from "../../texts/texts";
+import { ClassEyebrow } from "../bookings/ClassEyebrow";
 import { readCatalogue } from "./readBenchmarks";
 import { benchmarkTexts } from "./words";
 
@@ -33,7 +34,7 @@ function Catalogue() {
   );
   return (
     <div className="stack">
-      <p className="eyebrow">{benchmarkTexts("Bench.Step1")}</p>
+      <ClassEyebrow>{benchmarkTexts("Bench.Step1")}</ClassEyebrow>
       <BackTitle href={BACK} title={benchmarkTexts("Bench.Title")} />
       <p className="muted">{benchmarkTexts("Bench.Intro")}</p>
       <SearchField label={benchmarkTexts("Bench.Filter.Label")} value={filter} onChange={setFilter} />

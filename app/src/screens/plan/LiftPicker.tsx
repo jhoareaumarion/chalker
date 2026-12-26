@@ -10,6 +10,7 @@ import { Picks } from "../../components/Picks";
 import { SearchField } from "../../components/SearchField";
 import { BACK } from "../../navigation";
 import type { Interference } from "../../rules/lift-interference";
+import { ClassEyebrow } from "../bookings/ClassEyebrow";
 import { interferenceOf, interferenceReason, pickerTexts as texts } from "./liftWords";
 
 export interface PickerTile {
@@ -128,7 +129,7 @@ export function LiftPicker<Tile extends PickerTile>(props: LiftPickerProps<Tile>
         submit();
       }}
     >
-      <p className="eyebrow">{props.eyebrow}</p>
+      <ClassEyebrow>{props.eyebrow}</ClassEyebrow>
       <BackTitle href={BACK} title={props.title} />
       <p className="muted">{props.hint}</p>
       {refused && (

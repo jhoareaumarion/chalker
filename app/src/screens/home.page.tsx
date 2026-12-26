@@ -42,7 +42,8 @@ function Home() {
           <HomeCompleted names={home.completed.map((m) => m.name)} onSeen={() => void seen(home.completed)} />
           <HomeToDo
             toDo={home.toDo}
-            booked={home.booked}
+            shownClass={home.shownClass}
+            next={home.next}
             offers={home.offers}
             today={today}
             words={partWords}

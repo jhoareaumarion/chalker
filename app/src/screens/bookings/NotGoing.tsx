@@ -23,17 +23,19 @@ places.subscribe(() => {
   if (held && here() !== held.page) said.set(null);
 });
 
+/** Once the page that says it is open. */
+export const sayNotGoing = (ids: readonly string[] | null) => said.set({ page: here(), ids });
+
 /** « Je n'y vais plus », with nothing prepared: the class goes at once, and can be put back. */
 export function NotGoingButton({ booking }: { booking: Booking }) {
   const [busy, setBusy] = useState(false);
   const leave = async () => {
     setBusy(true);
-    const page = here();
     try {
-      said.set({ page, ids: await notGoing(await database(), booking) });
+      sayNotGoing(await notGoing(await database(), booking));
     } catch {
       setBusy(false);
-      said.set({ page, ids: null });
+      sayNotGoing(null);
     }
   };
   return (
@@ -44,7 +46,7 @@ export function NotGoingButton({ booking }: { booking: Booking }) {
 }
 
 /** What was taken away, at the top of the page until it is left (3a of cours-peppy.html). */
-export function NotGoingNotice({ page }: { page: "/" | "/sessions" }) {
+export function NotGoingNotice({ page }: { page: string }) {
   const held = useStore(said);
   const mine = held?.page === page ? held : null;
   useEffect(() => {

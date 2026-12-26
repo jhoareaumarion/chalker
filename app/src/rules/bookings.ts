@@ -4,10 +4,8 @@ import { compareText } from "./strings";
 
 // The classes booked in Peppy (ADR 0072). A rule of the app alone: the site has none of it.
 
-/** An event of Peppy in the calendar of the phone, at the time of the box. */
-export interface BookedEvent {
-  /** Its number on this phone. The same class booked again has another one. */
-  readonly id: string;
+/** A class, whatever the events it has. */
+export interface BookedClass {
   /** « Open Gym - Mezzanine ». */
   readonly name: string;
   readonly day: Day;
@@ -15,6 +13,12 @@ export interface BookedEvent {
   readonly startsAt: string;
   /** Never before the start. */
   readonly endsAt: string;
+}
+
+/** An event of Peppy in the calendar of the phone, at the time of the box. */
+export interface BookedEvent extends BookedClass {
+  /** Its number on this phone. The same class booked again has another one. */
+  readonly id: string;
 }
 
 export interface Booking extends BookedEvent {
@@ -42,7 +46,7 @@ const timeOf = (seconds: number) =>
 const sameTimes = (a: Times, b: Times) => a.day === b.day && a.startsAt === b.startsAt && a.endsAt === b.endsAt;
 
 /** Two events of one class: it was cancelled, then booked again. */
-export const sameClass = (a: BookedEvent, b: BookedEvent) => a.name === b.name && sameTimes(a, b);
+export const sameClass = (a: BookedClass, b: BookedClass) => a.name === b.name && sameTimes(a, b);
 
 /**
  * The one of these classes that a session at this day and time belongs to: the last that has begun, or else the first to
@@ -64,6 +68,39 @@ export function distinctClasses(bookings: readonly Booking[], today: Day): reado
     .toSorted((a, b) => compareText(a.day, b.day) || secondsOf(a.startsAt) - secondsOf(b.startsAt));
   return going.filter((one, at) => going.findIndex((other) => sameClass(other, one)) === at);
 }
+
+/** A class to come, and the session that was prepared for it. */
+export interface PreparedClass {
+  readonly booking: Booking;
+  readonly session: Session | null;
+}
+
+/**
+ * The class that Accueil shows, with its plan when it has one: the next that is not done yet. `shown` is the session
+ * that Accueil already shows, which says its own class.
+ */
+export function nextClass(
+  bookings: readonly Booking[],
+  sessions: readonly Session[],
+  shown: Session | null,
+  today: Day,
+): PreparedClass | null {
+  const classes = distinctClasses(bookings, today);
+  for (const booking of classes) {
+    const own = sessions.filter((one) => bookingAt(classes, one.performedOn, one.performedAt) === booking);
+    if (own.some((one) => !one.isPlanned || one.id === shown?.id)) continue;
+    return { booking, session: own[0] ?? null };
+  }
+  return null;
+}
+
+/** The class that a plan is for; null for a session that is done: nothing of the calendar changes it. */
+export const classOf = (
+  bookings: readonly Booking[],
+  session: Pick<Session, "isPlanned" | "performedOn" | "performedAt">,
+  today: Day,
+): Booking | null =>
+  session.isPlanned ? bookingAt(distinctClasses(bookings, today), session.performedOn, session.performedAt) : null;
 
 /** Those that have no session, planned or done. `sessions` holds at least those from today on. */
 export function openBookings(
