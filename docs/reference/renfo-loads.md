@@ -13,10 +13,13 @@ What the loads prefilled in a proposed Renfo rest on ([ADR 0029](../explanation/
 
 A movement done from a plan before starts from there, not from the 1RM (#323, rule chosen by the owner on 2026-12-14; `LoadProgression`). From the last of the athlete's 30 latest validated plans in which it was done with a load, working sets of Renfo parts only:
 
-- the heaviest load used;
-- one step up when every planned set was done, each at the top of the target or more;
-- one step down when a set was short of the bottom of the target;
-- else the same.
+- one step up from the heaviest load used when every planned set was done, each at the top of the target or more;
+- else the heaviest load whose sets **all** reached the bottom of the target, unchanged;
+- one step down from the lightest load used when no load did.
+
+So a heavier set tried once and missed does not set the next load (owner, 2026-12-26, #1350): planned at 10 kg, two sets of 12 at 10 kg then 8 and 12 at 17.5 kg give 10 kg.
+
+**The site keeps its rule**, an accepted difference as it is frozen: it always starts from the heaviest load used, and steps down once when any set was short. With one load for the whole movement, both give the same.
 
 The target is that of the prescription the movement was planned with (#357): 12 to 15 reps in base, 3 to 6 in strength. No column stores the prescription ([ADR 0035](../explanation/adr/0035-types-of-renfo.md)): it is strength when the reps planned for the working sets of the movement are all 6 or fewer, else base. A plan of before the types, at 12 reps, reads as base; an athlete who rewrites the reps of a plan across 6 changes how it is read.
 
