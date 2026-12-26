@@ -102,7 +102,7 @@ Once the site has deleted the logbook (`deleted`), or never had one (`none`), ev
 
 ## On the phone
 
-The code is `app/src/switch/`; its page is `/switch` (`app/src/screens/switch/`). No screen leads to it yet.
+The code is `app/src/switch/`; its page is `/switch` (`app/src/screens/switch/`). Three doors lead to it: « Reprendre mon carnet du site » of the first opening and of a lost key, the row « Passer du site à l'appli » of Profil, and a notice on Accueil, only for a logbook that came from the site, which « Plus tard » hides for 14 days.
 
 The passage is the row of `site_switches`, in the logbook itself: a copy, and then a backup, holds how far it had gone. There is one row at most.
 
@@ -117,5 +117,7 @@ The passage is the row of `site_switches`, in the logbook itself: a copy, and th
 - On a first opening (`first`), the copy is no logbook until the end: the app opens on the first choice and `/switch`, and nothing is noted in it. « Commencer un nouveau carnet » erases it, only while `/me` says `open`.
 - With two logbooks that both have new entries, the athlete chooses one. What stays out is listed in `left_out`, to be known at the next copy. The nights, workouts and weigh-ins of the site are added to the logbook of the phone; one that was deleted here stays deleted.
 - An answer that is lost changes nothing here: the app asks `/me`, at once, at each opening and on each return, and sends the same request again if the site is still `open`.
+- The backup after the switch leaves by itself, also when the app is left or swiped away. When Android kills the app in the second after the answer, before `switched_at` is written, that backup waits for the next opening, which asks `/me` first. Meanwhile nothing can be noted, and the homelab has the backup that the switch named, with the whole logbook. A phone lost before that opening is restored from it: nothing is missing, but the row of the unfinished passage is not restored, so that Profil does not say that the site was left. The deletion on the site, which is not built yet, has to wait for a backup received since the switch.
 - A switch is this phone's when `switchedWith` is a backup that it has asked with, also before a newer copy. Those are kept outside the logbook, so that a backup restored elsewhere does not bring them. Any other one was made on another phone: this one keeps what it has.
 - Once `/me` has an `undone` of that same `switchedAt`, Accueil lists what was noted or corrected here since the copy that the site knows.
+- « Activer les sauvegardes » of a logbook that never came from the site asks `/me` once signed in, then `POST /api/v1/athlete` on 403 `unknown_athlete`. When that fails, no key is shown: the backups would be refused.

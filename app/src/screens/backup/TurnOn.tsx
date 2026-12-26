@@ -11,6 +11,7 @@ import { BackTitle } from "../../components/BackTitle";
 import { Button } from "../../components/Button";
 import { Icon, type IconName } from "../../components/Icon";
 import { BACK, focusTitle, useBack } from "../../navigation";
+import { canBackUp } from "../../switch/switch";
 import { texts as switchTexts } from "../../switch/words";
 import { CheckKey } from "./CheckKey";
 import { KeyToKeep } from "./KeyToKeep";
@@ -33,7 +34,7 @@ export function TurnOn({ without, onWithout, prepare, onTurnedOn, forSwitch = fa
   const [key, setKey] = useState<RecoveryKey | null>(null);
   const [kept, setKept] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<"key" | "site" | null>(null);
   const signIn = useSignIn(() => void showKey());
 
   const go = (next: typeof step) => {
@@ -43,14 +44,18 @@ export function TurnOn({ without, onWithout, prepare, onTurnedOn, forSwitch = fa
   };
   const showKey = async () => {
     setBusy(true);
-    setFailed(false);
+    setFailed(null);
     try {
+      if (!forSwitch && !(await canBackUp())) {
+        setBusy(false);
+        return setFailed("site");
+      }
       const { key } = await phone.setUpKey({ candidate: newRecoveryKey(), title: texts("Unlock") });
       setKey(key as RecoveryKey);
       go("key");
     } catch (error) {
       // Left in the window of Android, which has said why it was there.
-      if ((error as { code?: string }).code !== "locked") setFailed(true);
+      if ((error as { code?: string }).code !== "locked") setFailed("key");
     }
     setBusy(false);
   };
@@ -68,7 +73,7 @@ export function TurnOn({ without, onWithout, prepare, onTurnedOn, forSwitch = fa
       onTurnedOn();
     } catch {
       toTheOffer();
-      setFailed(true);
+      setFailed("key");
     }
     setBusy(false);
   };
@@ -103,8 +108,8 @@ export function TurnOn({ without, onWithout, prepare, onTurnedOn, forSwitch = fa
       </div>
       {unfinished && <SignInProblem end={unfinished} refused="Refused.Note" />}
       {failed && (
-        <Alert kind="error" role="alert" title={texts("NoSetUp")}>
-          <p>{texts("NoSetUp.Note")}</p>
+        <Alert kind="error" role="alert" title={failed === "site" ? switchTexts("Unavailable") : texts("NoSetUp")}>
+          <p>{failed === "site" ? switchTexts("Unavailable.Note") : texts("NoSetUp.Note")}</p>
         </Alert>
       )}
       {!forSwitch && (

@@ -338,7 +338,7 @@ function Lost() {
         <>
           <List flat>
             <Row
-              href="#/import/sign-in"
+              href="#/switch"
               start={<Icon name="i-sessions" />}
               title={texts("Lost.Site")}
               note={texts("Lost.Site.Note")}

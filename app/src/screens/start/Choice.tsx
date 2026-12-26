@@ -17,7 +17,7 @@ export function Choice({ onNew }: { onNew: () => void }) {
         <p className="label">{siteTexts("Start.Have")}</p>
         <List flat name={siteTexts("Start.Have")}>
           <Row
-            href="#/import/sign-in"
+            href="#/switch"
             start={<Icon name="i-sessions" />}
             title={siteTexts("Start.Site")}
             note={siteTexts("Start.Site.Note")}

@@ -15,6 +15,12 @@
   "Continue": "Continuer",
   "Again": "Réessayer",
 
+  "Offer": "Tu notes encore sur le site ?",
+  "Offer.Note": "L’appli peut devenir ton seul carnet. Tu choisis quand.",
+  "Offer.How": "Voir comment",
+  "Offer.Profile": "Si tu as un carnet sur le site",
+  "Offer.Undone": "Annulé le {0}",
+
   "Waiting": "Tes saisies en attente",
   "Waiting.Note": "Ce que tu as noté sans réseau attend peut-être encore sur le site. L’appli ne peut pas le voir.",
   "Waiting.Open": "Ouvre le site",

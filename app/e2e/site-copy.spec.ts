@@ -35,16 +35,26 @@ const tabs = (page: Page) => page.getByRole("navigation", { name: "Navigation pr
 const row = (page: Page, term: string) =>
   page.locator("dl > div").filter({ has: page.getByText(term, { exact: true }) });
 
+/** The way to this copy is the switch now, for who has lost their key (e2e/switch.spec.ts): its own screens are here. */
+const follow = (page: Page, href: string) =>
+  page.evaluate((address) => {
+    const link = document.body.appendChild(document.createElement("a"));
+    link.href = address;
+    link.click();
+    link.remove();
+  }, href);
+
 /** From the first arrival, or from Profil: the sign-in, which opens the copy. */
 const signIn = async (page: Page) => {
-  const link = page.getByRole("link", { name: /Reprendre mon carnet du site|Carnet du site/ });
   const skip = button(page, "Passer");
-  await expect(link.or(skip)).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: /Passer du site à l’appli|Reprendre mon carnet du site/ }).or(skip),
+  ).toBeVisible();
   if (await skip.isVisible()) {
     await skip.click();
     await button(page, "Commencer").click();
   }
-  await link.click();
+  await follow(page, "#/import/sign-in");
   await button(page, "Me connecter").click();
 };
 
@@ -73,7 +83,7 @@ async function toItsPage(page: Page) {
   await button(page, "Continuer sans sauvegarde").click();
   await button(page, "Aller à l’accueil").click();
   await tabs(page).getByRole("link", { name: "Profil", exact: true }).click();
-  await page.getByRole("link", { name: "Carnet du site" }).click();
+  await follow(page, "#/profile/site-copy");
   await expect(title(page, "Carnet du site")).toBeVisible();
 }
 
@@ -402,7 +412,7 @@ test("a session being typed is never erased without a word, and does not come ba
   await button(page, "Aller à l’accueil").click();
   await type();
   await toProfile();
-  await page.getByRole("link", { name: "Carnet du site" }).click();
+  await follow(page, "#/profile/site-copy");
   await button(page, "Importer à nouveau").click();
   await expect(dialog).toContainText(only);
   await dialog.getByRole("button", { name: "Effacer et remplacer" }).click();
