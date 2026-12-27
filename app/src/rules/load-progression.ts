@@ -31,6 +31,8 @@ const EMPTY_BAR_KG = Decimal.of(20);
  * when each load has a set short of the bottom. The target is that of the prescription it was planned with. Only the
  * working sets of Renfo parts count: a Force part aims at other reps.
  *
+ * A session whose loads were lightened before its run tells nothing (#1366): the one before it does.
+ *
  * The site always starts from the heaviest load, and steps down when any set was short: an accepted difference (#1350).
  *
  * `sessions` are the plans done, the most recent first. `bell` is the list the load is taken from, for a dumbbell or a
@@ -46,6 +48,7 @@ export function loadProgressionNext(
   proposed: Prescription,
 ): { readonly loadKg: Decimal; readonly pair: boolean } | null {
   for (const session of sessions) {
+    if (session.adjustment === "lighten") continue;
     const planned = session.plannedSets.filter((p) => p.movementId === movementId && !p.isWarmup);
     const reps = planned.flatMap((p) => p.reps ?? []);
     // A loaded hold has no reps: its sets are timed. One planned without its load tells the load chosen in the run.

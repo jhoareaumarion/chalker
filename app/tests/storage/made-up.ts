@@ -59,6 +59,8 @@ export const allSessions: ReadonlyMap<string, Session> = new Map(
       id: id(),
       parts: session.parts.map(withIds),
       plannedSets: session.plannedSets.map((set) => ({ ...set, id: id() })),
+      // The comparison cases have no adjustment: the site keeps none (#1366).
+      ...(!session.isPlanned && session.plannedSets.length > 0 && { adjustment: "lighten" as const }),
     },
   ]),
 );

@@ -6,6 +6,7 @@ import { brandReadings } from "./005-brand-readings";
 import { maxUnit } from "./006-max-unit";
 import { bookings } from "./007-bookings";
 import { siteSwitches } from "./008-site-switches";
+import { sessionAdjustment } from "./009-session-adjustment";
 
 /**
  * The statements that make each version of the database, the first one from nothing. The version is the place in this
@@ -20,4 +21,5 @@ export const migrations: readonly (readonly string[])[] = [
   maxUnit,
   bookings,
   siteSwitches,
+  sessionAdjustment,
 ];

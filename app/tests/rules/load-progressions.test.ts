@@ -19,6 +19,38 @@ compare("load-progressions", ({ sessions, movementId, bell, barbell, proposed }:
   loadProgressionNext(sessions, movements, movementId, bell, barbell, proposed),
 );
 
+describe("the load after a session adjusted before its run, in the app (#1366)", () => {
+  const row = movement("Barbell row").id;
+
+  const done = (day: string, kg: number, adjustment?: Session["adjustment"]) =>
+    session(day, [accessory([line("Barbell row", [12], [quantity("kg", kg)])], { times: 4 })], {
+      plannedSets: Array.from({ length: 4 }, (_, position) => ({
+        id: newId(),
+        position,
+        movementId: row,
+        reps: 12,
+        loadKg: Decimal.of(kg),
+        pair: false,
+        seconds: null,
+        heldSeconds: null,
+        isWarmup: false,
+      })),
+      ...(adjustment && { adjustment }),
+    });
+
+  const next = (...sessions: Session[]) =>
+    loadProgressionNext(sessions, movements, row, null, true, PRESCRIPTION_BASE)?.loadKg.toString();
+
+  it("passes over the loads that were lightened", () => {
+    expect(next(done("2026-01-12", 45, "lighten"), done("2026-01-10", 60))).toBe("60");
+    expect(next(done("2026-01-12", 45, "lighten"))).toBeUndefined();
+  });
+
+  it("reads a session of which only the WOD was lightened", () => {
+    expect(next(done("2026-01-12", 65, "lightenWod"), done("2026-01-10", 60))).toBe("65");
+  });
+});
+
 // The site starts from the heaviest load whatever was missed with it (#1350): its cases have one load a session.
 describe("the load after a plan done with several loads, in the app", () => {
   type Done = readonly (readonly [kg: string, reps: number])[];

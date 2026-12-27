@@ -12,6 +12,7 @@ import {
 } from "../../src/rules/run-model";
 import { runResults, runScale } from "../../src/rules/run-progress";
 import type { Session, SessionPart } from "../../src/rules/session";
+import { sessionReplace } from "../../src/rules/session-rules";
 import { sessionRunSteps } from "../../src/rules/session-run-steps";
 import {
   accessory,
@@ -232,8 +233,20 @@ it("a run that followed an adjustment is saved as if the plan had been written s
   const { session: saved } = save(planned, [lightened], { adjustment: "lighten" });
   expect(saved?.parts).toMatchObject([{ sets: [{ reps: 5, loadKg: Decimal.of(75) }] }]);
   expect(saved?.plannedSets).toMatchObject([{ loadKg: Decimal.of(75) }]);
+  expect(saved?.adjustment).toBe("lighten");
   const { session: recovered } = save(planned, [did(0)], { adjustment: "recover" });
   expect(recovered?.parts).toMatchObject([{ type: "free_form" }]);
+  expect(recovered?.adjustment).toBe("recover");
+  expect(save(planned, [did(0, { reps: 5, loadKg: Decimal.of(100) })]).session).not.toHaveProperty("adjustment");
+});
+
+it("a session made a plan again forgets the adjustment of its run", () => {
+  const { session: saved } = save(mobility(), [did(0)], { adjustment: "lightenWod" });
+  if (!saved) throw new Error("not saved");
+  const input = { performedOn: "2026-12-06", performedAt: "18:00:00", notes: null, rpe: null, parts: [] };
+  const replaced = (planned: boolean) => sessionReplace(saved, { ...input, planned }, NOW, null, movements, newId);
+  expect(replaced(false).adjustment).toBe("lightenWod");
+  expect(replaced(true)).not.toHaveProperty("adjustment");
 });
 
 it("what a run did goes from its progress to the session", () => {

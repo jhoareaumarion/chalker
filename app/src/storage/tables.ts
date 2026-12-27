@@ -14,6 +14,7 @@ import type {
   MaxUnit,
   PartMovement,
   PartType,
+  PlanAdjustment,
   PlannedSet,
   Session,
   SessionPart,
@@ -464,7 +465,11 @@ export const bookings = kind<Booking>(
 
 // A session and what it is made of.
 
-const sessionRows = rowsOf<Omit<Session, "parts" | "plannedSets">>("sessions", {
+type SessionRow = Omit<Session, "parts" | "plannedSets" | "adjustment"> & {
+  readonly adjustment: PlanAdjustment | null;
+};
+
+const sessionRows = rowsOf<SessionRow>("sessions", {
   id: plain(),
   performedOn: plain(),
   performedAt: plain(),
@@ -480,6 +485,7 @@ const sessionRows = rowsOf<Omit<Session, "parts" | "plannedSets">>("sessions", {
   plannedLifts: list(),
   remindedBeforeAt: plain(),
   remindedAfterAt: plain(),
+  adjustment: plain(),
 });
 
 const plannedSetRows = rowsOf<PlannedSet>(
@@ -631,7 +637,7 @@ function byParent<T>(rows: readonly { readonly parentId: string; readonly value:
 export const sessions: Kind<Session> = {
   /** Its parts are replaced; the records and the workout linked to it stay. */
   save: (session) => [
-    sessionRows.save(session),
+    sessionRows.save({ ...session, adjustment: session.adjustment ?? null }),
     statement("delete from session_parts where session_id = ?", session.id),
     statement("delete from planned_sets where session_id = ?", session.id),
     ...session.parts.flatMap((part) => insertPart(part, session.id)),
@@ -664,8 +670,9 @@ export const sessions: Kind<Session> = {
         })),
       } as unknown as SessionPart;
     };
-    return found.map(({ value }) => ({
+    return found.map(({ value: { adjustment, ...value } }) => ({
       ...value,
+      ...(adjustment && { adjustment }),
       plannedSets: planned(value.id),
       parts: parts(value.id).map(part),
     }));

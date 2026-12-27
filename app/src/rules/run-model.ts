@@ -426,6 +426,8 @@ export function runSave(
   if (durationMinutes !== null && durationMinutes >= DURATION_LEAST && durationMinutes <= DURATION_MOST) {
     session = sessionTypeDuration(session, durationMinutes * 60, now) ?? session;
   }
+  // The loads that were lightened are not those to go on from (#1366).
+  if (end.adjustment) session = { ...session, adjustment: end.adjustment };
   return { session, problem: null };
 }
 
