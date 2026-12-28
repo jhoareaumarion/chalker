@@ -43,6 +43,8 @@ export interface PlanData {
   /** `planHistory` of the athlete's sessions. */
   readonly history: readonly Session[];
   readonly today: Day;
+  /** The ids of the sessions done on a heavy day (heavy-day.ts). */
+  readonly heavyDays?: ReadonlySet<string>;
   /** Proposes as the frozen site does, without what ADR 0073, 0074 and 0075 changed: for the comparison with the C# only. */
   readonly asSite?: boolean;
 }
@@ -100,9 +102,9 @@ export function planNext(data: PlanData, movement: Movement, prescription: Presc
   const seed = movementCatalogueFind(data.catalogue, movement.nameKey);
   const isCounted = !(seed && renfoPlannerIsHeld(seed)) && !prescriptionEquals(prescription, PRESCRIPTION_POWER);
   if (data.asSite || !isCounted) return { load: planLoadAsSite(data, movement, prescription), progression: null };
-  const { history, movements } = data;
+  const { history, movements, heavyDays } = data;
   const after = (loaded: boolean) =>
-    loadProgressionOf(history, movements, movement.id, loadKindOf(data, movement), prescription, loaded);
+    loadProgressionOf(history, movements, movement.id, loadKindOf(data, movement), prescription, loaded, heavyDays);
   const lifted = after(true);
   if (lifted?.load) return { load: kilograms(lifted.load.loadKg, lifted.load.pair), progression: lifted };
   const load = loadFromMax(data, movement, prescription);
@@ -200,7 +202,8 @@ export function planHoldOf(data: PlanData, movement: Movement, barKg: Decimal, t
 /** A 1RM as the pages say it, to 0.5 kg. */
 const half = ({ loadKg }: OneRepMax) => frenchNumber(loadKg.times(2).round(0, "awayFromZero").dividedBy(2), "0.##");
 
-function loadKindOf({ catalogue }: Pick<PlanData, "catalogue">, movement: Movement): LoadKind {
+/** What the steps of load of a movement depend on. */
+export function loadKindOf({ catalogue }: Pick<PlanData, "catalogue">, movement: Movement): LoadKind {
   const names = movementCatalogueFind(catalogue, movement.nameKey)?.implements ?? null;
   return { bell: standardsFor(names, "kg"), barbell: movement.isLift || names?.includes("barbell") === true };
 }
@@ -224,8 +227,8 @@ export function planMaxReps(
 /** The load that follows what was lifted from a plan before. */
 function liftedLoad(data: PlanData, movement: Movement, prescription: Prescription): PlannedLoad | null {
   const { bell, barbell } = loadKindOf(data, movement);
-  const { history, movements, asSite } = data;
-  const next = loadProgressionNext(history, movements, movement.id, bell, barbell, prescription, asSite);
+  const { history, movements, asSite, heavyDays } = data;
+  const next = loadProgressionNext(history, movements, movement.id, bell, barbell, prescription, asSite, heavyDays);
   return next && kilograms(next.loadKg, next.pair);
 }
 

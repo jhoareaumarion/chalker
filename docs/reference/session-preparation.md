@@ -56,6 +56,21 @@ In the app, a night that arrives while « Ta séance » is open changes the card
 - **Active recovery:** the parts are replaced by one Free-form part of about 20 easy minutes.
 - **Rounding:** a dumbbell or a kettlebell goes to the next standard down of [`Standards`](../../src/Chalker.Domain/Standards.cs), the largest one strictly lighter than the load, else the load stays (24 kg kettlebell becomes 20 kg, 32 kg becomes 24 kg, 22.5 kg dumbbell becomes 20 kg, 12.5 kg becomes 10 kg); reps, rounds and intervals go down to the whole number, never under 1.
 
+## A heavy day holds the rise (ADR 0075)
+
+In the app only (#1372, `app/src/rules/heavy-day.ts`, [ADR 0075](../explanation/adr/0075-progression-of-a-renfo.md) section 6), from what is answered on « Ton ressenti », with or without a watch.
+
+| Value | Constant | What it is |
+| --- | --- | --- |
+| 7 of 10 | `HEAVY_FATIGUE` | The fatigue from which the day is a heavy one |
+| 4 of 6 | `HEAVY_SORENESS` | The soreness from which it is; either is enough |
+
+- **What it does.** Each line of a proposed Renfo planned above the last time goes back to the reps and the load of that time (`risesOf`, `risesHeld`): the reps that every set reached, or those planned when one did not. « Ta séance » says « Pas de hausse aujourd’hui » and lists what changed. « Garder la séance prévue » undoes it, and can be undone, until « Commencer ».
+- **Which lines.** Those counted in reps whose part says a target, and the loaded holds. Not a power movement, nor a Renfo typed by the athlete, nor a line whose last time was with the other prescription.
+- **A miss does not count.** When less than planned was done on such a day (reps, sets or load), the plan kept or not, the [next loads](renfo-loads.md) follow the time before. What was done as planned counts.
+- **Nothing is said** without an answer, under the thresholds, or when nothing was going up.
+- **With the nights.** In a session lightened, or replaced by an active recovery, the rise is not held: the two do not add up. With the WOD alone lightened, it is.
+
 ## Beside the nights (ADR 0070)
 
 Decided by [ADR 0070](../explanation/adr/0070-good-to-know-before-the-session.md), for the app only. The findings of « À savoir » change no suggestion. Their values are conventions: no source gives them. All four are built (#1257, #1258, `app/src/rules/to-know.ts`: `TO_KNOW_MOST`, `TO_KNOW_LOAD_ABOVE_PERCENT`, `TO_KNOW_NIGHTS`, `TO_KNOW_SHORT_NIGHTS`, `TO_KNOW_HEART_RATE_SD`, and the thresholds of the [fatigue](muscle-fatigue.md)).

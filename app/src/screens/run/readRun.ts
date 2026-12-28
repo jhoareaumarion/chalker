@@ -1,8 +1,11 @@
+import { catalogues } from "../../catalogues";
 import { timeZone } from "../../clock";
 import { readMuscleReview, theSessionMap } from "../../data/muscles";
+import { theHeavyDays, thePlanHistory } from "../../data/plan";
 import { readDraft, runDraft } from "../../data/sessionDrafts";
 import { allMovements, theAthlete } from "../../data/shared";
 import { addDays, type Day } from "../../rules/days";
+import { risesOf } from "../../rules/heavy-day";
 import { localTime } from "../../rules/local-time";
 import {
   NIGHT_BANDS_BASELINE_NIGHTS,
@@ -17,6 +20,7 @@ import { workoutQueriesRun, workoutQueriesWindow } from "../../rules/workout-que
 import { isFollowed } from "../../run/phone";
 import type { Database } from "../../storage/database";
 import { nights, sessions, workouts } from "../../storage/tables";
+import { planTexts } from "../../texts/texts";
 import { idsIn } from "../sessions/readSessions";
 import { connectedWatch } from "../sessions/watchData";
 
@@ -28,6 +32,7 @@ export async function readRun(data: Database, id: string, today: Day) {
   const since = addDays(today, -(NIGHT_BANDS_RECENT_NIGHTS + NIGHT_BANDS_BASELINE_NIGHTS));
   const recent =
     session.performedOn === today ? await data.all(nights, "wake_date > ? and wake_date <= ?", since, today) : [];
+  const movements = await allMovements(data);
   const reading = nightBandsRead(recent, today, timeZone());
   return {
     /** Said only once the bands are active. */
@@ -35,10 +40,21 @@ export async function readRun(data: Database, id: string, today: Day) {
     source: {
       data,
       session,
-      movements: await allMovements(data),
+      movements,
       athlete: await theAthlete(data),
       draft: await readDraft(data, runDraft(id)),
       isFollowed: await isFollowed(id),
+      // A heavy day is known from the answers, which are asked before a plan of today only.
+      rises:
+        session.performedOn === today
+          ? risesOf(session, {
+              catalogue: catalogues.movements,
+              movements,
+              history: await thePlanHistory(data),
+              heavyDays: await theHeavyDays(data),
+              text: planTexts,
+            })
+          : [],
     },
     /** Fatigue and soreness are asked before a plan of today only. */
     isToday: session.performedOn === today,

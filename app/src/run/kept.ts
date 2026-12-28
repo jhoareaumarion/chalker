@@ -1,4 +1,5 @@
 import { Decimal } from "../rules/decimal";
+import type { Rise } from "../rules/heavy-day";
 import type { RunAdjustment } from "../rules/run-model";
 import type { RunPlan } from "../rules/run-plan";
 import { type RunProgress, runRestore } from "../rules/run-progress";
@@ -20,6 +21,8 @@ export interface KeptRun {
   /** `runProgressKey`. */
   readonly key: string;
   readonly adjustment: RunAdjustment | null;
+  /** The lines a heavy day held; not there in a run that an earlier version kept. */
+  readonly held?: readonly Rise[];
   readonly progress: RunProgress;
   readonly rpe: number | null;
   /** Fatigue and soreness; not there in a run that an earlier version kept. */

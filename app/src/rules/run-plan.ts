@@ -228,9 +228,9 @@ export function runProgressKey(
   { id, updatedAt }: Session,
   blocks: readonly RunBlock[],
   adjustment: RunAdjustment | null,
+  isHeld = false,
 ): string {
   const rests = runSetRests(blocks);
-  return [id, updatedAt, ...(rests > 0 ? [rests] : []), ...(adjustment ? [runAdjustmentCode(adjustment)] : [])].join(
-    ":",
-  );
+  const changed = [...(adjustment ? [runAdjustmentCode(adjustment)] : []), ...(isHeld ? ["held"] : [])];
+  return [id, updatedAt, ...(rests > 0 ? [rests] : []), ...changed].join(":");
 }
