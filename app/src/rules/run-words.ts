@@ -1,4 +1,5 @@
 import type { PartText } from "./part-text";
+import type { PlanText } from "./plan-text";
 import type { SessionError } from "./session-input";
 
 // The words of a run, by the keys of the site.
@@ -11,6 +12,7 @@ export type RunWord =
   | "Run.Reps"
   | "Run.Reps.arm"
   | "Run.Reps.leg"
+  | "Run.Target"
   | "Run.Max"
   | "Run.Max.Line"
   | "Run.Max.Done"
@@ -116,7 +118,9 @@ export type RunWord =
   | "LastRound.Error"
   | `Error.${Capitalize<SessionError>}`;
 
-/** What a rule that writes a text of the run takes: the words of a part, and `run`, `runTexts` of src/texts. */
+/** What a rule that writes a text of the run takes: the words of a part, and `runTexts` and `planTexts` of src/texts. */
 export interface RunWords extends PartText {
   readonly run: (key: RunWord, ...slots: string[]) => string;
+  /** What a proposed Renfo was written with: its target is read from it. */
+  readonly plan: PlanText;
 }

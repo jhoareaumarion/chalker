@@ -214,6 +214,11 @@ export function runStepView(words: RunWords, plan: RunPlan, progress: RunProgres
     // Once a WOD is launched, the room is for its time.
     if (isRest || (isWod && isLaunched)) return "";
     if (step.isMax) return [run("Run.Max"), boxCm && `${runNumber(boxCm)} cm`].filter(Boolean).join(" · ");
+    if (step.target && !isVariant) {
+      const { minReps, maxReps } = step.target;
+      const aim = run("Run.Target", String(minReps), String(maxReps), runRepsWord(words, side));
+      return [aim, step.detail].filter(Boolean).join(" · ");
+    }
     if (side !== null) return unbroken(asDone(words, current));
     if (isVariant) return boxCm ? `${runNumber(boxCm)} cm` : "";
     return step.detail;

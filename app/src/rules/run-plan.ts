@@ -1,6 +1,8 @@
 import type { Decimal } from "./decimal";
 import { type Movements, movementKeyOf } from "./movement";
+import { movementCatalogueFind } from "./movement-catalogue";
 import { prAttemptsIsAttempt } from "./pr-attempts-rules";
+import { type RepsTarget, renfoTargetOf } from "./renfo-target";
 import {
   type RunAdjustment,
   type RunBlock,
@@ -26,7 +28,7 @@ import {
 import type { RunWords } from "./run-words";
 import type { Session, SessionPart } from "./session";
 import { sessionEquipmentUsesBar } from "./session-equipment";
-import { type RunStepKind, sessionRunIsWod } from "./session-run";
+import { type RunStep, type RunStepKind, sessionRunIsWod } from "./session-run";
 import { sessionRunIsMaxSet, sessionRunRounds } from "./session-run-rules";
 import { type WodClock, wodClockOf } from "./wod-clock";
 
@@ -46,6 +48,8 @@ export interface PlayedStep {
   readonly reps: number | null;
   /** A set of max reps: its reps are said once it is done. */
   readonly isMax?: true;
+  /** The reps a set of a proposed Renfo aims at. */
+  readonly target?: RepsTarget;
   /** "arm" or "leg" when the reps are those of each side. */
   readonly side: string | null;
   readonly loadKg: Decimal | null;
@@ -120,7 +124,9 @@ export function runPlanOf(
   const parts = blocks.map((block, index): RunPlanPart => {
     const { part, letter } = block;
     const title = runPartName(words, block, adjustment);
-    const steps = stepsOf(block, title, movements, skillsets, words);
+    // A lightened session is not one to go past.
+    const aims = adjustment !== "lighten";
+    const steps = stepsOf(block, title, movements, skillsets, words, aims);
     const wod = wods.find((w) => w.index === index);
     return {
       part,
@@ -146,6 +152,7 @@ function stepsOf(
   movements: Movements,
   skillsets: Readonly<Record<string, string>>,
   words: RunWords,
+  aims: boolean,
 ): readonly PlayedStep[] {
   const rounds = sessionRunRounds(part);
   const isAttempt = part.type === "strength" && prAttemptsIsAttempt(part);
@@ -155,6 +162,7 @@ function stepsOf(
     const clock = wod && wodClockOf(wod);
     const rungs = runRungs(words, step);
     const own = movementKeyOf(movement ?? "");
+    const target = aims ? targetOf(step, words) : null;
     const name =
       kind === "rest"
         ? words.run("Run.Rest")
@@ -169,6 +177,7 @@ function stepsOf(
       detail: kind === "free" ? (part.description ?? "") : wod ? runWodTarget(words, wod) : runStepOthers(step),
       reps: step.reps,
       ...(sessionRunIsMaxSet(step) && { isMax: true as const }),
+      ...(target && { target }),
       side: runStepSide(words, step),
       loadKg: step.loadKg,
       loadable: step.loadable,
@@ -192,6 +201,14 @@ function stepsOf(
       added: null,
     };
   });
+}
+
+/** Only a set counted in reps, not of a warm-up, has one; the reps of a power movement stay fast, whatever the others do. */
+function targetOf({ part, kind, movement, reps, line }: RunStep, { plan, movements }: RunWords): RepsTarget | null {
+  const isWork = kind === "set" && part.type === "accessory" && !part.isWarmup && line?.isWarmup !== true;
+  if (!isWork || movement === null || reps === null) return null;
+  if (movementCatalogueFind(movements, movementKeyOf(movement))?.power) return null;
+  return renfoTargetOf(part.description, movement, reps, plan);
 }
 
 /** What the progress of a run is kept under: another plan, or other steps, start another run. */
