@@ -488,7 +488,9 @@ const sessionRows = rowsOf<SessionRow>("sessions", {
   adjustment: plain(),
 });
 
-const plannedSetRows = rowsOf<PlannedSet>(
+type PlannedSetRow = Omit<PlannedSet, "repsInReserve"> & { readonly repsInReserve: number | null };
+
+const plannedSetRows = rowsOf<PlannedSetRow>(
   "planned_sets",
   {
     id: plain(),
@@ -500,6 +502,7 @@ const plannedSetRows = rowsOf<PlannedSet>(
     seconds: plain(),
     heldSeconds: plain(),
     isWarmup: truth,
+    repsInReserve: plain(),
   },
   "session_id",
 );
@@ -641,7 +644,9 @@ export const sessions: Kind<Session> = {
     statement("delete from session_parts where session_id = ?", session.id),
     statement("delete from planned_sets where session_id = ?", session.id),
     ...session.parts.flatMap((part) => insertPart(part, session.id)),
-    ...session.plannedSets.map((set) => plannedSetRows.insert(set, session.id)),
+    ...session.plannedSets.map((set) =>
+      plannedSetRows.insert({ ...set, repsInReserve: set.repsInReserve ?? null }, session.id),
+    ),
   ],
   /** Its records go with it. Its workout stays, without its link. */
   remove: (id) => [statement("delete from sessions where id = ?", id)],
@@ -673,7 +678,10 @@ export const sessions: Kind<Session> = {
     return found.map(({ value: { adjustment, ...value } }) => ({
       ...value,
       ...(adjustment && { adjustment }),
-      plannedSets: planned(value.id),
+      plannedSets: planned(value.id).map(({ repsInReserve, ...set }) => ({
+        ...set,
+        ...(repsInReserve !== null && { repsInReserve }),
+      })),
       parts: parts(value.id).map(part),
     }));
   },

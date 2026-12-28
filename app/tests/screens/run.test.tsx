@@ -32,6 +32,7 @@ import {
   sessions,
   workouts,
 } from "../../src/storage/tables";
+import { planTexts } from "../../src/texts/texts";
 import {
   accessory,
   amrap,
@@ -1523,4 +1524,44 @@ describe("with the service of the phone", () => {
     expect(timerPhone.given).toBe(given + 1);
     expect(timerPhone.shown?.again).toBe(true);
   });
+});
+
+it("the reps in reserve are asked on the rest and on the summary, kept by a closed app and saved", async () => {
+  const description = planTexts("Plan.Part.Reps", "12", "15");
+  const planned = await plan([
+    accessory([line("Bench press", [12], [quantity("kg", 60)])], { description }),
+    accessory([line("Pendlay row", [12], [quantity("kg", 50)])], { description }),
+  ]);
+  const numbers = () => all(".feel input") as HTMLInputElement[];
+  const answer = async (reserve: number) => act(async () => numbers()[reserve]?.click());
+  const checked = () => numbers().findIndex((input) => input.checked);
+  const legend = () => textOf(page().querySelector(".feel legend"));
+  await openRun(planned);
+  await press("Commencer");
+  expect(numbers()).toHaveLength(0);
+  await press("Série terminée");
+  expect(legend()).toBe("Combien de reps aurais-tu encore pu faire ? (facultatif)");
+  await answer(3);
+  expect(checked()).toBe(3);
+  await answer(3);
+  expect(checked()).toBe(-1);
+  await answer(0);
+  await isKept(planned);
+
+  // The app is closed, then opened again.
+  await act(async () => root.unmount());
+  while (places.get().length > 1) back();
+  await draw();
+  await lead(planned, "Renfo A");
+  expect(checked()).toBe(0);
+
+  await press("Passer le repos");
+  await press("Passer le repos");
+  await press("Série terminée");
+  await shows("Récapitulatif");
+  expect(legend()).toBe("Pendlay row : combien de reps en plus ? (facultatif)");
+  await press("Valider la séance");
+  await wait(async () => expect((await saved(planned)).isPlanned).toBe(false));
+  const sets = (await saved(planned)).plannedSets;
+  expect(sets.map((s) => s.repsInReserve)).toEqual([0, undefined]);
 });

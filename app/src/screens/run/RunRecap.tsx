@@ -11,7 +11,7 @@ import { RpeField } from "../../components/RpeField";
 import { RunPartRow } from "../../components/RunPartRow";
 import { TileRow } from "../../components/TileRow";
 import { readings } from "../../readings/automatically";
-import { runMinutes, runScoredParts } from "../../rules/run-progress";
+import { runMinutes, runRatedSets, runScoredParts } from "../../rules/run-progress";
 import { type RecapTag, type RecapTile, runFailedSets, runFound, runRecap } from "../../rules/run-recap";
 import { runPartStatus } from "../../rules/run-screen";
 import { watchSource, watchSpokenTime } from "../../rules/watch-texts";
@@ -23,6 +23,7 @@ import { newId } from "../../storage/ids";
 import { common, trainingTexts } from "../../texts/texts";
 import { DurationCardView } from "../correct/DurationCardView";
 import type { ConnectedWatch } from "../sessions/watchData";
+import { Reserves } from "./Reserves";
 import { RunTitle } from "./RunTitle";
 import { type RunScreenProps, useTime } from "./screen";
 import { sportName, texts } from "./words";
@@ -63,6 +64,11 @@ export function RunRecap(props: RunRecapProps) {
         <Alert kind="warn" role="alert">
           {texts(`Run.Problem.${saving.refusal}`)}
         </Alert>
+      )}
+      {runRatedSets(plan, progress).length > 0 && (
+        <div className="card stack">
+          <Reserves state={state} press={press} />
+        </div>
       )}
       {failed.length > 0 && (
         <Alert kind="warn" role="status" title={texts("Run.Failed.Title")}>

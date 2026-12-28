@@ -286,6 +286,7 @@ The sets of a plan as they were when it became a done session (#322): what was d
 | `seconds` | integer | null unless the set is an effort of a given time |
 | `held_seconds` | integer | null; the seconds a loaded hold (Farmer carry, Overhead hold, Front rack hold) was held in the run, at most 45 (#358) |
 | `is_warmup` | boolean | not null |
+| `reps_in_reserve` | integer | of the app only (#1369, ADR 0075): null, or 0 to 5, 5 for 5 or more; what the athlete said after the last set of a movement of a proposed Renfo, on that set. Null without an answer, which is never 0 |
 
 Index on `(athlete_id, movement_id)`.
 

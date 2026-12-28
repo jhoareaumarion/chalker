@@ -22,6 +22,7 @@ import {
 import { type RunPlan, runPlanOf, runProgressKey } from "../rules/run-plan";
 import {
   newRunProgress,
+  type RatedSet,
   type RunProgress,
   type RunStopped,
   type RunTimer,
@@ -40,6 +41,7 @@ import {
   runMoveClock,
   runOpen,
   runPause,
+  runRate,
   runReserve,
   runResults,
   runResume,
@@ -138,6 +140,8 @@ export type RunPress =
   | { readonly open: number }
   | { readonly lower: Decimal }
   | { readonly reserve: number }
+  /** The reps in reserve of a movement that ended; null takes the answer back. */
+  | { readonly answer: number | null; readonly of: Pick<RatedSet, "part" | "index"> }
   | { readonly bar: number }
   | { readonly minutes: number }
   /** What is typed of a score, `of` being the position of its part. */
@@ -571,6 +575,7 @@ function after(press: Followed, plan: RunPlan, progress: RunProgress, now: numbe
     if ("open" in press) return runOpen(plan, progress, press.open, now);
     if ("lower" in press) return runLower(plan, progress, press.lower, now);
     if ("reserve" in press) return runReserve(plan, progress, press.reserve, now);
+    if ("answer" in press) return runRate(progress, press.of, press.answer);
     if ("bar" in press) return runChooseBar(progress, press.bar);
     return runTypeDuration(progress, press.minutes);
   }

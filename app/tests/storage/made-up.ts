@@ -58,8 +58,8 @@ export const allSessions: ReadonlyMap<string, Session> = new Map(
       ...session,
       id: id(),
       parts: session.parts.map(withIds),
-      plannedSets: session.plannedSets.map((set) => ({ ...set, id: id() })),
-      // The comparison cases have no adjustment: the site keeps none (#1366).
+      // The site keeps neither the reps in reserve (#1369) nor an adjustment (#1366): the comparison cases have none.
+      plannedSets: session.plannedSets.map((set, i) => ({ ...set, id: id(), ...(i < 2 && { repsInReserve: i * 5 }) })),
       ...(!session.isPlanned && session.plannedSets.length > 0 && { adjustment: "lighten" as const }),
     },
   ]),

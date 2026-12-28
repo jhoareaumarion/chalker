@@ -57,6 +57,9 @@ type NewId = () => string;
 /** The seconds a loaded hold was held, by the index of its step in `sessionRunSteps`, the rests included. */
 export type HeldSeconds = ReadonlyMap<number, number>;
 
+/** The reps in reserve said after the last set of a movement, by the same index. Of the app only (ADR 0075). */
+export type RepsInReserve = ReadonlyMap<number, number>;
+
 // --- The session ---
 
 /** A session from an input already checked by `sessionInputValidate`; the parts keep the order given. */
@@ -90,6 +93,7 @@ export function sessionReplace(
   held: HeldSeconds | null,
   movements: Movements,
   newId: NewId,
+  reserves: RepsInReserve | null = null,
 ): Session {
   // A plan moved to another time is reminded again.
   const moved = input.performedOn !== session.performedOn || input.performedAt !== session.performedAt;
@@ -97,7 +101,8 @@ export function sessionReplace(
   return {
     ...kept,
     ...(adjustment && !input.planned && { adjustment }),
-    plannedSets: session.isPlanned && !input.planned ? withPlan(session, held, movements, newId) : session.plannedSets,
+    plannedSets:
+      session.isPlanned && !input.planned ? withPlan(session, held, movements, newId, reserves) : session.plannedSets,
     remindedBeforeAt: moved ? null : session.remindedBeforeAt,
     remindedAfterAt: moved ? null : session.remindedAfterAt,
     performedOn: input.performedOn,
@@ -121,9 +126,10 @@ export const sessionComplete = (
   held: HeldSeconds | null,
   movements: Movements,
   newId: NewId,
+  reserves: RepsInReserve | null = null,
 ): Session => ({
   ...session,
-  plannedSets: withPlan(session, held, movements, newId),
+  plannedSets: withPlan(session, held, movements, newId, reserves),
   performedOn: on,
   performedAt: at,
   isPlanned: false,
@@ -140,11 +146,18 @@ const placed = (parts: readonly SessionPart[], newId: NewId): SessionPart[] =>
   parts.map((part, position) => ({ ...part, id: newId(), position }));
 
 /** The sets as planned, one per step that is not a rest: `KeepPlan`, before the session stops being a plan. */
-function withPlan(session: Session, held: HeldSeconds | null, movements: Movements, newId: NewId): PlannedSet[] {
+function withPlan(
+  session: Session,
+  held: HeldSeconds | null,
+  movements: Movements,
+  newId: NewId,
+  reserves: RepsInReserve | null,
+): PlannedSet[] {
   const sets = [...session.plannedSets];
   let position = 0;
   for (const [index, step] of sessionRunSteps(session, movements).entries()) {
     if (step.kind === "rest" || step.movementId === null) continue;
+    const repsInReserve = reserves?.get(index);
     sets.push({
       id: newId(),
       position: position++,
@@ -155,6 +168,7 @@ function withPlan(session: Session, held: HeldSeconds | null, movements: Movemen
       seconds: step.seconds,
       heldSeconds: held?.get(index) ?? null,
       isWarmup: step.part.isWarmup || step.line?.isWarmup === true || step.force?.isWarmup === true,
+      ...(repsInReserve !== undefined && { repsInReserve }),
     });
   }
   return sets;

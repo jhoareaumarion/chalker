@@ -78,19 +78,26 @@ describe("A migration", () => {
   it("brings a logbook of version 7 to the switch, with its classes booked", async () => {
     const sqlite = await newSqlite();
     const former = await openFile(sqlite, migrations.slice(0, 7));
-    // Today's code writes a column that came later (#1366): it is there for the time of the writing.
-    await former.run([statement("alter table sessions add column adjustment text")]);
+    // Today's code writes columns that came later (#1366, #1369): they are there for the time of the writing.
+    await former.run([
+      statement("alter table sessions add column adjustment text"),
+      statement("alter table planned_sets add column reps_in_reserve integer"),
+    ]);
     await new Database(former).write(...withoutSwitch);
-    await former.run([statement("alter table sessions drop column adjustment")]);
+    await former.run([
+      statement("alter table sessions drop column adjustment"),
+      statement("alter table planned_sets drop column reps_in_reserve"),
+    ]);
     const { rows: before, version } = await everything(former);
     expect(version).toEqual([{ user_version: 7 }]);
     await former.close();
 
     const file = await openFile(sqlite);
     const { rows: after } = await everything(file);
-    // Nothing tells what those sessions were adjusted by. A table without a row is not in either.
+    // Nothing tells what those sessions were adjusted by, nor their reps in reserve. A table without a row is not in either.
     const formerSessions = (before.sessions as Row[]).map((row) => ({ ...row, adjustment: null }));
-    expect(after).toEqual({ ...before, sessions: formerSessions });
+    const formerSets = (before.planned_sets as Row[]).map((row) => ({ ...row, reps_in_reserve: null }));
+    expect(after).toEqual({ ...before, sessions: formerSessions, planned_sets: formerSets });
     const database = new Database(file);
     expect((await database.all(bookings)).length).toBe(2);
     expect(await database.all(siteSwitches)).toEqual([]);

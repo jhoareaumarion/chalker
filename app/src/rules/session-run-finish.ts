@@ -63,7 +63,7 @@ export interface RunResult {
   readonly seconds: number | null;
   /** A Force set that failed. */
   readonly failed: boolean;
-  /** The reps left after a set of the search of a first max. */
+  /** The reps left after a set of the search of a first max, or after the last one of a movement of a proposed Renfo. */
   readonly repsInReserve: number | null;
   readonly variant: RunVariant | null;
 }
@@ -124,13 +124,19 @@ export function sessionRunFinish(
   if (!wods.every(isScored)) return null;
 
   const held = new Map([...results].flatMap(([i, { seconds }]) => (seconds === null ? [] : [[i, seconds] as const])));
+  // Those of a Force set stay with the set done; a line of a Renfo has no place for them (ADR 0075).
+  const reserves = new Map(
+    [...results].flatMap(([i, { repsInReserve }]) =>
+      repsInReserve === null || steps[i]?.part.type !== "accessory" ? [] : [[i, repsInReserve] as const],
+    ),
+  );
   // Only a work set of a Force part can be followed by another attempt.
   const added = extras
     .filter(({ after }) => steps[after]?.kind === "set" && steps[after].force?.isWarmup === false)
     .slice(0, SESSION_RUN_MAX_EXTRAS);
   if (added.length === 0 && steps.every((step, i) => step.kind === "rest" || isAsPlanned(step, results.get(i)))) {
     const parts = session.parts.map((part) => (wods.includes(part) ? withScore(part, part, scores) : part));
-    return sessionComplete({ ...session, parts }, started.on, started.at, now, held, movements, newId);
+    return sessionComplete({ ...session, parts }, started.on, started.at, now, held, movements, newId, reserves);
   }
 
   const done = steps.flatMap((step, i): Done[] => {
@@ -161,7 +167,7 @@ export function sessionRunFinish(
 
   const { on: performedOn, at: performedAt } = started;
   const input = { performedOn, performedAt, notes: session.notes, parts, planned: false, rpe: null };
-  return sessionReplace(session, input, now, held, movements, newId);
+  return sessionReplace(session, input, now, held, movements, newId, reserves);
 }
 
 const isAsPlanned = (step: RunStep, result: RunResult | undefined) =>
@@ -169,7 +175,7 @@ const isAsPlanned = (step: RunStep, result: RunResult | undefined) =>
   result.reps === step.reps &&
   sameLoad(result.loadKg, step.loadKg) &&
   !result.failed &&
-  result.repsInReserve === null &&
+  (result.repsInReserve === null || step.part.type === "accessory") &&
   result.variant === null;
 
 const sameLoad = (a: Decimal | null, b: Decimal | null) => (a && b ? a.equals(b) : a === b);
