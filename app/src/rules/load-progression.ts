@@ -1,5 +1,5 @@
 import type { Decimal } from "./decimal";
-import { loadStepsMaxReps, loadStepsNext } from "./load-steps";
+import { type LoadKind, loadStepsMaxReps, loadStepsNext, loadStepsRepsAfter } from "./load-steps";
 import type { Movements } from "./movement";
 import {
   PRESCRIPTION_BASE,
@@ -15,7 +15,8 @@ import type { RunStep } from "./session-run";
 import { sessionRunSteps } from "./session-run-steps";
 import type { StandardKind } from "./standards";
 
-// LoadProgression.cs: the load to propose for a movement from what the athlete really lifted.
+// LoadProgression.cs: the load to propose for a movement from what the athlete really lifted. In the app, a movement
+// counted in reps goes up in reps, then in load: `loadProgressionOf` (ADR 0075).
 
 /**
  * The load that follows the last plan in which the athlete did the movement: the heaviest whose sets all reached the
@@ -27,6 +28,8 @@ import type { StandardKind } from "./standards";
  *
  * The site always starts from the heaviest load, and steps down when any set was short: an accepted difference (#1350).
  * Its steps are others too, and so is the top of the target when the next load is far (load-steps.ts): `asSite`.
+ *
+ * The app follows it for holds, power movements, and a session done with several loads.
  *
  * `sessions` are the plans done, the most recent first. `bell` is the list the load is taken from, for a dumbbell or a
  * kettlebell. Null when no session tells anything, or when the last that does was planned with another prescription than
@@ -51,10 +54,7 @@ export function loadProgressionNext(
     const held = planned.filter((p) => p.reps === null && p.seconds !== null);
     if (reps.length === 0 && held.length === 0) continue;
 
-    const done = sessionRunSteps(session, movements).filter(
-      (s) =>
-        s.movementId === movementId && s.part.type === "accessory" && !s.part.isWarmup && s.line?.isWarmup !== true,
-    );
+    const done = doneOf(session, movements, movementId);
     const top = heaviestOf(done);
     if (!top) continue;
 
@@ -80,9 +80,157 @@ export function loadProgressionNext(
   return null;
 }
 
+/** Why a movement is proposed as it is, since the last time (ADR 0075, section 2). */
+export type ProgressionReason =
+  /** Every set was done: more reps. */
+  | { readonly why: "reps"; readonly more: number }
+  /** Every set was at the top of the target: more load. */
+  | { readonly why: "up"; readonly moreKg: Decimal; readonly reps: number }
+  /** Under the target twice in a row: less load. */
+  | { readonly why: "down"; readonly lessKg: Decimal }
+  /** 0 or 1 rep in reserve. */
+  | { readonly why: "reserve"; readonly reserve: number }
+  /** At the top, with no load to add. */
+  | { readonly why: "top"; readonly reps: number }
+  /** `short` of the plan, `missed` the target, or done with `several` loads. */
+  | { readonly why: "short" | "missed" | "several" };
+
+/** What a movement is proposed with, from the last time it was done. */
+export interface Progression {
+  readonly reps: number;
+  /** Null for a movement without a load. */
+  readonly load: Load | null;
+  readonly reason: ProgressionReason;
+}
+
+/** What a session tells of a movement counted in reps. */
+interface Told {
+  readonly session: Session;
+  readonly was: Prescription;
+  /** The fewest reps planned in a set, and done. */
+  readonly planned: number;
+  readonly fewest: number;
+  /** Every planned set was done. */
+  readonly isWhole: boolean;
+  /** The heaviest one. */
+  readonly load: Load | null;
+  readonly isOneLoad: boolean;
+  /** Null without an answer. */
+  readonly reserve: number | null;
+}
+
+function* toldBy(
+  sessions: readonly Session[],
+  movements: Movements,
+  movementId: string,
+  proposed: Prescription,
+  loaded: boolean,
+): Generator<Told> {
+  for (const session of sessions) {
+    if (session.adjustment === "lighten") continue;
+    const planned = session.plannedSets.filter((p) => p.movementId === movementId && !p.isWarmup);
+    const reps = planned.flatMap((p) => p.reps ?? []);
+    const done = doneOf(session, movements, movementId);
+    const load = heaviestOf(done);
+    if (reps.length === 0 || done.length === 0 || (load !== null) !== loaded) continue;
+    yield {
+      session,
+      // Without a load, few reps are those of the athlete's best (ADR 0073), not of strength.
+      was: loaded ? plannedWith(reps, proposed) : proposed,
+      planned: Math.min(...reps),
+      fewest: Math.min(...done.map((s) => s.reps ?? 0)),
+      isWhole: done.length >= reps.length,
+      load,
+      isOneLoad: load === null || done.every((s) => s.loadKg?.equals(load.loadKg)),
+      reserve: planned.findLast((p) => p.repsInReserve !== undefined)?.repsInReserve ?? null,
+    };
+  }
+}
+
+const bottomOf = ({ was, planned }: Told) => Math.min(was.minReps, planned);
+
+/**
+ * The reps and the load that follow the last plan in which the athlete did a movement counted in reps, in the app: one
+ * rep more when it went well, up to the top of the target, then one step of load (ADR 0075, section 2). A power movement
+ * and a hold follow `loadProgressionNext`.
+ *
+ * `loaded` reads the sessions done with a load, else those done without one. Null when none tells anything, or when the
+ * last one was planned with another prescription.
+ */
+export function loadProgressionOf(
+  sessions: readonly Session[],
+  movements: Movements,
+  movementId: string,
+  kind: LoadKind,
+  proposed: Prescription,
+  loaded: boolean,
+): Progression | null {
+  const told = toldBy(sessions, movements, movementId, proposed, loaded);
+  const last = told.next().value as Told | undefined;
+  if (!last || !prescriptionEquals(last.was, proposed)) return null;
+  const { was, planned, fewest, load, reserve } = last;
+  const most = load ? loadStepsMaxReps(was, load.loadKg, kind) : was.maxReps;
+  const same = (reason: ProgressionReason, reps = planned): Progression => ({
+    reps: Math.min(reps, most),
+    load,
+    reason,
+  });
+
+  if (!last.isOneLoad) {
+    const { bell, barbell } = kind;
+    const found = loadProgressionNext([last.session], movements, movementId, bell, barbell, proposed);
+    const held = same({ why: "several" });
+    // Every set at the top, whatever its load, is a step up all the same.
+    const isUp = load !== null && found?.loadKg.greaterThan(load.loadKg) === true;
+    return {
+      ...held,
+      load: found ?? load,
+      reps: isUp ? loadStepsRepsAfter(was, most, load.loadKg, found.loadKg) : held.reps,
+    };
+  }
+
+  if (fewest < bottomOf(last)) {
+    const before = told.next().value as Told | undefined;
+    const isTwice =
+      load !== null &&
+      before?.load?.loadKg.equals(load.loadKg) === true &&
+      before.isOneLoad &&
+      prescriptionEquals(before.was, was) &&
+      before.fewest < bottomOf(before);
+    const lower = isTwice ? loadStepsNext(load.loadKg, -1, kind) : null;
+    if (!load || !lower?.lessThan(load.loadKg)) return same({ why: "missed" });
+    return {
+      reps: Math.min(Math.max(planned, was.minReps), was.maxReps),
+      load: { ...load, loadKg: lower },
+      reason: { why: "down", lessKg: load.loadKg.minus(lower) },
+    };
+  }
+
+  if (!last.isWhole || (fewest < planned && fewest < most)) return same({ why: "short" });
+  if (fewest < most) {
+    if (reserve !== null && reserve < 2) return same({ why: "reserve", reserve }, fewest);
+    return same({ why: "reps", more: 1 }, fewest + 1);
+  }
+  // At the top, one rep in reserve is enough.
+  if (reserve === 0) return same({ why: "reserve", reserve }, most);
+  const heavier = load && loadStepsNext(load.loadKg, 1, kind);
+  if (!load || !heavier?.greaterThan(load.loadKg)) return same({ why: "top", reps: most }, most);
+  return {
+    reps: loadStepsRepsAfter(was, most, load.loadKg, heavier),
+    load: { ...load, loadKg: heavier },
+    reason: { why: "up", moreKg: heavier.minus(load.loadKg), reps: most },
+  };
+}
+
+/** The working sets of a movement in the Renfo parts of a session. */
+const doneOf = (session: Session, movements: Movements, movementId: string) =>
+  sessionRunSteps(session, movements).filter(
+    (s) => s.movementId === movementId && s.part.type === "accessory" && !s.part.isWarmup && s.line?.isWarmup !== true,
+  );
+
 type Move = -1 | 0 | 1;
 
-interface Load {
+export interface Load {
   readonly loadKg: Decimal;
   readonly pair: boolean;
 }

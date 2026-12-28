@@ -28,10 +28,30 @@ export function planStepsOf(
   { now, localNow }: PlanStepsNow,
   newId: () => string,
 ): { readonly parts: readonly StepsPart[]; readonly summary: PlanSummary | null } | null {
-  const { parts, summary } = planPropose(plan);
+  const { parts, summary, whys } = planPropose(plan);
   if (!summary) return { parts: [], summary };
   const steps = proposedParts(parts, data, { now, localNow }, newId);
-  return steps && { summary, parts: steps };
+  const said = (line: StepsLine) => (line.proposed ? withWhy(line, whys.get(line.name) ?? null) : line);
+  return steps && { summary, parts: steps.map((part) => withLines(part, said)) };
+}
+
+const withWhy = (line: StepsLine, text: string | null): StepsLine =>
+  text === null ? line : { ...line, why: { text, of: whatOf(line) } };
+
+/** The reps and the load of a line. */
+const whatOf = ({ n, value, kg, load }: StepsLine) => JSON.stringify([n, value, kg, load]);
+
+/**
+ * Why the movements of a proposed part have their reps and their load, for its card; none for one that the athlete
+ * changed since. A part of one movement does not name it.
+ */
+export function planStepsWhysOf(part: StepsPart): readonly { readonly name: string | null; readonly text: string }[] {
+  const lines = linesOf(part).filter((line) => !line.rests);
+  return lines.flatMap((line) =>
+    line.why && line.why.of === whatOf(line)
+      ? [{ name: lines.length > 1 ? line.name : null, text: line.why.text }]
+      : [],
+  );
 }
 
 /** The parts of a proposal as steps, each marked as proposed; those of a PR session too. */
@@ -134,13 +154,15 @@ export function planStepsMove(
   if (!given) return null;
   const before = linesOf(part);
   let i = 0;
-  const after = withLines(given, ({ proposed: _, ...each }) => {
+  const after = withLines(given, ({ proposed: _, why: __, ...each }) => {
     const added = resolved.added.find(({ id }) => id === each.id);
-    return {
+    const [index, was] = [i, before[i++]];
+    const now: StepsLine = {
       ...each,
       ...(added && { id: `${NEW_MOVEMENT_PREFIX}${added.name}` }),
-      ...(before[i++]?.proposed && { proposed: true as const }),
+      ...(was?.proposed && { proposed: true as const }),
     };
+    return index === line ? withWhy(now, changed.why) : { ...now, ...(was?.why && { why: was.why }) };
   });
   return { ...after, proposed: { shape: part.proposed?.shape ?? "", drawn: changed.drawn } };
 }

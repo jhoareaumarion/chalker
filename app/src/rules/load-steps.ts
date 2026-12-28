@@ -1,6 +1,6 @@
 import { Decimal } from "./decimal";
 import { KILOGRAMS_MAX } from "./kilograms";
-import { PRESCRIPTION_BASE, type Prescription, prescriptionEquals } from "./renfo-planner";
+import { PRESCRIPTION_BASE, PRESCRIPTION_STRENGTH, type Prescription, prescriptionEquals } from "./renfo-planner";
 import { type StandardKind, standardsValues } from "./standards";
 
 // The steps of load of a proposed Renfo, in the app (ADR 0075, section 3). The site keeps steps of 5 kg on a barbell:
@@ -53,4 +53,17 @@ export function loadStepsMaxReps(prescription: Prescription, load: Decimal, kind
   if (asSite || !prescriptionEquals(prescription, PRESCRIPTION_BASE)) return prescription.maxReps;
   const isFar = loadStepsNext(load, 1, kind).minus(load).greaterThan(load.times(FAR_RISE));
   return isFar ? FAR_MAX_REPS : prescription.maxReps;
+}
+
+/** One rep is about 2 % of the 1RM: a load done for r reps is one of 50 − r parts in 50 (Nuzzo 2024). */
+const REPS_AT_NOTHING = 50;
+
+/** The fewest and the most reps after a step up. */
+const AFTER_STEP = { base: [8, 12], strength: [3, 5] } as const;
+
+/** After a step up from a load done for these reps, the reps of the same effort, for an average person. */
+export function loadStepsRepsAfter(prescription: Prescription, reps: number, load: Decimal, next: Decimal): number {
+  const [least, most] = prescriptionEquals(prescription, PRESCRIPTION_STRENGTH) ? AFTER_STEP.strength : AFTER_STEP.base;
+  const same = Decimal.of(REPS_AT_NOTHING).minus(next.times(REPS_AT_NOTHING - reps).dividedBy(load));
+  return Math.min(most, Math.max(least, same.toInteger()));
 }

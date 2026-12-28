@@ -14,6 +14,7 @@ import {
   planPrescriptionOf,
   planRepsOf,
   planTarget,
+  planWhy,
 } from "./plan-proposal";
 import { quantityCode } from "./quantity";
 import { type Prescription, prescriptionEquals } from "./renfo-planner";
@@ -45,6 +46,8 @@ export type Draw = (count: number) => number;
 export interface DrawnPart {
   readonly part: PartForm;
   readonly drawn: readonly string[];
+  /** `planWhy` of the movement that came. */
+  readonly why: string | null;
 }
 
 /**
@@ -80,7 +83,7 @@ export function planMove(
   } else {
     if (next.isRest) return null;
     const replaced = partFormReplace(form, line, next, choices, planDefaultFor(plan));
-    changed = { part: planReplaced(plan, replaced, line, next, old), drawn };
+    changed = { part: planReplaced(plan, replaced, line, next, old), drawn, why: whyOf(plan, next.name, old.name) };
   }
   const part = partFormOneQuantityPerLine(changed.part, choices, planDefaultFor(plan));
   return asSaved(plan, part, benchmarks) ? { ...changed, part } : null;
@@ -121,7 +124,15 @@ export function planDraw(
   return {
     part: planReplaced(plan, part, line, choiceNamed(choices, name), current),
     drawn: [...(restarted ? [] : drawn), current.name],
+    why: whyOf(plan, name, current.name),
   };
+}
+
+/** Null for the practice of a skill, whose reps are its own. */
+function whyOf(plan: Plan, name: string, replaced: string): string | null {
+  const { skills, types, progress, data } = plan;
+  if (renfoPlannerPracticeOfMovement(name, skills, types, progress, data.catalogue, ofSkill(plan))) return null;
+  return planWhy(plan, name, planPrescriptionOf(plan, name, replaced));
 }
 
 function alternatives(
@@ -205,8 +216,10 @@ export function planReplaced(
   if (!movement) throw new RangeError(`"${choice.name}" is not a movement`);
   const load = loadOf(plan, movement, held, prescription);
   const now = { name: choice.name, prescription };
-  const before = planTarget(plan, [...others, was ?? now]);
-  const after = planTarget(plan, [...others, now]);
+  // The text names the movements in the order of their lines; that of the site, the one replaced last.
+  const at = data.asSite ? others.length : namesOf(plan, { ...part, movements: part.movements.slice(0, line) }).length;
+  const before = planTarget(plan, others.toSpliced(at, 0, was ?? now));
+  const after = planTarget(plan, others.toSpliced(at, 0, now));
   form = partFormReset(form, line, choice, takesReps ? String(reps) : null, load, defaultFor);
   return { ...form, description: form.description?.replaceAll(before, () => after) ?? null };
 }

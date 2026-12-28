@@ -9,7 +9,32 @@ What the loads prefilled in a proposed Renfo rest on ([ADR 0029](../explanation/
 - A dumbbell load is derived from the 1RM of a barbell lift.
 - That no skill lists a kettlebell movement was not meant: the choice of movements is to rest on science. See [Kettlebell movements as support of a skill](kettlebell-support.md).
 
+## In the app: the reps go up, then the load
+
+What a movement counted in reps is proposed with follows the last of the 30 latest validated plans in which it was done (`loadProgressionOf`, #1371, [ADR 0075](../explanation/adr/0075-progression-of-a-renfo.md)). Holds, power movements and the lift of a Renfo for its PR follow the next section, as on the site.
+
+| The last time | Next |
+| --- | --- |
+| Every planned set done at the planned reps or more, 2 or more in reserve or no answer | the fewest reps done in a set, plus 1, up to the top |
+| The same, 0 or 1 in reserve | the same reps and load |
+| Every planned set at the top, 1 or more in reserve or no answer | one step of load, and the reps below |
+| The same, 0 in reserve, or no heavier load | the same reps and load |
+| Reps or a set short of the plan, none under the bottom | the same reps and load |
+| A set under the bottom | the same; the second time in a row at that load, one step down |
+| Several loads | the load of the next section, the same reps |
+
+- **The bottom** is 12 reps in base and 3 in strength, or the planned reps when they are fewer. **The top** is 15 in base (20 when the next load is far, below) and 6 in strength.
+- **After a step up**, the reps are those of the same effort: `50 − (50 − top) × next / load`, rounded down, from 8 to 12 in base and from 3 to 5 in strength (`loadStepsRepsAfter`). After a step down, they do not change, but are at least 12 or 3.
+- **The first time**, base starts at 12 reps and strength at 3, with a load from the 1RM. The planned reps are not raised by a new 1RM.
+- **Without a load**, the reps start at half of the athlete's best when it is under 12 ([ADR 0073](../explanation/adr/0073-reps-of-a-movement-without-a-load.md)), go up in the same way to 15, and stay there. They are never under that half.
+- **The part says a target of its own** when its bottom or its top is not that of its prescription: « DB Row : 10 à 20 reps, car la charge suivante est loin. »
+- **The proposal says why**, one line a movement: « +1 rep : tout réussi la dernière fois ». None the first time, nor once the athlete changed the reps or the load.
+
+A session lightened before its run is passed over, and a last time with the other prescription starts again, both as in the next section.
+
 ## Loads follow what was lifted
+
+In the app, this holds for loaded holds, for power movements, and for the load after a session done with several.
 
 A movement done from a plan before starts from there, not from the 1RM (#323, rule chosen by the owner on 2026-12-14; `LoadProgression`). From the last of the athlete's 30 latest validated plans in which it was done with a load, working sets of Renfo parts only:
 
@@ -51,7 +76,7 @@ The figures are those of `Prescription` (`RenfoPlanner.cs`, [ADR 0035](../explan
 | Prescription | Sets | Reps prefilled | Target | Share of the 1RM | Rest |
 | --- | --- | --- | --- | --- | --- |
 | Base | 4 | 12 | 12 to 15 | 65 % | 1 min 30 |
-| Strength | 5 | 5 | 3 to 6 | 85 % | 2 min 30 |
+| Strength | 5 | 5, in the app 3 the first time | 3 to 6 | 85 % | 2 min 30 |
 | Power | 5 | 3 | 3 | 65 % | 2 min |
 
 A movement takes strength when its skill is worked in strength and a 1RM gives it a load (`RenfoPlanner.CanTakeStrength`). For a dumbbell or kettlebell movement, 85 % of its estimated 1RM must not be over the heaviest standard bell (22.5 kg for a dumbbell, 32 kg for a kettlebell): DB Row takes strength up to a bench press of 58 kg, and stays in base above. The shares of the tables below are applied before the share of the prescription.

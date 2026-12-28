@@ -63,6 +63,8 @@ export interface StepsLine {
   readonly hold: boolean;
   /** The proposal holds it, or put it in place of one that it held: another one can be drawn. */
   readonly proposed?: true;
+  /** Why the proposal gave it its reps and its load; `of` is what they were (`planStepsWhysOf`). */
+  readonly why?: { readonly text: string; readonly of: string };
 }
 
 /** One set: a number for each of the `cols`, blank for none. `was` is what was saved. */

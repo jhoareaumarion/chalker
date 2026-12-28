@@ -65,7 +65,7 @@ describe("the target in the run", () => {
     const row = line("DB Row", [14], [quantity("kg", "17.5")]);
     const run = begin(accessory([press, row], { times: 2, description: `${base()} ${far("DB Row")}` }));
     expect(shown(run)).toBe("Cible : 12 à 15 reps");
-    expect(shown(run.to(1))).toBe("Cible : 12 à 20 reps par bras");
+    expect(shown(run.to(1))).toBe("Cible : 12 à 20 reps");
   });
 
   it("is not there for a Renfo that says none, a power movement, a hold, a warm-up or a lightened session", () => {
