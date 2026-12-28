@@ -38,6 +38,8 @@ The site keeps 5 kg everywhere. The step is the same for every barbell load of a
 
 **The top of the target in base is 20 reps, not 15, when the next load is over 10 % heavier**, in the app: every dumbbell and kettlebell but the heaviest, and a barbell under 25 kg. The part says so: « Bicep curl : 12 à 20 reps, car la charge suivante est loin. » Strength and power do not change.
 
+**The run shows the target under the name of a set**, « Cible : 12 à 15 reps », in the app (#1368). Nothing stores it: it is read from the text of the part, so a Renfo typed by the athlete, or whose text was rewritten, shows none. Nor does a warm-up, a power movement, a hold, a variant, or a session lightened by the nights.
+
 **A power movement does not step** (Hang power clean, Hang power snatch, Push jerk; decided with the owner for #357). Its load is always 65 % of its current 1RM, so it moves only when the 1RM does: with a target of exactly 3 reps, "every set at the top" would raise it at every session, and a power load is meant to stay light and fast. Without a 1RM, it is proposed with the heaviest load of the last plan it was done in, unchanged.
 
 **A movement done one side after the other** (`perSide` in the [seed file](data-model.md#seedmovementsjson), #995) has its reps, its load and its step counted for one side. The athlete notes one number for both sides, the lower one (owner, 2026-12-22): 12 on the left and 11 on the right is noted 11, and the next load follows it.
