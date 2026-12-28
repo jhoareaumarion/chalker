@@ -16,7 +16,7 @@ interface Input {
 }
 
 compare("load-progressions", ({ sessions, movementId, bell, barbell, proposed }: Input) =>
-  loadProgressionNext(sessions, movements, movementId, bell, barbell, proposed),
+  loadProgressionNext(sessions, movements, movementId, bell, barbell, proposed, true),
 );
 
 describe("the load after a session adjusted before its run, in the app (#1366)", () => {
@@ -122,20 +122,29 @@ describe("the load after a plan done with several loads, in the app", () => {
   it("steps up from the heaviest when every planned set reached the top", () => {
     expect(
       next([
-        ["12.5", 15],
-        ["15", 15],
+        ["12.5", 20],
+        ["15", 20],
       ]),
     ).toBe("17.5");
     expect(
       next(
         [
-          ["12.5", 15],
-          ["15", 15],
+          ["12.5", 20],
+          ["15", 20],
         ],
         12,
         PRESCRIPTION_BASE,
         3,
       ),
+    ).toBe("15");
+  });
+
+  it("does not step up at 15 reps when the next load is far (ADR 0075)", () => {
+    expect(
+      next([
+        ["15", 15],
+        ["15", 15],
+      ]),
     ).toBe("15");
   });
 

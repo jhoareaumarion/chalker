@@ -1,5 +1,5 @@
-import { Decimal } from "./decimal";
-import { KILOGRAMS_MAX } from "./kilograms";
+import type { Decimal } from "./decimal";
+import { loadStepsMaxReps, loadStepsNext } from "./load-steps";
 import type { Movements } from "./movement";
 import {
   PRESCRIPTION_BASE,
@@ -13,17 +13,9 @@ import {
 import type { PlannedSet, Session } from "./session";
 import type { RunStep } from "./session-run";
 import { sessionRunSteps } from "./session-run-steps";
-import { type StandardKind, standardsValues } from "./standards";
+import type { StandardKind } from "./standards";
 
 // LoadProgression.cs: the load to propose for a movement from what the athlete really lifted.
-
-/** 2.5 kg on each side of the bar. */
-const BARBELL_STEP_KG = Decimal.of(5);
-
-/** For a movement with neither a barbell nor a bell. */
-const OTHER_STEP_KG = Decimal.of("2.5");
-
-const EMPTY_BAR_KG = Decimal.of(20);
 
 /**
  * The load that follows the last plan in which the athlete did the movement: the heaviest whose sets all reached the
@@ -34,6 +26,7 @@ const EMPTY_BAR_KG = Decimal.of(20);
  * A session whose loads were lightened before its run tells nothing (#1366): the one before it does.
  *
  * The site always starts from the heaviest load, and steps down when any set was short: an accepted difference (#1350).
+ * Its steps are others too, and so is the top of the target when the next load is far (load-steps.ts): `asSite`.
  *
  * `sessions` are the plans done, the most recent first. `bell` is the list the load is taken from, for a dumbbell or a
  * kettlebell. Null when no session tells anything, or when the last that does was planned with another prescription than
@@ -46,7 +39,10 @@ export function loadProgressionNext(
   bell: StandardKind | null,
   barbell: boolean,
   proposed: Prescription,
+  asSite = false,
 ): { readonly loadKg: Decimal; readonly pair: boolean } | null {
+  const kind = { bell, barbell };
+  const step = (load: Decimal, move: Move) => (move === 0 ? load : loadStepsNext(load, move, kind, asSite));
   for (const session of sessions) {
     if (session.adjustment === "lighten") continue;
     const planned = session.plannedSets.filter((p) => p.movementId === movementId && !p.isWarmup);
@@ -62,7 +58,7 @@ export function loadProgressionNext(
     const top = heaviestOf(done);
     if (!top) continue;
 
-    const next = (move: Move) => ({ loadKg: step(top.loadKg, move, bell, barbell), pair: top.pair });
+    const next = (move: Move) => ({ loadKg: step(top.loadKg, move), pair: top.pair });
     if (reps.length === 0) return next(heldMove(held));
 
     const was = plannedWith(reps, proposed);
@@ -71,14 +67,15 @@ export function loadProgressionNext(
     if (prescriptionEquals(was, PRESCRIPTION_POWER)) return next(0);
     const short = done.filter((s) => s.reps !== null && s.reps < was.minReps);
     if (short.length === 0) {
-      const reached = done.length >= reps.length && done.every((s) => s.reps !== null && s.reps >= was.maxReps);
+      const most = loadStepsMaxReps(was, top.loadKg, kind, asSite);
+      const reached = done.length >= reps.length && done.every((s) => s.reps !== null && s.reps >= most);
       return next(reached ? 1 : 0);
     }
     const missed = (load: Decimal) => short.some((s) => s.loadKg?.equals(load));
     const kept = heaviestOf(done.filter((s) => s.loadKg !== null && !missed(s.loadKg)));
     if (kept) return kept;
     const lightest = lightestOf(done) ?? top;
-    return { loadKg: step(lightest.loadKg, -1, bell, barbell), pair: lightest.pair };
+    return { loadKg: step(lightest.loadKg, -1), pair: lightest.pair };
   }
   return null;
 }
@@ -113,18 +110,4 @@ function heldMove(sets: readonly PlannedSet[]): Move {
 function plannedWith(reps: readonly number[], proposed: Prescription): Prescription {
   if (prescriptionEquals(proposed, PRESCRIPTION_POWER)) return PRESCRIPTION_POWER;
   return Math.max(...reps) <= PRESCRIPTION_STRENGTH.maxReps ? PRESCRIPTION_STRENGTH : PRESCRIPTION_BASE;
-}
-
-function step(load: Decimal, move: Move, bell: StandardKind | null, barbell: boolean): Decimal {
-  if (move === 0) return load;
-  if (bell !== null) {
-    // The next standard one; the load itself when there is none that way.
-    const bells = standardsValues(bell).toSorted((a, b) => a.compare(b));
-    return (move > 0 ? bells.find((kg) => kg.greaterThan(load)) : bells.findLast((kg) => kg.lessThan(load))) ?? load;
-  }
-  const next = load.plus((barbell ? BARBELL_STEP_KG : OTHER_STEP_KG).times(move));
-  // Never under the empty bar, unless they already were.
-  const floor = !barbell ? OTHER_STEP_KG : load.lessThan(EMPTY_BAR_KG) ? load : EMPTY_BAR_KG;
-  if (next.lessThan(floor)) return floor;
-  return next.greaterThan(KILOGRAMS_MAX) ? KILOGRAMS_MAX : next;
 }

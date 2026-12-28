@@ -37,10 +37,10 @@ const at = (area: TrainingArea | null, maxes: planner.LiftMaxes): planner.AreaFi
     area,
     barbellKg: (movement, prescription) => {
       const own = maxes[movementKeyOf(movement.name)];
-      if (movement.isLift) return own ? planner.renfoPlannerLoad(own, prescription) : null;
+      if (movement.isLift) return own ? planner.renfoPlannerLoad(own, prescription, true) : null;
       const reference = planner.RENFO_PLANNER_BARBELL_REFERENCES[movement.name];
       const max = reference && maxes[movementKeyOf(reference.lift)];
-      return max ? planner.renfoPlannerBarbellLoad(max, reference.share, prescription) : null;
+      return max ? planner.renfoPlannerBarbellLoad(max, reference.share, prescription, true) : null;
     },
   };
 
@@ -158,9 +158,9 @@ compare("renfo-planners", (input: Input) => {
       const { prescription } = input;
       const loads = [...sweep(input.loads), ...input.odd];
       return {
-        load: joined(loads.map((kg) => planner.renfoPlannerLoad(kg, prescription))),
+        load: joined(loads.map((kg) => planner.renfoPlannerLoad(kg, prescription, true))),
         barbell: ["0.65", "0.9", "1.05"].map((share) =>
-          joined(loads.map((kg) => planner.renfoPlannerBarbellLoad(kg, Decimal.of(share), prescription))),
+          joined(loads.map((kg) => planner.renfoPlannerBarbellLoad(kg, Decimal.of(share), prescription, true))),
         ),
         bells: (["dumbbell", "kettlebell"] as const).map((kind) =>
           ["0.1", "0.25", "0.4", "0.45"].map((share) => {

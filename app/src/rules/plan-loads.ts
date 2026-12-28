@@ -2,6 +2,7 @@ import type { Day } from "./days";
 import { Decimal } from "./decimal";
 import { frenchNumber } from "./french";
 import { loadProgressionNext } from "./load-progression";
+import { type LoadKind, loadStepsMaxReps } from "./load-steps";
 import { type Movement, type Movements, movementKeyOf } from "./movement";
 import { type MovementCatalogue, movementCatalogueFind, type SeedMovement } from "./movement-catalogue";
 import { movementCatalogueRatiosFor } from "./movement-catalogue-rules";
@@ -29,7 +30,7 @@ import {
 } from "./renfo-planner-rules";
 import type { RepMaxRecord } from "./rep-max-record";
 import type { Session } from "./session";
-import { standardsFor } from "./standards";
+import { type StandardKind, standardsFor } from "./standards";
 import { compareText } from "./strings";
 
 // Pages/Sessions/Plan.cshtml.cs: the load each movement of a proposed Renfo starts with.
@@ -42,6 +43,8 @@ export interface PlanData {
   /** `planHistory` of the athlete's sessions. */
   readonly history: readonly Session[];
   readonly today: Day;
+  /** Proposes as the frozen site does, without what ADR 0073, 0074 and 0075 changed: for the comparison with the C# only. */
+  readonly asSite?: boolean;
 }
 
 /** The quantity of a line as the form takes it: the code of its unit, and its value with a comma. */
@@ -168,12 +171,32 @@ export function planHoldOf(data: PlanData, movement: Movement, barKg: Decimal, t
 /** A 1RM as the pages say it, to 0.5 kg. */
 const half = ({ loadKg }: OneRepMax) => frenchNumber(loadKg.times(2).round(0, "awayFromZero").dividedBy(2), "0.##");
 
+function loadKindOf({ catalogue }: Pick<PlanData, "catalogue">, movement: Movement): LoadKind {
+  const names = movementCatalogueFind(catalogue, movement.nameKey)?.implements ?? null;
+  return { bell: standardsFor(names, "kg"), barbell: movement.isLift || names?.includes("barbell") === true };
+}
+
+/**
+ * The top of the target of a movement at the load proposed: it is higher when the next load is far (ADR 0075). A dumbbell
+ * or a kettlebell without a load of its own is proposed with that of the profile.
+ */
+export function planMaxReps(
+  data: PlanData,
+  movement: Movement,
+  prescription: Prescription,
+  defaultFor: (kind: StandardKind) => Decimal,
+): number {
+  const kind = loadKindOf(data, movement);
+  const load = planLoad(data, movement, prescription);
+  const kg = load ? Decimal.of(load.value.replace(",", ".")) : kind.bell && defaultFor(kind.bell);
+  return kg ? loadStepsMaxReps(prescription, kg, kind, data.asSite) : prescription.maxReps;
+}
+
 /** The load that follows what was lifted from a plan before. */
 function liftedLoad(data: PlanData, movement: Movement, prescription: Prescription): PlannedLoad | null {
-  const names = movementCatalogueFind(data.catalogue, movement.nameKey)?.implements ?? null;
-  const barbell = movement.isLift || names?.includes("barbell") === true;
-  const bell = standardsFor(names, "kg");
-  const next = loadProgressionNext(data.history, data.movements, movement.id, bell, barbell, prescription);
+  const { bell, barbell } = loadKindOf(data, movement);
+  const { history, movements, asSite } = data;
+  const next = loadProgressionNext(history, movements, movement.id, bell, barbell, prescription, asSite);
   return next && kilograms(next.loadKg, next.pair);
 }
 
@@ -181,16 +204,19 @@ function liftedLoad(data: PlanData, movement: Movement, prescription: Prescripti
 function loadFromMax(data: PlanData, movement: Movement, prescription: Prescription): PlannedLoad | null {
   const { name } = movement;
   const itself = movement.isLift ? maxOf(data, movement) : null;
-  if (itself) return kilograms(renfoPlannerLoad(itself.loadKg, prescription));
+  if (itself) return kilograms(renfoPlannerLoad(itself.loadKg, prescription, data.asSite));
 
   const barbell = own(RENFO_PLANNER_BARBELL_REFERENCES, name);
   if (barbell) {
     const max = maxOfLift(data, barbell.lift);
-    if (max) return kilograms(renfoPlannerBarbellLoad(max.loadKg, barbell.share, prescription));
+    if (max) return kilograms(renfoPlannerBarbellLoad(max.loadKg, barbell.share, prescription, data.asSite));
     // Without one, a hold may estimate the 1RM of its reference lift from another lift.
     const estimate = own(RENFO_PLANNER_HOLD_ESTIMATES, name);
     const from = estimate && maxOfLift(data, estimate.from);
-    return from && kilograms(renfoPlannerBarbellLoad(from.loadKg.times(estimate.ratio), barbell.share, prescription));
+    return (
+      from &&
+      kilograms(renfoPlannerBarbellLoad(from.loadKg.times(estimate.ratio), barbell.share, prescription, data.asSite))
+    );
   }
 
   const reference = own(RENFO_PLANNER_BELL_REFERENCES, name);

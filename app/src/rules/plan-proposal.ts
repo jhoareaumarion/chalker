@@ -8,7 +8,7 @@ import { movementCatalogueOfSkill } from "./movement-catalogue-rules";
 import type { MovementChoice, MovementChoices } from "./movement-choices";
 import { partTextDuration } from "./part-text";
 import { type TrainingArea, trainingAreaAllows } from "./place-catalogue";
-import { type PlanData, planBarbellKg, planHold, planLoad, planMaxes } from "./plan-loads";
+import { type PlanData, planBarbellKg, planHold, planLoad, planMaxes, planMaxReps } from "./plan-loads";
 import type { PlanRegression, PlanText } from "./plan-text";
 import type { PrAttempt } from "./pr-attempts";
 import { quantityCode } from "./quantity";
@@ -90,8 +90,6 @@ export interface PlanSetup {
   /** The setting of the site, on by default: without it no warm-up is proposed nor marked. */
   readonly warmupEnabled: boolean;
   readonly text: PlanText;
-  /** Proposes as the frozen site does, without what ADR 0073 and ADR 0074 changed: for the comparison with the C# only. */
-  readonly asSite?: boolean;
 }
 
 /** A chosen lift: the 1RM it starts from, its Force part, and the same as the chart and the tiles read it. */
@@ -250,7 +248,7 @@ export function planPropose(plan: Plan): PlanProposal {
           progress,
           at,
           ofSkill(plan),
-          plan.asSite,
+          data.asSite,
         );
   if (lifts.length === 0 && at && proposal.blocks.length === 0) return { parts: [], summary: null };
 
@@ -378,7 +376,8 @@ export function planPracticeText({ text }: Plan, { kind, instruction }: Practice
  * tree are there once their skill is achieved, at half of its goal (ADR 0074).
  */
 function warmupPart(plan: Plan, proposal: RenfoProposal): PartForm {
-  const { data, choices, area, text, progress, asSite } = plan;
+  const { data, choices, area, text, progress } = plan;
+  const { asSite } = data;
   const muscles = new Set(renfoProposalMovements(proposal).flatMap((name) => seedOf(plan, name).muscles.principal));
   const unlocked = (movement: SeedMovement) => {
     const key = WARMUP_ASKS_FOR[movement.name] ?? skillOf(plan, movement)?.key;
@@ -430,9 +429,12 @@ export interface PlannedReps {
  * reps follows the athlete's best while it is under those of the prescription: 12 reps would be out of reach.
  */
 export function planRepsOf(plan: Plan, name: string, prescription: Prescription): PlannedReps {
-  const { reps, minReps, maxReps } = prescription;
-  const best = plan.asSite || !prescriptionEquals(prescription, PRESCRIPTION_BASE) ? null : bestOf(plan, name);
-  if (best === null || best >= minReps) return { reps, minReps, maxReps, byBest: false };
+  const { reps, minReps } = prescription;
+  const best = plan.data.asSite || !prescriptionEquals(prescription, PRESCRIPTION_BASE) ? null : bestOf(plan, name);
+  if (best === null || best >= minReps) {
+    const maxReps = planMaxReps(plan.data, movementNamed(plan, name), prescription, planDefaultFor(plan));
+    return { reps, minReps, maxReps, byBest: false };
+  }
   if (best === 0) return { reps: 1, minReps: 1, maxReps: 3, byBest: true };
   const half = Math.ceil(best / 2);
   return { reps: half, minReps: half, maxReps: Math.max(best, 2), byBest: true };
@@ -473,12 +475,23 @@ export function planTarget(
   const counted = lines
     .filter((l) => !isTimed(l.name))
     .map((l) => ({ ...l, own: planRepsOf(plan, l.name, l.prescription) }));
+  const usual = counted.filter((l) => !l.own.byBest);
+  // One whose next load is far aims higher (ADR 0075): it is named, unless all those of its prescription do.
+  const isFar = (l: (typeof usual)[number]) => l.own.maxReps !== l.prescription.maxReps;
+  const near = usual.filter(
+    (l) => !isFar(l) || usual.every((o) => isFar(o) || !prescriptionEquals(o.prescription, l.prescription)),
+  );
   const reps = [
-    ...distinct(counted.filter((l) => !l.own.byBest).map((l) => l.prescription)).map((p) =>
-      prescriptionEquals(p, PRESCRIPTION_POWER)
-        ? text("Plan.Part.Power", String(p.reps))
-        : text("Plan.Part.Reps", String(p.minReps), String(p.maxReps)),
-    ),
+    ...near
+      .filter((l, i) => near.findIndex((o) => prescriptionEquals(o.prescription, l.prescription)) === i)
+      .map(({ prescription, own }) =>
+        prescriptionEquals(prescription, PRESCRIPTION_POWER)
+          ? text("Plan.Part.Power", String(prescription.reps))
+          : text("Plan.Part.Reps", String(own.minReps), String(own.maxReps)),
+      ),
+    ...usual
+      .filter((l) => !near.includes(l))
+      .map(({ name, own }) => text("Plan.Part.Reps.Far", name, String(own.minReps), String(own.maxReps))),
     ...counted
       .filter((l) => l.own.byBest)
       .map(({ name, own }) => text("Plan.Part.Reps.Best", name, String(own.minReps), String(own.maxReps))),

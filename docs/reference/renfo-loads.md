@@ -4,7 +4,7 @@ What the loads prefilled in a proposed Renfo rest on ([ADR 0029](../explanation/
 
 ## Decisions of the owner (2026-12-13)
 
-- A barbell load moves in steps of 5 kg, 2.5 kg on each side.
+- A barbell load moves in steps of 5 kg, 2.5 kg on each side. In the app, of 2.5 kg under 75 kg (owner, 2026-12-28, [ADR 0075](../explanation/adr/0075-progression-of-a-renfo.md)).
 - A dumbbell or kettlebell load is the closest weight available.
 - A dumbbell load is derived from the 1RM of a barbell lift.
 - That no skill lists a kettlebell movement was not meant: the choice of movements is to rest on science. See [Kettlebell movements as support of a skill](kettlebell-support.md).
@@ -23,11 +23,20 @@ So a heavier set tried once and missed does not set the next load (owner, 2026-1
 
 **The site keeps its rule**, an accepted difference as it is frozen: it always starts from the heaviest load used, and steps down once when any set was short. With one load for the whole movement, both give the same.
 
-The target is that of the prescription the movement was planned with (#357): 12 to 15 reps in base, 3 to 6 in strength. No column stores the prescription ([ADR 0035](../explanation/adr/0035-types-of-renfo.md)): it is strength when the reps planned for the working sets of the movement are all 6 or fewer, else base. A plan of before the types, at 12 reps, reads as base; an athlete who rewrites the reps of a plan across 6 changes how it is read.
+The target is that of the prescription the movement was planned with (#357): 12 to 15 reps in base (to 20 when the next load is far, below), 3 to 6 in strength. No column stores the prescription ([ADR 0035](../explanation/adr/0035-types-of-renfo.md)): it is strength when the reps planned for the working sets of the movement are all 6 or fewer, else base. A plan of before the types, at 12 reps, reads as base; an athlete who rewrites the reps of a plan across 6 changes how it is read.
 
 When that last plan held the movement with another prescription than the one now proposed (strength then base, or the reverse), what was lifted is not used: the load starts again from the 1RM, by the shares below. 85 % and 65 % of a 1RM are not on one scale.
 
-A step is 5 kg on a barbell (never down under the empty bar), the next standard dumbbell or kettlebell, or 2.5 kg for a movement with neither. The shares below apply to a movement never done from a plan.
+A step is the next standard dumbbell or kettlebell, or 2.5 kg for a movement with neither. On a barbell, never down under the empty bar, it is in the app (`load-steps.ts`, [ADR 0075](../explanation/adr/0075-progression-of-a-renfo.md)):
+
+| Barbell | Under 75 kg | At 75 kg | Over 75 kg |
+| --- | --- | --- | --- |
+| Up | 2.5 kg | 5 kg | 5 kg |
+| Down | 2.5 kg | 2.5 kg | 5 kg |
+
+The site keeps 5 kg everywhere. The step is the same for every barbell load of a Renfo part, held ones included. The shares below apply to a movement never done from a plan.
+
+**The top of the target in base is 20 reps, not 15, when the next load is over 10 % heavier**, in the app: every dumbbell and kettlebell but the heaviest, and a barbell under 25 kg. The part says so: « Bicep curl : 12 à 20 reps, car la charge suivante est loin. » Strength and power do not change.
 
 **A power movement does not step** (Hang power clean, Hang power snatch, Push jerk; decided with the owner for #357). Its load is always 65 % of its current 1RM, so it moves only when the 1RM does: with a target of exactly 3 reps, "every set at the top" would raise it at every session, and a power load is meant to stay light and fast. Without a 1RM, it is proposed with the heaviest load of the last plan it was done in, unchanged.
 
@@ -95,9 +104,9 @@ A held movement is proposed for 4 sets of 30 to 45 s with 90 s of rest. Its shar
 | Overhead hold | Strict press | 1.00 for the **whole** bar | 65 % | D | no study of the hold; [10], [12] |
 | Front rack hold | Front squat | 1.00 for the **whole** bar | 65 % | D | no study of the hold; [10] |
 
-A barbell load is to the nearest 5 kg and never under the empty 20 kg bar. For a strict press of 50 kg the Overhead hold starts at 35 kg; for a front squat of 80 kg the Front rack hold starts at 50 kg; for a deadlift of 100 kg the Farmer carry aims at 29 kg a hand, so two kettlebells of 32 kg.
+A barbell load is rounded as in [Barbell movements that are not lifts](#barbell-movements-that-are-not-lifts). For a strict press of 50 kg the Overhead hold starts at 32.5 kg (35 kg on the site); for a front squat of 80 kg the Front rack hold starts at 52.5 kg (50 kg on the site); for a deadlift of 100 kg the Farmer carry aims at 29 kg a hand, so two kettlebells of 32 kg.
 
-Without a record of the Front squat, its 1RM is estimated for the Front rack hold from the Back squat × 0.82 ([lift-links.md](lift-links.md), class B, 0.79 to 0.96; owner, 2026-12-18, #714), in `RenfoPlanner.HoldEstimates`: a Back squat of 90 kg gives 74 kg, so 50 kg to start with. It is never saved as a record, and the other supports loaded from the Front squat keep no load without one.
+Without a record of the Front squat, its 1RM is estimated for the Front rack hold from the Back squat × 0.82 ([lift-links.md](lift-links.md), class B, 0.79 to 0.96; owner, 2026-12-18, #714), in `RenfoPlanner.HoldEstimates`: a Back squat of 90 kg gives 74 kg, so 47.5 kg to start with (50 kg on the site). It is never saved as a record, and the other supports loaded from the Front squat keep no load without one.
 
 ### What was found
 
@@ -127,7 +136,7 @@ A first load that is too light costs one session: the load steps up when every s
 
 ## Barbell movements that are not lifts
 
-A share of the 1RM of the reference lift, then the 65 % above, to the nearest 5 kg and never under the empty 20 kg bar (#318). The held ones (Front rack hold, Overhead hold) have their shares in [Held movements](#held-movements). Numbers are read by a research agent on 2026-12-14; the owner has not checked them.
+A share of the 1RM of the reference lift, then the 65 % above, never under the empty 20 kg bar (#318). It is to the nearest 2.5 kg under 75 kg and to the nearest 5 kg from there in the app, as its steps ([ADR 0075](../explanation/adr/0075-progression-of-a-renfo.md)); to the nearest 5 kg on the site. The held ones (Front rack hold, Overhead hold) have their shares in [Held movements](#held-movements). Numbers are read by a research agent on 2026-12-14; the owner has not checked them.
 
 | Movement | Reference lift | Share | Grade | Basis |
 |---|---|---|---|---|

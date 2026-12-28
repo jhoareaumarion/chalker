@@ -1,4 +1,5 @@
 import { Decimal } from "./decimal";
+import { loadStepsRoundBarbell } from "./load-steps";
 import { movementKeyOf } from "./movement";
 import {
   type MovementCatalogue,
@@ -162,7 +163,6 @@ const LIFT_WARMUP = [
 ];
 
 const LIFT_STEP_KG = Decimal.of("2.5");
-const BARBELL_STEP_KG = Decimal.of(5);
 const EMPTY_BAR_KG = Decimal.of(20);
 
 /** How far under the lightest bell a load may be and still start with it. */
@@ -436,13 +436,17 @@ export function renfoPlannerTypeOf(
   return replaced === null || (listed(replaced) ?? "base") === "base" ? "base" : "strength";
 }
 
-/** The barbell load to start with for a lift of this 1RM, to the nearest 5 kg. */
-export const renfoPlannerLoad = (oneRepMaxKg: Decimal, prescription: Prescription) =>
-  nearest(oneRepMaxKg.times(prescription.loadShare), BARBELL_STEP_KG);
+/** The barbell load to start with for a lift of this 1RM, rounded as its steps (load-steps.ts). */
+export const renfoPlannerLoad = (oneRepMaxKg: Decimal, prescription: Prescription, asSite = false) =>
+  loadStepsRoundBarbell(oneRepMaxKg.times(prescription.loadShare), asSite);
 
 /** The barbell load of a movement that is not a lift, from the 1RM of its reference: never under the empty bar. */
-export const renfoPlannerBarbellLoad = (liftMaxKg: Decimal, share: Decimal, prescription: Prescription) =>
-  heaviest(EMPTY_BAR_KG, renfoPlannerLoad(liftMaxKg.times(share), prescription));
+export const renfoPlannerBarbellLoad = (
+  liftMaxKg: Decimal,
+  share: Decimal,
+  prescription: Prescription,
+  asSite = false,
+) => heaviest(EMPTY_BAR_KG, renfoPlannerLoad(liftMaxKg.times(share), prescription, asSite));
 
 /** The closest standard bell, the lighter of two as close; null when the load is too far under the lightest. */
 export function renfoPlannerBellLoad(
