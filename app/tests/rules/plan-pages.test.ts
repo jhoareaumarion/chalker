@@ -117,16 +117,19 @@ const propose = (plan: Plan | null) => planPropose(made(plan)).parts.map(shown);
 const bench = record("Bench press", 1, 100, today);
 
 const BASE = "Base · 12 à 15 reps, en gardant 1 à 3 reps en réserve.";
+const FAR = BASE.replace("15", "20");
 const STRENGTH = "Force · 3 à 6 reps, en gardant 1 à 3 reps en réserve.";
 const POWER = "Puissance · 3 reps rapides, loin de l'échec.";
+
+const asOnTheSite = (plan: Plan): Plan => ({ ...plan, data: { ...plan.data, asSite: true } });
 
 describe("a Renfo for skills", () => {
   it("is in base without a 1RM, in strength with one, and in the type asked for", () => {
     const [, first] = propose(forSkills(["ring-row"]));
-    expect(first).toBe(`4 x DB Row 12 12,5 kg, Bicep curl 12 12,5 kg, Rest 1:30: Superset A · ${BASE}`);
+    expect(first).toBe(`4 x DB Row 12 12,5 kg, Bicep curl 12 12,5 kg, Rest 1:30: Superset A · ${FAR}`);
     expect(propose(forSkills(["ring-row"], { records: [bench] })).slice(1, 3)).toEqual([
-      `5 x Pendlay row 5 70 kg, Rest 2:30: ${STRENGTH}`,
-      `4 x Bicep curl 12 12,5 kg, Rest 1:30: ${BASE}`,
+      `5 x Pendlay row 5 72,5 kg, Rest 2:30: ${STRENGTH}`,
+      `4 x Bicep curl 12 12,5 kg, Rest 1:30: ${FAR}`,
     ]);
     expect(propose(forSkills(["ring-row"], { records: [bench], asked: { "ring-row": "base" } }))[1]).toMatch(/^4 x /);
     expect(made(forSkills(["ring-row"], { records: [bench], asked: { "ring-row": "power" } })).types).toEqual({
@@ -160,7 +163,7 @@ describe("a Renfo for skills", () => {
 
   it("loads a movement from its reference lift, and a carry in each hand", () => {
     const shrug = propose(forSkills(["half-wall-walk"], { records: [record("Strict press", 1, 100, today)] }));
-    expect(shrug.join()).toContain("Overhead shrug 12 60 kg");
+    expect(shrug.join()).toContain("Overhead shrug 12 57,5 kg");
     const carry = propose(forSkills(["box-knee-raise"], { records: [record("Deadlift", 1, 100, today)] }));
     expect(carry.join()).toContain("Farmer carry 32 kg x 2");
   });
@@ -296,10 +299,12 @@ describe("another movement on a line", () => {
     const plan = made(forSkills(["ring-row"]));
     const { parts } = planPropose(plan);
     const row = changed(move(plan, parts, 1, 0, choice(plan, "Pendlay row")));
-    expect(shown(row.part)).toBe(`4 x Pendlay row 12, Bicep curl 12 12,5 kg, Rest 1:30: Superset A · ${BASE}`);
+    expect(shown(row.part)).toBe(
+      `4 x Pendlay row 12, Bicep curl 12 12,5 kg, Rest 1:30: Superset A · ${BASE} Bicep curl : 12 à 20 reps, car la charge suivante est loin.`,
+    );
     const held = changed(move(plan, parts, 1, 1, choice(plan, "Plank")));
     expect(shown(held.part)).toBe(
-      "4 x DB Row 12 12,5 kg, Plank 30 s, Rest 1:30: Superset A · Base · 12 à 15 reps, en gardant 1 à 3 reps en réserve. Tenues : 30 à 45 s.",
+      "4 x DB Row 12 12,5 kg, Plank 30 s, Rest 1:30: Superset A · Base · 12 à 20 reps, en gardant 1 à 3 reps en réserve. Tenues : 30 à 45 s.",
     );
     const mine = parts.map((p, i) => (i === 1 ? { ...p, description: "Lentement" } : p));
     expect(changed(move(plan, mine, 1, 0, choice(plan, "Pendlay row"))).part.description).toBe("Lentement");
@@ -331,7 +336,7 @@ describe("another movement on a line", () => {
     const { parts } = planPropose(plan);
     const power = changed(move(plan, parts, 1, 0, choice(plan, "Hang power clean")));
     expect(shown(power.part)).toBe(
-      `4 x Hang power clean 3, Bicep curl 12 12,5 kg, Rest 1:30: Superset A · Base + Puissance · 12 à 15 reps, en gardant 1 à 3 reps en réserve. 3 reps rapides, loin de l'échec.`,
+      `4 x Hang power clean 3, Bicep curl 12 12,5 kg, Rest 1:30: Superset A · Base + Puissance · 12 à 20 reps, en gardant 1 à 3 reps en réserve. 3 reps rapides, loin de l'échec.`,
     );
     expect(changed(move(plan, parts, 1, 0, choice(plan, "Row erg"))).part.reps[0]).toBeNull();
   });
@@ -559,7 +564,7 @@ describe("the warm-up", () => {
   });
 
   it("keeps the rule of the site for the comparison", () => {
-    expect(warmup({ ...forBench(), asSite: true }).join()).toContain("x Push-up 10");
+    expect(warmup(asOnTheSite(forBench())).join()).toContain("x Push-up 10");
   });
 });
 
@@ -614,7 +619,7 @@ describe("the reps of a movement without a load", () => {
   it("are those of the line only, in a superset", () => {
     const levels = { ...known(3), "ring-row": 3 };
     const plan = forPike(3, { levels }, ["ring-row", "pike-push-up"]);
-    expect(pike(plan)).toMatch(/^4 x Pike push-up 2, Bicep curl 12.*Rest 1:30: Superset . · Base · 12 à 15 reps/);
+    expect(pike(plan)).toMatch(/^4 x Pike push-up 2, Bicep curl 12.*Rest 1:30: Superset . · Base · 12 à 20 reps/);
     expect(pike(plan)).toContain("en réserve. Pike push-up : 2 à 3 reps, d'après ton meilleur enchaînement.");
   });
 
@@ -630,6 +635,6 @@ describe("the reps of a movement without a load", () => {
   });
 
   it("stay 12 to 15 for the comparison with the site", () => {
-    expect(pike({ ...forPike(3), asSite: true })).toBe(`4 x Pike push-up 12, Rest 1:30: ${BASE}`);
+    expect(pike(asOnTheSite(forPike(3)))).toBe(`4 x Pike push-up 12, Rest 1:30: ${BASE}`);
   });
 });

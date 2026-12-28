@@ -53,15 +53,14 @@ interface Athlete {
 function planOf(given: Athlete): Plan {
   const { records, history, barKg, sex, partRestSeconds } = given;
   const setup: PlanSetup = {
-    data: { catalogue: movementCatalogue, movements, records, history, today: "2026-12-14" },
+    // What the app changed (ADR 0073, 0074 and 0075) is tested in plan-pages.test.ts and load-steps.test.ts.
+    data: { catalogue: movementCatalogue, movements, records, history, today: "2026-12-14", asSite: true },
     choices,
     tree: skillCatalogue,
     progress: newSkillProgress(skillCatalogue, given.levels),
     athlete: { ...newAthlete(), barKg, sex, partRestSeconds },
     warmupEnabled: given.warmups,
     text: planTexts,
-    // The app gives other reps to a movement without a load (ADR 0073), tested in plan-pages.test.ts.
-    asSite: true,
   };
   const area = placeCatalogueFindArea(placeCatalogue, given.area);
   const ids = given.lifts.map((name) => movement(name).id);

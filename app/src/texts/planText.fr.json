@@ -3,6 +3,7 @@
   "Plan.Part.Superset": "Superset {0} · {1}",
   "Plan.Part.Reps": "{0} à {1} reps, en gardant 1 à 3 reps en réserve.",
   "Plan.Part.Reps.Best": "{0} : {1} à {2} reps, d'après ton meilleur enchaînement.",
+  "Plan.Part.Reps.Far": "{0} : {1} à {2} reps, car la charge suivante est loin.",
   "Plan.Part.Target": "{0} · {1}",
   "Plan.Part.Type.Base": "Base",
   "Plan.Part.Type.Strength": "Force",
