@@ -102,8 +102,11 @@ it.each(migrations.map((_, index) => index + 1))("version %i becomes the newest 
   expect(await database.all(bookings)).toHaveLength(version < 7 ? 0 : 2);
   expect(await database.all(siteSwitches)).toHaveLength(version < 8 ? 0 : 1);
   // Nothing was in max before the column (ADR 0071).
-  const lines = (await database.all(sessions)).flatMap(({ parts }) => parts.flatMap((part) => part.movements));
+  const every = await database.all(sessions);
+  const lines = every.flatMap(({ parts }) => parts.flatMap((part) => part.movements));
   expect(lines.some((line) => line.maxUnit === "cal")).toBe(version >= 6);
+  // Nor was any adjustment kept (#1366).
+  expect(every.some((session) => session.adjustment === "lighten")).toBe(version >= 9);
   published.close();
   await fresh.close();
   await database.close();

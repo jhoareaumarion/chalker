@@ -32,9 +32,14 @@ export interface Session {
   readonly remindedAfterAt: string | null;
   /** The sets as planned, kept when a plan becomes a done session. */
   readonly plannedSets: readonly PlannedSet[];
+  /** What was changed of the plan before its run; absent for a plan, and for a run that followed it. Of the app only. */
+  readonly adjustment?: PlanAdjustment;
   /** In no particular order: sort by `position`. */
   readonly parts: readonly SessionPart[];
 }
+
+/** Lightened, replaced by an active recovery, or lightened in its WODs only. */
+export type PlanAdjustment = "lighten" | "recover" | "lightenWod";
 
 /** Where the duration of a session comes from. */
 export type DurationSource = "run" | "typed";

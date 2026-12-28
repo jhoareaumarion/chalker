@@ -93,8 +93,10 @@ export function sessionReplace(
 ): Session {
   // A plan moved to another time is reminded again.
   const moved = input.performedOn !== session.performedOn || input.performedAt !== session.performedAt;
+  const { adjustment, ...kept } = session;
   return {
-    ...session,
+    ...kept,
+    ...(adjustment && !input.planned && { adjustment }),
     plannedSets: session.isPlanned && !input.planned ? withPlan(session, held, movements, newId) : session.plannedSets,
     remindedBeforeAt: moved ? null : session.remindedBeforeAt,
     remindedAfterAt: moved ? null : session.remindedAfterAt,

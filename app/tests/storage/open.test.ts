@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { Database, save } from "../../src/storage/database";
 import { migrations } from "../../src/storage/migrations/migrations";
 import { COPY, MigrationError, NAME, NewerDatabaseError, openFile } from "../../src/storage/open";
-import { type Sqlite, type SqliteFile, statement } from "../../src/storage/sqlite";
+import { type Row, type Sqlite, type SqliteFile, statement } from "../../src/storage/sqlite";
 import { bookings, sessions, siteSwitches } from "../../src/storage/tables";
 import { everything, held } from "./held";
 import { allSessions, fill, siteSwitch, withoutSwitch } from "./made-up";
@@ -78,14 +78,19 @@ describe("A migration", () => {
   it("brings a logbook of version 7 to the switch, with its classes booked", async () => {
     const sqlite = await newSqlite();
     const former = await openFile(sqlite, migrations.slice(0, 7));
+    // Today's code writes a column that came later (#1366): it is there for the time of the writing.
+    await former.run([statement("alter table sessions add column adjustment text")]);
     await new Database(former).write(...withoutSwitch);
+    await former.run([statement("alter table sessions drop column adjustment")]);
     const { rows: before, version } = await everything(former);
     expect(version).toEqual([{ user_version: 7 }]);
     await former.close();
 
     const file = await openFile(sqlite);
     const { rows: after } = await everything(file);
-    expect(after).toEqual(before); // a table without a row is not in either
+    // Nothing tells what those sessions were adjusted by. A table without a row is not in either.
+    const formerSessions = (before.sessions as Row[]).map((row) => ({ ...row, adjustment: null }));
+    expect(after).toEqual({ ...before, sessions: formerSessions });
     const database = new Database(file);
     expect((await database.all(bookings)).length).toBe(2);
     expect(await database.all(siteSwitches)).toEqual([]);
