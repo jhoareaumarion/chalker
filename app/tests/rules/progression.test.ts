@@ -321,3 +321,36 @@ describe("sessions done to the letter", () => {
     expect(new Set(followed("Bench press", 5, PRESCRIPTION_BASE, bench, 0))).toEqual(new Set(["12 × 60"]));
   });
 });
+
+describe("a heavy day (ADR 0075, section 6)", () => {
+  /** The sessions, the most recent first, the first one done on a heavy day. */
+  const afterHeavy = (name: string, sessions: readonly Did[], prescription = PRESCRIPTION_BASE) => {
+    const history = sessions.map((one, i) => did(name, addDays("2026-12-20", -i), one));
+    const plan = planOf(history);
+    const heavy = { ...plan, data: { ...plan.data, heavyDays: new Set([history[0]?.id ?? ""]) } };
+    return proposed(heavy, name, prescription);
+  };
+  const bench = (...sessions: Did[]) => afterHeavy("Bench press", sessions);
+  const miss = { reps: 13, kg: 60, done: [13, 12, 11, 10] };
+
+  it("is no miss: the time before tells", () => {
+    expect(bench(miss, miss)).toBe("13 × 60");
+    expect(bench(miss, { reps: 12, kg: 60 })).toBe("13 × 60");
+    expect(bench({ ...miss, kg: "62.5" }, { reps: 15, kg: 60 })).toBe("12 × 62,5");
+  });
+
+  it("leaves the plan as it was when nothing before tells, or only the other prescription", () => {
+    expect(bench(miss)).toBe("13 × 60");
+    expect(bench(miss, { reps: 5, kg: 85 })).toBe("13 × 60");
+  });
+
+  it("does not start from a load that was lowered that day", () => {
+    expect(bench({ reps: 12, kg: "62.5", loads: [50, 50, 50, 50] }, { reps: 15, kg: 60 })).toBe("12 × 62,5");
+    expect(bench({ reps: 12, kg: "62.5", loads: [50, 50, 50, 50] })).toBe("12 × 62,5");
+  });
+
+  it("counts what went well", () => {
+    expect(bench({ reps: 12, kg: 60 }, miss)).toBe("13 × 60");
+    expect(bench({ reps: 15, kg: 60 })).toBe("12 × 62,5");
+  });
+});

@@ -11,6 +11,7 @@ import {
   firstPrSearchRestSeconds,
 } from "./first-pr-search";
 import { forceRestsOf } from "./force-rests";
+import { type Rise, risesHeld } from "./heavy-day";
 import { localTime } from "./local-time";
 import { type Movements, movementKeyOf } from "./movement";
 import { type MovementCatalogue, movementCatalogueFind, type SeedMovement } from "./movement-catalogue";
@@ -370,6 +371,8 @@ export interface RunEnd {
   /** The duration typed on the summary. */
   readonly durationMinutes: number | null;
   readonly adjustment: RunAdjustment | null;
+  /** The lines that a heavy day held at the last time. */
+  readonly held?: readonly Rise[];
 }
 
 /** Why nothing was saved: `Run.Problem.*` of the site. */
@@ -398,7 +401,8 @@ export function runSave(
   const refused = (problem: RunProblem, scores: readonly string[] = []) => ({ session: null, problem, scores });
   if (!runIsRunnable(planned, localTime(new Date(now), zone).day)) return refused("done");
   if (end.plannedAt !== planned.updatedAt) return refused("changed");
-  const plan = end.adjustment ? runAdjust(planned, end.adjustment, movements, words, newId).session : planned;
+  const own = risesHeld(planned, end.held ?? []);
+  const plan = end.adjustment ? runAdjust(own, end.adjustment, movements, words, newId).session : own;
 
   const variants = runVariants(end.results, sessionRunSteps(plan, movements), boxCm, movements, words.movements);
   const done = new Map<number, RunResult>();

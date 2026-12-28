@@ -30,7 +30,7 @@ What a movement counted in reps is proposed with follows the last of the 30 late
 - **The part says a target of its own** when its bottom or its top is not that of its prescription: « DB Row : 10 à 20 reps, car la charge suivante est loin. »
 - **The proposal says why**, one line a movement: « +1 rep : tout réussi la dernière fois ». None the first time, nor once the athlete changed the reps or the load.
 
-A session lightened before its run is passed over, and a last time with the other prescription starts again, both as in the next section.
+A day of great fatigue or soreness [holds the rise](session-preparation.md#a-heavy-day-holds-the-rise-adr-0075), and what was missed that day does not count. A session lightened before its run is passed over, and a last time with the other prescription starts again, both as in the next section.
 
 ## Loads follow what was lifted
 

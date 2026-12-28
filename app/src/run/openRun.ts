@@ -6,6 +6,7 @@ import { isOnScreen } from "../onScreen";
 import type { Athlete } from "../rules/athlete";
 import { automaticPrsApply } from "../rules/automatic-prs";
 import type { Decimal } from "../rules/decimal";
+import { isHeavyDay, type Rise, risesHeld } from "../rules/heavy-day";
 import type { Movements } from "../rules/movement";
 import { renfoPlannerSkillsets } from "../rules/renfo-planner-rules";
 import type { RepMaxRecord } from "../rules/rep-max-record";
@@ -91,12 +92,16 @@ export interface RunSource {
   readonly draft: string | null;
   /** The phone went on with it while the page was not there. */
   readonly isFollowed: boolean;
+  /** What a heavy day holds back: `risesOf` the plan. */
+  readonly rises: readonly Rise[];
 }
 
 /** The plan of the run, once adjusted or not. */
 export interface RunSetup {
   readonly adjustment: RunAdjustment | null;
   readonly adjusted: AdjustedRun;
+  /** The lines that a heavy day holds at the last time. */
+  readonly held: readonly Rise[];
   readonly blocks: readonly RunBlock[];
   readonly plan: RunPlan;
   readonly key: string;
@@ -109,8 +114,10 @@ export interface RunState extends RunSetup {
   /** Why the progress that was kept is not there. */
   readonly lost: "changed" | "unreadable" | null;
   readonly rpe: number | null;
-  /** What was answered before the run; null when nothing was. It is only kept: nothing reads it (ADR 0070). */
+  /** What was answered before the run; null when nothing was (ADR 0070). A heavy day holds the rise (ADR 0075). */
   readonly feeling: Feeling | null;
+  /** The athlete keeps the plan as it is on a heavy day. */
+  readonly keepsPlan: boolean;
 }
 
 /** What the athlete can do, by the button. */
@@ -304,10 +311,26 @@ export class OpenRun {
   /** « Alléger la séance », or its undoing: before the run begins. */
   adjust(kind: RunAdjustment | null) {
     if (this.#state.get().progress.startedAt !== null || this.isBouncing()) return;
-    const setup = setupOf(this.source, kind);
+    this.#setUp({ adjustment: kind });
+  }
+
+  /** « Garder la séance prévue » on a heavy day, or its undoing: before the run begins. */
+  keepPlan(keepsPlan: boolean) {
+    if (this.#state.get().progress.startedAt !== null || this.isBouncing()) return;
+    this.#setUp({ keepsPlan });
+  }
+
+  /** The run that has not begun, made again from what the athlete chose before it. */
+  #setUp(chosen: Partial<Pick<RunState, "adjustment" | "feeling" | "keepsPlan">>) {
+    const state = { ...this.#state.get(), ...chosen };
+    const setup = setupOf(
+      this.source,
+      state.adjustment,
+      runHoldsRise(state) && !state.keepsPlan ? this.source.rises : [],
+    );
     const progress = newRunProgress(setup.plan);
     this.#acted = { progress, at: this.#clock };
-    this.#state.set({ ...this.#state.get(), ...setup, progress });
+    this.#state.set({ ...state, ...setup, progress });
   }
 
   /** Fatigue and soreness, before the run begins: kept with its progress from then on. */
@@ -315,7 +338,7 @@ export class OpenRun {
     if (this.#state.get().progress.startedAt !== null) return;
     const answered = fatigue !== null || soreness !== null;
     const feeling = answered ? { fatigue, soreness, ratedAt: new Date().toISOString() } : null;
-    this.#state.set({ ...this.#state.get(), feeling });
+    this.#setUp({ feeling, keepsPlan: isHeavyDay(feeling) && this.#state.get().keepsPlan });
   }
 
   /** Another screen has taken the place of the one that was tapped. */
@@ -376,10 +399,10 @@ export class OpenRun {
 
   /** At once: the app may be stopped at any moment. */
   #keep() {
-    const { progress, adjustment, key, rpe, feeling } = this.#state.get();
+    const { progress, adjustment, held, key, rpe, feeling } = this.#state.get();
     if (this.#isOver() || progress.startedAt === null) return;
     const plannedAt = this.source.session.updatedAt;
-    this.#keeper.keep(writeRun({ plannedAt, key, adjustment, progress, rpe, feeling, at: this.#clock }));
+    this.#keeper.keep(writeRun({ plannedAt, key, adjustment, held, progress, rpe, feeling, at: this.#clock }));
     this.#keeper.flush();
   }
 
@@ -467,7 +490,7 @@ export class OpenRun {
    */
   async save(workout: Workout | null): Promise<RunSaved> {
     const { data, athlete, movements, session } = this.source;
-    const { plan, progress, adjustment, rpe, feeling } = this.#state.get();
+    const { plan, progress, adjustment, held, rpe, feeling } = this.#state.get();
     // A second try does not make the session longer.
     this.#endedAt ??= Date.now();
     const now = new Date().toISOString();
@@ -484,6 +507,7 @@ export class OpenRun {
         rpe,
         durationMinutes: progress.durationMinutes,
         adjustment,
+        held,
       },
       now,
       { zone: timeZone(), boxCm: athlete.defaultBoxCm },
@@ -519,7 +543,16 @@ export class OpenRun {
   }
 }
 
-function setupOf({ session, movements, athlete }: RunSource, adjustment: RunAdjustment | null): RunSetup {
+/** Whether the day is a heavy one, of a session whose loads the nights did not lighten: the two do not add up. */
+export const runHoldsRise = ({ feeling, adjustment }: Pick<RunState, "feeling" | "adjustment">) =>
+  isHeavyDay(feeling) && (adjustment === null || adjustment === "lightenWod");
+
+function setupOf(
+  { session: planned, movements, athlete }: RunSource,
+  adjustment: RunAdjustment | null,
+  held: readonly Rise[],
+): RunSetup {
+  const session = risesHeld(planned, held);
   const adjusted = adjustment
     ? runAdjust(session, adjustment, movements, runWords, newId)
     : { session, changes: [], replaced: [] };
@@ -529,25 +562,26 @@ function setupOf({ session, movements, athlete }: RunSource, adjustment: RunAdju
   return {
     adjustment,
     adjusted,
+    held,
     blocks,
     plan: runPlanOf(blocks, movements, settings, adjustment, skillsets, runWords),
-    key: runProgressKey(session, blocks, adjustment),
+    key: runProgressKey(session, blocks, adjustment, held.length > 0),
   };
 }
 
 function opened(source: RunSource, now: number): { state: RunState; acted: { progress: RunProgress; at: number } } {
   const kept = readRun(source.draft);
   const fresh = (lost: RunState["lost"]) => {
-    const setup = setupOf(source, null);
+    const setup = setupOf(source, null, []);
     const progress = newRunProgress(setup.plan);
     return {
-      state: { ...setup, progress, stopped: null, lost, rpe: null, feeling: null },
+      state: { ...setup, progress, stopped: null, lost, rpe: null, feeling: null, keepsPlan: false },
       acted: { progress, at: now },
     };
   };
   if (!kept) return fresh(source.draft === null ? null : "unreadable");
   if (kept.plannedAt !== source.session.updatedAt) return fresh("changed");
-  const setup = setupOf(source, kept.adjustment);
+  const setup = setupOf(source, kept.adjustment, kept.held ?? []);
   const progress = restoredRun(kept, setup.key, setup.plan, (drawn) => {
     if (drawn.screen === "step") runStepView(runWords, setup.plan, drawn);
     else {
@@ -562,7 +596,15 @@ function opened(source: RunSource, now: number): { state: RunState; acted: { pro
     ? { progress: runCatchUp(setup.plan, at, now), stopped: null }
     : runResume(setup.plan, at, now);
   const old = isOld(at, now) && { progress: runHome(resumed.progress, now), stopped: null };
-  const state: RunState = { ...setup, ...resumed, ...old, lost: null, rpe: kept.rpe, feeling: kept.feeling ?? null };
+  const state: RunState = {
+    ...setup,
+    ...resumed,
+    ...old,
+    lost: null,
+    rpe: kept.rpe,
+    feeling: kept.feeling ?? null,
+    keepsPlan: false,
+  };
   const acted =
     source.isFollowed && !old ? { progress: at, at: Math.min(kept.at, now) } : { progress: state.progress, at: now };
   return { state, acted };

@@ -11,6 +11,7 @@ import { back, followLinks, open, places } from "../../src/navigation";
 import { isOnScreen } from "../../src/onScreen";
 import { newAthlete } from "../../src/rules/athlete";
 import { addDays } from "../../src/rules/days";
+import { Decimal } from "../../src/rules/decimal";
 import type { Session, SessionPart } from "../../src/rules/session";
 import type { Workout } from "../../src/rules/workout";
 import type { RunCard, RunCards } from "../../src/run/cards";
@@ -1166,7 +1167,7 @@ describe("fatigue and soreness before the session", () => {
     await lead(planned, "Ton ressenti");
     // Nothing of the nights before the answers.
     expect(textOf(page())).not.toContain("VFC");
-    expect(textOf(page())).toContain("tu pourras suivre tes tendances au fil des semaines.");
+    expect(textOf(page())).toContain("Si ta fatigue ou tes courbatures sont fortes, ton renfo ne monte pas");
     expect(chosen()).toEqual([]);
     expect(button("Passer")).toBeDefined();
 
@@ -1290,6 +1291,108 @@ describe("fatigue and soreness before the session", () => {
     const without = await through(false);
     expect(without.card).toContain("VFC basse sur 7 nuits");
     expect(await through(true)).toEqual(without);
+  });
+});
+
+describe("a heavy day holds the rise of a proposed Renfo (#1372)", () => {
+  const BASE = "Base · 12 à 15 reps, en gardant 1 à 3 reps en réserve.";
+  const row = (reps: number, kg: number | string) =>
+    accessory([line("Pendlay row", [reps], [quantity("kg", kg)])], { times: 2, description: BASE });
+  /** Fifteen rows at 50 kg were done; twelve at 52.5 kg are planned today. */
+  async function rising(): Promise<Session> {
+    const last = await plan([row(15, 50)], "2026-12-20");
+    const movementId = last.parts[0]?.movements[0]?.movementId ?? "";
+    const plannedSets = [0, 1].map((position) => ({
+      id: newId(),
+      position,
+      movementId,
+      reps: 15,
+      loadKg: Decimal.of(50),
+      pair: false,
+      seconds: null,
+      heldSeconds: null,
+      isWarmup: false,
+    }));
+    await data.write(save(sessions, { ...last, isPlanned: false, plannedSets }));
+    return plan([row(12, "52.5")]);
+  }
+  const alert = () => textOf(page().querySelector(".alert"));
+  /** To « Ta séance » with these answers. */
+  async function answered(planned: Session, fatigue: number | "", soreness: number | "" = "") {
+    await lead(planned, "Ton ressenti");
+    await answer(0, fatigue);
+    await answer(1, soreness);
+    await tap(fatigue === "" && soreness === "" ? "Passer" : "Continuer");
+    await shows("Ta séance");
+  }
+  const first = () => all(".run-stepper strong").map(textOf);
+
+  it("does the last time again, says so, and saves it as the plan", async () => {
+    const planned = await rising();
+    await answered(planned, 8);
+    expect(alert()).toContain("Pas de hausse aujourd'hui");
+    expect(alert()).toContain("Fatigue à 8 sur 10 : tu refais les reps et les charges de la dernière fois.");
+    expect(alert()).toMatch(/Pendlay row : 52,5 devient {1,2}→ 50 kg, 12 devient {1,2}→ 15 reps/);
+    await press("Commencer");
+    expect(first()).toEqual(["15", "50"]);
+    // The app is stopped, and goes on with what was held.
+    await isKept(planned);
+    await reopen(5);
+    await shows("2× Renfo A");
+    expect(first()).toEqual(["15", "50"]);
+    await press("Série terminée");
+    await press("Série terminée");
+    await press("Valider la séance");
+    await wait(async () => expect((await saved(planned)).isPlanned).toBe(false));
+    const { plannedSets } = await saved(planned);
+    expect(plannedSets.map(({ reps, loadKg }) => `${reps} × ${loadKg}`)).toEqual(["15 × 50", "15 × 50"]);
+  });
+
+  it("keeps the plan in one tap, and takes it back", async () => {
+    const planned = await rising();
+    await answered(planned, 7, 5);
+    expect(alert()).toContain("Fatigue à 7 sur 10 et courbatures à 5 sur 6 :");
+    await press("Garder la séance prévue");
+    expect(alert()).toContain("Séance prévue gardée");
+    expect(alert()).toContain("une série ratée aujourd'hui ne fera pas baisser ta charge.");
+    await press("Reprendre la dernière fois");
+    expect(alert()).toContain("Pas de hausse aujourd'hui");
+    await press("Garder la séance prévue");
+    await press("Commencer");
+    expect(first()).toEqual(["12", "52,5"]);
+  });
+
+  it("changes nothing under the thresholds, without an answer, or when nothing was going up", async () => {
+    const planned = await rising();
+    await answered(planned, 6, 3);
+    expect(page().querySelector(".alert")).toBeNull();
+    await press("Modifier");
+    await answer(1, 4);
+    await tap("Continuer");
+    expect(alert()).toContain("Courbatures à 4 sur 6 :");
+    await press("Modifier");
+    await answer(0, "");
+    await answer(1, "");
+    await press("Passer");
+    expect(page().querySelector(".alert")).toBeNull();
+    await press("Commencer");
+    expect(first()).toEqual(["12", "52,5"]);
+  });
+
+  it("says nothing of a plan without a rise", async () => {
+    await answered(await plan([rows()]), 10, 6);
+    expect(page().querySelector(".alert")).toBeNull();
+  });
+
+  it("does not add up with a session lightened by the nights", async () => {
+    await lowNights();
+    await answered(await rising(), 9);
+    expect(alert()).toContain("Pas de hausse aujourd'hui");
+    await press("Alléger la séance");
+    expect(page().querySelector(".alert")).toBeNull();
+    await press("Commencer");
+    // Lightened from the plan, not from the last time.
+    expect(first()).toEqual(["12", "37,5"]);
   });
 });
 

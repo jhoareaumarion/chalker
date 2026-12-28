@@ -9,9 +9,11 @@ import { runPartStatus } from "../../rules/run-screen";
 import { runChange } from "../../rules/run-text";
 import { sessionEquipmentFor } from "../../rules/session-equipment";
 import { toKnowLastNight, toKnowOf } from "../../rules/to-know";
+import { runHoldsRise } from "../../run/openRun";
 import { runWords } from "../../run/words";
 import { NoDrop } from "../NoDrop";
 import { Gears } from "./Gears";
+import { HeavyDay } from "./HeavyDay";
 import { KINDS, Prep } from "./Prep";
 import { RunTitle } from "./RunTitle";
 import type { RunRead } from "./readRun";
@@ -77,6 +79,15 @@ export function RunStart({
         </Alert>
       )}
       {onFeel && <FeelLine fatigue={feeling?.fatigue ?? null} soreness={feeling?.soreness ?? null} onEdit={onFeel} />}
+      {!isBegun && run.source.rises.length > 0 && runHoldsRise(state) && (
+        <HeavyDay
+          feeling={feeling}
+          rises={run.source.rises}
+          isKept={state.keepsPlan}
+          movements={movements}
+          onKeep={(keeps) => run.keepPlan(keeps)}
+        />
+      )}
       <Prep
         nights={nights}
         wait={wait}

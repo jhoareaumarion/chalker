@@ -479,7 +479,7 @@ Six tables are only there: `session_feelings`, `site_switches`, `brand_readings`
 | `rated_at` | when the answers were last given |
 | `changed_at` | as in every table of the athlete's |
 
-A check refuses a row without any answer. It is written in the transaction that saves the session at the end of its run, and only then; nothing reads it but the [readable copy](readable-copy.md). Health data: never in a log or a bug report. A copy of the site brings none, and « tout effacer » empties it. In a backup made before this table, it is empty once restored.
+A check refuses a row without any answer. It is written in the transaction that saves the session at the end of its run, and only then. The [loads of a Renfo](renfo-loads.md) read which days were [heavy ones](session-preparation.md#a-heavy-day-holds-the-rise-adr-0075), and the [readable copy](readable-copy.md) has it. Health data: never in a log or a bug report. A copy of the site brings none, and « tout effacer » empties it. In a backup made before this table, it is empty once restored.
 
 **`sessions.adjustment`** (#1366): what the athlete accepted to change of the plan before its run, `lighten`, `recover` or `lightenWod` ([Preparing a session](session-preparation.md#the-adjustment-sessionadjustment)); null for a plan, for a run that followed its plan, and for every session saved before this column (`ck_sessions_adjustment`). The [loads of a Renfo](renfo-loads.md#loads-follow-what-was-lifted) pass over a session that was lightened.
 

@@ -29,6 +29,8 @@ import type { StandardKind } from "./standards";
  * The site always starts from the heaviest load, and steps down when any set was short: an accepted difference (#1350).
  * Its steps are others too, and so is the top of the target when the next load is far (load-steps.ts): `asSite`.
  *
+ * A hold missed on one of the `heavyDays` (ids of sessions) is not a miss: the session before it tells, or the load stays.
+ *
  * The app follows it for holds, power movements, and a session done with several loads.
  *
  * `sessions` are the plans done, the most recent first. `bell` is the list the load is taken from, for a dumbbell or a
@@ -43,9 +45,11 @@ export function loadProgressionNext(
   barbell: boolean,
   proposed: Prescription,
   asSite = false,
+  heavyDays: ReadonlySet<string> = NO_DAYS,
 ): { readonly loadKg: Decimal; readonly pair: boolean } | null {
   const kind = { bell, barbell };
   const step = (load: Decimal, move: Move) => (move === 0 ? load : loadStepsNext(load, move, kind, asSite));
+  let spared: Load | null = null;
   for (const session of sessions) {
     if (session.adjustment === "lighten") continue;
     const planned = session.plannedSets.filter((p) => p.movementId === movementId && !p.isWarmup);
@@ -59,7 +63,15 @@ export function loadProgressionNext(
     if (!top) continue;
 
     const next = (move: Move) => ({ loadKg: step(top.loadKg, move), pair: top.pair });
-    if (reps.length === 0) return next(heldMove(held));
+    if (reps.length === 0) {
+      const move = heldMove(held);
+      const asked = lightestPlanned(held);
+      if (heavyDays.has(session.id) && (move === -1 || asked?.greaterThan(top.loadKg))) {
+        spared ??= { ...top, loadKg: asked ?? top.loadKg };
+        continue;
+      }
+      return next(move);
+    }
 
     const was = plannedWith(reps, proposed);
     if (!prescriptionEquals(was, proposed)) return null;
@@ -77,8 +89,10 @@ export function loadProgressionNext(
     const lightest = lightestOf(done) ?? top;
     return { loadKg: step(lightest.loadKg, -1), pair: lightest.pair };
   }
-  return null;
+  return spared;
 }
+
+const NO_DAYS: ReadonlySet<string> = new Set();
 
 /** Why a movement is proposed as it is, since the last time (ADR 0075, section 2). */
 export type ProgressionReason =
@@ -117,6 +131,8 @@ interface Told {
   readonly isOneLoad: boolean;
   /** Null without an answer. */
   readonly reserve: number | null;
+  /** Less than planned was done, on a heavy day: it is not a miss (ADR 0075, section 6). */
+  readonly isSpared: boolean;
 }
 
 function* toldBy(
@@ -125,6 +141,7 @@ function* toldBy(
   movementId: string,
   proposed: Prescription,
   loaded: boolean,
+  heavyDays: ReadonlySet<string>,
 ): Generator<Told> {
   for (const session of sessions) {
     if (session.adjustment === "lighten") continue;
@@ -133,18 +150,41 @@ function* toldBy(
     const done = doneOf(session, movements, movementId);
     const load = heaviestOf(done);
     if (reps.length === 0 || done.length === 0 || (load !== null) !== loaded) continue;
+    const asked = lightestPlanned(planned);
+    const fewest = Math.min(...done.map((s) => s.reps ?? 0));
+    const isWhole = done.length >= reps.length;
+    const isLess = !isWhole || fewest < Math.min(...reps) || done.some((s) => s.loadKg && asked?.greaterThan(s.loadKg));
+    const isSpared = heavyDays.has(session.id) && isLess;
     yield {
       session,
       // Without a load, few reps are those of the athlete's best (ADR 0073), not of strength.
       was: loaded ? plannedWith(reps, proposed) : proposed,
       planned: Math.min(...reps),
-      fewest: Math.min(...done.map((s) => s.reps ?? 0)),
-      isWhole: done.length >= reps.length,
-      load,
+      fewest,
+      isWhole,
+      // The one planned, whatever was lifted that day.
+      load: isSpared && load && asked ? { ...load, loadKg: asked } : load,
       isOneLoad: load === null || done.every((s) => s.loadKg?.equals(load.loadKg)),
       reserve: planned.findLast((p) => p.repsInReserve !== undefined)?.repsInReserve ?? null,
+      isSpared,
     };
   }
+}
+
+/** The next one that is not spared. */
+function nextOf(told: Generator<Told>): Told | null {
+  for (let next = told.next(); !next.done; next = told.next()) if (!next.value.isSpared) return next.value;
+  return null;
+}
+
+/** The last time, of the same prescription; a spared one only when no other before it is. Null when none tells anything. */
+function lastOf(told: Generator<Told>, proposed: Prescription): Told | null {
+  const first = told.next();
+  if (first.done) return null;
+  const isAlike = (one: Told | null) => one !== null && prescriptionEquals(one.was, proposed);
+  const last = first.value.isSpared ? nextOf(told) : first.value;
+  if (isAlike(last)) return last;
+  return first.value.isSpared && isAlike(first.value) ? first.value : null;
 }
 
 const bottomOf = ({ was, planned }: Told) => Math.min(was.minReps, planned);
@@ -154,7 +194,8 @@ const bottomOf = ({ was, planned }: Told) => Math.min(was.minReps, planned);
  * rep more when it went well, up to the top of the target, then one step of load (ADR 0075, section 2). A power movement
  * and a hold follow `loadProgressionNext`.
  *
- * `loaded` reads the sessions done with a load, else those done without one. Null when none tells anything, or when the
+ * `loaded` reads the sessions done with a load, else those done without one. `heavyDays` are the ids of those done on a
+ * heavy day: what was missed there does not count. Null when none tells anything, or when the
  * last one was planned with another prescription.
  */
 export function loadProgressionOf(
@@ -164,10 +205,11 @@ export function loadProgressionOf(
   kind: LoadKind,
   proposed: Prescription,
   loaded: boolean,
+  heavyDays: ReadonlySet<string> = NO_DAYS,
 ): Progression | null {
-  const told = toldBy(sessions, movements, movementId, proposed, loaded);
-  const last = told.next().value as Told | undefined;
-  if (!last || !prescriptionEquals(last.was, proposed)) return null;
+  const told = toldBy(sessions, movements, movementId, proposed, loaded, heavyDays);
+  const last = lastOf(told, proposed);
+  if (!last) return null;
   const { was, planned, fewest, load, reserve } = last;
   const most = load ? loadStepsMaxReps(was, load.loadKg, kind) : was.maxReps;
   const same = (reason: ProgressionReason, reps = planned): Progression => ({
@@ -176,6 +218,7 @@ export function loadProgressionOf(
     reason,
   });
 
+  if (last.isSpared) return same({ why: fewest < bottomOf(last) ? "missed" : "short" });
   if (!last.isOneLoad) {
     const { bell, barbell } = kind;
     const found = loadProgressionNext([last.session], movements, movementId, bell, barbell, proposed);
@@ -190,7 +233,7 @@ export function loadProgressionOf(
   }
 
   if (fewest < bottomOf(last)) {
-    const before = told.next().value as Told | undefined;
+    const before = nextOf(told);
     const isTwice =
       load !== null &&
       before?.load?.loadKg.equals(load.loadKg) === true &&
@@ -221,6 +264,51 @@ export function loadProgressionOf(
     reason: { why: "up", moreKg: heavier.minus(load.loadKg), reps: most },
   };
 }
+
+/**
+ * The reps and the load of the last time a movement was done as `reps` of today plan it, for a day that asks for no more:
+ * the reps that every set reached, or those planned when one did not. Null when no session tells them, or when the last
+ * one was planned with another prescription.
+ */
+export function loadProgressionLast(
+  sessions: readonly Session[],
+  movements: Movements,
+  movementId: string,
+  kind: LoadKind,
+  reps: number,
+  loaded: boolean,
+  heavyDays: ReadonlySet<string>,
+): Pick<Progression, "reps" | "load"> | null {
+  const proposed = loaded ? plannedWith([reps], PRESCRIPTION_BASE) : PRESCRIPTION_BASE;
+  const last = lastOf(toldBy(sessions, movements, movementId, proposed, loaded, heavyDays), proposed);
+  if (!last) return null;
+  const { was, planned, fewest, isWhole, load } = last;
+  const most = load ? loadStepsMaxReps(was, load.loadKg, kind) : was.maxReps;
+  return { reps: Math.min(isWhole ? Math.max(planned, fewest) : planned, most), load };
+}
+
+/** The load of the last time a loaded hold was done; null when no session tells it. */
+export function loadProgressionLastHold(
+  sessions: readonly Session[],
+  movements: Movements,
+  movementId: string,
+  heavyDays: ReadonlySet<string>,
+): Load | null {
+  let spared: Load | null = null;
+  for (const session of sessions) {
+    if (session.adjustment === "lighten") continue;
+    const held = session.plannedSets.filter((p) => p.movementId === movementId && !p.isWarmup && p.seconds !== null);
+    const top = held.length > 0 ? heaviestOf(doneOf(session, movements, movementId)) : null;
+    if (!top) continue;
+    const asked = lightestPlanned(held);
+    if (!heavyDays.has(session.id) || !asked?.greaterThan(top.loadKg)) return top;
+    spared ??= { ...top, loadKg: asked };
+  }
+  return spared;
+}
+
+const lightestPlanned = (sets: readonly PlannedSet[]): Decimal | null =>
+  sets.flatMap(({ loadKg }) => (loadKg?.greaterThan(0) ? [loadKg] : [])).toSorted((a, b) => a.compare(b))[0] ?? null;
 
 /** The working sets of a movement in the Renfo parts of a session. */
 const doneOf = (session: Session, movements: Movements, movementId: string) =>

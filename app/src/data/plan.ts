@@ -1,5 +1,6 @@
 import { catalogues } from "../catalogues";
 import type { Day } from "../rules/days";
+import { isHeavyDay } from "../rules/heavy-day";
 import { type MovementChoices, newMovementChoices } from "../rules/movement-choices";
 import { placeCatalogueFindArea } from "../rules/place-catalogue-rules";
 import { PLAN_HISTORY_SESSIONS, planHistory } from "../rules/plan-loads";
@@ -8,7 +9,7 @@ import type { Session } from "../rules/session";
 import type { StepsProposal } from "../rules/steps-flow";
 import type { Database } from "../storage/database";
 import type { Kind } from "../storage/tables";
-import { sessions } from "../storage/tables";
+import { sessionFeelings, sessions } from "../storage/tables";
 import { planTexts } from "../texts/texts";
 import { allMovements, allRecords, shared, theAthlete } from "./shared";
 import { theSkillProgress } from "./skills";
@@ -39,6 +40,11 @@ export const thePlanHistory: (data: Database) => Promise<readonly Session[]> = s
   ),
 );
 
+/** The ids of the sessions done on a heavy day: what was missed there does not count. */
+export const theHeavyDays: (data: Database) => Promise<ReadonlySet<string>> = shared(
+  async (data) => new Set((await data.all(sessionFeelings)).filter(isHeavyDay).map(({ id }) => id)),
+);
+
 /** What a session is proposed from, whatever it is for. */
 export async function readPlanSetup(data: Database, today: Day): Promise<PlanSetup> {
   return {
@@ -47,6 +53,7 @@ export async function readPlanSetup(data: Database, today: Day): Promise<PlanSet
       movements: await allMovements(data),
       records: await allRecords(data),
       history: await thePlanHistory(data),
+      heavyDays: await theHeavyDays(data),
       today,
     },
     choices: await theMovementChoices(data),
