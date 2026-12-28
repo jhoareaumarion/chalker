@@ -31,6 +31,7 @@ import {
 import { runLoading } from "../../rules/run-text";
 import { runWords } from "../../run/words";
 import { Gears } from "./Gears";
+import { Reserves } from "./Reserves";
 import { RunTitle } from "./RunTitle";
 import { Stopped } from "./Stopped";
 import { type RunScreenProps, useTime } from "./screen";
@@ -71,6 +72,7 @@ export function RunStep({ run, state, press, onQuit }: RunScreenProps) {
         )}
         {view.target && <p className={kind === "free" ? "run-target prewrap" : "run-target"}>{view.target}</p>}
         <Timer run={run} state={state} />
+        <Reserves state={state} press={press} />
         <Corrections view={view} press={press}>
           {view.barLoadKg && <Bar run={run} state={state} loadKg={view.barLoadKg} />}
         </Corrections>

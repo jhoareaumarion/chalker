@@ -107,6 +107,9 @@ it.each(migrations.map((_, index) => index + 1))("version %i becomes the newest 
   expect(lines.some((line) => line.maxUnit === "cal")).toBe(version >= 6);
   // Nor was any adjustment kept (#1366).
   expect(every.some((session) => session.adjustment === "lighten")).toBe(version >= 9);
+  // Nor were the reps in reserve asked (#1369).
+  const reserves = every.flatMap((session) => session.plannedSets.flatMap((set) => set.repsInReserve ?? []));
+  expect(new Set(reserves)).toEqual(new Set(version < 10 ? [] : [0, 5]));
   published.close();
   await fresh.close();
   await database.close();

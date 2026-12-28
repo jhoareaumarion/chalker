@@ -58,6 +58,11 @@ export interface PlannedSet {
   /** The seconds a loaded hold was really held in the run. */
   readonly heldSeconds: number | null;
   readonly isWarmup: boolean;
+  /**
+   * On the last set of its movement, the reps the athlete could still have done, 5 for 5 or more; absent without an
+   * answer, which is never 0. Of the app only.
+   */
+  readonly repsInReserve?: number;
 }
 
 /** The type of a part, as the database stores it: `PartType` of the C#, and the class of a part. */

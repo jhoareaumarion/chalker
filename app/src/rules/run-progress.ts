@@ -31,7 +31,7 @@ export interface StepProgress {
   /** The seconds a loaded hold was held. */
   readonly heldSeconds: number | null;
   readonly failed: boolean;
-  /** The reps in reserve said after a set of the search of a first max. */
+  /** The reps in reserve said after a set of the search of a first max, or after the last one of a movement. */
   readonly reserve: number | null;
   /** The rung of its ladder it is done at, when it is not the planned one. */
   readonly rung: number | null;
@@ -269,7 +269,7 @@ export const runIsChanged = (plan: RunPlan, progress: RunProgress, i: number) =>
       own.skipped ||
       isVariant ||
       own.failed ||
-      own.reserve !== null ||
+      (own.reserve !== null && !step.isRated) ||
       step.added !== null ||
       (step.kind !== "rest" &&
         ((!step.isMax && reps !== step.reps) ||
@@ -647,10 +647,15 @@ export function runUndo(plan: RunPlan, progress: RunProgress): RunProgress {
   const previous = workBefore(runSteps(plan, progress), part.step);
   if (previous === null) return progress;
   const undone = patched(withoutAdded(progress, previous), { ...NO_TIMER, step: previous, reopened: false });
+  const planned = runSteps(plan, undone);
+  // The reps in reserve of a movement are asked again with the answer given.
+  const reserveOf = (step: StepProgress, i: number) => (planned[i]?.isRated ? step.reserve : null);
   return withPart(undone, (p) => ({
     ...p,
     ...undoneClock(plan, undone, previous),
-    steps: p.steps.map((step, i) => (i < previous ? step : { ...step, skipped: false, failed: false, reserve: null })),
+    steps: p.steps.map((step, i) =>
+      i < previous ? step : { ...step, skipped: false, failed: false, reserve: reserveOf(step, i) },
+    ),
   }));
 }
 
@@ -724,6 +729,53 @@ export function runStopSearch(plan: RunPlan, progress: RunProgress, now: number)
   const { step } = partAt(progress);
   return leftWhenDone(plan, patched(progress, { ...NO_TIMER, cut: step, reopened: false }), now);
 }
+
+/** The last set of a movement, whose reps in reserve are asked; null without an answer. */
+export interface RatedSet {
+  readonly part: number;
+  readonly index: number;
+  readonly name: string;
+  readonly reserve: number | null;
+}
+
+/** What was not done as asked says nothing of its movement. */
+const isRatedDone = ({ step, progress: own, reps, isVariant }: PlayedSet) =>
+  step.isRated === true && !own.skipped && !isVariant && reps !== 0;
+
+/**
+ * The questions to ask now (ADR 0075): on a rest, those of the movements that ended since the one before; on the summary,
+ * those that no rest followed. None waits for its answer.
+ */
+export function runRatedSets(plan: RunPlan, progress: RunProgress): readonly RatedSet[] {
+  const { screen, part: current } = progress;
+  if (screen !== "step" && screen !== "end") return [];
+  return progress.parts.flatMap((part, i) => {
+    if (screen === "step" && i !== current) return [];
+    const sets = runSets(plan, progress, i);
+    return sets.flatMap((set, index): RatedSet[] => {
+      if (index >= part.step || !isRatedDone(set)) return [];
+      const rest = sets.findIndex(({ step }, j) => j > index && step.kind === "rest");
+      const isNow =
+        screen === "step"
+          ? rest === part.step
+          : // The rest before the next part was not taken when none was left.
+            rest < 0 || (i === current && sets[rest]?.step.betweenParts === true);
+      return isNow ? [{ part: i, index, name: set.step.name, reserve: set.progress.reserve }] : [];
+    });
+  });
+}
+
+/** Says the reps in reserve of one of `runRatedSets`, 0 to 5; null takes the answer back. */
+export const runRate = (
+  progress: RunProgress,
+  { part, index }: Pick<RatedSet, "part" | "index">,
+  reserve: number | null,
+): RunProgress => ({
+  ...progress,
+  parts: progress.parts.map((own, i) =>
+    i === part ? { ...own, steps: own.steps.map((step, j) => (j === index ? { ...step, reserve } : step)) } : own,
+  ),
+});
 
 /** One rung easier (-1) or harder (1) along the ladder of the set. */
 export function runScale(plan: RunPlan, progress: RunProgress, by: -1 | 1): RunProgress {
@@ -837,7 +889,7 @@ export function runResults(plan: RunPlan, progress: RunProgress): readonly RunDo
           loadKg: set.loadKg,
           seconds: own.heldSeconds,
           failed: own.failed,
-          reserve: own.reserve,
+          reserve: step.isRated && !isRatedDone(set) ? null : own.reserve,
           movement: isVariant ? name : null,
         },
       ];

@@ -118,6 +118,13 @@ function asDone(words: RunWords, set: PlayedSet): string {
 /** A number and its unit that never part at the end of a line. */
 const unbroken = (text: string) => text.replace(/(\d) (?=kg|cm)|× /g, (found) => found.replace(" ", "\u00a0"));
 
+/** An answer to the reps left: "5+", and what a screen reader says of it. */
+export interface RunReserve {
+  readonly reserve: number;
+  readonly text: string;
+  readonly label: string;
+}
+
 /** A number to correct with − and +. */
 export interface RunStepper {
   /** "–" for a load that the plan does not give. */
@@ -158,7 +165,7 @@ export interface RunStepView {
   readonly hint: string | null;
   readonly advice: RunAdvice | null;
   /** The answers to the reps left, when they are asked. */
-  readonly reserves: readonly { readonly reserve: number; readonly text: string; readonly label: string }[] | null;
+  readonly reserves: readonly RunReserve[] | null;
   readonly canStopSearch: boolean;
   /** During the rest between two parts: the next one and its movements. */
   readonly setUp: { readonly part: number; readonly title: string; readonly movements: readonly string[] } | null;
@@ -284,10 +291,7 @@ export function runStepView(words: RunWords, plan: RunPlan, progress: RunProgres
     harder: step.rungs?.[(rung ?? 0) + 1]?.name ?? null,
     hint: asks === null ? hintOf(words, step, searches) : null,
     advice: asks === "advice" && loadKg ? adviceOf(words, step, loadKg, Decimal.of(runBarKg(plan, progress))) : null,
-    reserves:
-      asks === "reserve"
-        ? RUN_RESERVES.map((reserve) => ({ reserve, text: reserveText(reserve), label: reserveLabel(words, reserve) }))
-        : null,
+    reserves: asks === "reserve" ? runReserves(words) : null,
     canStopSearch: searches && asks === null && (step.searchAdds !== null || (isRest && step.added !== null)),
     setUp: setUp(),
     next: next(),
@@ -316,6 +320,10 @@ const MOST_RESERVE = RUN_RESERVES.length - 1;
 
 /** "3", or "5+" for the last answer. */
 export const reserveText = (reserve: number) => (reserve === MOST_RESERVE ? `${reserve}+` : String(reserve));
+
+/** The answers to the reps left, the fewest first. */
+export const runReserves = (words: RunWords): readonly RunReserve[] =>
+  RUN_RESERVES.map((reserve) => ({ reserve, text: reserveText(reserve), label: reserveLabel(words, reserve) }));
 
 const reserveLabel = ({ run }: RunWords, reserve: number) => {
   if (reserve === MOST_RESERVE) return run("Run.Search.AriaMax");

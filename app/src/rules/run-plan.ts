@@ -50,6 +50,8 @@ export interface PlayedStep {
   readonly isMax?: true;
   /** The reps a set of a proposed Renfo aims at. */
   readonly target?: RepsTarget;
+  /** The last working set of its movement in a proposed Renfo: its reps in reserve are asked once it is done. */
+  readonly isRated?: true;
   /** "arm" or "leg" when the reps are those of each side. */
   readonly side: string | null;
   readonly loadKg: Decimal | null;
@@ -143,7 +145,17 @@ export function runPlanOf(
         : null,
     };
   });
-  return { parts, restName: words.run("Run.Rest"), settings };
+  // Asked once a movement, after its last set.
+  const last = new Map(parts.flatMap(({ steps }) => steps.flatMap((step) => (step.target ? [[step.name, step]] : []))));
+  const rated = new Set(last.values());
+  return {
+    parts: parts.map((part) => ({
+      ...part,
+      steps: part.steps.map((step) => (rated.has(step) ? { ...step, isRated: true as const } : step)),
+    })),
+    restName: words.run("Run.Rest"),
+    settings,
+  };
 }
 
 function stepsOf(

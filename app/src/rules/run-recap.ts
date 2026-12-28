@@ -117,7 +117,7 @@ function movementTiles(words: RunWords, plan: RunPlan, progress: RunProgress, i:
       const tags: RecapTag[] = [...warmup];
       if (group.some(isAdjusted)) tags.push({ kind: "adjusted", text: run("Run.Recap.Adjusted") });
       if (first.failed) tags.push({ kind: "failed", text: run("Run.Failed") });
-      if (first.reserve !== null) {
+      if (first.reserve !== null && !group.some((set) => set.step.isRated)) {
         tags.push({ kind: "reserve", text: run("Run.Search.Reserve", reserveText(first.reserve)) });
       }
       const instead = name === step.name ? null : run("Run.Scale.Instead", step.name);
