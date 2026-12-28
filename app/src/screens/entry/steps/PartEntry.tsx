@@ -16,12 +16,14 @@ export interface PartEntryProps {
   tag?: ReactNode;
   /** Between the title and the movements: what an attempt changes of its benchmark. */
   changes?: ReactNode;
+  /** Why the movements of a proposed part have their reps and their load, a line each. */
+  whys?: readonly { readonly name: string | null; readonly text: string }[];
   /** A proposed lift: its own title, and its card in place of the movements. */
   card?: { readonly title: string; readonly content: ReactNode } | undefined;
 }
 
 /** A part that was entered, on a card that opens its first page. */
-export function PartEntry({ part, end, onOpen, tag, changes, card }: PartEntryProps) {
+export function PartEntry({ part, end, onOpen, tag, changes, whys = [], card }: PartEntryProps) {
   return (
     <CardLink gap="sm">
       <div className="session-head">
@@ -40,6 +42,12 @@ export function PartEntry({ part, end, onOpen, tag, changes, card }: PartEntryPr
       </div>
       {changes}
       {card?.content ?? <Content part={part} />}
+      {whys.map(({ name, text }) => (
+        <p key={name} className="muted small">
+          {name !== null && <strong>{name} </strong>}
+          {text}
+        </p>
+      ))}
     </CardLink>
   );
 }

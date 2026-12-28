@@ -117,7 +117,7 @@ it("a draw changes one line, keeps its reps, and gives no movement that is in th
 it("a movement that is chosen has the reps and the load that the proposal would give it", () => {
   const lifted = planOf(["ring-row"], "mvp-floor", [record("Bench press", 1, 100, "2026-12-01")]);
   const part = drawn(move(movement("Pendlay row").id, proposed(lifted), at, lifted));
-  expect(linesOf(part)[0]).toMatchObject({ name: "Pendlay row", n: "5" });
+  expect(linesOf(part)[0]).toMatchObject({ name: "Pendlay row", n: "3" });
   // Force, once there is a 1RM: 85 % of the 85 kg that 100 kg on the bench give a row, to the nearest 2.5 kg.
   expect(stepsPartForms([part], true)[0]?.qty[0]).toMatchObject({ unit: "kg", value: "72,5" });
 });

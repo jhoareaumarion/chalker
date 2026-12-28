@@ -10,7 +10,7 @@ export interface RepsTarget {
 }
 
 /** The texts that name their movement, then those for all the others. */
-const NAMED: readonly PlanTextKey[] = ["Plan.Part.Reps.Best", "Plan.Part.Reps.Far"];
+const NAMED: readonly PlanTextKey[] = ["Plan.Part.Reps.Best", "Plan.Part.Reps.Far", "Plan.Part.Reps.Own"];
 const USUAL: PlanTextKey = "Plan.Part.Reps";
 
 // Characters that no text has, in the place of the numbers.

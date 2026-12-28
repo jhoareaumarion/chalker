@@ -1,7 +1,7 @@
 import type { Day } from "./days";
 import { Decimal } from "./decimal";
 import { frenchNumber } from "./french";
-import { loadProgressionNext } from "./load-progression";
+import { loadProgressionNext, loadProgressionOf, type Progression } from "./load-progression";
 import { type LoadKind, loadStepsMaxReps } from "./load-steps";
 import { type Movement, type Movements, movementKeyOf } from "./movement";
 import { type MovementCatalogue, movementCatalogueFind, type SeedMovement } from "./movement-catalogue";
@@ -84,12 +84,41 @@ const kilograms = (load: Decimal, pair = false): PlannedLoad => ({
   pair,
 });
 
+/** The load of a movement for its prescription, and in the app what its reps follow. */
+export interface PlannedNext {
+  /** Null when the athlete chooses it, or for a movement without one. */
+  readonly load: PlannedLoad | null;
+  /** Null the first time, and for what does not go up in reps: a hold, a power movement. */
+  readonly progression: Progression | null;
+}
+
+/**
+ * What a movement is proposed with, in the app: the reps and the load that follow the last time (ADR 0075), else the load
+ * from the 1RM.
+ */
+export function planNext(data: PlanData, movement: Movement, prescription: Prescription): PlannedNext {
+  const seed = movementCatalogueFind(data.catalogue, movement.nameKey);
+  const isCounted = !(seed && renfoPlannerIsHeld(seed)) && !prescriptionEquals(prescription, PRESCRIPTION_POWER);
+  if (data.asSite || !isCounted) return { load: planLoadAsSite(data, movement, prescription), progression: null };
+  const { history, movements } = data;
+  const after = (loaded: boolean) =>
+    loadProgressionOf(history, movements, movement.id, loadKindOf(data, movement), prescription, loaded);
+  const lifted = after(true);
+  if (lifted?.load) return { load: kilograms(lifted.load.loadKg, lifted.load.pair), progression: lifted };
+  const load = loadFromMax(data, movement, prescription);
+  return { load, progression: load ? null : after(false) };
+}
+
+/** The load of a movement for its prescription: `planNext`. */
+export const planLoad = (data: PlanData, movement: Movement, prescription: Prescription): PlannedLoad | null =>
+  planNext(data, movement, prescription).load;
+
 /**
  * The load of a movement for its prescription. It follows what was lifted from a plan of the same prescription, else it
  * comes from the 1RM. A power movement is at its share of the 1RM, and at what was lifted only without one. Null when
  * the athlete chooses it.
  */
-export function planLoad(data: PlanData, movement: Movement, prescription: Prescription): PlannedLoad | null {
+function planLoadAsSite(data: PlanData, movement: Movement, prescription: Prescription): PlannedLoad | null {
   const lifted = () => liftedLoad(data, movement, prescription);
   const fromMax = () => loadFromMax(data, movement, prescription);
   return prescriptionEquals(prescription, PRESCRIPTION_POWER) ? (fromMax() ?? lifted()) : (lifted() ?? fromMax());
@@ -184,10 +213,10 @@ export function planMaxReps(
   data: PlanData,
   movement: Movement,
   prescription: Prescription,
+  load: PlannedLoad | null,
   defaultFor: (kind: StandardKind) => Decimal,
 ): number {
   const kind = loadKindOf(data, movement);
-  const load = planLoad(data, movement, prescription);
   const kg = load ? Decimal.of(load.value.replace(",", ".")) : kind.bell && defaultFor(kind.bell);
   return kg ? loadStepsMaxReps(prescription, kg, kind, data.asSite) : prescription.maxReps;
 }

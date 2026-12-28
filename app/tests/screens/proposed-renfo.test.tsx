@@ -303,3 +303,47 @@ it("is offered on the Skills page and among the kinds of sessions", async () => 
   expect(cards()).toEqual([]);
   expect(texts(".pick-name")).toContain("Renfo Skill");
 });
+
+it("says why a movement has its reps and its load, until the athlete changes them", async () => {
+  await propose();
+  await shows("Ta séance");
+  expect(textOf(page())).not.toContain("la dernière fois");
+  await press("Planifier");
+  await says("Planifiée");
+  // Done as it was planned, a few days before.
+  const plan = await only();
+  const plannedSets = plan.parts
+    .filter((part) => part.type === "accessory" && !part.isWarmup)
+    .flatMap((part) =>
+      Array.from({ length: part.times }, () => part.movements)
+        .flat()
+        .filter((set) => set.reps !== null),
+    )
+    .map((set, position) => ({
+      id: newId(),
+      position,
+      movementId: set.movementId,
+      reps: set.reps,
+      loadKg: set.quantities[0]?.value ?? null,
+      pair: false,
+      seconds: null,
+      heldSeconds: null,
+      isWarmup: false,
+    }));
+  await data.write(save(sessions, { ...plan, isPlanned: false, performedOn: "2026-12-21", plannedSets }));
+  while (places.get().length > 1) await act(async () => back());
+
+  await propose();
+  await shows("Ta séance");
+  const whys = () => texts("p.muted.small").filter((text) => text.includes("la dernière fois"));
+  const before = whys();
+  expect(before.length).toBeGreaterThan(1);
+  expect(before.every((why) => /^[A-Z].* \+1 rep : tout réussi la dernière fois$/.test(why))).toBe(true);
+
+  // Another movement comes without a last time; the others keep theirs.
+  await openPart();
+  await roll(0);
+  await next("OK");
+  await shows("Ta séance");
+  expect(whys()).toEqual(before.slice(1));
+});

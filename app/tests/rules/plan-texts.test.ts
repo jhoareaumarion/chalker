@@ -12,7 +12,7 @@ compare("plan-texts", ({ keys }: Input) => keys.map((key) => (planText as Record
 it("every text of a proposal is compared", () => {
   expect((inputs("plan-texts").get("planText") as Input).keys).toEqual(
     // Of the app only (ADR 0073 and 0075).
-    Object.keys(planText).filter((key) => !["Plan.Part.Reps.Best", "Plan.Part.Reps.Far"].includes(key)),
+    Object.keys(planText).filter((key) => !/^Plan\.(Part\.Reps\.|Why\.)/.test(key)),
   );
 });
 

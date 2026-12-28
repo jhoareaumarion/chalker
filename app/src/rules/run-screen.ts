@@ -223,7 +223,7 @@ export function runStepView(words: RunWords, plan: RunPlan, progress: RunProgres
     if (step.isMax) return [run("Run.Max"), boxCm && `${runNumber(boxCm)} cm`].filter(Boolean).join(" · ");
     if (step.target && !isVariant) {
       const { minReps, maxReps } = step.target;
-      const aim = run("Run.Target", String(minReps), String(maxReps), runRepsWord(words, side));
+      const aim = run("Run.Target", String(minReps), String(maxReps));
       return [aim, step.detail].filter(Boolean).join(" · ");
     }
     if (side !== null) return unbroken(asDone(words, current));

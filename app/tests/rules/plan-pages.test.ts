@@ -128,7 +128,7 @@ describe("a Renfo for skills", () => {
     const [, first] = propose(forSkills(["ring-row"]));
     expect(first).toBe(`4 x DB Row 12 12,5 kg, Bicep curl 12 12,5 kg, Rest 1:30: Superset A · ${FAR}`);
     expect(propose(forSkills(["ring-row"], { records: [bench] })).slice(1, 3)).toEqual([
-      `5 x Pendlay row 5 72,5 kg, Rest 2:30: ${STRENGTH}`,
+      `5 x Pendlay row 3 72,5 kg, Rest 2:30: ${STRENGTH}`,
       `4 x Bicep curl 12 12,5 kg, Rest 1:30: ${FAR}`,
     ]);
     expect(propose(forSkills(["ring-row"], { records: [bench], asked: { "ring-row": "base" } }))[1]).toMatch(/^4 x /);
@@ -177,7 +177,11 @@ describe("a Renfo for skills", () => {
   });
 
   it("has nothing when the place allows nothing of what the skills need", () => {
-    expect(planPropose(made(forSkills(["rope-foot-lock"], { area: "home" })))).toEqual({ parts: [], summary: null });
+    expect(planPropose(made(forSkills(["rope-foot-lock"], { area: "home" })))).toEqual({
+      parts: [],
+      summary: null,
+      whys: new Map(),
+    });
     expect(propose(forSkills(["rope-foot-lock"])).length).toBeGreaterThan(1);
   });
 
@@ -336,7 +340,7 @@ describe("another movement on a line", () => {
     const { parts } = planPropose(plan);
     const power = changed(move(plan, parts, 1, 0, choice(plan, "Hang power clean")));
     expect(shown(power.part)).toBe(
-      `4 x Hang power clean 3, Bicep curl 12 12,5 kg, Rest 1:30: Superset A · Base + Puissance · 12 à 20 reps, en gardant 1 à 3 reps en réserve. 3 reps rapides, loin de l'échec.`,
+      `4 x Hang power clean 3, Bicep curl 12 12,5 kg, Rest 1:30: Superset A · Puissance + Base · 3 reps rapides, loin de l'échec. 12 à 20 reps, en gardant 1 à 3 reps en réserve.`,
     );
     expect(changed(move(plan, parts, 1, 0, choice(plan, "Row erg"))).part.reps[0]).toBeNull();
   });
@@ -345,7 +349,7 @@ describe("another movement on a line", () => {
     const plan = made(forSkills(["ring-row"], { records: [bench] }));
     const { parts } = planPropose(plan);
     const picked = changed(move(plan, parts, 1, 0, choice(plan, "Bench press"))).part;
-    expect(shown(picked)).toBe(`5 x Bench press 5 85 kg, Rest 2:30: ${STRENGTH}`);
+    expect(shown(picked)).toBe(`5 x Bench press 3 85 kg, Rest 2:30: ${STRENGTH}`);
     const drawn = changed(move(plan, parts, 1, 0, choice(plan, "DB Row"))).part;
     expect(shown(drawn)).toMatch(/^4 x DB Row 12 .* kg.*, Rest 1:30: Base · /);
   });
@@ -414,7 +418,7 @@ describe("another movement on a line", () => {
     const broken = parts.map((p, i) => (i === 2 ? { ...p, times: "0" } : p));
     expect(move(plan, broken, 2, 0, first)).toBeNull();
     // For a lift, a support works for strength, and the lift itself is never drawn.
-    expect(changed(move(plan, parts, 2, 0, choice(plan, "Deadlift"))).part.reps[0]).toBe("5");
+    expect(changed(move(plan, parts, 2, 0, choice(plan, "Deadlift"))).part.reps[0]).toBe("3");
   });
 });
 
@@ -593,10 +597,10 @@ describe("the reps of a movement without a load", () => {
     });
   const says = (reps: string) => `Base · Pike push-up : ${reps} reps, d'après ton meilleur enchaînement.`;
 
-  it("are half of the best, up to the best", () => {
-    expect(pike(forPike(3))).toBe(`4 x Pike push-up 2, Rest 1:30: ${says("2 à 3")}`);
-    expect(pike(forPike(1))).toBe(`4 x Pike push-up 1, Rest 1:30: ${says("1 à 2")}`);
-    expect(pike(forPike(10))).toBe(`4 x Pike push-up 5, Rest 1:30: ${says("5 à 10")}`);
+  it("start at half of the best, to go up to 15", () => {
+    expect(pike(forPike(3))).toBe(`4 x Pike push-up 2, Rest 1:30: ${says("2 à 15")}`);
+    expect(pike(forPike(1))).toBe(`4 x Pike push-up 1, Rest 1:30: ${says("1 à 15")}`);
+    expect(pike(forPike(10))).toBe(`4 x Pike push-up 5, Rest 1:30: ${says("5 à 15")}`);
   });
 
   it("are 1 to 3 when none was ever done", () => {
@@ -605,22 +609,22 @@ describe("the reps of a movement without a load", () => {
   });
 
   it("follow the best set done from a plan when it is over the level", () => {
-    expect(pike(forPike(3, { history: [doneInPlan(8)] }))).toContain(says("4 à 8"));
-    expect(pike(forPike(5, { history: [doneInPlan(2)] }))).toContain(says("3 à 5"));
-    expect(pike(forPike(3, { history: [doneInPlan(11)] }))).toContain(says("6 à 11"));
+    expect(pike(forPike(3, { history: [doneInPlan(8)] }))).toContain(says("4 à 15"));
+    expect(pike(forPike(5, { history: [doneInPlan(2)] }))).toContain(says("3 à 15"));
+    expect(pike(forPike(3, { history: [doneInPlan(11)] }))).toContain(says("6 à 15"));
     expect(pike(forPike(3, { history: [doneInPlan(12)] }))).toBe(`4 x Pike push-up 12, Rest 1:30: ${BASE}`);
   });
 
   it("do not follow a warm-up", () => {
     const warmup = [accessory([line("Pike push-up", [9])], { isWarmup: true })];
-    expect(pike(forPike(3, { history: [doneInPlan(9, { parts: warmup })] }))).toContain(says("2 à 3"));
+    expect(pike(forPike(3, { history: [doneInPlan(9, { parts: warmup })] }))).toContain(says("2 à 15"));
   });
 
   it("are those of the line only, in a superset", () => {
     const levels = { ...known(3), "ring-row": 3 };
     const plan = forPike(3, { levels }, ["ring-row", "pike-push-up"]);
     expect(pike(plan)).toMatch(/^4 x Pike push-up 2, Bicep curl 12.*Rest 1:30: Superset . · Base · 12 à 20 reps/);
-    expect(pike(plan)).toContain("en réserve. Pike push-up : 2 à 3 reps, d'après ton meilleur enchaînement.");
+    expect(pike(plan)).toContain("en réserve. Pike push-up : 2 à 15 reps, d'après ton meilleur enchaînement.");
   });
 
   it("are given to a movement chosen by hand, and taken back from it", () => {
@@ -631,7 +635,7 @@ describe("the reps of a movement without a load", () => {
     expect(shown(other)).toBe(`4 x Dead bug 12, Rest 1:30: ${BASE}`);
     const again = parts.map((p, i) => (i === index ? other : p));
     const back = changed(move(plan, again, index, 0, choice(plan, "Pike push-up"))).part;
-    expect(shown(back)).toBe(`4 x Pike push-up 2, Rest 1:30: ${says("2 à 3")}`);
+    expect(shown(back)).toBe(`4 x Pike push-up 2, Rest 1:30: ${says("2 à 15")}`);
   });
 
   it("stay 12 to 15 for the comparison with the site", () => {

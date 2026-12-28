@@ -2,13 +2,14 @@ import { type Athlete, athleteDefaultFor } from "./athlete";
 import { Decimal } from "./decimal";
 import { frenchNumber } from "./french";
 import { type LiftStartMax, liftStartMaxIsRecord, liftStartOf } from "./lift-start";
+import type { ProgressionReason } from "./load-progression";
 import { type Movement, movementIsSeeded, movementKeyOf } from "./movement";
 import { movementCatalogueFind, type SeedMovement } from "./movement-catalogue";
 import { movementCatalogueOfSkill } from "./movement-catalogue-rules";
 import type { MovementChoice, MovementChoices } from "./movement-choices";
 import { partTextDuration } from "./part-text";
 import { type TrainingArea, trainingAreaAllows } from "./place-catalogue";
-import { type PlanData, planBarbellKg, planHold, planLoad, planMaxes, planMaxReps } from "./plan-loads";
+import { type PlanData, planBarbellKg, planHold, planLoad, planMaxes, planMaxReps, planNext } from "./plan-loads";
 import type { PlanRegression, PlanText } from "./plan-text";
 import type { PrAttempt } from "./pr-attempts";
 import { quantityCode } from "./quantity";
@@ -118,6 +119,8 @@ export interface PlanProposal {
   readonly parts: readonly PartForm[];
   /** Null when nothing of what the skills need can be done in the area: there are no parts either. */
   readonly summary: PlanSummary | null;
+  /** `planWhy` of the movements that have one, by their name. */
+  readonly whys: ReadonlyMap<string, string>;
 }
 
 /** The estimate of a proposal as made, not of what the athlete changed since. */
@@ -250,7 +253,7 @@ export function planPropose(plan: Plan): PlanProposal {
           ofSkill(plan),
           data.asSite,
         );
-  if (lifts.length === 0 && at && proposal.blocks.length === 0) return { parts: [], summary: null };
+  if (lifts.length === 0 && at && proposal.blocks.length === 0) return { parts: [], summary: null, whys: new Map() };
 
   let supersets = 0;
   const parts = [
@@ -277,6 +280,14 @@ export function planPropose(plan: Plan): PlanProposal {
       warmupMinutes: Math.trunc(warmupSeconds / 60),
       movements: renfoProposalMovements(proposal).length,
     },
+    whys: new Map(
+      proposal.blocks.flatMap(({ practice, movements, prescription }) =>
+        movements.flatMap((name) => {
+          const why = practice ? null : planWhy(plan, name, prescription);
+          return why === null ? [] : [[name, why] as const];
+        }),
+      ),
+    ),
   };
 }
 
@@ -415,29 +426,77 @@ function warmupPart(plan: Plan, proposal: RenfoProposal): PartForm {
 const skillOf = ({ data, tree }: Plan, movement: SeedMovement) =>
   tree.all.find((s) => movementCatalogueOfSkill(data.catalogue, s) === movement);
 
-/** The reps of a line: those filled in, and the target. */
+/** The reps of a line: those filled in, and the target, whose bottom is never over them. */
 export interface PlannedReps {
   readonly reps: number;
   readonly minReps: number;
   readonly maxReps: number;
   /** They follow the athlete's best, not the prescription. */
   readonly byBest: boolean;
+  /** What changed since the last time; null the first time. */
+  readonly reason: ProgressionReason | null;
 }
 
 /**
- * The reps of a movement proposed with this prescription (ADR 0073). In base, a movement without a load that is a skill in
- * reps follows the athlete's best while it is under those of the prescription: 12 reps would be out of reach.
+ * The reps of a movement proposed with this prescription. The first time, they are those of the prescription, 3 in
+ * strength, or follow the athlete's best (ADR 0073); then they follow the last time (ADR 0075). The site only has those
+ * of the prescription.
  */
 export function planRepsOf(plan: Plan, name: string, prescription: Prescription): PlannedReps {
-  const { reps, minReps } = prescription;
-  const best = plan.data.asSite || !prescriptionEquals(prescription, PRESCRIPTION_BASE) ? null : bestOf(plan, name);
-  if (best === null || best >= minReps) {
-    const maxReps = planMaxReps(plan.data, movementNamed(plan, name), prescription, planDefaultFor(plan));
-    return { reps, minReps, maxReps, byBest: false };
+  const { data } = plan;
+  const { reps, minReps, maxReps } = prescription;
+  const usual = { reps, minReps, maxReps, byBest: false, reason: null };
+  if (data.asSite || prescriptionEquals(prescription, PRESCRIPTION_POWER)) return usual;
+
+  const { load, progression } = planNext(data, movementNamed(plan, name), prescription);
+  const most = planMaxReps(data, movementNamed(plan, name), prescription, load, planDefaultFor(plan));
+  const best = prescriptionEquals(prescription, PRESCRIPTION_BASE) ? bestOf(plan, name) : null;
+  // A weight added to such a movement has its reps follow it.
+  const byBest = best !== null && best < minReps && load === null;
+  const first = byBest ? Math.max(1, Math.ceil(best / 2)) : minReps;
+  if (!progression) {
+    // Three reps are enough to aim at for the first ones ever.
+    return { reps: first, minReps: first, maxReps: best === 0 ? 3 : most, byBest, reason: null };
   }
-  if (best === 0) return { reps: 1, minReps: 1, maxReps: 3, byBest: true };
-  const half = Math.ceil(best / 2);
-  return { reps: half, minReps: half, maxReps: Math.max(best, 2), byBest: true };
+  const next = load === null ? Math.max(progression.reps, first) : progression.reps;
+  return {
+    reps: next,
+    minReps: Math.min(minReps, next),
+    maxReps: most,
+    byBest: byBest && next < minReps,
+    reason: next > progression.reps ? raised(progression.reason, next - progression.reps) : progression.reason,
+  };
+}
+
+/** The athlete's best asks for more reps than the last time does: it is no longer as the last time. */
+const raised = (reason: ProgressionReason, by: number): ProgressionReason | null =>
+  reason.why === "reps" ? { ...reason, more: reason.more + by } : null;
+
+/** Why a movement has its reps and its load, in one line: what changed since the last time. Null the first time. */
+export function planWhy(plan: Plan, name: string, prescription: Prescription): string | null {
+  const { text } = plan;
+  const { reason } = planRepsOf(plan, name, prescription);
+  const kg = (load: Decimal) => frenchNumber(load, "0.##");
+  switch (reason?.why) {
+    case undefined:
+      return null;
+    case "reps":
+      return text(reason.more === 1 ? "Plan.Why.Reps.One" : "Plan.Why.Reps", String(reason.more));
+    case "up":
+      return text("Plan.Why.Up", kg(reason.moreKg), String(reason.reps));
+    case "down":
+      return text("Plan.Why.Down", kg(reason.lessKg));
+    case "reserve":
+      return text(reason.reserve === 0 ? "Plan.Why.Reserve.0" : "Plan.Why.Reserve.1");
+    case "top":
+      return text("Plan.Why.Top", String(reason.reps));
+    case "short":
+      return text("Plan.Why.Short");
+    case "missed":
+      return text("Plan.Why.Missed");
+    case "several":
+      return text("Plan.Why.Several");
+  }
 }
 
 /**
@@ -476,11 +535,16 @@ export function planTarget(
     .filter((l) => !isTimed(l.name))
     .map((l) => ({ ...l, own: planRepsOf(plan, l.name, l.prescription) }));
   const usual = counted.filter((l) => !l.own.byBest);
-  // One whose next load is far aims higher (ADR 0075): it is named, unless all those of its prescription do.
-  const isFar = (l: (typeof usual)[number]) => l.own.maxReps !== l.prescription.maxReps;
-  const near = usual.filter(
-    (l) => !isFar(l) || usual.every((o) => isFar(o) || !prescriptionEquals(o.prescription, l.prescription)),
-  );
+  // One with a target of its own (ADR 0075) is named, unless all those of its prescription have the same.
+  const isOwn = ({ own, prescription }: (typeof usual)[number]) =>
+    own.maxReps !== prescription.maxReps || own.minReps !== prescription.minReps;
+  const isAlike = (l: (typeof usual)[number]) =>
+    usual.every(
+      (o) =>
+        !prescriptionEquals(o.prescription, l.prescription) ||
+        (o.own.minReps === l.own.minReps && o.own.maxReps === l.own.maxReps),
+    );
+  const near = usual.filter((l) => !isOwn(l) || isAlike(l));
   const reps = [
     ...near
       .filter((l, i) => near.findIndex((o) => prescriptionEquals(o.prescription, l.prescription)) === i)
@@ -491,7 +555,16 @@ export function planTarget(
       ),
     ...usual
       .filter((l) => !near.includes(l))
-      .map(({ name, own }) => text("Plan.Part.Reps.Far", name, String(own.minReps), String(own.maxReps))),
+      .map(({ name, own, prescription }) => {
+        // Its next load is far, or its last step was a large one.
+        const isFar = own.maxReps !== prescription.maxReps;
+        return text(
+          isFar ? "Plan.Part.Reps.Far" : "Plan.Part.Reps.Own",
+          name,
+          String(own.minReps),
+          String(own.maxReps),
+        );
+      }),
     ...counted
       .filter((l) => l.own.byBest)
       .map(({ name, own }) => text("Plan.Part.Reps.Best", name, String(own.minReps), String(own.maxReps))),

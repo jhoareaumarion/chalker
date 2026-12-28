@@ -7,7 +7,7 @@ import type { Rpe } from "../../../components/RpeChip";
 import { rpeWords } from "../../../components/RpeChip";
 import { Tag } from "../../../components/Tag";
 import { TextArea } from "../../../components/TextArea";
-import { planStepsIsChanged } from "../../../rules/plan-steps";
+import { planStepsIsChanged, planStepsWhysOf } from "../../../rules/plan-steps";
 import { SESSION_INPUT_MAX_PARTS } from "../../../rules/session-input";
 import { SESSION_NOTES_MAX_LENGTH } from "../../../rules/session-rules";
 import { stepsBenchmarkChanges } from "../../../rules/steps-benchmark";
@@ -109,6 +109,7 @@ export function SummaryStep() {
             part={part}
             card={lifted.card(part)}
             onOpen={() => go(stepsFirstOf(entry, p, "summary"))}
+            whys={planStepsWhysOf(part)}
             tag={planStepsIsChanged(part) && <Tag look="modified">{trainingTexts("Modified")}</Tag>}
             changes={
               <>

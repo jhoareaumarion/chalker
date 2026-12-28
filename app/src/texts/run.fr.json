@@ -5,7 +5,7 @@
   "Run.Reps": "reps",
   "Run.Reps.arm": "reps par bras",
   "Run.Reps.leg": "reps par jambe",
-  "Run.Target": "Cible : {0} à {1} {2}",
+  "Run.Target": "Cible : {0} à {1} reps",
   "Run.Max": "Max reps",
   "Run.Max.Line": "max reps",
   "Run.Max.Done": "max",

@@ -139,6 +139,7 @@ export function stepsEntryRead(content: string, choices: MovementChoices, aliase
           : null,
       rests: whole.rests && textsOf(whole.rests),
       ...(given.proposed === true && { proposed: true as const }),
+      ...(isLoose(given.why) && { why: { text: String(given.why.text), of: String(given.why.of) } }),
     };
   };
   const lineOrSets = (given: Loose) => ("sets" in given ? fit(SET_LINE, given) : line(given));
