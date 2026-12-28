@@ -1,7 +1,7 @@
 # 0075. In the app, a proposed Renfo asks for more reps, then more load, from what was done and what was left
 
-- Status: proposed
-- Date: 2026-12-27
+- Status: accepted by the owner on 2026-12-28
+- Date: 2026-12-28
 - Issues: #1365, epic #1364 (#1366 to #1372)
 - Amends, for the app only: [0035](0035-types-of-renfo.md), the reps filled in and the step of load; [0070](0070-good-to-know-before-the-session.md) section 3, the answers now weigh in; [0073](0073-reps-of-a-movement-without-a-load.md) section 2, the reps after the first time
 - Builds on: [0029](0029-planned-sessions-and-proposed-renfo.md), [0066](0066-local-first-app.md)
@@ -10,7 +10,7 @@
 
 A proposed Renfo fills in 12 reps in base and 5 in strength. The load goes up only when every planned set reached 15 or 6, which the run does not say. An athlete who does what the run shows stays at the same reps and the same load for ever.
 
-Three more faults were found on the way. By the formula of Epley, 85 % of the 1RM allows about 5.3 reps, so 5 sets of 5 leave almost nothing in reserve while the text asks to keep 1 to 3. A step of 5 kg on a light bar, or from one dumbbell to the next, takes the athlete out of the target. A movement without a load is proposed at half of the best, and doing just that never raises the best.
+Three more faults were found on the way. Strength fills in 5 reps, one under its top, which leaves no room to go up; 85 % of the 1RM allows about 7 reps in one set (section 3), so the last of 5 sets of 5 are probably near the limit. A step of 5 kg on a light bar, or from one dumbbell to the next, takes the athlete out of the target. A movement without a load is proposed at half of the best, and doing just that never raises the best.
 
 The site is frozen: what follows is for the app only.
 
@@ -23,10 +23,13 @@ The site is frozen: what follows is for the app only.
 | Strength gains more from 80 % of the 1RM and over; going to failure does not consistently help | [ACSM 2026](https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823) | in part |
 | A load that follows the reps done beats a fixed plan (8 studies, 166 people, SMD 0.64); another analysis finds no significant difference (+2.07 kg, 95 % CI −0.32 to 4.46) | [Zhang 2021](https://pmc.ncbi.nlm.nih.gov/articles/PMC7994759/), [Hickmott 2022](https://pmc.ncbi.nlm.nih.gov/articles/PMC8762534) | in part |
 | People say fewer reps in reserve than they have: by about 1 rep in a meta-analysis, less exactly over 12 reps; by about 2 in another study | [Halperin 2022](https://pubmed.ncbi.nlm.nih.gov/34542869/), [Armes 2020](https://www.frontiersin.org/articles/10.3389/fpsyg.2020.565416/full) | search summary; in part |
+| A step of 2 to 10 % once the athlete does 1 or 2 reps more than the target: a recommendation, not a trial | [ACSM 2009](https://pubmed.ncbi.nlm.nih.gov/19204579/) | abstract |
+| Steps of 0.2 to 0.4 kg give the same gains as steps of 1.1 to 2.2 kg or more over 8 weeks (19 people); the authors suspect that larger ones do better in the long run | [Hostler 2001](https://journals.lww.com/nsca-jscr/abstract/2001/02000/the_effectiveness_of_0_5_lb_increments_in.15.aspx) | abstract |
+| One set to failure gives about 15 reps at 70 % of the 1RM and 5 at 90 % (269 studies); at 80 %, a standard deviation of 2.5 reps between people | [Nuzzo 2024](https://pmc.ncbi.nlm.nih.gov/articles/PMC10933212/) | in part |
 | Changing the number of sets by the recovery felt adds nothing (24 trained men, 10 weeks) | [Bartolomei 2024](https://pmc.ncbi.nlm.nih.gov/articles/PMC11343444) | in part |
 | Lightening by the HRV: similar gains with about half the hard days in functional training (55 people); no added gain in resistance training (20 men) | [DeBlauw 2021](https://pmc.ncbi.nlm.nih.gov/articles/PMC8705715/), [de Oliveira 2019](https://pubmed.ncbi.nlm.nih.gov/30702985/) | in part; search summary |
 
-**No study found tests the rule below, nor joins the reps done, the HRV, the fatigue and the soreness in one.** Following the reps done is supported; one rep at a time, the thresholds, the two misses and the sizes of the steps are conventions. Epley is an estimate, used here only to compare two loads.
+**No study found tests the rule below, compares steps of 2.5 and 5 kg, nor joins the reps done, the HRV, the fatigue and the soreness in one.** Following the reps done is supported; one rep at a time, the thresholds, the two misses and the sizes of the steps are conventions. The reps after a step are an estimate for an average person.
 
 ## Decision
 
@@ -55,24 +58,24 @@ It reads the last session where the movement was done with the same prescription
 
 ### 3. Steps of load, and the reps after one
 
-- **A barbell steps by 2.5 kg**, no longer 5, and its first load from the 1RM is to the nearest 2.5 kg. The 1.25 kg plates that this needs are already among those the app loads a bar with. *This changes the owner's decision of 2026-12-13.*
+- **A barbell steps by 2.5 kg under 75 kg, and by 5 kg from 75 kg.** Down, it is 5 kg from over 75 kg, else 2.5 kg. The first load from the 1RM is to the nearest 2.5 kg under 75 kg, and to the nearest 5 kg from there. The 1.25 kg plates that this needs are already among those the app loads a bar with. *This changes, for light bars, the owner's decision of 2026-12-13.* 75 kg is where 5 kg no longer takes the athlete under 3 reps in strength; in base it would be about 60 kg, and one limit is simpler.
 - **The top in base is 15, or 20 when the next step is over 10 %**: every dumbbell and kettlebell, and a bar under 25 kg.
-- **After a step, the reps are those that Epley gives for the same effort**, rounded down, from 8 to 12 in base and from 3 to 5 in strength:
+- **After a step, the reps are those of the same effort at the new load**, rounded down, from 8 to 12 in base and from 3 to 5 in strength. Nuzzo's figures put one rep at about 2 % of the 1RM, so a load done for *r* reps gives, at the next load, `50 − (50 − r) × next / load`:
 
 | Step | Rise | From | Next |
 | --- | --- | --- | --- |
 | Bar 60 to 62.5 kg, base | 4 % | 15 | 12 |
-| Bar 30 to 32.5 kg, base | 8 % | 15 | 11 |
-| Dumbbell 10 to 12.5 kg | 25 % | 20 | 10 |
-| Dumbbell 20 to 22.5 kg | 13 % | 20 | 12 |
-| Kettlebell 24 to 32 kg | 33 % | 20 | 8 |
-| Bar 100 to 102.5 kg, strength | 2.5 % | 6 | 5 |
+| Bar 75 to 80 kg, base | 7 % | 15 | 12 |
+| Dumbbell 10 to 12.5 kg | 25 % | 20 | 12 |
+| Kettlebell 24 to 32 kg | 33 % | 20 | 10 |
+| Bar 60 to 62.5 kg, strength | 4 % | 6 | 4 |
+| Bar 75 to 80 kg, strength | 7 % | 6 | 3 |
 
 Reps planned stay over 6 in base and at 6 or under in strength, so a plan still tells its prescription (0035).
 
 ### 4. Strength starts at 3 reps
 
-5 × 3 at 85 % the first time, about 2 in reserve, then up to 6.
+5 × 3 at 85 % the first time, then up to 6: the first sessions keep some reps in reserve in every set, and there is room to go up before a step of load.
 
 ### 5. A movement without a load
 
@@ -93,7 +96,7 @@ The first time, 0073 applies. Then the reps go up by the table of section 2, up 
 - One column more in the database of the app, for the reps in reserve. The two misses are read from the history, nothing else is stored.
 - Sessions done before go on from their reps and loads, without a jump.
 - A new 1RM still does not move a load that follows what was lifted.
-- Some steps stay too large: from a kettlebell of 4 kg to 8 kg, the athlete falls under the bottom and comes back down.
+- Some steps stay too large: from a kettlebell of 4 kg to 8 kg, or in strength on a bar of about 30 kg, the athlete may fall under the bottom and come back down.
 - The comparison keeps the rule of the site (`asSite`); tests of the app cover this one.
 
 ## Alternatives considered
@@ -101,6 +104,7 @@ The first time, 0073 applies. Then the reps go up by the table of section 2, up 
 - **Only show the target in the run.** The athlete then has to decide each time to go past what is written.
 - **Fill in the top of the target at once.** Too hard right after a step of load.
 - **Go up on the reps alone, without the question.** One tap less, but a set of 12 at the limit and an easy one would get the same rise.
-- **Keep the step of 5 kg.** From 30 to 35 kg, 15 reps become 8.
+- **Keep the step of 5 kg everywhere.** From 30 to 35 kg, 15 reps become 9; in strength at 40 kg, 6 become none.
+- **Steps of 2.5 kg everywhere.** On a heavy bar that is under what a 1RM varies by from one day to the next ([about 4 %](https://pubmed.ncbi.nlm.nih.gov/32681399/)), for more changes of plates.
 - **Add sets.** More volume helps with diminishing returns, and the session would pass its hour.
 - **One score from the HRV, heart rate, fatigue and soreness.** Refused by 0064; none is validated.
