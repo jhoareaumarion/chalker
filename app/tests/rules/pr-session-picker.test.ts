@@ -43,6 +43,15 @@ describe("how long a PR session takes", () => {
     });
   });
 
+  it("counts the warm-up, until it is removed or is no longer one", () => {
+    const warmup = { type: "accessory", warm: true, duration: "", blocks: [] } as unknown as StepsPart;
+    const squat = part("strength", "20", "a");
+    expect(planStepsPrLength([warmup, squat])).toEqual({ lifts: 1, minutes: 30 });
+    expect(planStepsPrLength([squat])).toEqual({ lifts: 1, minutes: 20 });
+    expect(planStepsPrLength([{ ...warmup, warm: false }, squat])).toBeNull();
+    expect(planStepsPrLength([warmup])).toBeNull();
+  });
+
   it("says nothing once a part is not a Force, or with no lift", () => {
     expect(planStepsPrLength([part("strength", "15", "a"), part("amrap", "10", "b")])).toBeNull();
     expect(planStepsPrLength([])).toBeNull();

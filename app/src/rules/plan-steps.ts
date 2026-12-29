@@ -6,6 +6,7 @@ import { type MovementChoice, movementChoicesFind, newMovementChoices } from "./
 import { NEW_MOVEMENT_PREFIX, newSessionResolve } from "./new-session";
 import { type Draw, planMove } from "./plan-draw";
 import { type Plan, type PlanSummary, planPropose } from "./plan-proposal";
+import { RENFO_PLANNER_WARMUP_SECONDS } from "./renfo-planner";
 import type { LiftSets } from "./session";
 import { newPartForm, type PartForm } from "./session-form";
 import type { StepsBlock, StepsLine, StepsPart, StepsSetLine, StepsSource } from "./session-steps";
@@ -99,11 +100,17 @@ export function planStepsLiftSets(part: StepsPart): LiftSets | null {
   };
 }
 
-/** How long a PR session takes, the caps of its parts; null once a part is not a Force, or without a lift. */
+/**
+ * How long a PR session takes: its warm-up, and the caps of its parts; null once another part is not a Force, or without
+ * a lift.
+ */
 export function planStepsPrLength(parts: readonly StepsPart[]): { lifts: number; minutes: number } | null {
-  const lifts = parts.flatMap((p) => (p.type === "strength" ? p.blocks.flatMap((b) => b.lift ?? []) : []));
-  if (lifts.length === 0 || parts.some((p) => p.type !== "strength")) return null;
-  return { lifts: lifts.length, minutes: parts.reduce((sum, p) => sum + Number(p.duration), 0) };
+  const isWarmup = ({ type, warm }: StepsPart) => type === "accessory" && warm === true;
+  const forces = parts.filter((p) => !isWarmup(p));
+  const lifts = forces.flatMap((p) => (p.type === "strength" ? p.blocks.flatMap((b) => b.lift ?? []) : []));
+  if (lifts.length === 0 || forces.some((p) => p.type !== "strength")) return null;
+  const warmup = parts.some(isWarmup) ? RENFO_PLANNER_WARMUP_SECONDS / 60 : 0;
+  return { lifts: lifts.length, minutes: forces.reduce((sum, p) => sum + Number(p.duration), warmup) };
 }
 
 /** A part whose movements can be drawn: a Renfo of the proposal, unless it is the warm-up. */

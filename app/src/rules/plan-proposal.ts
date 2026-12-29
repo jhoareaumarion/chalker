@@ -32,7 +32,6 @@ import {
   type Practice,
   RENFO_PLANNER_LIFT_CAP_MINUTES,
   type RenfoPart,
-  type RenfoProposal,
   type RenfoTypes,
   renfoPlannerChoose,
   renfoPlannerChooseLifts,
@@ -257,7 +256,9 @@ export function planPropose(plan: Plan): PlanProposal {
 
   let supersets = 0;
   const parts = [
-    ...(plan.warmupEnabled ? [warmupPart(plan, proposal)] : []),
+    ...(plan.warmupEnabled
+      ? [planWarmupPart(plan, principalMuscles(plan, renfoProposalMovements(proposal)), plan.area)]
+      : []),
     ...proposal.lifts.map((lift) => forcePart(plan, lift)),
     ...proposal.blocks.map((block) => {
       if (block.practice) return practicePart(plan, block, block.practice);
@@ -383,18 +384,18 @@ export function planPracticeText({ text }: Plan, { kind, instruction }: Practice
 }
 
 /**
- * A general movement for some minutes, then sets of the movements that work the muscles of the Renfo. Those of the skill
- * tree are there once their skill is achieved, at half of its goal (ADR 0074).
+ * A general movement for some minutes, then sets of the movements that work these muscles, those of a Renfo or of the
+ * lifts of a PR session (ADR 0077). Those of the skill tree are there once their skill is achieved, at half of its goal
+ * (ADR 0074).
  */
-function warmupPart(plan: Plan, proposal: RenfoProposal): PartForm {
-  const { data, choices, area, text, progress } = plan;
+export function planWarmupPart(plan: PlanSetup, muscles: readonly string[], area: TrainingArea | null): PartForm {
+  const { data, choices, text, progress } = plan;
   const { asSite } = data;
-  const muscles = new Set(renfoProposalMovements(proposal).flatMap((name) => seedOf(plan, name).muscles.principal));
   const unlocked = (movement: SeedMovement) => {
     const key = WARMUP_ASKS_FOR[movement.name] ?? skillOf(plan, movement)?.key;
     return key === undefined || progress.achieved.has(key);
   };
-  const names = warmupMovementsFor([...muscles], data.catalogue, area, asSite ? undefined : unlocked);
+  const names = warmupMovementsFor(muscles, data.catalogue, area, asSite ? undefined : unlocked);
   const planned = renfoPlannerWarmupSets(names.length - 1);
   const sets = asSite ? planned : Math.min(planned, WARMUP_MAX_SETS);
   const amountOf = (name: string, usual: number) => {
@@ -422,8 +423,12 @@ function warmupPart(plan: Plan, proposal: RenfoProposal): PartForm {
   });
 }
 
+const principalMuscles = (plan: Plan, names: readonly string[]) => [
+  ...new Set(names.flatMap((name) => seedOf(plan, name).muscles.principal)),
+];
+
 /** The skill that a movement is, if any. */
-const skillOf = ({ data, tree }: Plan, movement: SeedMovement) =>
+const skillOf = ({ data, tree }: PlanSetup, movement: SeedMovement) =>
   tree.all.find((s) => movementCatalogueOfSkill(data.catalogue, s) === movement);
 
 /** The reps of a line: those filled in, and the target, whose bottom is never over them. */
@@ -611,10 +616,10 @@ function restOf(choices: MovementChoices): MovementChoice {
   return rest;
 }
 
-function seedOf({ data }: Plan, name: string): SeedMovement {
+function seedOf({ data }: PlanSetup, name: string): SeedMovement {
   const seed = movementCatalogueFind(data.catalogue, movementKeyOf(name));
   if (!seed) throw new RangeError(`"${name}" is not in the seed`);
   return seed;
 }
 
-const isHeld = (plan: Plan, name: string) => renfoPlannerIsHeld(seedOf(plan, name));
+const isHeld = (plan: PlanSetup, name: string) => renfoPlannerIsHeld(seedOf(plan, name));

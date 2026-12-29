@@ -5,13 +5,14 @@ import { type Interference, liftInterferenceBetween } from "./lift-interference"
 import { type LiftStartMax, liftStartMaxIsRecord } from "./lift-start";
 import { type Movement, movementIsSeeded } from "./movement";
 import { type MovementCatalogue, movementCatalogueFind, type SeedMovement } from "./movement-catalogue";
+import { type PlanSetup, planDefaultFor, planWarmupPart } from "./plan-proposal";
 import type { PrAttempt, PrSetKind } from "./pr-attempts";
 import { prAttemptPlanSets, prAttemptsFor, prAttemptsWith } from "./pr-attempts-rules";
 import { type Beat, beatOf } from "./pr-beat";
 import { prSessionAccepts, prSessionCapMinutes } from "./pr-session";
 import type { RepMaxRecord } from "./rep-max-record";
 import type { LiftSets } from "./session";
-import { newPartForm, newSetForm, type PartForm } from "./session-form";
+import { newPartForm, newSetForm, type PartForm, partFormOneQuantityPerLine } from "./session-form";
 import { type EffortOf, type SetEffortView, setEffortViewOf } from "./set-effort-view";
 
 // Pages/Sessions/PrPlan.cshtml.cs: the plan of a PR session, one Force part for each chosen lift (ADR 0045).
@@ -90,6 +91,13 @@ export const prPlanParts = (picks: readonly PrPick[], warmupEnabled: boolean): r
       ),
     }),
   );
+
+/** The PR session as it is proposed: a warm-up for the muscles of its lifts (ADR 0077, in the app only), then its parts. */
+export function prPlanProposal(setup: PlanSetup, picks: readonly PrPick[]): readonly PartForm[] {
+  const muscles = [...new Set(picks.flatMap(({ seed }) => seed.muscles.principal))];
+  const warmup = planWarmupPart(setup, muscles, null);
+  return [partFormOneQuantityPerLine(warmup, setup.choices, planDefaultFor(setup)), ...prPlanParts(picks, true)];
+}
 
 /** A chosen lift once the athlete changed the sets of its part; null for a part that is not the one of a chosen lift. */
 export function prPlanLiftChanged(picks: readonly PrPick[], part: LiftSets, warmupEnabled: boolean): PrPick | null {
