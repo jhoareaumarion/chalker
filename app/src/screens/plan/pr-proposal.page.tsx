@@ -1,11 +1,12 @@
 import { catalogues } from "../../catalogues";
 import { useToday } from "../../clock";
-import { allMovements, allRecords } from "../../data/shared";
+import { readPlanSetup } from "../../data/plan";
 import { useData } from "../../data/useData";
 import { page } from "../../page";
 import type { Day } from "../../rules/days";
 import { proposedParts } from "../../rules/plan-steps";
-import { prPlanOf, prPlanParts } from "../../rules/pr-plan";
+import { prPlanOf, prPlanProposal } from "../../rules/pr-plan";
+import { RENFO_PLANNER_WARMUP_SECONDS } from "../../rules/renfo-planner";
 import { newStepsProposalEntry, type StepsEntry } from "../../rules/steps-flow";
 import type { Database } from "../../storage/database";
 import { newId } from "../../storage/ids";
@@ -17,20 +18,13 @@ import { Opened, Refused } from "./Proposed";
 /** What the entry of a PR session begins with; null unless its lifts make one. */
 async function readPrProposal(data: Database, asked: string, today: Day): Promise<StepsEntry | null> {
   const picks = picksOf(asked.split(","));
-  const plan = prPlanOf(
-    {
-      catalogue: catalogues.movements,
-      movements: [...(await allMovements(data)).values()],
-      records: await allRecords(data),
-      today,
-    },
-    picks,
-    newId,
-  );
+  const setup = await readPlanSetup(data, today);
+  const plan = prPlanOf({ ...setup.data, movements: [...setup.data.movements.values()] }, picks, newId);
   if (!plan) return null;
   const read = { ...(await readSavedParts(data, today)), benchmarks: catalogues.benchmarks };
-  const parts = proposedParts(prPlanParts(plan.picks, true), read, planStepsNow(), newId);
+  const parts = proposedParts(prPlanProposal(setup, plan.picks), read, planStepsNow(), newId);
   if (!parts) return null;
+  const warmupMinutes = RENFO_PLANNER_WARMUP_SECONDS / 60;
   const proposal = {
     skills: [],
     types: {},
@@ -38,7 +32,7 @@ async function readPrProposal(data: Database, asked: string, today: Day): Promis
     picks,
     area: null,
     day: today,
-    summary: { minutes: plan.picks.reduce((sum, p) => sum + p.capMinutes, 0), warmupMinutes: 0, movements: 0 },
+    summary: { minutes: plan.picks.reduce((sum, p) => sum + p.capMinutes, warmupMinutes), warmupMinutes, movements: 0 },
   };
   return newStepsProposalEntry(parts, texts("Filled.Pr"), prProposalAddress(picks), proposal);
 }

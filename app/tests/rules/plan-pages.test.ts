@@ -17,6 +17,7 @@ import {
   planLiftsAdvice,
   planPropose,
 } from "../../src/rules/plan-proposal";
+import { prPlanOf, prPlanParts, prPlanProposal } from "../../src/rules/pr-plan";
 import { PRESCRIPTION_BASE } from "../../src/rules/renfo-planner";
 import type { RepMaxRecord } from "../../src/rules/rep-max-record";
 import type { PlannedSet, Session, StrengthSet } from "../../src/rules/session";
@@ -640,5 +641,34 @@ describe("the reps of a movement without a load", () => {
 
   it("stay 12 to 15 for the comparison with the site", () => {
     expect(pike(asOnTheSite(forPike(3)))).toBe(`4 x Pike push-up 12, Rest 1:30: ${BASE}`);
+  });
+});
+
+// ADR 0077, in the app only.
+describe("the warm-up of a PR session", () => {
+  const proposed = (levels: Readonly<Record<string, number>>, ...lifts: string[]) => {
+    const own = setup({ levels });
+    const asked = lifts.map((name) => ({ movementId: movement(name).id, reps: 1 }));
+    let ids = 0;
+    const plan = prPlanOf({ ...own.data, movements: [...movements.values()] }, asked, () => `id-${++ids}`);
+    if (!plan) throw new Error("The choice is refused");
+    const [warmup, ...others] = prPlanProposal(own, plan.picks);
+    const names = warmup?.movements.map((id) => [...movements.values()].find((m) => m.id === id)?.name);
+    return { warmup, names, others, picks: plan.picks };
+  };
+
+  it("comes before the parts of the lifts, which do not change", () => {
+    const { warmup, others, picks } = proposed({}, "Back squat", "Bench press");
+    expect([warmup?.type, warmup?.warmup]).toEqual(["accessory", true]);
+    expect(others.map((p) => [p.type, p.lifts, p.sets.map((s) => [s.reps, s.load, s.warmup])])).toEqual(
+      prPlanParts(picks, true).map((p) => [p.type, p.lifts, p.sets.map((s) => [s.reps, s.load, s.warmup])]),
+    );
+  });
+
+  it("follows the lifts and what the athlete has unlocked", () => {
+    const pushUp = { "push-up": skillFull(skillCatalogueGet(skillCatalogue, "push-up")) };
+    expect(proposed(pushUp, "Bench press").names).toContain("Push-up");
+    expect(proposed({}, "Bench press").names).not.toContain("Push-up");
+    expect(proposed(pushUp, "Back squat").names).not.toContain("Push-up");
   });
 });
