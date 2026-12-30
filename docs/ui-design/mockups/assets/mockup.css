@@ -329,3 +329,6 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .pas-board .and-screen:has(+ .app-nav) { padding-bottom: var(--s4); }
 body.pas-board .and-phone { min-height: 100vh; outline: 0; }
 body.pas-board .and-shade { position: fixed; justify-content: safe center; padding: 12px; overflow-y: auto; }
+/* The buttons that move a load (force-max-charges.html, #1386): under its field, or on their own line in the row of a set. */
+.load-steps { display: flex; margin-top: var(--s1); flex-basis: 100%; gap: var(--s1); }
+.load-steps .btn { flex: 1 1 0; min-width: 0; padding-inline: 0; font-variant-numeric: tabular-nums; }
