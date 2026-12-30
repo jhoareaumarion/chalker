@@ -330,5 +330,10 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 body.pas-board .and-phone { min-height: 100vh; outline: 0; }
 body.pas-board .and-shade { position: fixed; justify-content: safe center; padding: 12px; overflow-y: auto; }
 /* The buttons that add to the load of a set, at the end of its row (force-max-charges.html, #1386). */
-.load-steps { display: flex; gap: var(--s1); margin-left: auto; }
+.load-steps { display: flex; gap: var(--tap-gap); margin-left: auto; }
+.load-steps[hidden] { display: none; }
 .load-steps .btn { min-width: var(--tap); padding-inline: 2px; font-variant-numeric: tabular-nums; }
+.max-place { flex-wrap: wrap; }
+.max-place .unit { white-space: nowrap; }
+.sets-view .set-loads { color: var(--ink-2); font-size: var(--text-sm); font-weight: 400; }
+.set-loads strong { color: var(--ink); font-weight: 700; }
