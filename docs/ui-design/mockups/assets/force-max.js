@@ -57,22 +57,16 @@
       var top = tag();
       max.value = top ? String(top).replace('.', ',') : '';
     });
-    // The buttons are shown on the set being typed. A blank set starts from the one before, or from the empty bar.
-    list.addEventListener('focusin', function (e) {
-      if (!e.target.matches('input')) { return; }
-      Array.from(list.children).forEach(function (row) { row.querySelector('.load-steps').hidden = !row.contains(e.target); });
-    });
+    // A blank set starts from the one before, or from the empty bar.
     var share = form.querySelector('[data-pct] input');
     var load = form.querySelector('[data-pct-load]');
     form.addEventListener('click', function (e) {
       var button = e.target.closest('[data-by]');
       if (button) {
-        var row = button.closest('li');
-        var input = row ? row.querySelector('input') : button.closest('.field').querySelector('input');
-        var before = inputs().slice(0, row ? inputs().indexOf(input) : undefined).map(kilos).filter(Boolean);
-        var from = kilos(input) || (row ? before.pop() : Math.max.apply(null, before.concat(0))) || 20;
-        input.value = String(Math.min(500, Math.max(0, from + Number(button.dataset.by)))).replace('.', ',');
-        input.dispatchEvent(new Event(row ? 'change' : 'input', { bubbles: true }));
+        var input = button.closest('li').querySelector('input');
+        var before = inputs().slice(0, inputs().indexOf(input)).map(kilos).filter(Boolean);
+        input.value = String(Math.min(500, (kilos(input) || before.pop() || 20) + Number(button.dataset.by))).replace('.', ',');
+        input.dispatchEvent(new Event('change', { bubbles: true }));
       }
       if (e.target.closest('[data-pct]')) { follow(); }
     });
