@@ -56,7 +56,9 @@ import {
   newRestPart,
   newStrengthPart,
   PART_MOVEMENT_MAX_INTERVAL_SECONDS,
+  PART_MOVEMENT_MAX_REST_SECONDS,
   PART_MOVEMENT_MIN_INTERVAL_SECONDS,
+  PART_MOVEMENT_MIN_REST_SECONDS,
   SESSION_NOTES_MAX_LENGTH,
   STRENGTH_PART_NOTE_MAX_LENGTH,
   STRENGTH_SET_MAX_PERCENT,
@@ -522,11 +524,21 @@ const LOAD_ERRORS: Record<KilogramsProblem, SessionError> = {
 /** Force: a cap, one lift or more, each with a set at least, 20 sets in all, and an optional note. */
 function checkStrength(fields: PartFields, newId: NewId): Checked {
   const errors: FormError[] = [];
-  const cap = duration(fields.capMinutes, fields.capSeconds, SESSION_INPUT_MAX_DURATION_SECONDS, errors, {
-    missing: "capRequired",
-    invalid: "forceCapInvalid",
-    outOfRange: "forceCapOutOfRange",
-  });
+  const given = fields.setRestSeconds;
+  const rest =
+    given === undefined
+      ? null
+      : wholeBetween(typed(given), PART_MOVEMENT_MIN_REST_SECONDS, PART_MOVEMENT_MAX_REST_SECONDS);
+  if (given !== undefined && rest === null) errors.push(formError("forceCapInvalid"));
+  // Timed by its rests, it lasts what its sets make of them.
+  const cap =
+    given === undefined
+      ? duration(fields.capMinutes, fields.capSeconds, SESSION_INPUT_MAX_DURATION_SECONDS, errors, {
+          missing: "capRequired",
+          invalid: "forceCapInvalid",
+          outOfRange: "forceCapOutOfRange",
+        })
+      : null;
 
   const lifts = fields.lifts?.length ? fields.lifts : [null];
   const sets = fields.sets ?? [];
@@ -549,7 +561,10 @@ function checkStrength(fields: PartFields, newId: NewId): Checked {
     if (percent === null && !isBlank(set.percent)) fail("setPercentInvalid");
     const text = typed(set.load);
     const load = kilogramsParse(text, true);
-    if (text === "") fail("setLoadRequired");
+    const isUnknown = text === "" && set.loadOptional === true;
+    if (isUnknown) {
+      // The set is done, and its load is not noted.
+    } else if (text === "") fail("setLoadRequired");
     else if (load.problem) fail(LOAD_ERRORS[load.problem]);
 
     const liftId = lifts[set.lift];
@@ -558,7 +573,7 @@ function checkStrength(fields: PartFields, newId: NewId): Checked {
     valid.push({
       liftId,
       reps,
-      loadKg: load.value,
+      loadKg: isUnknown ? null : load.value,
       warmup,
       failed,
       // One that is not among the choices is none.
@@ -569,7 +584,7 @@ function checkStrength(fields: PartFields, newId: NewId): Checked {
 
   const note = clean(fields.note);
   if (note !== null && note.length > STRENGTH_PART_NOTE_MAX_LENGTH) errors.push(formError("noteTooLong"));
-  return made(errors, () => newStrengthPart(valid, cap ?? 0, note, fields.firstPrSearch, newId));
+  return made(errors, () => newStrengthPart(valid, cap ?? 0, note, fields.firstPrSearch, newId, rest));
 }
 
 /**

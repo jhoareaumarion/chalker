@@ -171,10 +171,10 @@ public class SessionCalendarTests(PostgresServer postgres) : IAsyncLifetime
 
     private static readonly CultureInfo French = CultureInfo.GetCultureInfo("fr-FR");
 
-    /// <summary>The separator of a day of this year, "Mercredi 16 déc.".</summary>
-    private static string DayLabel(DateOnly date)
+    /// <summary>The separator of a day, "Mercredi 16 déc.", with its year when it is not this one.</summary>
+    private string DayLabel(DateOnly date)
     {
-        var text = date.ToString("dddd d MMM", French);
+        var text = date.ToString(date.Year == Today.Year ? "dddd d MMM" : "dddd d MMM yyyy", French);
         return char.ToUpper(text[0], French) + text[1..];
     }
 

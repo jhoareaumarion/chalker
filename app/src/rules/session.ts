@@ -2,6 +2,7 @@ import type { BenchmarkLevel } from "./benchmark-catalogue";
 import type { Day } from "./days";
 import { Decimal } from "./decimal";
 import { QUANTITY_UNITS, type QuantityUnit } from "./quantity";
+import { RENFO_PLANNER_SET_SECONDS } from "./renfo-planner";
 
 // Session.cs: the data of a session, and what a part says of itself. Nothing here is ever changed in place: a rule that
 // changes a session gives a new one.
@@ -152,7 +153,10 @@ export interface StrengthPart extends AnyPart {
   readonly type: "strength";
   /** The search for a first max of a lift. */
   readonly firstPrSearch: boolean;
+  /** The time of the whole part: chosen, or estimated from its sets when `setRestSeconds` is given. */
   readonly capSeconds: number | null;
+  /** The rest between its sets, when the part is timed by it (ADR 0078); absent for one timed by its duration. */
+  readonly setRestSeconds?: number;
   readonly note: string | null;
   /** In no particular order: sort by `position`. */
   readonly sets: readonly StrengthSet[];
@@ -160,7 +164,9 @@ export interface StrengthPart extends AnyPart {
 
 /** What of a Force part says the sets of a lift: all that the card of a proposed lift reads. */
 export interface LiftSets {
-  readonly sets: readonly Pick<StrengthSet, "movementId" | "position" | "reps" | "loadKg" | "isWarmup">[];
+  readonly sets: readonly (Pick<StrengthSet, "movementId" | "position" | "reps" | "isWarmup"> & {
+    readonly loadKg: Decimal;
+  })[];
 }
 
 /** One set of a Strength part. */
@@ -172,7 +178,8 @@ export interface StrengthSet {
   /** The lift of the set. */
   readonly movementId: string;
   readonly reps: number;
-  readonly loadKg: Decimal;
+  /** Null for a set whose load is not noted (ADR 0078): it is done, and says nothing of what was lifted. */
+  readonly loadKg: Decimal | null;
   /** The athlete chose not to add this set as a record. */
   readonly prDeclined: boolean;
   /** The athlete could not lift it. */
@@ -338,47 +345,88 @@ export const strengthPartLiftIds = (part: StrengthPart): readonly string[] => [
 export const strengthPartSetsOf = (part: StrengthPart, liftId: string): readonly StrengthSet[] =>
   part.sets.filter((s) => s.movementId === liftId).toSorted((a, b) => a.position - b.position);
 
-/** The score: the heaviest load of each lift, in the order of the lifts; 0 when every set failed. */
+/**
+ * The score: the heaviest load of each lift, in the order of the lifts; 0 when every set failed, null when no set that was
+ * lifted has a load.
+ */
 export const strengthPartHeaviest = (
   part: StrengthPart,
-): readonly { readonly liftId: string; readonly loadKg: Decimal }[] =>
-  strengthPartLiftIds(part).map((liftId) => ({
-    liftId,
-    loadKg: strengthPartSetsOf(part, liftId)
-      .filter((s) => !s.failed)
-      .reduce((most, s) => (s.loadKg.greaterThan(most) ? s.loadKg : most), Decimal.of(0)),
-  }));
+): readonly { readonly liftId: string; readonly loadKg: Decimal | null }[] =>
+  strengthPartLiftIds(part).map((liftId) => {
+    const lifted = strengthPartSetsOf(part, liftId).filter((s) => !s.failed);
+    return { liftId, loadKg: lifted.length === 0 ? Decimal.of(0) : heaviestOf(lifted) };
+  });
 
-/** Sets alike that follow one another. */
+/** Null when no set has a load. */
+const heaviestOf = (sets: readonly StrengthSet[]): Decimal | null =>
+  sets.reduce<Decimal | null>((most, { loadKg }) => (loadKg && !most?.greaterThan(loadKg) ? loadKg : most), null);
+
+/** How long a part timed by the rest between its sets lasts (ADR 0078): the rests, and the time of each set. */
+export const strengthPartEstimatedSeconds = (sets: number, restSeconds: number): number =>
+  Math.min(
+    STRENGTH_PART_MAX_SECONDS,
+    Math.max(0, sets - 1) * restSeconds + Math.max(1, sets) * RENFO_PLANNER_SET_SECONDS,
+  );
+
+const STRENGTH_PART_MAX_SECONDS = 120 * 60;
+
+/** Sets of the same reps that follow one another. */
 export interface SetGroup {
   readonly count: number;
   readonly reps: number;
-  readonly loadKg: Decimal;
+  /** The load of every set, else the heaviest that was lifted; null when it is not known. */
+  readonly loadKg: Decimal | null;
   readonly warmup: boolean;
+  /** Every set failed. */
   readonly failed: boolean;
   readonly percent: number | null;
+  /** Its sets in order, when their loads differ or some of them failed; absent when they are all alike. */
+  readonly loads?: readonly SetLoad[];
 }
 
-/** The sets of a lift, those alike that follow one another grouped. Without `withWarmups` the warm-up mark is not read. */
-export function strengthPartGroupedSets(part: StrengthPart, liftId: string, withWarmups = true): readonly SetGroup[] {
-  const groups: SetGroup[] = [];
+export interface SetLoad {
+  /** Null when it is not noted. */
+  readonly loadKg: Decimal | null;
+  readonly failed: boolean;
+}
+
+export const loadsAreEqual = (a: Decimal | null, b: Decimal | null) => (a && b ? a.equals(b) : a === b);
+
+/**
+ * The sets of a lift, grouped with those that follow them with the same reps, % and warm-up mark (ADR 0078). With `asSite`,
+ * for the comparison with the C#, only sets with the same load and result are together. Without `withWarmups` the
+ * warm-up mark is not read.
+ */
+export function strengthPartGroupedSets(
+  part: StrengthPart,
+  liftId: string,
+  withWarmups = true,
+  asSite = false,
+): readonly SetGroup[] {
+  const groups: StrengthSet[][] = [];
+  const isSame = (a: StrengthSet, b: StrengthSet) => loadsAreEqual(a.loadKg, b.loadKg) && a.failed === b.failed;
   for (const set of strengthPartSetsOf(part, liftId)) {
-    const warmup = withWarmups && set.isWarmup;
     const last = groups.at(-1);
-    const alike =
-      last !== undefined &&
-      last.reps === set.reps &&
-      last.loadKg.equals(set.loadKg) &&
-      last.warmup === warmup &&
-      last.failed === set.failed &&
-      last.percent === set.prescribedPercent;
-    if (alike) groups[groups.length - 1] = { ...last, count: last.count + 1 };
-    else {
-      const { reps, loadKg, failed, prescribedPercent: percent } = set;
-      groups.push({ count: 1, reps, loadKg, warmup, failed, percent });
-    }
+    const [first] = last ?? [];
+    const together =
+      first !== undefined &&
+      first.reps === set.reps &&
+      (!withWarmups || first.isWarmup === set.isWarmup) &&
+      first.prescribedPercent === set.prescribedPercent &&
+      (!asSite || isSame(first, set));
+    if (together) last?.push(set);
+    else groups.push([set]);
   }
-  return groups;
+  return groups.flatMap((sets) => {
+    const [first] = sets;
+    if (!first) return [];
+    const { reps, prescribedPercent: percent } = first;
+    const group = { count: sets.length, reps, warmup: withWarmups && first.isWarmup, percent };
+    if (sets.every((set) => isSame(set, first))) return [{ ...group, loadKg: first.loadKg, failed: first.failed }];
+    const lifted = sets.filter((set) => !set.failed);
+    const loads = sets.map(({ loadKg, failed }) => ({ loadKg, failed }));
+    return [{ ...group, loadKg: heaviestOf(lifted), failed: lifted.length === 0, loads }];
+  });
 }
 
 const UNIT_ORDER = QUANTITY_UNITS.map((u) => u.unit);

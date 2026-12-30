@@ -20,7 +20,7 @@ const CONTENTS = {
       || ' ' || (select coalesce(group_concat(type, ','), '') from (
         select type from session_parts p where p.session_id = s.id order by p.position))
       || ' ' || (select coalesce(group_concat(one, ','), '') from (
-        select t.reps || 'x' || t.load_kg as one from strength_sets t join session_parts p on p.id = t.part_id
+        select t.reps || 'x' || coalesce(t.load_kg, '') as one from strength_sets t join session_parts p on p.id = t.part_id
         where p.session_id = s.id order by p.position, t.position))
       || ' ' || (select coalesce(group_concat(one, ','), '') from (
         select coalesce(m.reps, '') || ':' || (select coalesce(group_concat(one, '+'), '') from (

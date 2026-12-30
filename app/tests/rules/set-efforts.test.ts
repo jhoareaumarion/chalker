@@ -15,7 +15,7 @@ compare("set-efforts", ({ records, sessions }: { records: RepMaxRecord[]; sessio
       .flatMap((part) => (part.type === "strength" ? part.sets : []))
       .map(({ movementId, reps, loadKg }) => {
         const max = oneRepMaxesOf(movementId, records, {}, session.performedOn);
-        if (!max) return null;
+        if (!max || !loadKg) return null;
         const reserve = setEffortRepsInReserve(reps, loadKg, max.loadKg);
         return {
           percent: setEffortPercentOfMax(loadKg, max.loadKg),

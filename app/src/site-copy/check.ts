@@ -24,7 +24,8 @@ const COUNTED = {
 
 /** The loads of each table: what is added up, each value as many times as `times`. */
 const LOADS = {
-  strength_sets: "select load_kg as kg, reps * count(*) as times from strength_sets group by load_kg, reps",
+  strength_sets:
+    "select load_kg as kg, reps * count(*) as times from strength_sets where load_kg is not null group by load_kg, reps",
   part_movement_quantities:
     "select value as kg, count(*) as times from part_movement_quantities where unit = 'kg' group by value",
   planned_sets: "select load_kg as kg, count(*) as times from planned_sets where load_kg is not null group by load_kg",

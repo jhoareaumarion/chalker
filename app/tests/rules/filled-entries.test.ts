@@ -19,6 +19,7 @@ compare("filled-entries", ({ session, choices: used }: Input) => {
     figure: (name: string) => used.find((m) => m.name === name)?.figure ?? "neutral",
     max: () => ({ max: "", estimated: false }),
     attempt: (part: SessionPart) => part.benchmarkKey,
+    asSite: true as const,
   };
   const parts = sessionAgainPartsOf(
     session,

@@ -37,8 +37,12 @@ export function forceRestsOf(part: StrengthPart, seed: SeedMovement, proposed: b
   return next.map((s) => (s.isWarmup ? PR_ATTEMPTS_WARMUP_REST_SECONDS : rest));
 }
 
+/** The rests chosen by the athlete (ADR 0078), after each set but the last; null for a part timed by its duration. */
+export const forceRestsChosen = ({ setRestSeconds, sets, times }: StrengthPart): readonly number[] | null =>
+  setRestSeconds === undefined ? null : Array.from({ length: sets.length * times - 1 }, () => setRestSeconds);
+
 /** The first PR of a dropped lift is planned as the empty bar, then one single; it is not a guided search. */
 function isFirstSingle([bar, single, ...others]: readonly StrengthSet[]): boolean {
   if (!bar || !single || others.length > 0) return false;
-  return bar.isWarmup && bar.loadKg.equals(LIFT_ESTIMATES_BAR) && !single.isWarmup && single.reps === 1;
+  return bar.isWarmup && bar.loadKg?.equals(LIFT_ESTIMATES_BAR) === true && !single.isWarmup && single.reps === 1;
 }

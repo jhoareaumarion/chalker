@@ -4,7 +4,15 @@ import { classes } from "./classes";
 export interface NumberInputProps
   extends Pick<
     ComponentProps<"input">,
-    "id" | "aria-label" | "aria-describedby" | "aria-invalid" | "placeholder" | "disabled" | "onFocus" | "ref"
+    | "id"
+    | "aria-label"
+    | "aria-describedby"
+    | "aria-invalid"
+    | "placeholder"
+    | "disabled"
+    | "onFocus"
+    | "onBlur"
+    | "ref"
   > {
   /** As it is typed: « 97,5 ». The screen checks it. */
   value: string;

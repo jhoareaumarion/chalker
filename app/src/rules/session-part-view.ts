@@ -2,12 +2,14 @@ import type { PrescriptionDifference } from "./benchmark-prescription";
 import type { Movements } from "./movement";
 import {
   type PartText,
+  type PartTextLoad,
   partTextBenchmarkOf,
   partTextGroups,
   partTextHeadings,
   partTextLiftName,
   partTextLine,
   partTextLoaded,
+  partTextLoads,
   partTextSets,
 } from "./part-text";
 import { type PartTextMarkedLine, partTextMarkedLine } from "./part-text-differences";
@@ -31,8 +33,10 @@ export interface SessionPartSet {
   readonly text: string;
   readonly isPr: boolean;
   readonly failed: boolean;
-  /** Null without a 1RM, and for a failed set: nothing was lifted. */
+  /** Null without a 1RM or a load, and for a failed set: nothing was lifted. */
   readonly effort: SetEffortView | null;
+  /** Each load in order, when they differ. */
+  readonly loads?: readonly PartTextLoad[];
 }
 
 export interface SessionPartLift {
@@ -130,14 +134,18 @@ function liftOf(
   const texts = partTextSets(self, part, liftId);
   const ordered = strengthPartSetsOf(part, liftId);
   let first = 0;
-  const sets = partTextGroups(self, part, liftId).map(({ count, reps, loadKg, failed }, i) => {
+  const sets = partTextGroups(self, part, liftId).map((group, i) => {
+    const { count, reps, loadKg, loads } = group;
+    // Told beside the load of each set that failed.
+    const failed = group.failed && !loads;
     const alike = ordered.slice(first, first + count);
     first += count;
     return {
       text: texts[i] ?? "",
       isPr: alike.some((set) => prSets.has(set.id)),
       failed,
-      effort: max === null || failed ? null : setEffortViewOf(reps, loadKg, max.max.loadKg),
+      effort: max === null || failed || !loadKg ? null : setEffortViewOf(reps, loadKg, max.max.loadKg),
+      ...(loads && { loads: partTextLoads(self, group) }),
     };
   });
   return { liftId, name: partTextLiftName(movements, liftId), max, sets };

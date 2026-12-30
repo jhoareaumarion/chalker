@@ -182,13 +182,16 @@ export const strength = (sets: readonly StrengthSet[], more: Partial<StrengthPar
   ...more,
 });
 
+/** A set whose load is noted, as every set of the site. */
+export type LoadedSet = StrengthSet & { readonly loadKg: Decimal };
+
 /** A set of a lift: `set("Back squat", 5, "82.5")`. */
 export const set = (
   lift: string,
   reps: number,
   loadKg: number | string,
-  more: Partial<StrengthSet> = {},
-): StrengthSet => ({
+  more: Partial<StrengthSet & { loadKg: Decimal }> = {},
+): LoadedSet => ({
   id: newId(),
   isWarmup: false,
   position: 0,

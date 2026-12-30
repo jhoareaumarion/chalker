@@ -10,14 +10,15 @@ import { type Rpe, rpeWords } from "../../components/RpeChip";
 import { Tag } from "../../components/Tag";
 import { TextArea } from "../../components/TextArea";
 import { BACK } from "../../navigation";
-import { partFormParseNumber } from "../../rules/session-form";
+import { forceKilos } from "../../rules/force-typing";
+
 import { SESSION_INPUT_MAX_PARTS } from "../../rules/session-input";
 import { SESSION_NOTES_MAX_LENGTH } from "../../rules/session-rules";
 import type { StepsSetLine } from "../../rules/session-steps";
 import { stepsBenchmarkChanges, stepsBenchmarkSavedChanges } from "../../rules/steps-benchmark";
 import { type StepsCorrected, stepsCorrectionIsRescored, stepsCorrectionIsReshaped } from "../../rules/steps-correct";
 import { stepsSoleStep, stepsWithPartMoved } from "../../rules/steps-flow";
-import { stepsIsScored } from "../../rules/steps-rules";
+import { stepsIsScored, stepsTopLoad } from "../../rules/steps-rules";
 import { stepsDaySaid, stepsScoreSaid, stepsTitleOf } from "../../rules/steps-text";
 import { trainingTexts } from "../../texts/texts";
 import { BenchmarkChanges } from "../entry/BenchmarkChanges";
@@ -172,8 +173,8 @@ export function CorrectEdit({ correction }: { correction: Correction }) {
 
 const ModifiedTag = () => <Tag look="modified">{trainingTexts("Modified")}</Tag>;
 
-/** The load of a set as a number, to find the heaviest of a lift. */
-const kilos = (line: StepsSetLine) => Number(partFormParseNumber(line.load)?.toString() ?? 0);
+/** The heaviest load of sets as a number, to find that of a lift. */
+const kilos = (line: StepsSetLine) => forceKilos(stepsTopLoad(line));
 
 /** The band of the results (`drawScores`): each scored part, the heaviest set of each lift, and the RPE. */
 function ScoreSummary({ parts, rpe }: { parts: readonly StepsCorrected[]; rpe: number | null }) {
@@ -186,7 +187,8 @@ function ScoreSummary({ parts, rpe }: { parts: readonly StepsCorrected[]; rpe: n
             const [first] = sets;
             if (!block.lift || !first) return [];
             const top = sets.reduce((best, line) => (kilos(line) > kilos(best) ? line : best), first);
-            return [`${block.lift.name} ${correctTexts("Load", top.load)}`];
+            const load = stepsTopLoad(top);
+            return [load ? `${block.lift.name} ${correctTexts("Load", load)}` : block.lift.name];
           })
         : [];
     return scores.length > 0 ? [{ part, scores }] : [];

@@ -225,7 +225,8 @@ const forceOf = (part: StrengthPart, sets: readonly Done[], newId: NewId): Stren
     sets.map(({ step, result }) => ({
       liftId: step.movementId ?? "",
       reps: clamp(result.reps ?? step.reps ?? 0, 1, STRENGTH_SET_MAX_REPS),
-      loadKg: clampLoad(result.loadKg ?? NO_LOAD),
+      // One that was not noted in the plan and not given in the run still is not.
+      loadKg: result.loadKg || step.loadKg ? clampLoad(result.loadKg ?? NO_LOAD) : null,
       warmup: step.force?.isWarmup === true,
       failed: result.failed,
       repsInReserve: result.repsInReserve,
@@ -236,6 +237,7 @@ const forceOf = (part: StrengthPart, sets: readonly Done[], newId: NewId): Stren
     part.note,
     part.firstPrSearch,
     newId,
+    part.setRestSeconds ?? null,
   );
 
 /** A Renfo done round by round: several rounds, at least one of them of several movements. */

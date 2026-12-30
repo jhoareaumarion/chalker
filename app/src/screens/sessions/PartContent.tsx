@@ -7,7 +7,7 @@ import { PartHeading } from "../../components/PartHeading";
 import { type SetLine, SetLines } from "../../components/SetLines";
 import { SetTag } from "../../components/SetTag";
 import type { Movements } from "../../rules/movement";
-import { partTextBenchmarkName, partTextBenchmarkOf, partTextIntervals, partTextTitle } from "../../rules/part-text";
+import { partTextBenchmarkName, partTextBenchmarkOf, partTextHeading, partTextIntervals } from "../../rules/part-text";
 import type { SessionPart } from "../../rules/session";
 import {
   type SessionPartGroup,
@@ -30,7 +30,7 @@ export interface PartContentProps {
 
 /** A part on the page of its session: _CardPart.cshtml. */
 export function PartContent({ part, row, movements, children }: PartContentProps) {
-  const title = partTextTitle(partWords, part);
+  const title = partTextHeading(partWords, part);
   const differences = sessionRowDifferencesOf(row, part);
   const { lifts, written, groups, removed } = sessionPartViewOf(
     partWords,
@@ -145,7 +145,7 @@ const Tagged = ({ is }: { is: "pr" | "failed" }) => (
   </>
 );
 
-const setLine = ({ text, isPr, failed, effort }: SessionPartSet, at: number): SetLine => ({
+const setLine = ({ text, isPr, failed, effort, loads }: SessionPartSet, at: number): SetLine => ({
   id: String(at),
   text: (
     <>
@@ -155,4 +155,6 @@ const setLine = ({ text, isPr, failed, effort }: SessionPartSet, at: number): Se
     </>
   ),
   ...(effort && { effort: pillOf(effort) }),
+  // A load stays on the line of its unit.
+  ...(loads && { loads: loads.map((load) => ({ ...load, text: load.text?.replace(" ", "\u00a0") ?? null })) }),
 });

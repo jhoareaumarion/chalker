@@ -10,7 +10,7 @@ import type { PrAttempt, PrSet, PrSetKind } from "./pr-attempts";
 import { prRulesCurrentPr } from "./pr-rules";
 import { REP_MAX_RECORD_REP_CHOICES, type RepMaxRecord } from "./rep-max-record";
 import { repMaxRecordCreate } from "./rep-max-record-rules";
-import { type StrengthPart, strengthPartLiftIds } from "./session";
+import { type StrengthPart, type StrengthSet, strengthPartLiftIds } from "./session";
 
 // PrAttempts.cs: the sets of one lift for a PR attempt, from the athlete's records on the day of the plan (ADR 0045). Never
 // stored. Loads are rounded to 2.5 kg, never under the bar. And from run.js, the loads to lower a failed attempt to.
@@ -58,10 +58,14 @@ export function prAttemptsIsAttempt(part: StrengthPart): boolean {
     REP_MAX_RECORD_REP_CHOICES.some((n) => n === first.reps) &&
     work.every((s) => s.reps === first.reps) &&
     // So there are two of them at least.
-    first.loadKg.lessThan(last.loadKg) &&
-    work.every((s, i) => !work[i + 1]?.loadKg.lessThan(s.loadKg))
+    isUnder(first, last) &&
+    // A load that is not noted cannot be compared.
+    work.every((s, i) => s.loadKg !== null && !isUnder(work[i + 1], s))
   );
 }
+
+const isUnder = (a: StrengthSet | undefined, b: StrengthSet) =>
+  a?.loadKg != null && b.loadKg !== null && a.loadKg.lessThan(b.loadKg);
 
 /** The attempt at a lift and rep count: from the PR, else from an estimate, else the search of a first PR. */
 export function prAttemptsFor(

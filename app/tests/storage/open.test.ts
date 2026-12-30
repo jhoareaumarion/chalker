@@ -5,7 +5,7 @@ import { COPY, MigrationError, NAME, NewerDatabaseError, openFile } from "../../
 import { type Row, type Sqlite, type SqliteFile, statement } from "../../src/storage/sqlite";
 import { bookings, sessions, siteSwitches } from "../../src/storage/tables";
 import { everything, held } from "./held";
-import { allSessions, fill, siteSwitch, withoutSwitch } from "./made-up";
+import { allSessions, fill, siteSwitch, withEveryLoad } from "./made-up";
 import { newSqlite } from "./node";
 
 // These tests also run on a phone: docs/how-to/write-a-migration-of-the-app.md.
@@ -78,13 +78,15 @@ describe("A migration", () => {
   it("brings a logbook of version 7 to the switch, with its classes booked", async () => {
     const sqlite = await newSqlite();
     const former = await openFile(sqlite, migrations.slice(0, 7));
-    // Today's code writes columns that came later (#1366, #1369): they are there for the time of the writing.
+    // Today's code writes columns that came later (#1366, #1369, #1387): they are there for the time of the writing.
     await former.run([
+      statement("alter table session_parts add column set_rest_seconds integer"),
       statement("alter table sessions add column adjustment text"),
       statement("alter table planned_sets add column reps_in_reserve integer"),
     ]);
-    await new Database(former).write(...withoutSwitch);
+    await new Database(former).write(...withEveryLoad);
     await former.run([
+      statement("alter table session_parts drop column set_rest_seconds"),
       statement("alter table sessions drop column adjustment"),
       statement("alter table planned_sets drop column reps_in_reserve"),
     ]);
@@ -97,12 +99,47 @@ describe("A migration", () => {
     // Nothing tells what those sessions were adjusted by, nor their reps in reserve. A table without a row is not in either.
     const formerSessions = (before.sessions as Row[]).map((row) => ({ ...row, adjustment: null }));
     const formerSets = (before.planned_sets as Row[]).map((row) => ({ ...row, reps_in_reserve: null }));
-    expect(after).toEqual({ ...before, sessions: formerSessions, planned_sets: formerSets });
+    const formerParts = (before.session_parts as Row[]).map((row) => ({ ...row, set_rest_seconds: null }));
+    expect(after).toEqual({
+      ...before,
+      sessions: formerSessions,
+      planned_sets: formerSets,
+      session_parts: formerParts,
+    });
     const database = new Database(file);
     expect((await database.all(bookings)).length).toBe(2);
     expect(await database.all(siteSwitches)).toEqual([]);
     await database.write(save(siteSwitches, siteSwitch));
     expect(await database.all(siteSwitches)).toEqual([siteSwitch]);
+    await file.close();
+  });
+
+  it("keeps every load of version 10, then takes a set without one and a rest between sets", async () => {
+    const sqlite = await newSqlite();
+    const former = await openFile(sqlite, migrations.slice(0, 10));
+    await former.run([statement("alter table session_parts add column set_rest_seconds integer")]);
+    await new Database(former).write(...withEveryLoad);
+    await former.run([statement("alter table session_parts drop column set_rest_seconds")]);
+    const { rows: before } = await everything(former);
+    await former.close();
+
+    const file = await openFile(sqlite);
+    const { rows: after } = await everything(file);
+    // The times of the changes too: a migration is none of the athlete's.
+    expect(after.strength_sets).toEqual(before.strength_sets);
+    expect((after.strength_sets as Row[]).length).toBeGreaterThan(3);
+    expect(after.session_parts).toEqual(
+      (before.session_parts as Row[]).map((row) => ({ ...row, set_rest_seconds: null })),
+    );
+    expect(after.deletions).toEqual(before.deletions);
+
+    const database = new Database(file);
+    const session = [...allSessions.values()].find(({ parts }) =>
+      parts.some((part) => part.type === "strength" && part.setRestSeconds === 90),
+    );
+    if (!session) throw new Error("No Force part");
+    await database.write(save(sessions, session));
+    expect((await database.all(sessions)).find(({ id }) => id === session.id)).toEqual(session);
     await file.close();
   });
 

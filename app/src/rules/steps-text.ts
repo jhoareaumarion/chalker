@@ -1,5 +1,5 @@
 import { frenchDay } from "./french";
-import { partTextTotal } from "./part-text";
+import { partTextAboutMinutes, partTextTotal } from "./part-text";
 import { partFormNumber, partFormParseNumber } from "./session-form";
 import type { SessionError } from "./session-input";
 import type { StepsBlock, StepsLift, StepsLine, StepsPart, StepsSetLine } from "./session-steps";
@@ -8,6 +8,7 @@ import {
   type StepsProblem,
   stepsEmomSeconds,
   stepsExtraOf,
+  stepsForceSeconds,
   stepsInBlocks,
   stepsIsCapped,
   stepsLineMax,
@@ -17,6 +18,7 @@ import {
   stepsRoundsGiven,
   stepsSecondsOf,
   stepsSoleRounds,
+  stepsTopLoad,
   stepsTurnOf,
   stepsUnitOf,
 } from "./steps-rules";
@@ -64,6 +66,10 @@ export type StepsTextKey =
   | "Steps.Round.MaxAlone"
   | "Steps.Force.Empty"
   | "Steps.Force.NoMax"
+  | "Steps.Force.Load.Unknown"
+  | "Steps.Force.Load.Max"
+  | "Tag.Estimated"
+  | "Tag.SetRest"
   | "Steps.Force.Hint"
   | "Steps.Force.Hint.Estimated"
   | "Steps.Emom.Minute.One"
@@ -138,6 +144,12 @@ function plainTitle(part: StepsPart, words: StepsText): string {
       return `${type} ${clock(Number(part.rest))}`;
     case "free_form":
       return type;
+    case "strength": {
+      const seconds = stepsForceSeconds(part);
+      if (seconds === null) return `${counted}${type} ${part.duration}′`;
+      const title = words.text("Tag.Estimated", `${counted}${type}`, partTextAboutMinutes(seconds));
+      return words.text("Tag.SetRest", title, clock(Number(part.setRest)));
+    }
     default:
       return `${counted}${type} ${part.every ? Math.round(stepsEmomSeconds(part) / 60) : part.duration}′`;
   }
@@ -257,6 +269,13 @@ export function stepsSetsSaid({ sets, reps, pct, warm }: StepsSetLine, { text, w
   return warm && warmupEnabled ? `${line} ${text("Set.Warmup")}` : line;
 }
 
+/** « 100 kg », « max 140 kg » when the loads differ, or « charge non notée ». */
+export function stepsLoadSaid(line: StepsSetLine, { text }: StepsText): string {
+  const load = stepsTopLoad(line);
+  if (!load) return text("Steps.Force.Load.Unknown");
+  return line.loads ? text("Steps.Force.Load.Max", load) : `${load} kg`;
+}
+
 /** Under the load of the sets of a lift, where it comes from: « 75 % de 120 kg, arrondi à 2,5 kg. »; blank without a %. */
 export function stepsLoadHint(lift: StepsLift, pct: string, { text }: StepsText): string {
   const [max, percent] = [stepsMaxOf(lift), stepsPercentOf(pct)];
@@ -287,7 +306,10 @@ export function stepsTilesOf(part: StepsPart, words: StepsText): readonly StepsT
     return part.blocks.flatMap(({ lift, lines }) => {
       const [first, ...others] = lines.filter(isSets);
       if (!lift || !first) return [];
-      const top = others.reduce((most, line) => (numberOf(line.load) > numberOf(most.load) ? line : most), first);
+      const top = others.reduce(
+        (most, line) => (numberOf(stepsTopLoad(line)) > numberOf(stepsTopLoad(most)) ? line : most),
+        first,
+      );
       return [{ movement: lift.name, rest: false, scheme: `${top.sets}\u00a0×\u00a0${top.reps}` }];
     });
   }

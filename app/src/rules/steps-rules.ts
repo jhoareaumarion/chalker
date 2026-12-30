@@ -1,4 +1,5 @@
 import { Decimal } from "./decimal";
+import { forceKilos, forceLoadsOf, forceTypingOf } from "./force-typing";
 import { metresChoiceOf } from "./metres";
 import { quantityFromCode } from "./quantity";
 import {
@@ -11,6 +12,7 @@ import {
   SESSION_PART_MAX_TIMES,
   STRENGTH_PART_MAX_SETS,
   STRENGTH_SET_MAX_REPS,
+  strengthPartEstimatedSeconds,
 } from "./session";
 import { isBlank, SESSION_INPUT_MAX_COUNT, typed, wholeNumber } from "./session-fields";
 import {
@@ -208,6 +210,18 @@ export const stepsLineCount = (part: StepsPart) =>
 /** The sets of a Force part, of all its lifts: `STRENGTH_PART_MAX_SETS` at most. */
 export const stepsForceSets = (part: StepsPart) => sum(setLines(part).map((line) => Number(line.sets)));
 
+/** The load of each set of a line, blank for one that is not noted. */
+export const stepsLoadsOf = ({ sets, load, loads }: StepsSetLine): readonly string[] =>
+  loads ?? Array.from({ length: Number(sets) || 0 }, () => load);
+
+/** The heaviest load of a line as typed; blank when none is noted. */
+export const stepsTopLoad = (line: StepsSetLine): string =>
+  stepsLoadsOf(line).reduce((most, load) => (forceKilos(load) > forceKilos(most) ? load : most || load), "");
+
+/** How long a Force part timed by the rest between its sets lasts, in seconds; null for one timed by its duration. */
+export const stepsForceSeconds = (part: StepsPart): number | null =>
+  part.setRest === undefined ? null : strengthPartEstimatedSeconds(stepsForceSets(part), Number(part.setRest));
+
 /** Whether the type of the part has a score to give once it is done. */
 export const stepsIsScored = ({ type }: StepsPart) => type === "amrap" || type === "emom" || type === "for_time";
 
@@ -395,9 +409,17 @@ export function stepsWithPercent(line: StepsSetLine, lift: StepsLift, pct: strin
   return { ...line, pct, ...(max && percent !== null && { load: partFormNumber(stepsLoadFrom(max, percent)) }) };
 }
 
-/** Sets just added to a lift: 5 × 5 à 75 %, with their load. */
+/** Sets just added to a lift: 5 × 5 in kg, and 75 % for who changes to it. */
 export const newStepsSetLine = (lift: StepsLift): StepsSetLine =>
-  stepsWithPercent({ sets: "5", reps: "5", pct: "", load: "", failed: false, reserve: null, warm: false }, lift, "75");
+  stepsTyping({ sets: "5", reps: "5", pct: "", load: "", failed: false, reserve: null, warm: false }, lift);
+
+/** Sets as their page opens on them: by the % they were saved with, else by their loads. */
+export function stepsTyping(line: StepsSetLine, lift: StepsLift): StepsSetLine {
+  if (line.typing) return line;
+  if (line.pct) return { ...line, typing: { ...forceTypingOf(stepsLoadsOf(line)), by: "percent" } };
+  const { loads, ...rest } = line;
+  return { ...stepsWithPercent({ ...rest, load: "" }, lift, "75"), typing: forceTypingOf(stepsLoadsOf(line)) };
+}
 
 /** A number as typed, with a comma, when it has these digits at most and is over 0, up to `most`; null otherwise. */
 function measure(value: string, digits: number, most: number): string | null {
@@ -618,25 +640,53 @@ export function stepsKeepLine(part: StepsPart, line: StepsLine): StepsKept<Steps
   };
 }
 
-/** Checks one line of sets of a Force part, being added or in place of `replaced`. The % may be left out. */
+/** A load as typed, blank for none; null when it is wrong. A bar may be said to weigh 0. */
+function forceLoad(given: string): string | null {
+  const load = typed(given).replace(".", ",");
+  if (load === "") return "";
+  const kg = /^\d{1,3}(,\d{1,2})?$/.test(load) ? partFormParseNumber(load) : null;
+  return kg && !kg.greaterThan(MAX_KG) ? load : null;
+}
+
+/** `set`: the one whose load is wrong, when each has its own. */
+export type StepsKeptSets =
+  | { readonly line: StepsSetLine; readonly wrong: null }
+  | {
+      readonly line: null;
+      readonly wrong: "sets" | "reps" | "pct" | "loadRequired" | "load";
+      readonly set?: number;
+    };
+
+/**
+ * Checks one line of sets of a Force part, being added or in place of `replaced`. By their loads, any may be blank; by the
+ * %, which may be left out, the load is asked for.
+ */
 export function stepsKeepSets(
   part: StepsPart,
-  line: StepsSetLine,
+  { typing, ...line }: StepsSetLine,
   replaced: StepsSetLine | null,
-): StepsKept<StepsSetLine, "sets" | "reps" | "pct" | "loadRequired" | "load"> {
+): StepsKeptSets {
   const others = stepsForceSets(part) - Number(replaced?.sets ?? 0);
   const sets = whole(line.sets, 1, STRENGTH_PART_MAX_SETS - others);
   if (sets === null) return { line: null, wrong: "sets" };
   const reps = whole(line.reps, 1, STRENGTH_SET_MAX_REPS);
   if (reps === null) return { line: null, wrong: "reps" };
+  const { loads: _, ...kept } = { ...line, sets: String(sets), reps: String(reps) };
+  if (typing?.by === "kg") {
+    const loads = forceLoadsOf(typing, sets).map(forceLoad);
+    const set = loads.indexOf(null);
+    if (set >= 0) return { line: null, wrong: "load", set };
+    const given = loads.map((load) => load ?? "");
+    const [load = ""] = given;
+    const differ = given.some((each) => forceKilos(each) !== forceKilos(load) || !each !== !load);
+    return { line: { ...kept, pct: "", ...(differ ? { load: "", loads: given } : { load }) }, wrong: null };
+  }
   const pct = isBlank(line.pct) ? "" : stepsPercentOf(line.pct);
   if (pct === null) return { line: null, wrong: "pct" };
   if (isBlank(line.load)) return { line: null, wrong: "loadRequired" };
-  // A bar may be said to weigh 0.
-  const load = typed(line.load).replace(".", ",");
-  const kg = /^\d{1,3}(,\d{1,2})?$/.test(load) ? partFormParseNumber(load) : null;
-  if (!kg || kg.greaterThan(MAX_KG)) return { line: null, wrong: "load" };
-  return { line: { ...line, sets: String(sets), reps: String(reps), pct: String(pct), load }, wrong: null };
+  const load = forceLoad(line.load);
+  if (load === null) return { line: null, wrong: "load" };
+  return { line: { ...kept, pct: String(pct), load }, wrong: null };
 }
 
 /** The first number that is wrong in the sets of a movement: its set and its column. */
@@ -802,12 +852,13 @@ function marksOf(part: StepsPart): Partial<PartForm> {
 /** A Force part: its time, its lifts, and one set per set of each line. */
 const forceOf = (part: StepsPart): Partial<PartForm> => ({
   forceCapMin: part.duration,
+  ...(part.setRest !== undefined && { forceSetRest: part.setRest }),
   lifts: part.blocks.map((block) => block.lift?.id ?? null),
   sets: part.blocks.flatMap((block, lift) =>
     block.lines.filter(isSets).flatMap((line) => {
-      const { reps, load, pct, warm, failed, reserve } = line;
-      const set = newSetForm({ lift, reps, load, percent: pct || null, warmup: warm, failed, reserve });
-      return Array.from({ length: Number(line.sets) }, () => set);
+      const { reps, pct, warm, failed, reserve } = line;
+      const set = newSetForm({ lift, reps, percent: pct || null, warmup: warm, failed, reserve });
+      return stepsLoadsOf(line).map((load) => ({ ...set, load, ...(load === "" && { loadOptional: true as const }) }));
     }),
   ),
 });

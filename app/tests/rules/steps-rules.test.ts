@@ -538,9 +538,10 @@ describe("the figures of a movement", () => {
 describe("a lift of a Force part", () => {
   const lift = { id: "squat", name: "Back squat", figure: "", max: "102.5", estimated: false };
 
-  it("starts with 5 × 5 à 75 %, its load following the %", () => {
+  it("starts with 5 × 5 in kg, 75 % beside it, its load following the %", () => {
     const start = newStepsSetLine(lift);
-    expect(start).toStrictEqual(setLine("5", { pct: "75", load: "77,5" }));
+    const typing = { by: "kg", max: "", at: null, found: false, loads: Array(5).fill("") } as const;
+    expect(start).toStrictEqual(setLine("5", { pct: "75", load: "77,5", typing }));
     expect(stepsWithPercent(start, lift, "80")).toMatchObject({ pct: "80", load: "82,5" });
     expect(stepsWithPercent(start, lift, "151")).toMatchObject({ pct: "151", load: "77,5" });
     expect(stepsWithPercent(start, lift, "")).toMatchObject({ pct: "", load: "77,5" });

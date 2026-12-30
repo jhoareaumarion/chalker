@@ -192,6 +192,7 @@ The "paste a workout as text and review it" step (stories #45 to #47) is deferre
 - **Card of a part**: the pencil opens the part; it stands left of the menu (`.beside-menu`), which is in the corner of the card head.
 - **Movement row** (`.mv-row`): the name opens its page; « Monter », « Descendre » and « Retirer » are on the row (`.mv-acts`), not in a menu, each naming its movement. The line just added or corrected has `data-new`.
 - **Set row** (`.set-edit`, #769): the number of the set, its reps or time and its load (`.set-edit-n`, a field, or a list for a dumbbell, a kettlebell or a box), and the button that removes it, disabled when there is one set. The warm-up mark is under them (`.set-edit-warm`, #770), in a movement that had one.
+- **Loads of a lift** (#1387, ADR 0078): the max and the set that has it (`.max-place`), then a `.set-edit` per set with its load, blank when it is not noted, and three buttons for the next load on the bar (`.load-steps`: +2,5, +5, +10). The set of the max has the tag « Max » in place of the buttons. On the page of a session, the loads of a group are under its line (`.set-loads`), the max in bold; a dash is read « non notée ».
 
 Specimen: [`../specimens/editing.html`](../specimens/editing.html).
 

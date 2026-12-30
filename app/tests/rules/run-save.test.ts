@@ -217,7 +217,7 @@ it("the first result of a step counts, and one out of its limits is brought back
   ]);
   const [part] = saved?.parts ?? [];
   if (part?.type !== "strength") throw new Error("The Force part is lost");
-  expect(part.sets.map((s) => [s.reps, s.loadKg.toString(), s.repsInReserve])).toEqual([
+  expect(part.sets.map((s) => [s.reps, s.loadKg?.toString(), s.repsInReserve])).toEqual([
     [3, "25", null],
     [3, "30", 5],
   ]);

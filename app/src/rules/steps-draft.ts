@@ -1,4 +1,5 @@
 import type { BookedClass } from "./bookings";
+import { forceTypingOf } from "./force-typing";
 import type { MovementAliases } from "./movement-aliases";
 import { type MovementChoices, movementChoicesFind, movementMatcherFind } from "./movement-choices";
 import { NEW_MOVEMENT_PREFIX } from "./new-session";
@@ -98,6 +99,23 @@ const SET_LINE: StepsSetLine = {
   warm: false,
 };
 
+/** A line of sets, with a load for each when they differ, and what was being typed of them. */
+function setsOf(given: Loose): StepsSetLine {
+  const { typing } = given;
+  return {
+    ...fit(SET_LINE, given),
+    ...(Array.isArray(given.loads) && { loads: textsOf(given.loads) }),
+    ...(isLoose(typing) && {
+      typing: {
+        ...fit(forceTypingOf([]), { ...typing, at: null }),
+        by: typing.by === "percent" ? "percent" : "kg",
+        at: indexOf(typing.at) ?? null,
+        loads: textsOf(typing.loads),
+      },
+    }),
+  };
+}
+
 const LIFT: StepsLift = { id: "", name: "", figure: "", max: "", estimated: false };
 
 /** The entry of a draft; null for a text that is not one. */
@@ -142,7 +160,7 @@ export function stepsEntryRead(content: string, choices: MovementChoices, aliase
       ...(isLoose(given.why) && { why: { text: String(given.why.text), of: String(given.why.of) } }),
     };
   };
-  const lineOrSets = (given: Loose) => ("sets" in given ? fit(SET_LINE, given) : line(given));
+  const lineOrSets = (given: Loose) => ("sets" in given ? setsOf(given) : line(given));
   const block = (given: Loose): StepsBlock => {
     const lift = isLoose(given.lift) ? fit(LIFT, given.lift) : null;
     const now = lift && movementChoicesFind(choices, named(lift.id, lift.name).id);
@@ -162,6 +180,7 @@ export function stepsEntryRead(content: string, choices: MovementChoices, aliase
       {
         ...fit(start, given),
         type,
+        ...(typeof given.setRest === "string" && { setRest: given.setRest }),
         buyIn: listOf(given.buyIn).map(line),
         lines: listOf(given.lines).map(line),
         blocks: blocks.length > 0 ? blocks : start.blocks,
