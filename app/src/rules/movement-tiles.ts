@@ -1,5 +1,5 @@
 import type { PrescriptionDifference } from "./benchmark-prescription";
-import type { Decimal } from "./decimal";
+import { Decimal } from "./decimal";
 import { metresChoiceOf } from "./metres";
 import type { Movements } from "./movement";
 import {
@@ -105,16 +105,19 @@ export function movementTilesOf<Effort>(
     // A failed set was not lifted, unless nothing else was done.
     const lifted = groups.some((g) => !g.failed) ? groups.filter((g) => !g.failed) : groups;
     return lifted
-      .toSorted((a, b) => b.loadKg.compare(a.loadKg) || b.reps - a.reps)
+      .toSorted((a, b) => (b.loadKg ?? NO_LOAD).compare(a.loadKg ?? NO_LOAD) || b.reps - a.reps)
       .slice(0, 1)
       .map(({ count, reps, loadKg }) => ({
         ...unchanged,
         name: partTextLiftName(movements, id),
         scheme: `${count} × ${reps}`,
-        effort: effortOf({ movementId: id, reps, loadKg }),
+        effort: loadKg && effortOf({ movementId: id, reps, loadKg }),
       }));
   }
 }
+
+/** Under every load, for sets without one. */
+const NO_LOAD = Decimal.of(-1);
 
 const unchanged = { extra: null, nameChanged: false, schemeChanged: false, extraChanged: false, side: null };
 

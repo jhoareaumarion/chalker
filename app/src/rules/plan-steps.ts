@@ -11,7 +11,7 @@ import type { LiftSets } from "./session";
 import { newPartForm, type PartForm } from "./session-form";
 import type { StepsBlock, StepsLine, StepsPart, StepsSetLine, StepsSource } from "./session-steps";
 import { stepsShapeOf } from "./steps-correct";
-import { stepsPartForms } from "./steps-rules";
+import { stepsLoadsOf, stepsPartForms } from "./steps-rules";
 
 // Plan.cshtml.cs and steps-edit.js: a proposed session as the steps of an entry hold it, and another movement on one of
 // its lines (ADR 0056). The site asks its server for that movement; here it is worked out at once, on the phone.
@@ -82,12 +82,13 @@ export function planStepsLiftSets(part: StepsPart): LiftSets | null {
   if (part.proposed === undefined || part.type !== "strength" || !lift || others.length > 0) return null;
   const sets = block.lines
     .filter((line): line is StepsSetLine => "sets" in line)
-    .flatMap((line) => Array.from({ length: Number(line.sets) || 0 }, () => line))
-    .map((line) => ({
-      reps: Number(line.reps),
-      load: kilogramsParse(line.load.trim(), true),
-      isWarmup: line.warm,
-    }));
+    .flatMap((line) =>
+      stepsLoadsOf(line).map((load) => ({
+        reps: Number(line.reps),
+        load: kilogramsParse(load.trim(), true),
+        isWarmup: line.warm,
+      })),
+    );
   if (sets.length === 0 || sets.some((s) => s.load.problem !== null || !(s.reps > 0))) return null;
   return {
     sets: sets.map(({ reps, load, isWarmup }, position) => ({

@@ -156,10 +156,12 @@ export function automaticPrsSets(
     if (part.type === "strength") {
       return part.sets
         .filter((s) => !s.isWarmup && !s.failed)
-        .map(({ id, movementId, reps, loadKg, position, prDeclined }) => ({
-          part,
-          set: { id, movementId, reps, loadKg, order: part.position * 1000 + position, prDeclined },
-        }));
+        .flatMap(({ id, movementId, reps, loadKg, position, prDeclined }) =>
+          // One whose load is not noted says nothing of what was lifted.
+          loadKg
+            ? [{ part, set: { id, movementId, reps, loadKg, order: part.position * 1000 + position, prDeclined } }]
+            : [],
+        );
     }
     if (!lifts || !(part.type === "accessory" || (withWods && isWod(part)))) return [];
     return part.movements.flatMap((line) => {

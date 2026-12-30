@@ -10,7 +10,7 @@ import {
   stepsWithPart,
 } from "../../../rules/steps-flow";
 import { newStepsBlock, stepsForceSets, stepsProblemOf } from "../../../rules/steps-rules";
-import { stepsProblemSaid, stepsSetsSaid } from "../../../rules/steps-text";
+import { stepsLoadSaid, stepsProblemSaid, stepsSetsSaid } from "../../../rules/steps-text";
 import { StepPage } from "../StepPage";
 import { texts, words } from "../source";
 import { errorOf, usePart, useStep } from "../step";
@@ -18,7 +18,7 @@ import { LiftMaxOf } from "./LiftMaxOf";
 import { LineItem, movesOf } from "./LineItem";
 import { useMenuFocus } from "./useMenuFocus";
 
-/** The sets of one lift of a Force part, « 4 × 3 à 90 % » a line. */
+/** The sets of one lift of a Force part, « 4 × 3 à 90 % » or « 8 × 1 » with « max 140 kg » a line. */
 export function LiftStep() {
   const step = useStep();
   const { entry, at, change, fail, go, next } = step;
@@ -74,7 +74,7 @@ export function LiftStep() {
             // biome-ignore lint/suspicious/noArrayIndexKey: two lines may be the same, and a line holds no state.
             key={i}
             title={stepsSetsSaid(line, words)}
-            note={`${line.load} kg`}
+            note={stepsLoadSaid(line, words)}
             onOpen={() => go({ step: "series", ...here, line: i, back: true })}
             actions={movesOf(
               i,

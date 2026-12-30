@@ -136,6 +136,7 @@ function lighten(
       return {
         ...part,
         sets: inOrder(part.sets, bySet, (set) => {
+          if (set.loadKg === null) return set;
           const loadKg = sessionAdjustmentPlates(set.loadKg);
           note({ movementId: set.movementId, what: "load", from: set.loadKg, to: loadKg });
           return { ...set, loadKg };

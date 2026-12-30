@@ -23,8 +23,11 @@ const files: Record<string, Record<string, string>> = {
   trends,
 };
 
-/** The texts that the site does not have: the maxes of ADR 0071. */
-const added = ["Max.cal", "Max.m", "Max.cal.Line", "Max.m.Line", "MaxReps.Done"];
+/** The texts that the site does not have: the maxes of ADR 0071, and the loads and rests of ADR 0078. */
+const added = [
+  ...["Max.cal", "Max.m", "Max.cal.Line", "Max.m.Line", "MaxReps.Done"],
+  ...["Tag.Estimated", "Tag.SetRest", "Set.Group.Max", "Set.Group.Unknown"],
+];
 
 compare("site-texts", ({ file, keys }: Input) => keys.map((key) => files[file]?.[key]));
 

@@ -54,6 +54,8 @@ export interface SetFields {
   readonly failed: boolean;
   readonly repsInReserve: number | null;
   readonly percent: string | null;
+  /** Its load may be blank, for one that is not noted (ADR 0078). Of the app only: the site refuses it. */
+  readonly loadOptional?: true;
 }
 
 /** A part as typed. Only the fields of its type are read. */
@@ -76,6 +78,8 @@ export interface PartFields {
   readonly intervalCount: string | null;
   readonly lifts: readonly (string | null)[] | null;
   readonly sets: readonly SetFields[] | null;
+  /** The seconds between the sets of a Force part, in place of its duration (ADR 0078). Of the app only. */
+  readonly setRestSeconds?: string;
   readonly note: string | null;
   readonly movements: readonly LineFields[] | null;
   readonly times: string | null;

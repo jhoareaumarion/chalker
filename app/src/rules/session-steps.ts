@@ -1,4 +1,5 @@
 import type { Decimal } from "./decimal";
+import type { ForceTyping } from "./force-typing";
 import { frenchNumber } from "./french";
 import { metresChoiceOf } from "./metres";
 import { partTextDuration } from "./part-text";
@@ -84,15 +85,20 @@ export interface StepsLift {
   readonly estimated: boolean;
 }
 
-/** Sets of a lift that are the same. */
+/** Sets of a lift with the same reps, % and marks. */
 export interface StepsSetLine {
   readonly sets: string;
   readonly reps: string;
   readonly pct: string;
+  /** The load of each of them, blank when it is not noted. Read `stepsLoadsOf`. */
   readonly load: string;
+  /** One load a set, when they differ (ADR 0078): `load` is then blank. */
+  readonly loads?: readonly string[];
   readonly failed: boolean;
   readonly reserve: string | null;
   readonly warm: boolean;
+  /** What the page of the sets holds while they are typed. */
+  readonly typing?: ForceTyping;
 }
 
 /** A block of movements, or the sets of a lift. */
@@ -118,6 +124,8 @@ export interface StepsScore {
 export interface StepsPart {
   readonly type: PartType;
   readonly duration: string;
+  /** The seconds between the sets of a Force part, when they give its duration (ADR 0078). */
+  readonly setRest?: string;
   readonly times: string;
   readonly withBuyIn: boolean;
   readonly buyIn: readonly StepsLine[];
@@ -171,6 +179,8 @@ export interface StepsSource {
   readonly max: (lift: StepsMovement) => { readonly max: string; readonly estimated: boolean };
   /** `partTextBenchmarkName` of an attempt of a benchmark. */
   readonly attempt: (part: SessionPart) => string | null;
+  /** For the comparison with the C#: the sets of a lift whose loads differ are apart. */
+  readonly asSite?: true;
 }
 
 const NO_SCORE: StepsScore = {
@@ -339,37 +349,43 @@ function forceOf(part: StrengthPart, source: StepsSource): Partial<StepsPart> | 
     strengthPartLiftIds(part).map((id): StepsBlock | null => {
       const lift = source.movement(id);
       if (!lift) return null;
-      const lines: { line: StepsSetLine; count: number }[] = [];
+      const lines: { line: StepsSetLine; loads: string[] }[] = [];
       for (const set of strengthPartSetsOf(part, id)) {
         const line = {
           sets: "1",
           reps: String(set.reps),
           pct: text(set.prescribedPercent),
-          load: typed(set.loadKg),
+          load: set.loadKg ? typed(set.loadKg) : "",
           failed: set.failed,
           reserve: set.repsInReserve === null ? null : String(set.repsInReserve),
           warm: set.isWarmup,
         };
         const last = lines.at(-1);
-        if (last && isSameSet(last.line, line)) last.count++;
-        else lines.push({ line, count: 1 });
+        if (last && isSameSet(last.line, line, source.asSite === true)) last.loads.push(line.load);
+        else lines.push({ line, loads: [line.load] });
       }
       return {
         rounds: "1",
         lift: { id: lift.id, name: lift.name, figure: source.figure(lift.name), ...source.max(lift) },
-        lines: lines.map(({ line, count }) => ({ ...line, sets: String(count) })),
+        lines: lines.map(({ line, loads }) => ({
+          ...line,
+          sets: String(loads.length),
+          ...(loads.some((load) => load !== line.load) && { load: "", loads }),
+        })),
       };
     }),
   );
   if (blocks === null) return null;
   const duration = part.capSeconds === null ? "15" : wholeMinutes(part.capSeconds);
-  return { duration, blocks, warmSets: part.sets.some((s) => s.isWarmup) };
+  const setRest = part.setRestSeconds === undefined ? {} : { setRest: String(part.setRestSeconds) };
+  return { duration, ...setRest, blocks, warmSets: part.sets.some((s) => s.isWarmup) };
 }
 
-const isSameSet = (a: StepsSetLine, b: StepsSetLine) =>
+/** Sets by % have one load. */
+const isSameSet = (a: StepsSetLine, b: StepsSetLine, asSite: boolean) =>
   a.reps === b.reps &&
   a.pct === b.pct &&
-  a.load === b.load &&
+  (a.load === b.load || (a.pct === "" && !asSite)) &&
   a.failed === b.failed &&
   a.reserve === b.reserve &&
   a.warm === b.warm;

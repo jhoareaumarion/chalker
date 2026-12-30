@@ -60,8 +60,8 @@ function own(part: SessionPart) {
         lifts: strengthPartLiftIds(part).map((id) => ({
           id,
           sets: strengthPartSetsOf(part, id).map((s) => s.id),
-          groups: strengthPartGroupedSets(part, id),
-          withoutWarmups: strengthPartGroupedSets(part, id, false),
+          groups: strengthPartGroupedSets(part, id, true, true),
+          withoutWarmups: strengthPartGroupedSets(part, id, false, true),
         })),
       };
     default:

@@ -39,6 +39,7 @@ compare("part-texts", (input: Input | { seconds: number[] }) => {
     text: partTexts,
     skillsetName,
     warmupEnabled: warmups,
+    asSite: true,
     skills: skillCatalogue,
     benchmarks: benchmarkCatalogue,
     movements: movementCatalogue,

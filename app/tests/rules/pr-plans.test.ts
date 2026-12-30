@@ -5,10 +5,9 @@ import { liftStartOf } from "../../src/rules/lift-start";
 import { type PrPlan, prPlanLiftChanged, prPlanOf, prPlanParts, prPlanTilesOf } from "../../src/rules/pr-plan";
 import { type LiftTile, type PrRenfoData, prRenfoAccepts, prRenfoFamilies } from "../../src/rules/pr-renfo";
 import type { RepMaxRecord } from "../../src/rules/rep-max-record";
-import type { StrengthSet } from "../../src/rules/session";
 import type { Sex } from "../../src/rules/sex";
 import { compare } from "../comparison/compare";
-import { movement, movementCatalogue, movements, newId, record, set, strength } from "../comparison/made-up";
+import { type LoadedSet, movement, movementCatalogue, movements, newId, record, set } from "../comparison/made-up";
 
 const today = "2026-12-14";
 const all = [...movements.values()];
@@ -111,8 +110,8 @@ describe("the choice of a PR session", () => {
 
 describe("a lift of a PR session whose sets changed", () => {
   const picks = plan(some, ["Back squat", 1], ["Deadlift", 1])?.picks ?? [];
-  const changed = (sets: readonly StrengthSet[], flagged = true) =>
-    prPlanLiftChanged(picks, { ...strength(sets), sets: strength(sets).sets.toReversed() }, flagged);
+  const changed = (sets: readonly LoadedSet[], flagged = true) =>
+    prPlanLiftChanged(picks, { sets: sets.map((each, position) => ({ ...each, position })).toReversed() }, flagged);
 
   it("tells its sets in their order, against the same 1RM", () => {
     const pick = changed([

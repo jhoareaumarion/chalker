@@ -10,7 +10,7 @@ import {
   firstPrSearchLowerBody,
   firstPrSearchRestSeconds,
 } from "./first-pr-search";
-import { forceRestsOf } from "./force-rests";
+import { forceRestsChosen, forceRestsOf } from "./force-rests";
 import { type Rise, risesHeld } from "./heavy-day";
 import { localTime } from "./local-time";
 import { type Movements, movementKeyOf } from "./movement";
@@ -106,6 +106,8 @@ export function runBlocks(
   catalogue: MovementCatalogue,
 ): readonly RunBlock[] {
   const rests = (part: StrengthPart) => {
+    const chosen = forceRestsChosen(part);
+    if (chosen) return chosen;
     const lift = movements.get(part.sets[0]?.movementId ?? "");
     const seed = lift && movementCatalogueFind(catalogue, lift.nameKey);
     return lift && seed ? forceRestsOf(part, seed, session.plannedLifts.includes(lift.id)) : null;

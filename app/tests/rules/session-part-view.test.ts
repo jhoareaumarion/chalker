@@ -10,6 +10,7 @@ import {
   emom,
   forTime,
   freeForm,
+  type LoadedSet,
   line,
   movementCatalogue,
   movements,
@@ -129,4 +130,27 @@ describe("sessionPartViewOf", () => {
   it("shows nothing of a part without lines nor words", () => {
     expect(viewOf(emom(60, 10, []))).toEqual({ lifts: [], written: [], groups: [], removed: [] });
   });
+});
+
+it("tells each load of the sets that differ, and marks the PR on their line", () => {
+  const sets = [70, 85, 90, 95].map((kg) => set("Back squat", 1, kg));
+  const [first, unknown, top, failed] = sets as [LoadedSet, LoadedSet, LoadedSet, LoadedSet];
+  const part = strength([first, { ...unknown, loadKg: null }, top, { ...failed, failed: true }]);
+  const [lift] = viewOf(part, [top.id]).lifts;
+  expect(lift?.sets).toEqual([
+    {
+      text: "4 × 1, max 90 kg",
+      isPr: true,
+      failed: false,
+      effort: expect.objectContaining({ percent: 75 }),
+      loads: [
+        { text: "70", isMax: false, failed: false },
+        { text: null, isMax: false, failed: false },
+        { text: "90 kg", isMax: true, failed: false },
+        { text: "95 kg", isMax: false, failed: true },
+      ],
+    },
+  ]);
+  const [none] = viewOf(strength([{ ...first, loadKg: null }])).lifts;
+  expect(none?.sets).toEqual([{ text: "1 × 1", isPr: false, failed: false, effort: null }]);
 });

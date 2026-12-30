@@ -1073,6 +1073,9 @@ progress.progress-bar::-moz-progress-bar { background: var(--family, var(--ink))
 .lift-max { margin-left: auto; color: var(--ink-2); font-size: var(--text-sm); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .set-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
 .sets-view .set-row, .movement-lines .set-row { padding: var(--s1) 0; }
+/* The load of each set of a group, under its line (ADR 0078). */
+.sets-view .set-loads { color: var(--ink-2); font-size: var(--text-sm); font-weight: 400; }
+.set-loads strong { color: var(--ink); font-weight: 700; }
 .effort {
   --fill: 0%;
   --zone: var(--ink);
@@ -2324,6 +2327,11 @@ select.set-edit-n { width: 4.5rem; }
 .set-edit > .btn { margin-left: auto; border-color: transparent; }
 .set-edit > .btn:disabled { opacity: 0.35; }
 .set-edit-warm { flex-basis: 100%; margin-left: 1.75rem; }
+/* What the buttons of a set add to its load, and the max with the set that has it (ADR 0078). */
+.load-steps { display: flex; gap: var(--tap-gap); margin-left: auto; }
+.load-steps .btn { min-width: var(--tap); padding-inline: 2px; font-variant-numeric: tabular-nums; }
+.max-place { flex-wrap: wrap; }
+.max-place .unit { white-space: nowrap; }
 
 /* The anchor bar of a done session's page (#899): in-page navigation, or the tabs of Haltéro (links to pages, #971), sticky, split evenly between its links; the
    current one marked as the current item of the main navigation on wide screens (an ink bar under it; the accent stays

@@ -4,7 +4,7 @@ import { expect, it, vi } from "vitest";
 import { back, open } from "../../src/navigation";
 import { Decimal } from "../../src/rules/decimal";
 import type { AccessoryPart, StrengthPart } from "../../src/rules/session";
-import { RENFO_ENTRY } from "../../src/screens/entry/openEntry";
+import { ENTRY, RENFO_ENTRY } from "../../src/screens/entry/openEntry";
 import { save } from "../../src/storage/database";
 import { records } from "../../src/storage/tables";
 import {
@@ -69,7 +69,7 @@ it("a Force part is entered lift by lift, with the load that the % gives", async
   await aRecord("Back squat", 1, "120");
   await start();
   await pick("Force");
-  await shows("Quelle durée ?");
+  await shows("Durée ou repos ?");
   await next();
 
   // Lifts only, and none to create.
@@ -80,6 +80,7 @@ it("a Force part is entered lift by lift, with the load that the % gives", async
   await shows("Quelles séries ?");
   expect(eyebrow()).toBe("Force · Back squat");
   expect(max()).toBe("1RM 120 kg");
+  await tick("En % du 1RM");
   expect(field("Charge").value).toBe("90");
   expect(texts(".hint")).toEqual(["75 % de 120 kg, arrondi à 2,5 kg."]);
   await type("Pourcentage", "85");
@@ -111,6 +112,7 @@ it("a Force part is entered lift by lift, with the load that the % gives", async
   expect(max()).toBe("1RM 120 kg");
   expect([texts(".mv-item .row-title"), texts(".mv-sum")]).toEqual([["4 × 3 à 90 %"], ["100 kg"]]);
   await press("Ajouter des séries");
+  await tick("En % du 1RM");
   await type("Séries", "1");
   await type("Reps", "1");
   await type("Pourcentage", "95");
@@ -122,16 +124,17 @@ it("a Force part is entered lift by lift, with the load that the % gives", async
   await next();
   expect(texts(".mv-item .row-title")).toEqual(["1 × 2 à 95 %", "4 × 3 à 90 %"]);
 
-  // A lift without a 1RM: the load is typed, with a comma or a point, and the % may be left out.
+  // A lift without a 1RM: its loads only are typed, with a comma or a point.
   await press("Ajouter un autre lift");
   await shows("Quel lift ?");
   await vi.waitFor(() => expect(texts("a.pick .pick-name")).toContain("Push press"));
   await pick("Push press");
   await shows("Quelles séries ?");
   expect(max()).toBe("");
-  expect(texts(".hint")).toEqual(["Pas encore de 1RM pour ce lift : saisis la charge."]);
-  await type("Pourcentage", "");
-  await type("Charge", "40.5");
+  expect(texts(".hint")[0]).toBe("Pas encore de 1RM pour ce lift : saisis en kg.");
+  expect(field("En % du 1RM").disabled).toBe(true);
+  await type("Charge max", "40.5");
+  await press("Même charge à chaque série");
   await next();
   await shows("Push press");
   expect([texts(".mv-item .row-title"), texts(".mv-sum")]).toEqual([["5 × 5"], ["40,5 kg"]]);
@@ -171,6 +174,7 @@ it("an estimated 1RM says so, and a lift chosen twice shows the sets it has", as
   await vi.waitFor(() => expect(texts("a.pick .pick-name")).toContain("Back squat"));
   await pick("Back squat");
   expect(max()).toBe("1RM ≈ estimé à 116,5 kg");
+  await tick("En % du 1RM");
   expect(texts(".hint")).toEqual(["75 % de ≈ 116,5 kg, arrondi à 2,5 kg."]);
   await next();
   await press("Ajouter un autre lift");
@@ -183,6 +187,68 @@ it("an estimated 1RM says so, and a lift chosen twice shows the sets it has", as
   await menu(0, "Retirer");
   await next();
   expect(error()).toEqual(["Ajoute au moins une série."]);
+});
+
+it("a Force part is entered by its max, the loads remembered and its rests", async () => {
+  await aRecord("Deadlift", 1, "150");
+  await start();
+  await pick("Force");
+  await tick("Repos entre séries");
+  expect(field("1:30").checked).toBe(true);
+  await next();
+  await shows("Quel lift ?");
+  await vi.waitFor(() => expect(texts("a.pick .pick-name")).toContain("Deadlift"));
+  await pick("Deadlift");
+  await shows("Quelles séries ?");
+  await type("Séries", "8");
+  await type("Reps", "1");
+  const load = (at: number) => field(`Série ${at} : charge en kg`).value;
+  const loads = () => [1, 2, 3, 4, 5, 6, 7, 8].map(load);
+  expect(all(".load-steps button").every((button) => (button as HTMLButtonElement).disabled)).toBe(true);
+  await type("Charge max", "140");
+  expect(loads()).toEqual(["", "", "", "", "", "", "", "140"]);
+  await type("Série 1 : charge en kg", "100");
+  await press("Série 3 : 10 kg de plus");
+  await press("Série 3 : 10 kg de plus");
+  expect(textOf(page().querySelector("[role=status]"))).toBe("Série 3 : 120 kg");
+  await type("Série 6 : charge en kg", "130");
+  expect(loads()).toEqual(["100", "", "120", "", "", "130", "", "140"]);
+  await type("Série 5 : charge en kg", "1300");
+  await next();
+  expect(error()).toEqual(["La charge est un nombre de 0,01 à 500 kg, avec 2 décimales au plus."]);
+  expect(field("Série 5 : charge en kg").getAttribute("aria-invalid")).toBe("true");
+  await type("Série 5 : charge en kg", "");
+
+  // Left in the middle of it, the loads are there again.
+  await vi.waitFor(async () => expect((await draft()).typed.line.typing.loads[5]).toBe("130"));
+  await kill();
+  await act(async () => open(ENTRY));
+  await shows("Quelles séries ?");
+  expect(loads()).toEqual(["100", "", "120", "", "", "130", "", "140"]);
+  await next();
+
+  await shows("Deadlift");
+  expect([texts(".mv-item .row-title"), texts(".mv-sum")]).toEqual([["8 × 1"], ["max 140 kg"]]);
+  await click(all(".mv-item a")[0], "8 × 1");
+  expect(loads()).toEqual(["100", "", "120", "", "", "130", "", "140"]);
+  await next();
+  await next();
+  await shows("Une autre partie ?");
+  expect(texts(".part-kind")).toEqual(["Force ≈ 17′ · repos 1:30"]);
+  await next();
+  await shows("Quelle date ?");
+  await toTheEnd();
+
+  const force = (await onlySession()).part as StrengthPart;
+  expect([force.capSeconds, force.setRestSeconds]).toEqual([990, 90]);
+  expect(force.sets.map((s) => s.loadKg?.toString() ?? null)).toEqual([
+    ...["100", null, "120", null, null],
+    ...["130", null, "140"],
+  ]);
+  expect((await data.all(records)).filter((record) => record.sessionId !== null)).toEqual([]);
+  await vi.waitFor(() => expect(texts(".part-kind")).toEqual(["Force ≈ 17′ · repos 1:30"]));
+  expect(texts(".set-loads")).toEqual(["100 · —non notée · 120 · —non notée · —non notée · 130 · —non notée · 140 kg"]);
+  expect(textOf(page().querySelector(".set-loads strong"))).toBe("140 kg");
 });
 
 it("a Renfo has rounds in blocks, each movement in reps or in time, and no score", async () => {

@@ -20,7 +20,7 @@ import {
 import { prPlanOf, prPlanParts, prPlanProposal } from "../../src/rules/pr-plan";
 import { PRESCRIPTION_BASE } from "../../src/rules/renfo-planner";
 import type { RepMaxRecord } from "../../src/rules/rep-max-record";
-import type { PlannedSet, Session, StrengthSet } from "../../src/rules/session";
+import type { PlannedSet, Session } from "../../src/rules/session";
 import { newPartForm, type PartForm } from "../../src/rules/session-form";
 import { skillCatalogueGet, skillFull } from "../../src/rules/skill-catalogue";
 import { newSkillProgress } from "../../src/rules/skill-progress";
@@ -34,6 +34,7 @@ import { planTexts } from "../../src/texts/texts";
 import {
   accessory,
   benchmarkCatalogue,
+  type LoadedSet,
   line,
   movement,
   movementCatalogue,
@@ -44,7 +45,6 @@ import {
   session,
   set,
   skillCatalogue,
-  strength,
 } from "../comparison/made-up";
 
 // PlanRenfoTests.cs and LiftRenfoTests.cs: the site puts a proposal together, and changes a line of it, as it reads the
@@ -228,10 +228,8 @@ describe("a Renfo for lifts", () => {
 
   it("follows the sets that the athlete changes, with no target", () => {
     const plan = made(forLifts(["Back squat", "Deadlift"], { records }));
-    const changed = (sets: readonly StrengthSet[], of = plan) => {
-      const part = strength(sets);
-      return planLiftChanged(of, { ...part, sets: part.sets.toReversed() });
-    };
+    const changed = (sets: readonly LoadedSet[], of = plan) =>
+      planLiftChanged(of, { sets: sets.map((each, position) => ({ ...each, position })).toReversed() });
     const warm = [set("Back squat", 5, "52.5", { isWarmup: true }), set("Back squat", 3, "72.5", { isWarmup: true })];
     const work = (...loads: (number | string)[]) => loads.map((kg) => set("Back squat", 3, kg));
     const card = changed([...warm, ...work(95, 95)]);
