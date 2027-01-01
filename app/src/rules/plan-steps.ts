@@ -6,11 +6,12 @@ import { type MovementChoice, movementChoicesFind, newMovementChoices } from "./
 import { NEW_MOVEMENT_PREFIX, newSessionResolve } from "./new-session";
 import { type Draw, planMove } from "./plan-draw";
 import { type Plan, type PlanSummary, planPropose } from "./plan-proposal";
+import { RENFO_PLANNER_WARMUP_SECONDS } from "./renfo-planner";
 import type { LiftSets } from "./session";
 import { newPartForm, type PartForm } from "./session-form";
 import type { StepsBlock, StepsLine, StepsPart, StepsSetLine, StepsSource } from "./session-steps";
 import { stepsShapeOf } from "./steps-correct";
-import { stepsPartForms } from "./steps-rules";
+import { stepsLoadsOf, stepsPartForms } from "./steps-rules";
 
 // Plan.cshtml.cs and steps-edit.js: a proposed session as the steps of an entry hold it, and another movement on one of
 // its lines (ADR 0056). The site asks its server for that movement; here it is worked out at once, on the phone.
@@ -81,12 +82,13 @@ export function planStepsLiftSets(part: StepsPart): LiftSets | null {
   if (part.proposed === undefined || part.type !== "strength" || !lift || others.length > 0) return null;
   const sets = block.lines
     .filter((line): line is StepsSetLine => "sets" in line)
-    .flatMap((line) => Array.from({ length: Number(line.sets) || 0 }, () => line))
-    .map((line) => ({
-      reps: Number(line.reps),
-      load: kilogramsParse(line.load.trim(), true),
-      isWarmup: line.warm,
-    }));
+    .flatMap((line) =>
+      stepsLoadsOf(line).map((load) => ({
+        reps: Number(line.reps),
+        load: kilogramsParse(load.trim(), true),
+        isWarmup: line.warm,
+      })),
+    );
   if (sets.length === 0 || sets.some((s) => s.load.problem !== null || !(s.reps > 0))) return null;
   return {
     sets: sets.map(({ reps, load, isWarmup }, position) => ({
@@ -99,11 +101,17 @@ export function planStepsLiftSets(part: StepsPart): LiftSets | null {
   };
 }
 
-/** How long a PR session takes, the caps of its parts; null once a part is not a Force, or without a lift. */
+/**
+ * How long a PR session takes: its warm-up, and the caps of its parts; null once another part is not a Force, or without
+ * a lift.
+ */
 export function planStepsPrLength(parts: readonly StepsPart[]): { lifts: number; minutes: number } | null {
-  const lifts = parts.flatMap((p) => (p.type === "strength" ? p.blocks.flatMap((b) => b.lift ?? []) : []));
-  if (lifts.length === 0 || parts.some((p) => p.type !== "strength")) return null;
-  return { lifts: lifts.length, minutes: parts.reduce((sum, p) => sum + Number(p.duration), 0) };
+  const isWarmup = ({ type, warm }: StepsPart) => type === "accessory" && warm === true;
+  const forces = parts.filter((p) => !isWarmup(p));
+  const lifts = forces.flatMap((p) => (p.type === "strength" ? p.blocks.flatMap((b) => b.lift ?? []) : []));
+  if (lifts.length === 0 || forces.some((p) => p.type !== "strength")) return null;
+  const warmup = parts.some(isWarmup) ? RENFO_PLANNER_WARMUP_SECONDS / 60 : 0;
+  return { lifts: lifts.length, minutes: forces.reduce((sum, p) => sum + Number(p.duration), warmup) };
 }
 
 /** A part whose movements can be drawn: a Renfo of the proposal, unless it is the warm-up. */

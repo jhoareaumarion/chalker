@@ -1,5 +1,5 @@
 import type { StepsBlock, StepsLine, StepsPart, StepsSetLine } from "./session-steps";
-import { stepsInBlocks, stepsIsMax, stepsSoleRounds } from "./steps-rules";
+import { stepsInBlocks, stepsIsMax, stepsSoleRounds, stepsTopLoad } from "./steps-rules";
 import { type StepsText, stepsLineSaid, stepsMaxSaid, stepsTimeSaid, stepsTypeName } from "./steps-text";
 
 // wwwroot/assets/steps-edit.js, `bodyOf`: what a part of a session being corrected says on its card.
@@ -12,6 +12,8 @@ export type StepsCardKey =
   | "Edit.Every.Said"
   | "Load"
   | "Set.Group"
+  | "Set.Group.Max"
+  | "Set.Group.Unknown"
   | "Set.Percent";
 
 export interface StepsCardText extends StepsText {
@@ -90,7 +92,10 @@ function movesOf(part: StepsPart, words: StepsCardText): readonly StepsCardBlock
     return part.blocks.flatMap((block) => {
       if (!block.lift) return [];
       const sets = (block.lines as readonly StepsSetLine[]).map((line) => {
-        const group = words.card("Set.Group", line.sets, line.reps, words.card("Load", line.load));
+        const load = stepsTopLoad(line);
+        const group = load
+          ? words.card(line.loads ? "Set.Group.Max" : "Set.Group", line.sets, line.reps, words.card("Load", load))
+          : words.card("Set.Group.Unknown", line.sets, line.reps);
         const asked = line.pct ? ` · ${words.card("Set.Percent", line.pct)}` : "";
         const warm = line.warm && words.warmupEnabled ? ` ${words.text("Set.Warmup")}` : "";
         return `${group}${asked}${warm}`;

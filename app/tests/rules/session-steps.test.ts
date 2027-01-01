@@ -19,6 +19,7 @@ compare("session-steps", (input: Input | { kinds: StepsMovement[] }) => {
     figure: (name) => choices.find((c) => c.name === name)?.figure ?? "neutral",
     max: ({ name }) => (name === "Deadlift" ? { max: "102.5", estimated: true } : { max: "", estimated: false }),
     attempt: (part) => part.benchmarkKey,
+    asSite: true,
   });
   // What the form of the site posts for a part that is not touched: the app keeps the part itself.
   return steps?.map((part) => ({ ...part, fields: [] })) ?? null;

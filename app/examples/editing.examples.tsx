@@ -1,5 +1,7 @@
 import { EditingBand } from "../src/components/EditingBand";
 import { List } from "../src/components/List";
+import { LoadList } from "../src/components/LoadList";
+import { MaxLoadField } from "../src/components/MaxLoadField";
 import { MovementRow } from "../src/components/MovementRow";
 import { PartCard } from "../src/components/PartCard";
 import { type EditedSet, SetList } from "../src/components/SetList";
@@ -73,6 +75,33 @@ export default {
             />
           )}
         </Held>
+      ),
+    },
+    {
+      section: "s-loads",
+      render: () => (
+        <div className="stack">
+          <MaxLoadField label="Charge max" value="140" onChange={nothing} place={3} sets={4} onPlace={nothing} />
+          <div className="stack-sm">
+            <p className="label" id="loads-example">
+              Charges des séries, en kg
+            </p>
+            <Held<readonly string[]> start={["", "120", "", "140"]}>
+              {(loads, set) => (
+                <LoadList
+                  labelledBy="loads-example"
+                  loads={loads}
+                  top={3}
+                  steps={[2.5, 5, 10]}
+                  canAdd={(at) => at > 0}
+                  onAdd={nothing}
+                  onChange={(at, load) => set(loads.map((each, other) => (other === at ? load : each)))}
+                  onLeave={nothing}
+                />
+              )}
+            </Held>
+          </div>
+        </div>
       ),
     },
   ],

@@ -52,6 +52,10 @@ export type PartTextKey =
   | "Type.Rest"
   | "Type.FreeForm"
   | "Tag.ForTimeCap"
+  | "Tag.Estimated"
+  | "Tag.SetRest"
+  | "Set.Group.Max"
+  | "Set.Group.Unknown"
   | "Tag.Warmup"
   | "Side.arm"
   | "Side.leg"
@@ -102,6 +106,8 @@ export interface PartText {
   readonly skills: SkillCatalogue;
   readonly benchmarks: BenchmarkCatalogue;
   readonly movements: MovementCatalogue;
+  /** For the comparison with the C#: the sets of a Force part whose loads differ are apart. */
+  readonly asSite?: true;
 }
 
 /** "arm" or "leg" when the reps of this movement are those of each side: in a Renfo only. */
@@ -157,7 +163,10 @@ export function partTextShared(
     liftName: (_, lift) => partTextLiftName(movements, lift),
     sets: (part, lift) =>
       partTextGroups(self, part, lift).map(
-        (group) => setGroup(self, group) + mark(self, group.warmup) + (group.failed ? ` · ${text("Set.Failed")}` : ""),
+        (group) =>
+          setGroup(self, group) +
+          mark(self, group.warmup) +
+          (group.loads ? ` : ${loadsShared(self, group)}` : group.failed ? ` · ${text("Set.Failed")}` : ""),
       ),
     inPlaceOf: (movement) => text("Share.InPlaceOf", movement),
     modified: text("Modified.Tag"),
@@ -174,7 +183,7 @@ function head(self: PartText, part: SessionPart): string {
     const { benchmark, version } = attempt;
     return partTextTimes(part) + inCapitals(partTextBenchmarkName(self, benchmark, version), benchmark.name);
   }
-  const title = partTextTitle(self, part);
+  const title = partTextHeading(self, part);
   const several = part.type === "accessory" && part.blockRounds === null;
   return inCapitals(several ? title.slice(partTextTimes(part).length) : title, typeName(self, part));
 }
@@ -228,6 +237,17 @@ export function partTextTitle(self: PartText, part: SessionPart): string {
   return marked(self, part, partTextTimes(part) + titleOf(self, part));
 }
 
+/** The title above what the part holds: "Force ≈ 17′ · repos 1:30" for a Force part timed by its rests. */
+export const partTextHeading = (self: PartText, part: SessionPart): string => {
+  const title = partTextTitle(self, part);
+  return part.type === "strength" && part.setRestSeconds !== undefined
+    ? self.text("Tag.SetRest", title, partTextDuration(part.setRestSeconds))
+    : title;
+};
+
+/** An estimated duration, to the nearest minute: "17′". */
+export const partTextAboutMinutes = (seconds: number) => `${Math.max(1, Math.round(seconds / 60))}′`;
+
 function titleOf(self: PartText, part: SessionPart): string {
   const type = typeName(self, part);
   switch (part.type) {
@@ -240,7 +260,10 @@ function titleOf(self: PartText, part: SessionPart): string {
     case "rest":
       return `${type} ${partTextDuration(part.restSeconds)}`;
     case "strength":
-      return part.capSeconds === null ? type : `${type} ${partTextMinutes(part.capSeconds)}`;
+      if (part.capSeconds === null) return type;
+      return part.setRestSeconds === undefined
+        ? `${type} ${partTextMinutes(part.capSeconds)}`
+        : self.text("Tag.Estimated", type, partTextAboutMinutes(part.capSeconds));
     default:
       return type;
   }
@@ -249,7 +272,9 @@ function titleOf(self: PartText, part: SessionPart): string {
 /** The heaviest load of each lift of a Force part, "Back squat 90 kg". */
 export const partTextHeaviestLifts = (self: PartText, part: StrengthPart, movements: Movements): readonly string[] =>
   strengthPartHeaviest(part).map((h) =>
-    self.text("Score.Strength", partTextLiftName(movements, h.liftId), partTextKilograms(self, h.loadKg)),
+    h.loadKg
+      ? self.text("Score.Strength", partTextLiftName(movements, h.liftId), partTextKilograms(self, h.loadKg))
+      : partTextLiftName(movements, h.liftId),
   );
 
 /**
@@ -540,7 +565,7 @@ function quantitiesOf(set: PartMovement, carried: boolean): string {
 export const partTextQuantityText = (value: Decimal, unit: QuantityUnit) =>
   `${frenchNumber(value, "#,0.##")} ${quantityCode(unit)}`;
 
-/** The sets of a lift, those alike that follow one another grouped: "3 × 5 @ 100 kg". */
+/** The sets of a lift, grouped: "3 × 5 @ 100 kg", "8 × 1, max 140 kg" when their loads differ, "8 × 1" without a load. */
 export const partTextSets = (self: PartText, part: StrengthPart, liftId: string): readonly string[] =>
   partTextGroups(self, part, liftId).map((group) => {
     const percent = group.percent === null ? "" : ` · ${self.text("Set.Percent", String(group.percent))}`;
@@ -548,11 +573,39 @@ export const partTextSets = (self: PartText, part: StrengthPart, liftId: string)
   });
 
 /** The groups behind `partTextSets`: warm-up sets are apart only when the setting is on. */
-export const partTextGroups = ({ warmupEnabled }: PartText, part: StrengthPart, liftId: string) =>
-  strengthPartGroupedSets(part, liftId, warmupEnabled);
+export const partTextGroups = ({ warmupEnabled, asSite }: PartText, part: StrengthPart, liftId: string) =>
+  strengthPartGroupedSets(part, liftId, warmupEnabled, asSite);
 
-const setGroup = (self: PartText, { count, reps, loadKg }: SetGroup) =>
-  self.text("Set.Group", String(count), String(reps), partTextKilograms(self, loadKg));
+function setGroup(self: PartText, { count, reps, loadKg, loads }: SetGroup): string {
+  const slots = [String(count), String(reps)] as const;
+  if (!loadKg) return self.text("Set.Group.Unknown", ...slots);
+  return self.text(loads ? "Set.Group.Max" : "Set.Group", ...slots, partTextKilograms(self, loadKg));
+}
+
+/** One set of a group whose loads differ. */
+export interface PartTextLoad {
+  /** « 120 », and « 140 kg » for the max, a failed set and the last one; null when it is not noted. */
+  readonly text: string | null;
+  /** The heaviest that was lifted, the last of equal ones. */
+  readonly isMax: boolean;
+  readonly failed: boolean;
+}
+
+export function partTextLoads(self: PartText, { loads = [], loadKg: most }: SetGroup): readonly PartTextLoad[] {
+  const top = loads.findLastIndex(({ loadKg, failed }) => !failed && most !== null && loadKg?.equals(most) === true);
+  return loads.map(({ loadKg, failed }, at) => {
+    const isMax = at === top;
+    const withUnit = isMax || failed || at === loads.length - 1;
+    const text = loadKg && (withUnit ? partTextKilograms(self, loadKg) : frenchNumber(loadKg, "0.##"));
+    return { text, isMax, failed };
+  });
+}
+
+/** « 100 · — · 140 kg · 145 kg (Échec) ». */
+const loadsShared = (self: PartText, group: SetGroup) =>
+  partTextLoads(self, group)
+    .map(({ text, failed }) => (text ?? "—") + (failed ? ` (${self.text("Set.Failed")})` : ""))
+    .join(" · ");
 
 /** The name of a lift, or of the movement of a line. */
 export const partTextLiftName = (movements: Movements, liftId: string) => movements.get(liftId)?.name ?? "";

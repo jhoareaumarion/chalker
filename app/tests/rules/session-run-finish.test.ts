@@ -197,7 +197,7 @@ it("a Force part done keeps the percent it was planned at and the load lifted", 
   );
   const results = all(planned).set(1, newRunResult(4, Decimal.of("87.5")));
   const { sets } = only(done(planned, results), "strength");
-  expect(sets.map((s) => [s.prescribedPercent, s.loadKg.toString()])).toEqual([
+  expect(sets.map((s) => [s.prescribedPercent, s.loadKg?.toString()])).toEqual([
     [75, "90"],
     [75, "87.5"],
     [null, "100"],

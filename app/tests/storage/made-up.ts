@@ -46,7 +46,14 @@ function withIds(part: SessionPart): SessionPart {
     ...(part.type === "emom" && set.restSeconds === null && { maxUnit: "cal" as const }),
     quantities: set.quantities.map((quantity) => ({ ...quantity, id: id() })),
   }));
-  const more = part.type === "strength" ? { sets: part.sets.map((set) => ({ ...set, id: id() })) } : {};
+  // The site always has a load and a duration: here the first set has no load, and the sets a rest (ADR 0078).
+  const more =
+    part.type === "strength"
+      ? {
+          sets: part.sets.map((set) => ({ ...set, id: id(), ...(set.position === 0 && { loadKg: null }) })),
+          ...(part.capSeconds !== null && { setRestSeconds: 90 }),
+        }
+      : {};
   return { ...part, ...more, id: id(), movements: lines };
 }
 
@@ -271,10 +278,10 @@ export const someBookings: readonly Booking[] = [
 const removed = { ...weight, id: id(), measuredOn: "2026-12-01" };
 
 /** What a logbook held before there was a switch (version 7). */
-export const withoutSwitch: readonly Change[] = [
+const logbookOf = (logged: readonly Session[]): readonly Change[] => [
   save(athletes, athlete),
   ...someMovements.map((row) => save(movements, row)),
-  ...[...allSessions.values()].map((row) => save(sessions, row)),
+  ...logged.map((row) => save(sessions, row)),
   save(sessionFeelings, { id: first.id, fatigue: 4, soreness: 2, ratedAt: CREATED }),
   // 0 is an answer, and a question left out is none.
   save(sessionFeelings, { id: second.id, fatigue: 0, soreness: null, ratedAt: CREATED }),
@@ -292,6 +299,20 @@ export const withoutSwitch: readonly Change[] = [
   save(bodyWeights, removed),
   remove(bodyWeights, removed.id),
 ];
+
+export const withoutSwitch = logbookOf([...allSessions.values()]);
+
+/** The same before a set could have no load and a Force part a rest (version 11). */
+export const withEveryLoad = logbookOf(
+  [...allSessions.values()].map((session) => ({
+    ...session,
+    parts: session.parts.map((part) => {
+      if (part.type !== "strength") return part;
+      const { setRestSeconds: _, ...timed } = part;
+      return { ...timed, sets: part.sets.map((set) => ({ ...set, loadKg: set.loadKg ?? Decimal.of("42.5") })) };
+    }),
+  })),
+);
 
 /** What fills every table, a deletion included. */
 export const everything: readonly Change[] = [...withoutSwitch, save(siteSwitches, siteSwitch)];

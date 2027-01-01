@@ -11,11 +11,15 @@ import { StepPage } from "../StepPage";
 import { texts } from "../source";
 import { errorOf, errorText, usePart, useStep } from "../step";
 import { Duration } from "./Duration";
+import { ForceTimeStep } from "./ForceTimeStep";
 
 const usual = STEPS_USUAL_MINUTES.map((minutes) => minutes * 60);
 
-/** The duration of a part, or the time cap of a For Time, with what goes with it. */
-export function TimeStep() {
+/** The duration of a part, with what goes with it. */
+export const TimeStep = () => (usePart().type === "strength" ? <ForceTimeStep /> : <PartTime />);
+
+/** Or the time cap of a For Time. */
+function PartTime() {
   const step = useStep();
   const { entry, at, change, fail, next } = step;
   const part = usePart();

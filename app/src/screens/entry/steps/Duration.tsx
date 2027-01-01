@@ -6,6 +6,7 @@ import { texts } from "../source";
 export interface DurationProps {
   label: string;
   minutesName?: string;
+  secondsName?: string;
   /** In seconds, as all that follows. */
   value: number;
   onChange: (seconds: number) => void;
@@ -18,7 +19,17 @@ export interface DurationProps {
 }
 
 /** A duration: the usual ones in one tap, and the wheel for any other, both on the same value. */
-export function Duration({ label, minutesName, value, onChange, usual, least, most, whole }: DurationProps) {
+export function Duration({
+  label,
+  minutesName,
+  secondsName,
+  value,
+  onChange,
+  usual,
+  least,
+  most,
+  whole,
+}: DurationProps) {
   return (
     <div className="stack-sm">
       <SegmentedChoice
@@ -34,7 +45,7 @@ export function Duration({ label, minutesName, value, onChange, usual, least, mo
       <DurationWheel
         name={label}
         minutesName={minutesName ?? texts("Steps.Duration.Minutes")}
-        {...(!whole && { secondsName: texts("Steps.Duration.Seconds") })}
+        {...(!whole && { secondsName: secondsName ?? texts("Steps.Duration.Seconds") })}
         value={value}
         onChange={onChange}
         least={least}

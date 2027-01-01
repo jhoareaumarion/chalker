@@ -8,6 +8,7 @@ import { bookings } from "./007-bookings";
 import { siteSwitches } from "./008-site-switches";
 import { sessionAdjustment } from "./009-session-adjustment";
 import { repsInReserve } from "./010-reps-in-reserve";
+import { forceLoads } from "./011-force-loads";
 
 /**
  * The statements that make each version of the database, the first one from nothing. The version is the place in this
@@ -24,4 +25,5 @@ export const migrations: readonly (readonly string[])[] = [
   siteSwitches,
   sessionAdjustment,
   repsInReserve,
+  forceLoads,
 ];

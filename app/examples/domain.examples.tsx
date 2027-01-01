@@ -177,7 +177,22 @@ export default {
             ]}
           />
           <LiftHead lift="Front squat" max="121 kg" estimatedFrom="(3RM)" />
-          <SetLines sets={[{ id: "1", text: "3 × 3 @ 80 kg", effort: { effort: "reserve", percent: 66 } }]} />
+          <SetLines
+            sets={[
+              { id: "1", text: "3 × 3 @ 80 kg", effort: { effort: "reserve", percent: 66 } },
+              {
+                id: "2",
+                text: "5 × 1, max 90 kg",
+                loads: [
+                  { text: "70", isMax: false, failed: false },
+                  { text: null, isMax: false, failed: false },
+                  { text: "85", isMax: false, failed: false },
+                  { text: "90 kg", isMax: true, failed: false },
+                  { text: "95 kg", isMax: false, failed: true },
+                ],
+              },
+            ]}
+          />
         </section>
       ),
     },

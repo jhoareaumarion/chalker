@@ -101,6 +101,8 @@ export interface SetForm {
   readonly failed: boolean;
   readonly reserve: string | null;
   readonly percent: string | null;
+  /** Its load may be blank, for one that is not noted (ADR 0078). */
+  readonly loadOptional?: true;
 }
 
 /** How long a line lasts in an EMOM done in turn: "0:30", or whole minutes. */
@@ -144,6 +146,8 @@ export interface PartForm {
   /** The ids of the lifts of a Force part, one at least. */
   readonly lifts: readonly (string | null)[];
   readonly forceCapMin: string | null;
+  /** The seconds between its sets, when it is timed by them rather than by `forceCapMin` (ADR 0078). */
+  readonly forceSetRest?: string;
   readonly sets: readonly SetForm[];
   /** The ids of the movements of the lines, in order. */
   readonly movements: readonly string[];
@@ -644,12 +648,14 @@ export function partFormFrom(part: SessionPart, movements: Movements): PartForm 
       ? {
           lifts: strengthPartLiftIds(force),
           forceCapMin: wholeMinutes(force.capSeconds),
+          ...(force.setRestSeconds !== undefined && { forceSetRest: String(force.setRestSeconds) }),
           note: force.note,
           sets: strengthPartLiftIds(force).flatMap((id, lift) =>
             strengthPartSetsOf(force, id).map((s) => ({
               lift,
               reps: String(s.reps),
-              load: partFormNumber(s.loadKg),
+              load: s.loadKg && partFormNumber(s.loadKg),
+              ...(s.loadKg === null && { loadOptional: true as const }),
               warmup: s.isWarmup,
               failed: s.failed,
               reserve: text(s.repsInReserve),
@@ -770,6 +776,7 @@ export function partFormToFields(form: PartForm, choices: MovementChoices): Part
       ...set,
       repsInReserve: /^[0-9]+$/.test(reserve ?? "") ? Number(reserve) : null,
     })),
+    ...(form.forceSetRest !== undefined && { setRestSeconds: form.forceSetRest }),
     note: form.note,
     movements: foundLines(form, choices).map(({ movement, index }) => lineOf(form, movement, index)),
     times: form.times,

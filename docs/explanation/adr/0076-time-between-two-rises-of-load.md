@@ -1,6 +1,6 @@
 # 0076. In the app, a proposed Renfo leaves 28 days between two rises of load of a movement
 
-- Status: proposed on 2026-12-28; the number of days is for the owner to choose (section 2)
+- Status: accepted by the owner on 2027-01-01, with 28 days
 - Date: 2026-12-28
 - Issue: #1382
 - Amends, for the app only: [0075](0075-progression-of-a-renfo.md) section 2, « one step of load »

@@ -31,7 +31,7 @@ const LAST_DAY: Day = "9999-12-31";
 const OF_SESSION = "s.id, s.performed_on, s.performed_at, s.created_at";
 
 type OfSession = [string, string, string, string];
-type SetRow = [...OfSession, string, number, string, number, string, number, string, number, number];
+type SetRow = [...OfSession, string, number, string, number, string, number, string | null, number, number];
 type LineRow = [...OfSession, string, number, string, number, number, string, number, number, string];
 type PlannedRow = [...OfSession, string];
 
@@ -91,7 +91,7 @@ const lifting: Pick<Kind<Session>, "read"> = {
 
     for (const [s, on, at, created, partId, partAt, id, position, movementId, reps, load, declined, failed] of sets) {
       const part = partOf([s, on, at, created], partId, "strength", partAt);
-      const set = { id, position, movementId, reps, loadKg: Decimal.of(load), isWarmup: false };
+      const set = { id, position, movementId, reps, loadKg: load === null ? null : Decimal.of(load), isWarmup: false };
       (part as unknown as { sets: unknown[] }).sets.push({ ...set, prDeclined: declined === 1, failed: failed === 1 });
     }
     for (const [

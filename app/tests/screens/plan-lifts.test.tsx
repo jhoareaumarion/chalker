@@ -59,13 +59,16 @@ it("proposes a first PR to an athlete with no record, and plans it without its l
   await attempt("Back squat");
   expect(eyebrow()).toBe("Séance PR · suggestion");
   await says("Premier PR");
-  expect(textOf(page())).toMatch(/≈ \d+ min · 1 lift/);
+  expect(textOf(page())).toContain("≈ 30 min · 1 lift");
   expect(await draft()).toBeNull();
   await press("Planifier");
   await says("Planifiée");
   const plan = await only();
   expect([plan.isPlanned, plan.performedOn, plan.plannedLifts]).toEqual([true, "2026-12-24", []]);
-  expect(plan.parts.map(({ type }) => type)).toEqual(["strength"]);
+  expect(plan.parts.map(({ type, isWarmup }) => [type, isWarmup])).toEqual([
+    ["accessory", true],
+    ["strength", false],
+  ]);
   expect(places.get().map(({ address }) => address)).toEqual(["/", `/sessions/${plan.id}`]);
 });
 

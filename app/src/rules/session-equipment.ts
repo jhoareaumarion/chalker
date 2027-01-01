@@ -56,7 +56,7 @@ export const sessionEquipmentUsesBar = (
 
 const neededByPart = (part: SessionPart, movements: Movements, catalogue: MovementCatalogue): readonly Equipment[] =>
   part.type === "strength"
-    ? part.sets.map((s) => equipment("barbell", s.loadKg.greaterThan(0) ? s.loadKg : null))
+    ? part.sets.map((s) => equipment("barbell", s.loadKg?.greaterThan(0) ? s.loadKg : null))
     : part.movements.flatMap((line) => neededByLine(line, movements, catalogue));
 
 function neededByLine(line: PartMovement, movements: Movements, catalogue: MovementCatalogue): readonly Equipment[] {

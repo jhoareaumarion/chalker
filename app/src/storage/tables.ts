@@ -515,7 +515,7 @@ type ValueOf<Part, Key> = Part extends unknown ? (Key extends keyof Part ? Part[
 /** A row of `session_parts`: the properties of every type of part, null for the other types. */
 type PartRow = {
   readonly [Key in Exclude<KeyOf<SessionPart>, "movements" | "sets">]:
-    | ValueOf<SessionPart, Key>
+    | Exclude<ValueOf<SessionPart, Key>, undefined>
     | (Key extends CommonKey ? never : null);
 };
 
@@ -527,7 +527,7 @@ const own: { readonly [Type in PartType]: Readonly<Record<Exclude<keyof PartOf<T
   amrap: { durationSeconds: true, rounds: true, extraReps: true, lastRoundReps: true },
   for_time: { timeCapSeconds: true, outcome: true, timeSeconds: true, repsMissing: true, repsAtCap: true },
   emom: { intervalSeconds: true, intervalCount: true, totalReps: true },
-  strength: { firstPrSearch: true, capSeconds: true, note: true, sets: true },
+  strength: { firstPrSearch: true, capSeconds: true, setRestSeconds: true, note: true, sets: true },
 };
 
 const ownColumns: Omit<Columns<PartRow>, CommonKey> = {
@@ -546,6 +546,7 @@ const ownColumns: Omit<Columns<PartRow>, CommonKey> = {
   totalReps: plain(),
   firstPrSearch: orNull(truth),
   capSeconds: plain(),
+  setRestSeconds: plain(),
   note: plain(),
 };
 
@@ -578,7 +579,7 @@ const strengthSetRows = rowsOf<StrengthSet>(
     position: plain(),
     movementId: plain(),
     reps: plain(),
-    loadKg: decimal,
+    loadKg: orNull(decimal),
     prDeclined: truth,
     failed: truth,
     repsInReserve: plain(),
@@ -664,7 +665,10 @@ export const sessions: Kind<Session> = {
       await quantityRows.read(query, `where part_movement_id in ${theirLines} order by rowid`, values),
     );
     const part = (row: PartRow): SessionPart => {
-      const foreign = Object.keys(ownColumns).filter((key) => !Object.hasOwn(own[row.type], key));
+      // A Force part timed by its duration has no rest at all.
+      const foreign = Object.keys(ownColumns).filter(
+        (key) => !Object.hasOwn(own[row.type], key) || (key === "setRestSeconds" && row.setRestSeconds === null),
+      );
       return {
         ...Object.fromEntries(Object.entries(row).filter(([key]) => !foreign.includes(key))),
         ...(row.type === "strength" && { sets: sets(row.id) }),

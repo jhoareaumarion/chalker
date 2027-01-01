@@ -20,6 +20,7 @@ import type {
   StrengthPart,
   StrengthSet,
 } from "./session";
+import { strengthPartEstimatedSeconds } from "./session";
 import type { SessionInputValid } from "./session-input";
 import { sessionRunSteps } from "./session-run-steps";
 import type { Skill } from "./skill-catalogue";
@@ -360,7 +361,7 @@ export const newEmomPart = (
 export interface NewStrengthSet {
   readonly liftId: string;
   readonly reps: number;
-  readonly loadKg: Decimal;
+  readonly loadKg: Decimal | null;
   readonly warmup?: boolean;
   readonly failed?: boolean;
   /** Above the most, it is the most; below 0, none. */
@@ -369,18 +370,24 @@ export interface NewStrengthSet {
   readonly prescribedPercent?: number | null;
 }
 
-/** A Force part: its sets in order, a cap and an optional note. */
+/**
+ * A Force part: its sets in order, a cap and an optional note. With `setRestSeconds`, the rest between its sets, the cap is
+ * what they last (ADR 0078).
+ */
 export const newStrengthPart = (
   sets: readonly NewStrengthSet[],
   capSeconds: number,
   note: string | null,
   firstPrSearch: boolean,
   newId: NewId,
+  setRestSeconds: number | null = null,
 ): StrengthPart => ({
   ...anyPart(null, newId),
   type: "strength",
   firstPrSearch,
-  capSeconds,
+  ...(setRestSeconds === null
+    ? { capSeconds }
+    : { capSeconds: strengthPartEstimatedSeconds(sets.length, setRestSeconds), setRestSeconds }),
   note,
   sets: sets.map(
     (set, position): StrengthSet => ({

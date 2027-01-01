@@ -9,6 +9,7 @@ import { MovementRow } from "../../components/MovementRow";
 import { SegmentedChoice } from "../../components/SegmentedChoice";
 import { Stepper } from "../../components/Stepper";
 import { TextArea } from "../../components/TextArea";
+import { partTextAboutMinutes } from "../../rules/part-text";
 import {
   PART_MOVEMENT_MAX_PER_PART,
   SESSION_PART_DESCRIPTION_MAX_LENGTH,
@@ -26,6 +27,7 @@ import {
 } from "../../rules/steps-flow";
 import {
   newStepsBlock,
+  stepsForceSeconds,
   stepsInBlocks,
   stepsIsMax,
   stepsLineCount,
@@ -34,7 +36,7 @@ import {
   stepsTurnOf,
   stepsWithWay,
 } from "../../rules/steps-rules";
-import { stepsLineSaid, stepsProblemSaid, stepsSetsSaid, stepsTypeName } from "../../rules/steps-text";
+import { stepsLineSaid, stepsLoadSaid, stepsProblemSaid, stepsSetsSaid, stepsTypeName } from "../../rules/steps-text";
 import { proposalTexts } from "../entry/proposal";
 import { StepLink } from "../entry/StepLink";
 import { StepPage } from "../entry/StepPage";
@@ -98,6 +100,7 @@ function groupsOf(part: StepsPart, sole: boolean): readonly Group[] {
 const clock = (seconds: number) => `${Math.trunc(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 
 function timeSaid(part: StepsPart): string {
+  const restSaid = stepsForceSeconds(part);
   const time =
     part.type === "for_time"
       ? part.withCap
@@ -105,7 +108,9 @@ function timeSaid(part: StepsPart): string {
         : correctTexts("Edit.Cap.None")
       : part.every
         ? correctTexts("Edit.Every.Said", part.count, clock(Number(part.every)))
-        : correctTexts("Edit.Minutes", part.duration);
+        : restSaid !== null
+          ? correctTexts("Edit.SetRest", partTextAboutMinutes(restSaid), clock(Number(part.setRest)))
+          : correctTexts("Edit.Minutes", part.duration);
   const times = Number(part.times) > 1 ? correctTexts("Edit.Times", part.times) : "";
   return [time, times].filter(Boolean).join(" · ");
 }
@@ -304,7 +309,7 @@ export function CorrectPart({ correction, draws, said }: CorrectPartProps) {
                       key={i}
                       movement={name}
                       figure={!set}
-                      summary={set ? correctTexts("Load", set.load) : stepsLineSaid(part, line as StepsLine, words)}
+                      summary={set ? stepsLoadSaid(set, words) : stepsLineSaid(part, line as StepsLine, words)}
                       onOpen={() =>
                         go(
                           at(group, set ? "series" : move?.rests ? "rest" : move?.rows ? "sets" : "figures", {
