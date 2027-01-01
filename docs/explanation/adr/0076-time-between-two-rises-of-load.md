@@ -40,7 +40,7 @@ A step of load that 0075 would propose waits until 28 days have passed since the
 
 ### 2. Why 28 days, and not 14
 
-The gain in 12 weeks when every set is done and the question on the reserve is never answered, so the fastest case, with a rise on the first day:
+The gain in 12 weeks when every set is done and the question on the reserve is never answered, so the fastest case, with the first day done as planned:
 
 | Movement | Sessions a week | No limit | 14 days | 21 days | 28 days |
 | --- | --- | --- | --- | --- | --- |

@@ -45,7 +45,7 @@ export interface PlanData {
   readonly today: Day;
   /** The ids of the sessions done on a heavy day (heavy-day.ts). */
   readonly heavyDays?: ReadonlySet<string>;
-  /** Proposes as the frozen site does, without what ADR 0073, 0074 and 0075 changed: for the comparison with the C# only. */
+  /** Proposes as the frozen site does, without what ADR 0073 to 0076 changed: for the comparison with the C# only. */
   readonly asSite?: boolean;
 }
 
@@ -92,6 +92,8 @@ export interface PlannedNext {
   readonly load: PlannedLoad | null;
   /** Null the first time, and for what does not go up in reps: a hold, a power movement. */
   readonly progression: Progression | null;
+  /** The days left before the load of a hold may go up; null when it does not wait (ADR 0076). */
+  readonly waitDays: number | null;
 }
 
 /**
@@ -101,14 +103,19 @@ export interface PlannedNext {
 export function planNext(data: PlanData, movement: Movement, prescription: Prescription): PlannedNext {
   const seed = movementCatalogueFind(data.catalogue, movement.nameKey);
   const isCounted = !(seed && renfoPlannerIsHeld(seed)) && !prescriptionEquals(prescription, PRESCRIPTION_POWER);
-  if (data.asSite || !isCounted) return { load: planLoadAsSite(data, movement, prescription), progression: null };
-  const { history, movements, heavyDays } = data;
+  if (data.asSite || !isCounted) {
+    const waitDays = liftedNext(data, movement, prescription)?.waitDays ?? null;
+    return { load: planLoadAsSite(data, movement, prescription), progression: null, waitDays };
+  }
+  const { history, movements, heavyDays, today } = data;
+  const kind = loadKindOf(data, movement);
   const after = (loaded: boolean) =>
-    loadProgressionOf(history, movements, movement.id, loadKindOf(data, movement), prescription, loaded, heavyDays);
+    loadProgressionOf(history, movements, movement.id, kind, prescription, loaded, today, heavyDays);
   const lifted = after(true);
-  if (lifted?.load) return { load: kilograms(lifted.load.loadKg, lifted.load.pair), progression: lifted };
+  if (lifted?.load)
+    return { load: kilograms(lifted.load.loadKg, lifted.load.pair), progression: lifted, waitDays: null };
   const load = loadFromMax(data, movement, prescription);
-  return { load, progression: load ? null : after(false) };
+  return { load, progression: load ? null : after(false), waitDays: null };
 }
 
 /** The load of a movement for its prescription: `planNext`. */
@@ -224,11 +231,17 @@ export function planMaxReps(
   return kg ? loadStepsMaxReps(prescription, kg, kind, data.asSite) : prescription.maxReps;
 }
 
-/** The load that follows what was lifted from a plan before. */
-function liftedLoad(data: PlanData, movement: Movement, prescription: Prescription): PlannedLoad | null {
+/** What follows what was lifted from a plan before; the site lets no time pass between two rises of load. */
+function liftedNext(data: PlanData, movement: Movement, prescription: Prescription) {
   const { bell, barbell } = loadKindOf(data, movement);
   const { history, movements, asSite, heavyDays } = data;
-  const next = loadProgressionNext(history, movements, movement.id, bell, barbell, prescription, asSite, heavyDays);
+  const today = asSite ? null : data.today;
+  return loadProgressionNext(history, movements, movement.id, bell, barbell, prescription, asSite, heavyDays, today);
+}
+
+/** The load that follows what was lifted from a plan before. */
+function liftedLoad(data: PlanData, movement: Movement, prescription: Prescription): PlannedLoad | null {
+  const next = liftedNext(data, movement, prescription);
   return next && kilograms(next.loadKg, next.pair);
 }
 
