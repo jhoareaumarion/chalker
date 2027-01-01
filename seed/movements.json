@@ -2432,6 +2432,19 @@
         "secondary": ["quads", "hamstrings", "abs", "delts", "triceps"],
         "support": ["calves", "forearms"]
       }
+    },
+    {
+      "name": "DB Front squat",
+      "unit": "kg",
+      "lift": false,
+      "group": "weights",
+      "variantOf": "squat",
+      "implements": ["dumbbell"],
+      "muscles": {
+        "principal": ["quads", "glutes"],
+        "secondary": ["erectors", "abs"],
+        "support": ["hamstrings", "calves", "traps", "delts"]
+      }
     }
   ]
 }

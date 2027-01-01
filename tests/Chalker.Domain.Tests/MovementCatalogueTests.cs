@@ -90,17 +90,20 @@ public class MovementCatalogueTests
 
         // Data request from an athlete (chalker-feedbacks#25).
         "DB Snatch",
+
+        // Added in the app by the owner (2027-01-01).
+        "DB Front squat",
     ];
 
     [Fact]
-    public void The_committed_seed_file_holds_exactly_the_166_signed_off_movements_in_their_groups()
+    public void The_committed_seed_file_holds_exactly_the_167_signed_off_movements_in_their_groups()
     {
         var catalogue = MovementCatalogue.Parse(File.ReadAllText(SeedFile()));
 
         var movements = catalogue.All.Where(m => !m.IsLift).ToList();
 
         Assert.Equal(SignedOffMovements.Order(StringComparer.Ordinal), movements.Select(m => m.Name).Order(StringComparer.Ordinal));
-        Assert.Equal([("cardio", 11), ("gymnastics", 106), ("rest", 1), ("weights", 48)], movements.GroupBy(m => m.Group!).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => (g.Key, g.Count())));
+        Assert.Equal([("cardio", 11), ("gymnastics", 106), ("rest", 1), ("weights", 49)], movements.GroupBy(m => m.Group!).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => (g.Key, g.Count())));
         Assert.All(movements.Where(m => !m.IsRest), m => Assert.NotEmpty(m.Muscles.Principal));
         Assert.True(Assert.Single(movements, m => m.IsRest).Name == "Rest");
     }
@@ -308,7 +311,7 @@ public class MovementCatalogueTests
         Assert.Equal(["DB Single-leg Romanian deadlift", "Romanian deadlift"], families["hinge"]);
         Assert.Equal(["Glute bridge", "Hip thrust"], families["hip-thrust"]);
         Assert.Equal(["DB Strict press", "KB Strict press", "Strict press"], families["overhead-press"]);
-        Assert.Equal(["Back squat", "DB Cyclist goblet squat", "DB Goblet squat", "Front squat", "KB Goblet squat"], families["squat"]);
+        Assert.Equal(["Back squat", "DB Cyclist goblet squat", "DB Front squat", "DB Goblet squat", "Front squat", "KB Goblet squat"], families["squat"]);
         Assert.Equal(["DB Bulgarian split squat", "DB Step-down", "Front rack lunge"], families["single-leg-squat"]);
     }
 
