@@ -13,7 +13,8 @@ interface ToDoRowProps {
 /** « À faire »: its title, then ToDoCard elements on one row. When they do not fit, two arrows and the place, « 1 / 4 ». */
 export function ToDoRow({ title, children, after }: ToDoRowProps) {
   const id = useId();
-  const total = Children.count(children);
+  // Not Children.count, which also counts a card left out (`false`).
+  const total = Children.toArray(children).length;
   const { row, move } = useSwipeRow();
   const [fits, setFits] = useState(true);
   const [at, setAt] = useState(0);

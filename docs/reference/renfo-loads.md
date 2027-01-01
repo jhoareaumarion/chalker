@@ -19,16 +19,18 @@ What a movement counted in reps is proposed with follows the last of the 30 late
 | The same, 0 or 1 in reserve | the same reps and load |
 | Every planned set at the top, 1 or more in reserve or no answer | one step of load, and the reps below |
 | The same, 0 in reserve, or no heavier load | the same reps and load |
+| The same, less than 28 days after the last rise of load | the top of the target, at the same load |
 | Reps or a set short of the plan, none under the bottom | the same reps and load |
 | A set under the bottom | the same; the second time in a row at that load, one step down |
 | Several loads | the load of the next section, the same reps |
 
 - **The bottom** is 12 reps in base and 3 in strength, or the planned reps when they are fewer. **The top** is 15 in base (20 when the next load is far, below) and 6 in strength.
 - **After a step up**, the reps are those of the same effort: `50 − (50 − top) × next / load`, rounded down, from 8 to 12 in base and from 3 to 5 in strength (`loadStepsRepsAfter`). After a step down, they do not change, but are at least 12 or 3.
+- **28 days between two rises of load** (`LOAD_RISE_DAYS`, #1382, [ADR 0076](../explanation/adr/0076-time-between-two-rises-of-load.md)), a cautious convention: no study gives a number of days. A rise is a session done with a heavier load than the last time, or than its plan the first time, so a load the athlete raised on their own counts, even for one set. The days go from that session to the day the proposal is made. Only sessions of the same prescription are compared, and a load lowered for the nights or on a heavy day is left out. A step down never waits. Loaded holds follow the same rule; power movements and the lift of a Renfo for its PR do not. Nothing is stored: the last rise is read from the same 30 plans.
 - **The first time**, base starts at 12 reps and strength at 3, with a load from the 1RM. The planned reps are not raised by a new 1RM.
 - **Without a load**, the reps start at half of the athlete's best when it is under 12 ([ADR 0073](../explanation/adr/0073-reps-of-a-movement-without-a-load.md)), go up in the same way to 15, and stay there. They are never under that half.
 - **The part says a target of its own** when its bottom or its top is not that of its prescription: « DB Row : 10 à 20 reps, car la charge suivante est loin. »
-- **The proposal says why**, one line a movement: « +1 rep : tout réussi la dernière fois ». None the first time, nor once the athlete changed the reps or the load.
+- **The proposal says why**, one line a movement: « +1 rep : tout réussi la dernière fois ». A load that waits says for how long: « Même charge encore 12 jours, pour tes tendons et tes articulations », for a loaded hold too. None the first time, nor once the athlete changed the reps or the load.
 
 A day of great fatigue or soreness [holds the rise](session-preparation.md#a-heavy-day-holds-the-rise-adr-0075), and what was missed that day does not count. A session lightened before its run is passed over, and a last time with the other prescription starts again, both as in the next section.
 
@@ -38,7 +40,7 @@ In the app, this holds for loaded holds, for power movements, and for the load a
 
 A movement done from a plan before starts from there, not from the 1RM (#323, rule chosen by the owner on 2026-12-14; `LoadProgression`). From the last of the athlete's 30 latest validated plans in which it was done with a load, working sets of Renfo parts only:
 
-- one step up from the heaviest load used when every planned set was done, each at the top of the target or more;
+- one step up from the heaviest load used when every planned set was done, each at the top of the target or more, once 28 days have passed since the last rise (above);
 - else the heaviest load whose sets **all** reached the bottom of the target, unchanged;
 - one step down from the lightest load used when no load did.
 

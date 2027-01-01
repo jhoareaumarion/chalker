@@ -14,7 +14,7 @@ export type PlanRegression =
   | "tucked"
   | "more-upright";
 
-/** The keys of the site, and some of the app only: "Plan.Part.Reps.Best" (ADR 0073), "….Far", "….Own" and "Plan.Why.*" (0075). */
+/** The keys of the site, and some of the app only: "Plan.Part.Reps.Best" (ADR 0073), "….Far", "….Own" and "Plan.Why.*" (0075, 0076). */
 export type PlanTextKey =
   | "Plan.Part.Warmup"
   | "Plan.Part.Superset"
@@ -22,7 +22,7 @@ export type PlanTextKey =
   | "Plan.Part.Reps.Best"
   | "Plan.Part.Reps.Far"
   | "Plan.Part.Reps.Own"
-  | `Plan.Why.${"Reps" | "Reps.One" | "Up" | "Down" | "Reserve.0" | "Reserve.1" | "Top" | "Short" | "Missed" | "Several"}`
+  | `Plan.Why.${"Reps" | "Reps.One" | "Up" | "Down" | "Reserve.0" | "Reserve.1" | "Wait" | "Wait.One" | "Top" | "Short" | "Missed" | "Several"}`
   | "Plan.Part.Target"
   | "Plan.Part.Type.Base"
   | "Plan.Part.Type.Strength"
