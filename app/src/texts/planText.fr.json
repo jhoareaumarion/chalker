@@ -11,6 +11,8 @@
   "Plan.Why.Down": "−{0} kg : sous la cible deux fois de suite",
   "Plan.Why.Reserve.0": "Comme la dernière fois : aucune rep en réserve",
   "Plan.Why.Reserve.1": "Comme la dernière fois : 1 rep en réserve",
+  "Plan.Why.Wait": "Même charge encore {0} jours, pour tes tendons et tes articulations",
+  "Plan.Why.Wait.One": "Même charge encore {0} jour, pour tes tendons et tes articulations",
   "Plan.Why.Top": "Comme la dernière fois : {0} reps, le haut de la cible",
   "Plan.Why.Short": "Comme la dernière fois : des reps ou une série en moins",
   "Plan.Why.Missed": "Comme la dernière fois : une série sous la cible",

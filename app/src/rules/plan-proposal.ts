@@ -438,7 +438,7 @@ export interface PlannedReps {
   readonly maxReps: number;
   /** They follow the athlete's best, not the prescription. */
   readonly byBest: boolean;
-  /** What changed since the last time; null the first time. */
+  /** What changed since the last time; null the first time. A hold only says that its load waits. */
   readonly reason: ProgressionReason | null;
 }
 
@@ -453,15 +453,16 @@ export function planRepsOf(plan: Plan, name: string, prescription: Prescription)
   const usual = { reps, minReps, maxReps, byBest: false, reason: null };
   if (data.asSite || prescriptionEquals(prescription, PRESCRIPTION_POWER)) return usual;
 
-  const { load, progression } = planNext(data, movementNamed(plan, name), prescription);
+  const { load, progression, waitDays } = planNext(data, movementNamed(plan, name), prescription);
   const most = planMaxReps(data, movementNamed(plan, name), prescription, load, planDefaultFor(plan));
   const best = prescriptionEquals(prescription, PRESCRIPTION_BASE) ? bestOf(plan, name) : null;
   // A weight added to such a movement has its reps follow it.
   const byBest = best !== null && best < minReps && load === null;
   const first = byBest ? Math.max(1, Math.ceil(best / 2)) : minReps;
   if (!progression) {
+    const reason = waitDays === null ? null : ({ why: "wait", days: waitDays } as const);
     // Three reps are enough to aim at for the first ones ever.
-    return { reps: first, minReps: first, maxReps: best === 0 ? 3 : most, byBest, reason: null };
+    return { reps: first, minReps: first, maxReps: best === 0 ? 3 : most, byBest, reason };
   }
   const next = load === null ? Math.max(progression.reps, first) : progression.reps;
   return {
@@ -493,6 +494,8 @@ export function planWhy(plan: Plan, name: string, prescription: Prescription): s
       return text("Plan.Why.Down", kg(reason.lessKg));
     case "reserve":
       return text(reason.reserve === 0 ? "Plan.Why.Reserve.0" : "Plan.Why.Reserve.1");
+    case "wait":
+      return text(reason.days === 1 ? "Plan.Why.Wait.One" : "Plan.Why.Wait", String(reason.days));
     case "top":
       return text("Plan.Why.Top", String(reason.reps));
     case "short":

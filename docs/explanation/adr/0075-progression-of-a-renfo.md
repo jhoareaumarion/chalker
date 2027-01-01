@@ -1,6 +1,6 @@
 # 0075. In the app, a proposed Renfo asks for more reps, then more load, from what was done and what was left
 
-- Status: accepted by the owner on 2026-12-28
+- Status: accepted by the owner on 2026-12-28; the time between two steps of load is amended by [0076](0076-time-between-two-rises-of-load.md)
 - Date: 2026-12-28
 - Issues: #1365, epic #1364 (#1366 to #1372)
 - Amends, for the app only: [0035](0035-types-of-renfo.md), the reps filled in and the step of load; [0070](0070-good-to-know-before-the-session.md) section 3, the answers now weigh in; [0073](0073-reps-of-a-movement-without-a-load.md) section 2, the reps after the first time
