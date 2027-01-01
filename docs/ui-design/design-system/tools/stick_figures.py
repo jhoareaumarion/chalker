@@ -281,6 +281,12 @@ def _(f):
     rack(f, squat(f, angle=22))
 
 
+@figure("db-front-squat")
+def _(f):
+    """The front squat, with the dumbbells on the shoulders."""
+    rack(f, squat(f, angle=22), "db")
+
+
 @figure("overhead-squat")
 def _(f):
     s = squat(f, angle=28, head=55)

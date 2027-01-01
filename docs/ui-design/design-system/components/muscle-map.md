@@ -293,6 +293,7 @@ Movements athletes added, completed by the seed. No study read: each level is ta
 | Snatch Grip Bent over Row | Grand dorsal, trapèzes | Biceps, lombaires, avant-bras, épaules | Ischio-jambiers, abdominaux | the barbell row, by analogy; the wide grip takes the elbows out to the sides, which raises the shoulders (rear deltoid) |
 | Half wall walk | Épaules | Abdominaux, trapèzes, triceps | Fessiers, lombaires, pectoraux, avant-bras | the wall walk, by analogy: the same walk up, stopped halfway (chalker-feedbacks#20) |
 | DB Snatch | Fessiers, lombaires, trapèzes | Quadriceps, ischio-jambiers, abdominaux, épaules, triceps | Mollets, avant-bras | the power snatch, by analogy; the lighter load asks less of the calves, and the one-hand grip works the forearms (chalker-feedbacks#25) |
+| DB Front squat | Quadriceps, fessiers | Lombaires, abdominaux | Ischio-jambiers, mollets, trapèzes, épaules | the front squat, by analogy; the shoulders hold the dumbbells, as in the front rack lunge with dumbbells |
 
 ### Movements of the benchmarks (#615)
 

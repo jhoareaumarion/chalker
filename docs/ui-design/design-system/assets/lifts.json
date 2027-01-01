@@ -2303,6 +2303,34 @@
         "Mollets",
         "Avant-bras"
       ]
+    },
+    {
+      "movement": "DB Front squat",
+      "group": "weights",
+      "map": {
+        "quads": 3,
+        "glutes": 3,
+        "erectors": 2,
+        "abs": 2,
+        "hamstrings": 1,
+        "calves": 1,
+        "traps": 1,
+        "delts": 1
+      },
+      "principal": [
+        "Quadriceps",
+        "Fessiers"
+      ],
+      "secondary": [
+        "Lombaires",
+        "Abdominaux"
+      ],
+      "support": [
+        "Ischio-jambiers",
+        "Mollets",
+        "Trapèzes",
+        "Épaules"
+      ]
     }
   ]
 }

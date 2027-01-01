@@ -339,6 +339,8 @@ MOVEMENTS = [
     ("Half wall walk", {"delts": 3, "traps": 2, "triceps": 2, "abs": 2, "forearms": 1, "pecs": 1, "erectors": 1, "glutes": 1}),
     # Data request from an athlete (chalker-feedbacks#25).
     ("DB Snatch", {"glutes": 3, "erectors": 3, "traps": 3, "quads": 2, "hamstrings": 2, "abs": 2, "delts": 2, "triceps": 2, "calves": 1, "forearms": 1}),
+    # Added in the app by the owner, whose request did not leave the phone (2027-01-01).
+    ("DB Front squat", {"quads": 3, "glutes": 3, "erectors": 2, "abs": 2, "hamstrings": 1, "calves": 1, "traps": 1, "delts": 1}),
 ]
 
 
@@ -348,7 +350,7 @@ MOVEMENTS = [
 MOVEMENT_GROUPS = {
     "cardio": ["Run", "Row erg", "Ski erg", "Bike erg", "Echo bike", "Single under", "Double under"],
     "gymnastics": ["Pull-up", "Chest-to-bar pull-up", "Muscle-up", "Box muscle-up", "Kipping muscle-up", "Ring muscle-up", "Ring row", "Handstand push-up", "Pike push-up", "Handstand walk", "Wall walk", "Half wall walk", "Air squat", "Push-up", "Knee push-up", "Burpee", "Burpee broad jump", "Burpee over the bar", "Walking lunge", "Front lunge", "Back lunge", "Box step-up", "Box jump over", "Russian twist", "Toes-to-bar", "Box jump", "Box chest-to-bar pull-up", "Single-leg box pull-up", "Single-leg box chest-to-bar pull-up", "Single-leg box muscle-up", "Box knee raise", "Plank", "Side plank", "Hollow hold", "Arch hold", "L-sit", "Handstand hold", "Wall sit", "Dead hang", "Chin-over-bar hold", "Ring support hold", "Offset push-up", "Sit-up", "Jumping pull-up"],
-    "weights": ["Wall ball", "American kettlebell swing", "Russian kettlebell swing", "Farmer carry", "Devil press", "Bicep curl", "Front rack lunge", "Overhead lunge", "Front rack hold", "Overhead hold", "Plate row", "Snatch Grip Bent over Row", "DB Snatch"],
+    "weights": ["Wall ball", "American kettlebell swing", "Russian kettlebell swing", "Farmer carry", "Devil press", "Bicep curl", "Front rack lunge", "Overhead lunge", "Front rack hold", "Overhead hold", "Plate row", "Snatch Grip Bent over Row", "DB Snatch", "DB Front squat"],
 }
 GROUP_OF = {name: group for group, names in MOVEMENT_GROUPS.items() for name in names}
 assert sorted(GROUP_OF) == sorted(name for name, _ in MOVEMENTS), "every movement needs exactly one group"
