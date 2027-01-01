@@ -36,12 +36,13 @@ const TODAY = "2026-12-24";
 interface Known {
   records?: readonly RepMaxRecord[];
   levels?: Readonly<Record<string, number>>;
+  today?: Day;
 }
 
-function planOf(history: readonly Session[], { records = [], levels = {} }: Known = {}): Plan {
+function planOf(history: readonly Session[], { records = [], levels = {}, today = TODAY }: Known = {}): Plan {
   const plan = planForSkills(
     {
-      data: { catalogue: movementCatalogue, movements, records, history, today: TODAY },
+      data: { catalogue: movementCatalogue, movements, records, history, today },
       choices: newMovementChoices(movements.values(), movementCatalogue),
       tree: skillCatalogue,
       progress: newSkillProgress(skillCatalogue, levels),
@@ -76,7 +77,7 @@ function did(name: string, day: Day, { reps, done, kg, loads, sets = 4, reserve,
   const loadOf = (i: number) => loads?.[i] ?? kg;
   const quantitiesOf = (i: number) => {
     const load = loadOf(i);
-    return load === undefined ? [] : [quantity("kg", load)];
+    return load === undefined ? [] : [quantity("kg", String(load))];
   };
   return session(
     day,
@@ -352,5 +353,165 @@ describe("a heavy day (ADR 0075, section 6)", () => {
   it("counts what went well", () => {
     expect(bench({ reps: 12, kg: 60 }, miss)).toBe("13 × 60");
     expect(bench({ reps: 15, kg: 60 })).toBe("12 × 62,5");
+  });
+});
+
+describe("the time between two rises of load (ADR 0076)", () => {
+  const waits = (days: number) =>
+    `Même charge encore ${days} jour${days === 1 ? "" : "s"}, pour tes tendons et tes articulations`;
+
+  /** What is asked `today`, after sessions given by their day, the most recent first. */
+  const on = (
+    today: Day,
+    name: string,
+    sessions: readonly (readonly [Day, Did])[],
+    prescription = PRESCRIPTION_BASE,
+    heavy: readonly number[] = [],
+  ) => {
+    const history = sessions.map(([day, one]) => did(name, day, one));
+    const plan = planOf(history, { today });
+    const heavyDays = new Set(heavy.map((i) => history[i]?.id ?? ""));
+    const dated = { ...plan, data: { ...plan.data, heavyDays } };
+    return [proposed(dated, name, prescription), planWhy(dated, name, prescription)];
+  };
+  const top = (kg: number): Did => ({ reps: 15, kg });
+
+  it("keeps the top of the target until 28 days after the last rise", () => {
+    const history = [
+      ["2026-12-10", top(62.5)],
+      ["2026-12-01", { reps: 12, kg: 62.5 }],
+      ["2026-11-28", top(60)],
+    ] as const;
+    expect(on("2026-12-12", "Bench press", history)).toEqual(["15 × 62,5", waits(17)]);
+    expect(on("2026-12-28", "Bench press", history)).toEqual(["15 × 62,5", waits(1)]);
+    expect(on("2026-12-29", "Bench press", history)[0]).toBe("12 × 65");
+  });
+
+  it("lets the reps go up meanwhile", () => {
+    const history = [
+      ["2026-12-01", { reps: 12, kg: 62.5 }],
+      ["2026-11-28", top(60)],
+    ] as const;
+    expect(on("2026-12-03", "Bench press", history)[0]).toBe("13 × 62,5");
+  });
+
+  it("does not wait after a first time done as planned", () => {
+    expect(on("2026-12-03", "Bench press", [["2026-12-01", top(60)]])[0]).toBe("12 × 62,5");
+  });
+
+  it("counts a load that the athlete raised on their own, and starts from it", () => {
+    const raised = { ...top(60), loads: [70, 70, 70, 70] };
+    expect(on("2026-12-03", "Bench press", [["2026-12-01", raised]])).toEqual(["15 × 70", waits(26)]);
+    const later = [
+      ["2026-12-05", top(70)],
+      ["2026-12-01", raised],
+    ] as const;
+    expect(on("2026-12-06", "Bench press", later)).toEqual(["15 × 70", waits(23)]);
+  });
+
+  it("holds a session done with several loads too", () => {
+    const several = { ...top(60), loads: [60, 60, 65, 65] };
+    expect(on("2026-12-03", "Bench press", [["2026-12-01", several]])).toEqual(["15 × 65", waits(26)]);
+  });
+
+  it("never makes a step down wait", () => {
+    const miss = { reps: 13, kg: 62.5, done: [13, 12, 11, 10] };
+    const history = [
+      ["2026-12-04", miss],
+      ["2026-12-02", miss],
+      ["2026-12-01", top(60)],
+    ] as const;
+    expect(on("2026-12-05", "Bench press", history)[0]).toBe("13 × 60");
+  });
+
+  it("does not take the way back from a lowered load for a rise", () => {
+    const back = (first: Did) =>
+      [
+        ["2026-12-20", top(60)],
+        ["2026-12-18", first],
+        ["2026-12-16", top(60)],
+      ] as const;
+    const nights = back({ reps: 12, kg: 45, more: { adjustment: "lighten" } });
+    expect(on("2026-12-21", "Bench press", nights)[0]).toBe("12 × 62,5");
+    const heavy = back({ ...top(60), loads: [50, 50, 50, 50] });
+    expect(on("2026-12-21", "Bench press", heavy, PRESCRIPTION_BASE, [1])[0]).toBe("12 × 62,5");
+  });
+
+  it("does not compare base with strength", () => {
+    const history = [
+      ["2026-12-20", { reps: 6, kg: 85 }],
+      ["2026-12-18", top(60)],
+    ] as const;
+    expect(on("2026-12-21", "Bench press", history, PRESCRIPTION_STRENGTH)[0]).toBe("3 × 90");
+  });
+
+  it("holds the next dumbbell and the next kettlebell", () => {
+    const bell = (reps: number, kg: number, before: number) =>
+      [
+        ["2026-12-20", { reps, kg }],
+        ["2026-12-18", { reps, kg: before }],
+      ] as const;
+    expect(on("2026-12-21", "DB Row", bell(20, 12.5, 10))).toEqual(["20 × 12,5", waits(27)]);
+    expect(on("2026-12-21", "Russian kettlebell swing", bell(20, 24, 20))).toEqual(["20 × 24", waits(27)]);
+  });
+
+  it("holds the load of a hold, and says why", () => {
+    const held = (day: Day, kg: number, seconds = 45) => {
+      const name = "Front rack hold";
+      const set = {
+        id: newId(),
+        position: 0,
+        movementId: movement(name).id,
+        reps: null,
+        loadKg: Decimal.of(String(kg)),
+      };
+      return session(day, [accessory([line(name, [null], [quantity("kg", String(kg))])])], {
+        plannedSets: [{ ...set, pair: false, seconds: 30, heldSeconds: seconds, isWarmup: false }],
+      });
+    };
+    const ask = (today: Day, ...history: Session[]) => {
+      const plan = planOf(history, { today });
+      const load = planLoad(plan.data, movement("Front rack hold"), PRESCRIPTION_BASE);
+      return [load?.value, planWhy(plan, "Front rack hold", PRESCRIPTION_BASE)];
+    };
+    const history = [held("2026-12-20", 50), held("2026-12-18", 47.5)];
+    expect(ask("2026-12-21", ...history)).toEqual(["50", waits(27)]);
+    expect(ask("2027-01-17", ...history)).toEqual(["52,5", null]);
+    expect(ask("2026-12-21", held("2026-12-20", 50, 20), ...history.slice(1))[0]).toBe("47,5");
+  });
+
+  // The fastest case, of section 2 of the ADR: every set done, no answer, the first day as planned.
+  describe("12 weeks done to the letter", () => {
+    const START = "2026-09-07";
+    const gained = (weekdays: readonly number[], kg: number, reps: number, prescription: Prescription) => {
+      const first = { reps, kg, sets: prescription.sets };
+      let history: readonly Session[] = [did("Bench press", START, first)];
+      const loads = [kg];
+      const rises: number[] = [];
+      const days = Array.from({ length: 12 }, (_, week) => weekdays.map((d) => 7 * week + d)).flat();
+      for (const day of days.slice(1)) {
+        const today = addDays(START, day);
+        const plan = planOf(history, { today });
+        const load = Number(planLoad(plan.data, movement("Bench press"), prescription)?.value.replace(",", "."));
+        const one = { reps: planRepsOf(plan, "Bench press", prescription).reps, kg: load, sets: prescription.sets };
+        if (load > (loads.at(-1) ?? 0)) rises.push(day);
+        loads.push(load);
+        history = [did("Bench press", today, one), ...history].slice(0, 30);
+      }
+      for (const [i, day] of rises.entries()) if (i > 0) expect(day - (rises[i - 1] ?? 0)).toBeGreaterThanOrEqual(28);
+      return (loads.at(-1) ?? 0) - kg;
+    };
+
+    it.each([
+      ["one", [0], [7.5, 5, 5]],
+      ["two", [0, 3], [7.5, 7.5, 7.5]],
+      ["three", [0, 2, 4], [7.5, 7.5, 7.5]],
+    ] as const)("at %s a week", (_, weekdays, gains) => {
+      expect([
+        gained(weekdays, 50, 5, PRESCRIPTION_STRENGTH),
+        gained(weekdays, 60, 3, PRESCRIPTION_STRENGTH),
+        gained(weekdays, 60, 12, PRESCRIPTION_BASE),
+      ]).toEqual(gains);
+    });
   });
 });
