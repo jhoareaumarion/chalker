@@ -600,6 +600,7 @@ public class HomelabTest {
         assertEquals(409, answer.status());
         assertEquals("{\"error\":\"site_changed\"}", answer.body());
         assertEquals("/api/v1/athlete", Posts.To.of("athlete").path);
+        assertEquals("/api/v1/movements", Posts.To.of("movement").path);
     }
 
     @Test

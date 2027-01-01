@@ -105,15 +105,13 @@ export function reportQueue({ post, account, storage = localStorage, now = Date.
     return under;
   }
 
-  const draftKey = (movement: string) => (movement ? `${DRAFT}:${movement}` : DRAFT);
-
   return {
     waiting: { get: waiting.get, subscribe: waiting.subscribe },
 
-    /** What was typed on the form, or on that of a movement to add. */
-    draft: (movement = "") => read<Draft>(draftKey(movement)),
-    keepDraft: (draft: Draft, movement = "") => storage.setItem(draftKey(movement), JSON.stringify(draft)),
-    dropDraft: (movement = "") => storage.removeItem(draftKey(movement)),
+    /** What was typed on the form. */
+    draft: () => read<Draft>(DRAFT),
+    keepDraft: (draft: Draft) => storage.setItem(DRAFT, JSON.stringify(draft)),
+    dropDraft: () => storage.removeItem(DRAFT),
 
     /**
      * What « Envoyer » does. Kept first, so that the end of the app loses nothing. It stays among those that wait when it

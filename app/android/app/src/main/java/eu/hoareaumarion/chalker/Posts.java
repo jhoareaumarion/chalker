@@ -18,6 +18,8 @@ final class Posts {
     /** The only addresses that can be posted to. The names are those of src/account/phone.ts. */
     enum To {
         REPORT("report", "/api/v1/reports"),
+        /** A movement the athlete added, whose data is asked for (#1390). */
+        MOVEMENT("movement", "/api/v1/movements"),
         /** The app becomes the logbook, in place of the site (#1139). */
         SWITCH("switch", "/api/v1/switch"),
         /** A new athlete, who never had a logbook on the site. */

@@ -63,7 +63,7 @@ export interface Erasing {
   /** The accesses to Polar and Withings (src/connections). */
   forgetConnections: () => Promise<void>;
   signOut: () => Promise<void>;
-  /** The reports of a bug that wait or are typed (src/reports). */
+  /** The reports of a bug that wait or are typed, and the movements whose data is still to be asked for (src/reports). */
   forgetReports: () => void;
 }
 

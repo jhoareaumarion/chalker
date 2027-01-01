@@ -22,18 +22,13 @@ import { texts } from "./words";
 
 type End = "sent" | "offline" | "too-many" | "failed" | "not-member" | null;
 
-const empty = (movement: string): Draft => ({
-  id: newId(),
-  title: movement && texts("Movement.Title", movement),
-  description: movement && texts("Movement.Description", movement),
-  diagnosis: false,
-});
+const empty = (): Draft => ({ id: newId(), title: "", description: "", diagnosis: false });
 
-/** « Signaler un bug » (BugReport.cshtml). `movement` fills it in, to propose one that the athlete added. */
-export function ReportScreen({ movement = "" }: { movement?: string }) {
+/** « Signaler un bug » (BugReport.cshtml). */
+export function ReportScreen() {
   const signedIn = useStore(account);
   const waiting = useStore(reports.waiting).length;
-  const [draft, setDraft] = useState(() => reports.draft(movement) ?? empty(movement));
+  const [draft, setDraft] = useState(() => reports.draft() ?? empty());
   const [end, setEnd] = useState<End>(null);
   const [refused, setRefused] = useState({ title: false, description: false });
   const [busy, setBusy] = useState(false);
@@ -68,7 +63,7 @@ export function ReportScreen({ movement = "" }: { movement?: string }) {
   const change = (now: Partial<Draft>) => {
     const next = { ...draft, ...now, id: newId() };
     setDraft(next);
-    reports.keepDraft(next, movement);
+    reports.keepDraft(next);
     setEnd(null);
     // What was refused is no longer said of a field that changes.
     setRefused(({ title, description }) => ({
@@ -109,8 +104,8 @@ export function ReportScreen({ movement = "" }: { movement?: string }) {
       // Ended: the screen says to sign in, and the text stays.
       if (outcome === "signed-out") return;
       if (outcome === "sent" || outcome === "offline") {
-        reports.dropDraft(movement);
-        setDraft(empty(""));
+        reports.dropDraft();
+        setDraft(empty());
         setShown(false);
         setDiagnosis(null);
       }
@@ -152,7 +147,7 @@ export function ReportScreen({ movement = "" }: { movement?: string }) {
         onSubmit={(event) => {
           event.preventDefault();
           if (signedOut) {
-            reports.keepDraft(draft, movement);
+            reports.keepDraft(draft);
             void signIn.start();
           } else if (!busy) void send();
         }}

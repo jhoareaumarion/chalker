@@ -110,7 +110,7 @@ On App content > Privacy policy: `https://chalker.hoareau-marion.eu/privacy`. Go
 
 - **Email address, User IDs**: the sign-in page that the app opens and the internal identifier of the athlete, in each request. Optional, since the app works without an account (« a user has control over its collection and can use the app without providing it »). The identifier that Polar and Withings give for the athlete also passes through the relay, in memory only.
 - **App interactions**: the server logs each request, with the identifier, for 14 days. Google has no purpose for finding faults but « Analytics », whose definition includes « to diagnose and fix bugs or crashes ». Nothing measures how athletes use the app.
-- **Name, other user-generated content, diagnostics**: « Signaler un bug » (#1134), only when the athlete sends one: the server adds their name, the report holds their text, the versions and the model of the phone, and the diagnosis if they add it.
+- **Name, other user-generated content, diagnostics**: « Signaler un bug » (#1134), only when the athlete sends one: the server adds their name, the report holds their text, the versions and the model of the phone, and the diagnosis if they add it. The name of a movement that the athlete adds is user-generated content too, sent without their name (#1390): optional, since nothing leaves without an account.
 - **Nothing is shared**: the report becomes an issue in a private repository on GitHub, a service provider that Google does not count as sharing, after an action of the athlete; no other data goes from the app to a third party. The athlete signs in to Polar and Withings on their own pages.
 
 **What not to tick, and why**

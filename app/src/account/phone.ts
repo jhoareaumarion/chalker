@@ -11,7 +11,7 @@ export interface SignedIn {
 export type Problem = "offline" | "signed-out" | "not-member" | "unknown-athlete" | "unavailable";
 
 /** The addresses of Chalker that can be posted to, by name: Java holds them (Posts.java). */
-export type PostTo = "report" | "switch" | "athlete";
+export type PostTo = "report" | "movement" | "switch" | "athlete";
 
 /** What Chalker answered to a post, with any status. */
 export interface Posted {
