@@ -36,6 +36,13 @@ it("writes the cards of « À faire », with « Lancer », « RPE » and « Vali
   expect(names(html)).toContainEqual(expect.stringMatching(/^Valider /));
 });
 
+it("counts only the cards of « À faire » that are there", () => {
+  const place = (offers: number) =>
+    words(renderToStaticMarkup(<HomeToDo {...toDo} offers={offers} />)).match(/\|(\d+ \/ \d+)\|/)?.[1];
+  expect(place(1)).toBe("1 / 4");
+  expect(place(0)).toBe("1 / 3");
+});
+
 it("says that there is nothing to do", () => {
   const html = renderToStaticMarkup(
     <HomeToDo {...toDo} offers={0} toDo={{ shown: null, toRate: [], pastPlans: [] }} />,
