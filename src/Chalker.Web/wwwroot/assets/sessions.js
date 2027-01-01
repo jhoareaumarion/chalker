@@ -109,10 +109,11 @@ const wireSessions = () => {
   };
 
   const goTo = (card) => {
+    // First: a month with fewer weeks makes the page shorter, which moves it when it is at its end.
+    mark(card.dataset.date);
     scrollToItem(card);
     held = window.scrollY;
     followed = inView();
-    mark(card.dataset.date);
   };
 
   // Older sessions come from the list's own page, asked for more rows: only the items the list lacks are added, so
