@@ -29,7 +29,7 @@ The seeded movements are in `seed/movements.json` ([data model](../reference/dat
 
 ## From a data request
 
-When an athlete adds a movement or a lift, Chalker opens an issue labelled `data-request` in the private feedback repository, `jhoareaumarion/chalker-feedbacks` (#418, [ADR 0024](../explanation/adr/0024-bug-reports-as-github-issues.md)). It names no athlete. Its title is `Add movement: <name>`, and its body holds:
+When an athlete adds a movement or a lift, on the site or in the Android app (#1390), Chalker opens an issue labelled `data-request` in the private feedback repository, `jhoareaumarion/chalker-feedbacks` (#418, [ADR 0024](../explanation/adr/0024-bug-reports-as-github-issues.md)). It names no athlete. Its title is `Add movement: <name>`, and its body holds:
 
 - the name, as the athlete typed it, in a fenced `text` block;
 - `Lift: yes` or `Lift: no`;
@@ -37,7 +37,7 @@ When an athlete adds a movement or a lift, Chalker opens an issue labelled `data
 
 To handle one:
 
-1. Search `seed/movements.json` for the name, trimmed and case-insensitive. If it is already there, it is a seeded movement or one completed before: close the issue as a duplicate.
+1. Search `seed/movements.json` for the name, trimmed and case-insensitive. If it is already there, it is a seeded movement or one completed before: close the issue as a duplicate. So is a second request with the same name: each phone has its own catalogue.
 2. Otherwise add the entry as above, with the name spelled exactly as in the issue and the same `lift` value. Another spelling would insert a second movement instead of completing the athlete's.
 3. Open a pull request whose description has `Closes jhoareaumarion/chalker-feedbacks#<number>` for each request it covers. The issue closes when the pull request merges, and the movement is completed at the next deployment.
 4. If the movement should not be added (a typo, a duplicate under another name, a joke), close the issue as not planned with a one-line reason. The movement stays usable as it is; nobody is told.

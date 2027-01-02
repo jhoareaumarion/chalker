@@ -29,8 +29,5 @@
   "Waiting.Delete.Question": "Supprimer ce signalement ?",
   "Waiting.Delete.Note": "Il ne partira pas.",
   "Row.One": "1 signalement en attente d’envoi",
-  "Row.Other": "{0} signalements en attente d’envoi",
-  "Movement.Title": "Mouvement à ajouter : {0}",
-  "Movement.Description": "Je propose d’ajouter « {0} » au catalogue de tout le groupe.",
-  "Movement.Link": "Le proposer pour tout le groupe"
+  "Row.Other": "{0} signalements en attente d’envoi"
 }

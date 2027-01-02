@@ -1,7 +1,7 @@
 {
   "Add.Title": "Il manque un lift ?",
   "Add.Name": "Nom du lift",
-  "Add.Hint": "De 2 à 60 caractères, de préférence le nom anglais habituel. Le lift restera sur ce téléphone.",
+  "Add.Hint": "De 2 à 60 caractères, de préférence le nom anglais habituel. Avec un compte Chalker, il est envoyé, sans ton nom, pour compléter ses muscles.",
   "Add.Submit": "Ajouter au catalogue",
   "Add.Open": "Ouvrir {0}",
   "Add.Error.Length": "Le nom du lift fait de 2 à 60 caractères.",

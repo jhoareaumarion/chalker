@@ -406,6 +406,36 @@ it("a movement is corrected on the page of its part, a part is added and another
   expect(after.parts[1]).toMatchObject({ rounds: 5, movements: [{ reps: 12 }] });
 });
 
+it("a movement that the catalogue lacks is added with the correction, and its data asked for", async () => {
+  localStorage.removeItem("movement-requests");
+  const session = await awkward();
+  await correct(session);
+  await press("Modifier AMRAP 8′");
+  await shows("AMRAP");
+  // The height of the session is not one of the page's.
+  await click(all("a.mv-head")[0], "Box jump");
+  await shows("Box jump");
+  await click(
+    all("label").find((label) => textOf(label) === "60"),
+    "60",
+  );
+  await next();
+  await shows("AMRAP");
+  await press("Ajouter un mouvement");
+  await type("Rechercher un mouvement", "Tyre flip");
+  await press("Ajouter « Tyre flip » au catalogue");
+  await shows("Tyre flip");
+  await next();
+  await shows("AMRAP");
+  await press("OK");
+  await press("Enregistrer");
+  await changed(session);
+  const added = [...(await allMovements(data)).values()].find(({ name }) => name === "Tyre flip");
+  expect(JSON.parse(localStorage.getItem("movement-requests") ?? "[]")).toEqual([
+    { id: added?.id, name: "Tyre flip", lift: false },
+  ]);
+});
+
 it("the duration of a session being corrected has a page of its own, which comes back to the date and the scores", async () => {
   const session = await awkward();
   await correct(session);

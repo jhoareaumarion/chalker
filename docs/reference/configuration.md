@@ -52,7 +52,7 @@ A missing or malformed required setting stops the process at startup with a mess
 | `Chalker__RateLimit__RequestsPerSecond` | no | `20` | Per client address; beyond it the answer is 429. |
 | `Chalker__Features__Warmup` | no | `true` | The warm-up flag of Strength and Renfo parts (ADR [0028](../explanation/adr/0028-warm-up-for-strength-and-renfo.md)): the session form offers it, the pages show it, and flagged work counts nothing in the muscle map. `false` turns it off: flags already saved are kept but ignored. Any other value stops the process at startup. See [Turn a feature on or off](../how-to/turn-a-feature-on-or-off.md). |
 | `Chalker__AndroidApp__Url` | no | empty | Where an athlete gets the Android app: the link for the testers of Google Play (#1139). Empty: the site never speaks of the app. Set: on Android only, to the athletes invited or with an agreed date, and at the first sign-in of any new member. See [Switch an athlete to the app](../how-to/switch-an-athlete-to-the-app.md). |
-| `Chalker__BugReport__Token` | no, secret | empty | GitHub fine-grained token with "Issues: read and write" on the feedback repository only. Empty: no bug report page and no link to it, `POST /api/v1/reports` answers 404, and no `data-request` issue when an athlete adds a movement (#418; ADR [0024](../explanation/adr/0024-bug-reports-as-github-issues.md)). |
+| `Chalker__BugReport__Token` | no, secret | empty | GitHub fine-grained token with "Issues: read and write" on the feedback repository only. Empty: no bug report page and no link to it, `POST /api/v1/reports` and `POST /api/v1/movements` answer 404, and no `data-request` issue when an athlete adds a movement (#418; ADR [0024](../explanation/adr/0024-bug-reports-as-github-issues.md)). |
 | `Chalker__BugReport__Repository` | no | `jhoareaumarion/chalker-feedbacks` | Where reports become issues, as `owner/name`. Keep it private: the issues carry names, and the email addresses of those reported from the site. |
 | `Chalker__Push__PublicKey` | no | empty | VAPID public key of Web Push, base64url (ADR [0027](../explanation/adr/0027-push-notifications.md)). Set both keys or neither. Neither: no page offers notifications. Neither also means no session reminder and no notification of a new PR at 19:00. See [Set up push notifications](../how-to/set-up-push-notifications.md). |
 | `Chalker__Push__PrivateKey` | no, secret | empty | The private key of the same pair, base64url. |
@@ -128,6 +128,7 @@ Everything under `/api`, except [the return of the relay](#the-relay-for-polar-a
 | `POST /api/v1/switch` | 200 `{"site":{...}}`: the app becomes the logbook, and the site is read only (#1139). [Its body and its refusals](switch-to-the-app.md#the-switch-post-apiv1switch). Only with `Chalker__Backups__Path` |
 | `POST /api/v1/athlete` | 200 and the body of `/me`: creates the athlete of a member who has none, [with their logbook in the app](switch-to-the-app.md#a-new-member-post-apiv1athlete) |
 | `POST /api/v1/reports` | 204: the report of a bug is an issue of the feedback repository (#1134, ADR [0024](../explanation/adr/0024-bug-reports-as-github-issues.md)). [Its body](#the-report-of-a-bug-from-the-app). Only with `Chalker__BugReport__Token`; a member who has no athlete can send one too |
+| `POST /api/v1/movements` | 204: the data of a movement added in the app is asked for, through a `data-request` issue of the feedback repository (#1390). [Its body](#a-movement-added-in-the-app). Only with `Chalker__BugReport__Token`; a member who has no athlete can send one too |
 
 The four under `/api/v1/backups` exist only with `Chalker__Backups__Path`, and only ever show the athlete's own backups: another's is 404.
 
@@ -137,7 +138,7 @@ An error is JSON, never a redirect or a page: `{"error":"<code>"}`.
 | --- | --- | --- |
 | 401 | `invalid_token` | no token, or one that is not valid |
 | 403 | `not_a_member` | the account is outside the organization |
-| 403 | `unknown_athlete` | a member who has no athlete: they sign in on the site once, or start a new logbook in the app. Not for a report nor for `POST /api/v1/athlete` |
+| 403 | `unknown_athlete` | a member who has no athlete: they sign in on the site once, or start a new logbook in the app. Not for a report, an added movement nor for `POST /api/v1/athlete` |
 | 400 | `bad_request` | a backup without its two headers, or an `after` that is not an identifier |
 | 404 | `not_found` | unknown address or method, or no backup of this athlete with this identifier |
 | 410 | `no_site_logbook` | an export asked by an athlete who has no logbook on the site, or no longer ([the switch](switch-to-the-app.md)) |
@@ -148,8 +149,8 @@ An error is JSON, never a redirect or a page: `{"error":"<code>"}`.
 | 422 | `damaged` | the bytes received are not those of the checksum, or there are none |
 | 429 | `busy` | another backup of this athlete is being received, or another export of theirs is being sent: ask again later |
 | 503 | `unavailable` | Keycloak, the database or the volume of the backups cannot be reached |
-| 424 | `github_unavailable` | GitHub did not take the report, or cannot be reached: send it again later |
-| 429 | `too_many_reports` | 5 reports of this athlete within the last hour |
+| 424 | `github_unavailable` | GitHub did not take the report or the movement, or cannot be reached: send it again later |
+| 429 | `too_many_reports` | 5 reports, or 20 added movements, of this athlete within the last hour |
 | 500 | `server_error` | anything else |
 
 The addresses of the relay add codes of their own, [below](#the-relay-for-polar-and-withings). The rate limit is the one of the site; its 429 has no body. There is no antiforgery token here: it protects a cookie, which a browser sends by itself, and a token is not sent that way.
@@ -157,6 +158,10 @@ The addresses of the relay add codes of their own, [below](#the-relay-for-polar-
 #### The report of a bug from the app
 
 `POST /api/v1/reports` takes a JSON body of 64 KiB at most: `id`, a UUID made by the app for this report; `title` (100 characters) and `description` (4000), with the rules of the page `/bug-report`; `diagnosis`, optional (8000), shown in a code block; `appVersion`, `androidVersion` and `phoneModel`. The server adds the athlete's name and id, the UTC time, its own version and the trace id; no email address. A member without an athlete is named by their account at Keycloak (`sub`). Nothing of the report is logged or stored. The same `id` sent again within a day makes no second issue; the server remembers it in memory, so a restart forgets it.
+
+#### A movement added in the app
+
+`POST /api/v1/movements` takes a JSON body: `id`, the UUID of the movement on the phone; `name`, 2 to 60 characters; `lift`, true or false. The issue is the one of a movement added on the site: the name, lift or not, and the UTC date the server received it, with no athlete, account or phone. Nothing is stored, and the catalogue of the site does not change. The same `id` sent again within a day makes no second issue, as for a report. Twenty an hour for each athlete, apart from the reports, with the same codes.
 
 **Which backups are kept.** After each one stored, the others go except:
 

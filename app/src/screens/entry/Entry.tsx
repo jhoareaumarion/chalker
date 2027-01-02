@@ -7,6 +7,7 @@ import { draftKeeper, forgotten, NEW_SESSION } from "../../data/sessionDrafts";
 import { allMovements, allRecords, theAthlete } from "../../data/shared";
 import { useData } from "../../data/useData";
 import { focusTitle, openInPlace, useBack } from "../../navigation";
+import { addedMovements } from "../../reports/reports";
 import { areaOfClass, isOpenGym } from "../../rules/bookings";
 import { frenchDay } from "../../rules/french";
 import { newSessionRecord } from "../../rules/new-session";
@@ -231,6 +232,7 @@ function Pages({ start, asked, source, exists, onErase }: PagesProps) {
         ...recorded.added.map((record) => saved(records, record)),
         forgotten(NEW_SESSION),
       );
+      addedMovements.ask(recorded.movements);
       tellSaved(session, recorded.added);
       openInPlace((address) => !isTab(address), `/sessions/${session.id}`);
     } catch {

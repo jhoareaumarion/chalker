@@ -1,19 +1,37 @@
 // @vitest-environment happy-dom
 import { act } from "react";
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import { back, open } from "../../src/navigation";
 import { save } from "../../src/storage/database";
 import { ATHLETE_ID, movements } from "../../src/storage/tables";
-import { all, aNewPhone, data, page, pick, press, shows, start, textOf, texts, type } from "./entry-pages";
+import {
+  all,
+  aNewPhone,
+  data,
+  next,
+  onlySession,
+  page,
+  pick,
+  press,
+  shows,
+  start,
+  textOf,
+  texts,
+  type,
+} from "./entry-pages";
 
 // A movement that the catalogue lacks: « Il manque un lift ? » of « Lifts », and the choice of a movement in the entry.
 
 vi.mock("../../src/storage/storage", () => import("./entry-storage"));
 aNewPhone();
+beforeEach(() => localStorage.removeItem("movement-requests"));
 
 const says = (text: string) => act(() => vi.waitFor(() => expect(textOf(page())).toContain(text), 4_000));
 const links = () => all("a.btn").map(textOf);
 const named = (nameKey: string) => data.all(movements, "name_key = ?", nameKey);
+
+/** What is still to be asked for. */
+const waiting = () => JSON.parse(localStorage.getItem("movement-requests") ?? "[]");
 
 async function addLift(name: string) {
   await type("Nom du lift", name);
@@ -57,6 +75,9 @@ it("a lift is added from « Lifts », unless a movement has that name", async ()
   await shows("Zercher squat");
   await says("Zercher squat a été ajouté à ton catalogue, sur ce téléphone.");
   expect(await named("zercher squat")).toMatchObject([{ isLift: true, createdByAthleteId: ATHLETE_ID }]);
+  // Its data is asked for, and that of no name refused above. Nobody is signed in here: it waits.
+  const [{ id } = { id: "" }] = await named("zercher squat");
+  expect(waiting()).toEqual([{ id, name: "Zercher squat", lift: true }]);
 
   await act(async () => back());
   await says("Zercher squat");
@@ -79,5 +100,27 @@ it("another spelling shows the movement, rather than adding it", async () => {
 
   await type("Rechercher un mouvement", "Tyre flip");
   await says("Ajouter « Tyre flip » au catalogue");
-  await says("Il restera sur ce téléphone.");
+  await says("Avec un compte Chalker, son nom est envoyé, sans le tien, pour compléter ses muscles.");
+  expect(links()).not.toContain("Le proposer pour tout le groupe");
+});
+
+it("a movement added with a session is asked for once the session is saved, and not before", async () => {
+  await start();
+  await pick("AMRAP");
+  await next();
+  await type("Rechercher un mouvement", "DB Zercher squat");
+  await press("Ajouter « DB Zercher squat » au catalogue");
+  await shows("DB Zercher squat");
+  await next("Ajouter");
+  await press("Continuer");
+  await next();
+  await next();
+  await type("Date", "2026-12-26T18:00");
+  await next();
+  await shows("Ta séance");
+  expect(waiting()).toEqual([]);
+  await press("Planifier");
+  await onlySession();
+  const [added] = await named("db zercher squat");
+  expect(waiting()).toEqual([{ id: added?.id, name: "DB Zercher squat", lift: false }]);
 });

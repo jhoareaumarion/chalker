@@ -25,7 +25,7 @@ internal static class AppReports
     private static async Task<IResult> Report(
         HttpContext context, ClaimsPrincipal user, ChalkerDbContext db, GitHubIssues issues, SentReports sent, TimeProvider time)
     {
-        var (report, problem) = await Read(context.Request);
+        var (report, problem) = await Read<AppReport>(context.Request);
         if (report is null)
         {
             return problem!;
@@ -42,13 +42,12 @@ internal static class AppReports
 
         // A member who has no logbook on the site has no athlete: their account at Keycloak says who they are.
         var athlete = user.AthleteId();
-        var account = user.FindFirst(ChalkerClaims.Subject)!.Value;
+        var account = Account(user);
         var name = athlete is { } id
             ? await db.Athletes.Where(a => a.Id == id).Select(a => a.DisplayName).SingleAsync(context.RequestAborted)
             : "A member without a logbook on the site";
-        var who = athlete ?? new Guid(SHA256.HashData(Encoding.UTF8.GetBytes(account)).AsSpan(0, 16));
 
-        return await sent.Once(who, report.Id, () => BugReports.Create(
+        return Answer(await sent.Once(Who(user), report.Id, () => BugReports.Create(
             issues,
             title,
             description,
@@ -64,17 +63,26 @@ internal static class AppReports
                 ("Chalker version", AppVersion.Current),
                 ("Trace id", BugReports.TraceId(context)),
             ],
-            diagnosis)) switch
-        {
-            SentReport.Created => Results.NoContent(),
-            SentReport.TooMany => Error(StatusCodes.Status429TooManyRequests, "too_many_reports"),
-            // Not 503: the app tells a GitHub out of reach from a server that is.
-            _ => Error(StatusCodes.Status424FailedDependency, "github_unavailable"),
-        };
+            diagnosis)));
     }
 
+    private static string Account(ClaimsPrincipal user) => user.FindFirst(ChalkerClaims.Subject)!.Value;
+
+    /// <summary>Who sends, for the limit: the athlete, or the account of a member who has none.</summary>
+    public static Guid Who(ClaimsPrincipal user) =>
+        user.AthleteId() ?? new Guid(SHA256.HashData(Encoding.UTF8.GetBytes(Account(user))).AsSpan(0, 16));
+
+    public static IResult Answer(SentReport sent) => sent switch
+    {
+        SentReport.Created => Results.NoContent(),
+        SentReport.TooMany => Error(StatusCodes.Status429TooManyRequests, "too_many_reports"),
+        // Not 503: the app tells a GitHub out of reach from a server that is.
+        _ => Error(StatusCodes.Status424FailedDependency, "github_unavailable"),
+    };
+
     /// <summary>The JSON of the body, or the answer that refuses it. Read by hand: the framework may quote it in its logs.</summary>
-    private static async Task<(AppReport? Report, IResult? Problem)> Read(HttpRequest request)
+    public static async Task<(T? Value, IResult? Problem)> Read<T>(HttpRequest request)
+        where T : class
     {
         try
         {
@@ -85,8 +93,8 @@ internal static class AppReports
                 return (null, Results.StatusCode(StatusCodes.Status413PayloadTooLarge));
             }
 
-            return JsonSerializer.Deserialize<AppReport>(buffer.AsSpan(0, length), JsonSerializerOptions.Web) is { } report
-                ? (report, null)
+            return JsonSerializer.Deserialize<T>(buffer.AsSpan(0, length), JsonSerializerOptions.Web) is { } value
+                ? (value, null)
                 : (null, Results.StatusCode(StatusCodes.Status400BadRequest));
         }
         catch (JsonException)
@@ -116,12 +124,14 @@ internal enum SentReport
 /// The reports sent since the server started, in memory: one that the app sends again, its answer lost, makes no second
 /// issue. And how often an athlete may report.
 /// </summary>
-internal sealed class SentReports(TimeProvider time)
+internal class SentReports(TimeProvider time)
 {
     private static readonly TimeSpan Kept = TimeSpan.FromDays(1);
 
     private readonly HourlyLimit _limit = new(time);
     private readonly ConcurrentDictionary<(Guid Who, Guid Report), (DateTimeOffset At, Lazy<Task<SentReport>> Sending)> _sent = new();
+
+    protected virtual int PerHour => AppReports.PerHour;
 
     public async Task<SentReport> Once(Guid who, Guid report, Func<Task<bool>> create)
     {
@@ -143,7 +153,7 @@ internal sealed class SentReports(TimeProvider time)
     }
 
     private async Task<SentReport> Send(Guid who, Func<Task<bool>> create) =>
-        !_limit.TryTake(who, AppReports.PerHour) ? SentReport.TooMany
+        !_limit.TryTake(who, PerHour) ? SentReport.TooMany
         : await create() ? SentReport.Created
         : SentReport.Failed;
 }

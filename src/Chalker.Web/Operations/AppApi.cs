@@ -61,6 +61,7 @@ internal static class AppApi
                 {
                     // Outside the group: a member without a logbook can report too.
                     e.MapReports(settings);
+                    e.MapMovements(settings);
                 }
 
                 e.MapNewAthlete(settings);

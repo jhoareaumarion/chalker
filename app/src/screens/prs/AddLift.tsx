@@ -6,6 +6,7 @@ import { LinkButton } from "../../components/LinkButton";
 import { TextField } from "../../components/TextField";
 import { allMovements } from "../../data/shared";
 import { open } from "../../navigation";
+import { addedMovements } from "../../reports/reports";
 import { type LiftAddition, liftAdditionOf } from "../../rules/lift-add";
 import { MOVEMENT_NAME_MAX_LENGTH } from "../../rules/movement-rules";
 import { save } from "../../storage/database";
@@ -14,7 +15,6 @@ import { database } from "../../storage/storage";
 import { ATHLETE_ID, movements } from "../../storage/tables";
 import liftAddFr from "../../texts/liftAdd.fr.json";
 import { common, reader } from "../../texts/texts";
-import { ProposeLink } from "../report/ProposeLink";
 
 const texts = reader(liftAddFr);
 
@@ -47,6 +47,7 @@ export function AddLift({ searched, onAdded }: { searched: string; onAdded: () =
         return;
       }
       await data.write(save(movements, addition.added));
+      addedMovements.ask([addition.added]);
       setTyped(null);
       setRefused(null);
       onAdded();
@@ -98,7 +99,6 @@ export function AddLift({ searched, onAdded }: { searched: string; onAdded: () =
         <Button type="submit" block icon="i-plus" busy={saving}>
           {texts("Add.Submit")}
         </Button>
-        {name.trim() && !existing && <ProposeLink movement={name.trim()} />}
       </form>
     </Card>
   );

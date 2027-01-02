@@ -141,7 +141,8 @@ it("forgets what waits and what is typed, and nothing else", async () => {
   const its = queue();
   await its.send(report("1"));
   its.keepDraft({ id: "2", title: "T", description: "D", diagnosis: false });
-  its.keepDraft({ id: "3", title: "T", description: "D", diagnosis: false }, "Wall walk");
+  // Typed in a version that could propose a movement.
+  storage.setItem("report-draft:Wall walk", "{}");
   storage.setItem("arrival", "kept");
   its.forget();
   expect([...kept.keys()]).toEqual(["arrival"]);

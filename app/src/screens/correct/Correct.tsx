@@ -12,6 +12,7 @@ import { draftKeeper, forgotten, runDraft } from "../../data/sessionDrafts";
 import { allMovements, allRecords, theAthlete } from "../../data/shared";
 import { useData } from "../../data/useData";
 import { BACK, back, focusTitle, openInPlace, useBack } from "../../navigation";
+import { addedMovements } from "../../reports/reports";
 import { frenchDay } from "../../rules/french";
 import { partTextNames, partTextTitle } from "../../rules/part-text";
 import type { Session } from "../../rules/session";
@@ -427,6 +428,7 @@ function Pages({ read, opensParts }: { read: CorrectionRead; opensParts: boolean
         // Validated by hand: there is nothing left to run. A plan that stays one says that it has changed.
         ...(recorded.session.isPlanned ? [] : [forgotten(runDraft(session.id))]),
       );
+      addedMovements.ask(recorded.movements);
       tellSaved(recorded.session, recorded.added);
       openInPlace((address) => address.startsWith(`/sessions/${session.id}`), `/sessions/${session.id}`);
     } catch {

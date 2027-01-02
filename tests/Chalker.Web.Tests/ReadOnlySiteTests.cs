@@ -47,6 +47,7 @@ public partial class ReadOnlySiteTests(PostgresServer postgres) : IAsyncLifetime
         ["POST /api/v1/apps/{brand}/token"] = "nothing: the relay",
         ["POST /api/v1/apps/withings/renewal"] = "nothing: the relay",
         ["POST /api/v1/reports"] = "nothing: an issue at GitHub",
+        ["POST /api/v1/movements"] = "nothing: an issue at GitHub",
         ["POST /api/v1/switch"] = "where the logbook is",
         ["POST /api/v1/athlete"] = "nothing for an athlete: it creates one for a member who has none",
     };
@@ -421,6 +422,10 @@ public partial class ReadOnlySiteTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NoContent, report.StatusCode);
         Assert.Equal(1, _github.Requests);
         called.Add("POST /api/v1/reports");
+        var movement = await phone.PostAsJsonAsync(new Uri("/api/v1/movements", UriKind.Relative), new { id = Guid.NewGuid(), name = "Made-up carry", lift = false }, Cancel);
+        Assert.Equal(HttpStatusCode.NoContent, movement.StatusCode);
+        Assert.Equal(2, _github.Requests);
+        called.Add("POST /api/v1/movements");
 
         // None of these states is changed by them (AppSwitchTests has the switch itself).
         var before = await (await phone.Get("/api/v1/me")).Content.ReadAsStringAsync(Cancel);
