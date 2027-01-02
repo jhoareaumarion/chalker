@@ -2361,6 +2361,36 @@
         "Abdominaux",
         "Avant-bras"
       ]
+    },
+    {
+      "movement": "DB Hang power clean",
+      "group": "weights",
+      "map": {
+        "glutes": 3,
+        "quads": 2,
+        "hamstrings": 2,
+        "erectors": 2,
+        "traps": 2,
+        "delts": 2,
+        "calves": 1,
+        "abs": 1,
+        "forearms": 1
+      },
+      "principal": [
+        "Fessiers"
+      ],
+      "secondary": [
+        "Quadriceps",
+        "Ischio-jambiers",
+        "Lombaires",
+        "Trapèzes",
+        "Épaules"
+      ],
+      "support": [
+        "Mollets",
+        "Abdominaux",
+        "Avant-bras"
+      ]
     }
   ]
 }
