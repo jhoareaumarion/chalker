@@ -331,3 +331,13 @@ body.pas-board .and-phone { min-height: 100vh; outline: 0; }
 body.pas-board .and-shade { position: fixed; justify-content: safe center; padding: 12px; overflow-y: auto; }
 /* The buttons that add to the load of a set, at the end of its row (force-max-charges.html, #1386). */
 .load-steps[hidden] { display: none; }
+
+/* The cardio PRs of the app (pr-cardio.html, #1408). */
+.cardio-head { padding: var(--s3) var(--s3) 0; }
+.cardio-list { border: 0; background: none; }
+.cardio-list .card-link { position: relative; }
+.cardio-result { font-family: var(--font-display); font-size: var(--display-sm); white-space: nowrap; }
+.cardio-two > .seg-item { flex: 1 1 40%; }
+/* Four tabs: each as wide as its name, so that none breaks at 320 px. */
+.cardio-tabs li { flex: 1 1 auto; }
+.cardio-tabs a { padding-inline: var(--s1); white-space: nowrap; }
