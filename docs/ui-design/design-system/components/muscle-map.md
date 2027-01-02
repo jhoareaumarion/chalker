@@ -295,6 +295,7 @@ Movements athletes added, completed by the seed. No study read: each level is ta
 | DB Snatch | Fessiers, lombaires, trapèzes | Quadriceps, ischio-jambiers, abdominaux, épaules, triceps | Mollets, avant-bras | the power snatch, by analogy; the lighter load asks less of the calves, and the one-hand grip works the forearms (chalker-feedbacks#25) |
 | DB Front squat | Quadriceps, fessiers | Lombaires, abdominaux | Ischio-jambiers, mollets, trapèzes, épaules | the front squat, by analogy; the shoulders hold the dumbbells, as in the front rack lunge with dumbbells |
 | DB Power clean | Fessiers | Quadriceps, ischio-jambiers, lombaires, trapèzes, épaules | Mollets, abdominaux, avant-bras | the power clean, by analogy: the same pull, with a dumbbell in each hand (#1413) |
+| DB Hang power clean | Fessiers | Quadriceps, ischio-jambiers, lombaires, trapèzes, épaules | Mollets, abdominaux, avant-bras | the hang power clean, by analogy: the same pull, with a dumbbell in each hand (#1417) |
 
 ### Movements of the benchmarks (#615)
 

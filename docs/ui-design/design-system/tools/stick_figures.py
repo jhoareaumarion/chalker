@@ -533,6 +533,13 @@ def _(f):
     f.arrow((41, 34), (41, 16))
 
 
+@figure("db-hang-power-clean")
+def _(f):
+    """The same from the hang: a shorter way up."""
+    power(f, "rack", "db")
+    f.arrow((41, 26), (41, 14))
+
+
 @figure("clean-and-jerk")
 def _(f):
     split_jerk(f, x=-3)

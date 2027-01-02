@@ -2458,6 +2458,19 @@
         "secondary": ["quads", "hamstrings", "erectors", "traps", "delts"],
         "support": ["calves", "abs", "forearms"]
       }
+    },
+    {
+      "name": "DB Hang power clean",
+      "unit": "kg",
+      "lift": false,
+      "group": "weights",
+      "variantOf": "clean",
+      "implements": ["dumbbell"],
+      "muscles": {
+        "principal": ["glutes"],
+        "secondary": ["quads", "hamstrings", "erectors", "traps", "delts"],
+        "support": ["calves", "abs", "forearms"]
+      }
     }
   ]
 }
