@@ -2445,6 +2445,19 @@
         "secondary": ["erectors", "abs"],
         "support": ["hamstrings", "calves", "traps", "delts"]
       }
+    },
+    {
+      "name": "DB Power clean",
+      "unit": "kg",
+      "lift": false,
+      "group": "weights",
+      "variantOf": "clean",
+      "implements": ["dumbbell"],
+      "muscles": {
+        "principal": ["glutes"],
+        "secondary": ["quads", "hamstrings", "erectors", "traps", "delts"],
+        "support": ["calves", "abs", "forearms"]
+      }
     }
   ]
 }

@@ -478,11 +478,11 @@ def extension(f, arrow=True):
         f.arrow((38, 20), (38, 5))
 
 
-def power(f, grip):
+def power(f, grip, kind="bb"):
     """Received high, in a quarter squat."""
     s = dip_position(f, hip=(17, 33), angle=32, foot=(22, FLOOR))
     if grip == "rack":
-        rack(f, s)
+        rack(f, s, kind)
     else:
         overhead(f, s)
 
@@ -524,6 +524,13 @@ add("squat-clean", marked(deep, 39.5, "rack"))
 add("power-clean", marked(power, 39.5, "rack"))
 add("hang-power-clean", marked(power, 29, "rack"))
 add("hang-clean", marked(deep, 29, "rack"))
+
+
+@figure("db-power-clean")
+def _(f):
+    """The power clean, with the dumbbells on the shoulders."""
+    power(f, "rack", "db")
+    f.arrow((41, 34), (41, 16))
 
 
 @figure("clean-and-jerk")
